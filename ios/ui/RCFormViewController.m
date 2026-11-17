@@ -1,10 +1,11 @@
 #import "RCFormViewController.h"
 #import "RCTheme.h"
 #import <objc/runtime.h>
+#import <objc/message.h>
 
 @implementation RCFormRow
 @synthesize kind = _kind, title = _title, subtitle = _subtitle, value = _value, glyph = _glyph, tile = _tile, showsLamp = _showsLamp, lamp = _lamp, on = _on, checked = _checked,
-    enabled = _enabled, destructive = _destructive, disclosure = _disclosure, busy = _busy, text = _text, placeholder = _placeholder, maxLength = _maxLength, identifier = _identifier, userInfo = _userInfo;
+    enabled = _enabled, destructive = _destructive, disclosure = _disclosure, busy = _busy, text = _text, placeholder = _placeholder, maxLength = _maxLength, identifier = _identifier, userInfo = _userInfo, leadingCheck = _leadingCheck, detailButton = _detailButton;
 + (RCFormRow *)rowWithKind:(RCFormRowKind)kind title:(NSString *)title {
     RCFormRow *r = [[[self alloc] init] autorelease];
     r.kind = kind; r.title = title; r.enabled = YES;
@@ -14,7 +15,7 @@
 @end
 
 @implementation RCFormSection
-@synthesize title = _title, footer = _footer, rows = _rows;
+@synthesize title = _title, footer = _footer, rows = _rows, busy = _busy;
 + (RCFormSection *)sectionWithTitle:(NSString *)title rows:(NSArray *)rows {
     RCFormSection *s = [[[self alloc] init] autorelease];
     s.title = title; s.rows = rows;
@@ -29,12 +30,18 @@ static UIFont *RCFormTitleFont(void) { return [UIFont boldSystemFontOfSize:[RCTh
 static UIFont *RCFormSmallFont(void) { return [UIFont systemFontOfSize:[RCTheme bodyFont].pointSize - 2]; }
 static UIFont *RCFormFieldFont(void) { return [UIFont systemFontOfSize:[RCTheme bodyFont].pointSize]; }
 static const char kRCFormRowKey = 0;
+// Wi-Fi style check in the left gutter; an empty image of the same size keeps rows aligned.
+static UIImage *RCFormLeadingCheck(BOOL on) {
+    if (on) return [RCGlyph imageNamed:@"check" size:20 color:[RCTheme jadeColor]];
+    static UIImage *blank; if (!blank) { UIGraphicsBeginImageContextWithOptions(CGSizeMake(20, 20), NO, 0); blank = [UIGraphicsGetImageFromCurrentImageContext() retain]; UIGraphicsEndImageContext(); }
+    return blank;
+}
 
-@interface RCFormViewController () { NSArray *_sections; NSString *_headerText, *_busyLabel; BOOL _busy; id<RCFormDelegate> _delegate; RCFormRow *_editing; UIBarButtonItem *_savedItem; }
+@interface RCFormViewController () { NSArray *_sections; NSString *_headerText, *_busyLabel; UIView *_headerView; BOOL _busy; id<RCFormDelegate> _delegate; RCFormRow *_editing; UIBarButtonItem *_savedItem; }
 @end
 
 @implementation RCFormViewController
-@synthesize sections = _sections, headerText = _headerText, busy = _busy, busyAccessibilityLabel = _busyLabel, delegate = _delegate;
+@synthesize sections = _sections, headerText = _headerText, headerView = _headerView, busy = _busy, busyAccessibilityLabel = _busyLabel, delegate = _delegate;
 
 - (id)init { return [self initWithStyle:UITableViewStyleGrouped]; }
 - (id)initWithStyle:(UITableViewStyle)style {
@@ -44,7 +51,7 @@ static const char kRCFormRowKey = 0;
 }
 - (void)dealloc {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
-    _delegate = nil; [_sections release]; [_headerText release]; [_busyLabel release]; [_editing release]; [_savedItem release];
+    _delegate = nil; [_sections release]; [_headerText release]; [_headerView release]; [_busyLabel release]; [_editing release]; [_savedItem release];
     [super dealloc];
 }
 - (void)viewDidLoad {
@@ -83,7 +90,14 @@ static const char kRCFormRowKey = 0;
     l.frame = CGRectMake(20, 6, w - 40, RCMeasureText(text, l.font, w - 40).height);
     return l;
 }
+- (void)setHeaderView:(UIView *)v { if (v == _headerView) return; [_headerView release]; _headerView = [v retain]; if (self.isViewLoaded) [self renderHeader]; }
 - (void)renderHeader {
+    if (_headerView) {
+        CGFloat w = self.tableView.bounds.size.width ? self.tableView.bounds.size.width : 320;
+        CGFloat h = [_headerView respondsToSelector:@selector(heightForWidth:)] ? ((CGFloat (*)(id, SEL, CGFloat))objc_msgSend)(_headerView, @selector(heightForWidth:), w) : _headerView.frame.size.height;
+        _headerView.frame = CGRectMake(0, 0, w, ceil(h)); _headerView.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+        self.tableView.tableHeaderView = nil; self.tableView.tableHeaderView = _headerView; return;
+    }
     if (!_headerText.length) { self.tableView.tableHeaderView = nil; return; }
     CGFloat w = self.tableView.bounds.size.width ? self.tableView.bounds.size.width : 320;
     UILabel *l = [self engravedLabel:_headerText width:w];
@@ -102,6 +116,12 @@ static const char kRCFormRowKey = 0;
     if (!title.length) return nil;
     UIView *v = [RCTheme groupedHeaderViewWithTitle:title width:(t.bounds.size.width ? t.bounds.size.width : 320)];
     for (UIView *l in v.subviews) l.accessibilityTraits = UIAccessibilityTraitHeader;
+    if ([self sectionAt:s].busy) {
+        UILabel *label = nil; for (UIView *l in v.subviews) if ([l isKindOfClass:[UILabel class]]) label = (UILabel *)l;
+        UIActivityIndicatorView *spin = [[[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray] autorelease];
+        CGFloat x = label ? CGRectGetMinX(label.frame) + MIN(label.frame.size.width, [label sizeThatFits:label.frame.size].width) + 8 : 30;
+        spin.frame = CGRectMake(x, label ? floor(CGRectGetMidY(label.frame) - 10) : 14, 20, 20); [spin startAnimating]; [v addSubview:spin];
+    }
     return v;
 }
 - (CGFloat)tableView:(UITableView *)t heightForHeaderInSection:(NSInteger)s { (void)t; return [self sectionAt:s].title.length ? 44 : 10; }
@@ -120,7 +140,8 @@ static const char kRCFormRowKey = 0;
 }
 - (CGFloat)textWidth:(UITableView *)t row:(RCFormRow *)row {
     CGFloat w = (t.bounds.size.width ? t.bounds.size.width : 320) - 20 - 20; // grouped inset + cell padding
-    if (row.glyph.length) w -= 29 + 10;
+    if (row.leadingCheck) w -= 20 + 10; else if (row.glyph.length) w -= 29 + 10;
+    if (row.detailButton) w -= 34;
     if (row.kind == RCFormRowValue && row.value.length) w -= 130;
     if (row.kind == RCFormRowSwitch) w -= 79 + 8;
     if (row.kind == RCFormRowCheck || row.disclosure) w -= 24;
@@ -168,7 +189,7 @@ static const char kRCFormRowKey = 0;
     c.textLabel.font = RCFormTitleFont(); c.textLabel.textAlignment = NSTextAlignmentLeft; c.textLabel.numberOfLines = 1; c.textLabel.lineBreakMode = NSLineBreakByTruncatingTail;
     c.textLabel.textColor = enabled || row.kind == RCFormRowNote ? [RCTheme inkColor] : [RCTheme secondaryInkColor];
     c.detailTextLabel.font = RCFormSmallFont(); c.detailTextLabel.textColor = [RCTheme secondaryInkColor]; c.detailTextLabel.numberOfLines = 0;
-    c.imageView.image = row.glyph.length ? [RCGlyph tileNamed:row.glyph color:row.tile size:29] : nil;
+    c.imageView.image = row.leadingCheck ? RCFormLeadingCheck(row.checked) : row.glyph.length ? [RCGlyph tileNamed:row.glyph color:row.tile size:29] : nil;
     c.accessoryType = UITableViewCellAccessoryNone;
     if (row.kind != RCFormRowSwitch) c.accessoryView = nil;
     c.selectionStyle = UITableViewCellSelectionStyleNone;
@@ -186,9 +207,17 @@ static const char kRCFormRowKey = 0;
                 if (twoLines && row.value.length) { UILabel *v = [[[UILabel alloc] initWithFrame:CGRectZero] autorelease]; v.backgroundColor = [UIColor clearColor]; v.font = RCFormSmallFont(); v.textColor = [RCTheme linkColor]; v.text = row.value; [v sizeToFit]; v.frame = CGRectMake(x, 0, MIN(v.frame.size.width, 120), 22); [box addSubview:v]; x += v.frame.size.width; }
                 box.frame = CGRectMake(0, 0, MAX(x, 10), 22); c.accessoryView = box;
             }
+            if (row.detailButton && !row.busy) {
+                UIButton *info = [UIButton buttonWithType:UIButtonTypeDetailDisclosure];
+                [info addTarget:self action:@selector(detailTapped:event:) forControlEvents:UIControlEventTouchUpInside];
+                info.accessibilityLabel = [NSString stringWithFormat:RCL(@"%@, details"), row.title ? row.title : @""];
+                if (c.accessoryView) { UIView *box = c.accessoryView; CGRect f = box.frame; info.frame = CGRectMake(f.size.width + 8, floor((f.size.height - info.frame.size.height) / 2), info.frame.size.width, info.frame.size.height); box.frame = CGRectMake(0, 0, CGRectGetMaxX(info.frame), MAX(f.size.height, info.frame.size.height)); [box addSubview:info]; }
+                else c.accessoryView = info;
+            }
             if (row.disclosure && !row.busy && !c.accessoryView) c.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
-            if (row.disclosure && enabled) c.selectionStyle = UITableViewCellSelectionStyleBlue;
-            traits |= row.disclosure ? UIAccessibilityTraitButton : UIAccessibilityTraitStaticText;
+            if ((row.disclosure || row.leadingCheck) && enabled) c.selectionStyle = UITableViewCellSelectionStyleBlue;
+            traits |= (row.disclosure || row.leadingCheck) ? UIAccessibilityTraitButton : UIAccessibilityTraitStaticText;
+            if (row.leadingCheck && row.checked) traits |= UIAccessibilityTraitSelected;
             c.accessibilityValue = [[NSArray arrayWithObjects:(row.value ? row.value : @""), (row.subtitle ? row.subtitle : @""), nil] componentsJoinedByString:@" "];
             break; }
         case RCFormRowSwitch: {
@@ -240,8 +269,14 @@ static const char kRCFormRowKey = 0;
     [t deselectRowAtIndexPath:p animated:YES];
     RCFormRow *row = [self rowAt:p];
     if (_busy || !row.enabled || row.busy) return;
-    if (row.kind == RCFormRowButton || row.kind == RCFormRowCheck || (row.kind == RCFormRowValue && row.disclosure))
+    if (row.kind == RCFormRowButton || row.kind == RCFormRowCheck || (row.kind == RCFormRowValue && (row.disclosure || row.leadingCheck)))
         if ([_delegate respondsToSelector:@selector(form:didSelectRow:)]) [_delegate form:self didSelectRow:row];
+}
+- (void)detailTapped:(UIButton *)b event:(UIEvent *)e {
+    NSIndexPath *p = [self.tableView indexPathForRowAtPoint:[[[e allTouches] anyObject] locationInView:self.tableView]];
+    RCFormRow *row = p ? [self rowAt:p] : nil;
+    if (!row || _busy || !row.enabled) return;
+    if ([_delegate respondsToSelector:@selector(form:didTapDetailOfRow:)]) [_delegate form:self didTapDetailOfRow:row];
 }
 - (void)toggled:(UISwitch *)sw {
     UIView *v = sw; while (v && ![v isKindOfClass:[UITableViewCell class]]) v = v.superview;

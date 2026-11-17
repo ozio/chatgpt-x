@@ -53,7 +53,21 @@
                            [NSArray arrayWithObjects:RCL(@"Grids"), RCL(@"RCGridViewController: images, GPTs, library"), @"RCGalleryGridsPage", nil],
                            [NSArray arrayWithObjects:RCL(@"Research report"), @"RCReportViewController", @"RCGalleryReportPage", nil],
                            [NSArray arrayWithObjects:RCL(@"Locked chats PIN"), @"RCPINViewController", @"RCGalleryPINPage", nil], nil];
+        NSArray *codex = [NSArray arrayWithObjects:
+                          [NSArray arrayWithObjects:RCL(@"Tasks"), RCL(@"list, search, archive, empty and offline"), @"RCGalleryCxTasksPage", nil],
+                          [NSArray arrayWithObjects:RCL(@"Where to Run"), RCL(@"computers and cloud, Wi-Fi style"), @"RCGalleryCxWherePage", nil],
+                          [NSArray arrayWithObjects:RCL(@"Computer"), RCL(@"details, rename, forget"), @"RCGalleryCxComputerPage", nil],
+                          [NSArray arrayWithObjects:RCL(@"Add Computer"), RCL(@"QR, code, pairing steps, SSH"), @"RCGalleryCxPairPage", nil],
+                          [NSArray arrayWithObjects:RCL(@"New Task"), RCL(@"Mail-style compose"), @"RCGalleryCxComposePage", nil],
+                          [NSArray arrayWithObjects:RCL(@"Task"), RCL(@"history, approvals, plan, subagents"), @"RCGalleryCxTaskPage", nil],
+                          [NSArray arrayWithObjects:RCL(@"Changes"), RCL(@"diff scopes and review"), @"RCGalleryCxChangesPage", nil],
+                          [NSArray arrayWithObjects:RCL(@"Commands"), RCL(@"running and finished"), @"RCGalleryCxCommandsPage", nil],
+                          [NSArray arrayWithObjects:RCL(@"Project Files"), RCL(@"browse, preview, choose a folder"), @"RCGalleryCxFilesPage", nil],
+                          [NSArray arrayWithObjects:RCL(@"Task Settings"), RCL(@"model, reasoning, speed, personality"), @"RCGalleryCxOptionsPage", nil],
+                          [NSArray arrayWithObjects:@"Codex", RCL(@"profile, figures, defaults"), @"RCGalleryCxProfilePage", nil],
+                          [NSArray arrayWithObjects:RCL(@"Report a Problem"), RCL(@"feedback with logs"), @"RCGalleryCxReportPage", nil], nil];
         _sections = [[NSArray alloc] initWithObjects:
+                     [NSArray arrayWithObjects:RCL(@"Codex section (new design)"), codex, nil],
                      [NSArray arrayWithObjects:RCL(@"Foundation"), base, nil],
                      [NSArray arrayWithObjects:RCL(@"Navigation"), nav, nil],
                      [NSArray arrayWithObjects:RCL(@"Chat"), chat, nil],
@@ -208,10 +222,10 @@ BOOL RCGalleryOpenURL(UIViewController *root, NSURL *url) {
         for (NSArray *section in list->_sections) for (NSArray *row in [section objectAtIndex:1])
             if ([[row objectAtIndex:2] isEqualToString:NSStringFromClass(cls)]) vc.title = [row objectAtIndex:0];
     [nav pushViewController:vc animated:NO];
-    if (scrollY > 0 && [vc isKindOfClass:[RCGalleryPage class]]) {
-        RCGalleryPage *page = (RCGalleryPage *)vc;
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.4 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-            UIScrollView *sv = page.scrollView;
+    if (scrollY > 0 && [vc respondsToSelector:@selector(scrollView)]) {
+        UIViewController *page = vc; BOOL late = ![vc isKindOfClass:[RCGalleryPage class]]; // Codex screens rebuild for open= first
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((late ? 1.2 : .4) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            UIScrollView *sv = [page performSelector:@selector(scrollView)];
             [sv setContentOffset:CGPointMake(0, MIN(scrollY, MAX(0, sv.contentSize.height - sv.bounds.size.height))) animated:NO];
         });
     }

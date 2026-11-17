@@ -39,11 +39,18 @@ typedef enum { RCFormRowValue = 0, RCFormRowSwitch, RCFormRowButton, RCFormRowTe
 @property (nonatomic, assign) NSUInteger maxLength; // Text / LongText, 0: none (UTF-16 units)
 @property (nonatomic, copy) NSString *identifier;  // accessibilityIdentifier
 @property (nonatomic, retain) id userInfo;
+// Settings › Wi-Fi style (Value rows): a jade check in the left gutter when `checked`
+// (the gutter stays empty otherwise, so rows line up; replaces the tile), and the stock
+// detail-disclosure button on the right reported by form:didTapDetailOfRow:. A row with
+// `leadingCheck` is selectable without a chevron.
+@property (nonatomic, assign) BOOL leadingCheck;
+@property (nonatomic, assign) BOOL detailButton;
 @end
 @interface RCFormSection : NSObject
 + (RCFormSection *)sectionWithTitle:(NSString *)title rows:(NSArray *)rows;
 @property (nonatomic, copy) NSString *title, *footer;
 @property (nonatomic, copy) NSArray *rows; // RCFormRow
+@property (nonatomic, assign) BOOL busy;   // grey spinner after the header title («Поиск…» in Wi-Fi)
 @end
 @class RCFormViewController;
 @protocol RCFormDelegate <NSObject>
@@ -51,10 +58,12 @@ typedef enum { RCFormRowValue = 0, RCFormRowSwitch, RCFormRowButton, RCFormRowTe
 - (void)form:(RCFormViewController *)form didSelectRow:(RCFormRow *)row;      // Value (enabled), Button, Check
 - (void)form:(RCFormViewController *)form didToggleRow:(RCFormRow *)row;      // Switch: row.on is the new value
 - (void)form:(RCFormViewController *)form didChangeTextOfRow:(RCFormRow *)row; // Text / LongText: row.text
+- (void)form:(RCFormViewController *)form didTapDetailOfRow:(RCFormRow *)row;  // Value with detailButton
 @end
 @interface RCFormViewController : UITableViewController <UITextFieldDelegate, UITextViewDelegate>
 @property (nonatomic, copy) NSArray *sections;      // RCFormSection; setting reloads (an edited field keeps its text)
 @property (nonatomic, copy) NSString *headerText;   // engraved note above the first section
+@property (nonatomic, retain) UIView *headerView;   // own view above the sections (device card, profile); sized by -heightForWidth: or its frame; wins over headerText
 @property (nonatomic, assign) BOOL busy;
 @property (nonatomic, copy) NSString *busyAccessibilityLabel;
 @property (nonatomic, assign) id<RCFormDelegate> delegate;

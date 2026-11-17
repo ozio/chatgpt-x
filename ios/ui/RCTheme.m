@@ -192,6 +192,7 @@ static RCAppearance gAppearance = RCAppearanceLight;
 + (UIColor *)jadeColor { return RCHex(0x1f8a57); }
 + (UIColor *)warningInkColor { return RCHex(0xa26b00); }
 + (UIColor *)errorInkColor { return RCHex(0xa3261a); }
++ (UIColor *)attentionInkColor { return [self isDark] ? RCHex(0x8fbaf0) : RCHex(0x2d6db3); }
 + (UIColor *)cardBorderColor { return RCHex(0xc7d2cc); }
 + (UIColor *)hairlineColor { return RCHex(0xdfe6e2); }
 + (UIColor *)textShadowLight { return RCHexA(0xffffff, .8); }

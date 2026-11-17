@@ -122,6 +122,7 @@ typedef enum {
 + (UIColor *)jadeColor;         // #1f8a57 accents, "on" glyphs
 + (UIColor *)warningInkColor;   // #a26b00 "answer incomplete"
 + (UIColor *)errorInkColor;     // #a3261a
++ (UIColor *)attentionInkColor; // #2d6db3 / #8fbaf0 «waits for you» (Mail unread blue): Codex task rows
 + (UIColor *)cardBorderColor;   // #c7d2cc
 + (UIColor *)hairlineColor;     // #dfe6e2
 + (UIColor *)linenLightColor;   // pattern: rc-linen-light.png on #e8eee9

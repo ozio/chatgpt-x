@@ -1029,3 +1029,34 @@ prototype.
   An explanatory footer is shown while not connected. «Проверка устройства» was
   removed because secure setup is impossible on iOS 6. «Восстановление» appears
   only for an unconfirmed operation.
+
+## Codex section redesign — 18 November 2026
+
+A clean-slate design of every Codex screen from the feature map (usefulness ≥ 3,
+iOS 6 possible); screen map and patterns in [codex-ui.md](codex-ui.md). Built in the
+ChatGPTXKit gallery only, with sample data and no API («Раздел Codex (новый дизайн)»,
+routes `chatgptxkit://page/Cx…`, `RCGalleryDemos10.m`).
+
+| Class | What it is | States |
+|---|---|---|
+| `RCTaskCell` | Mail-inbox task row: gutter mark, bold title, time, project · branch with +/− counts, 1–2 lines of the last event | idle, attention (blue dot, blue event, blue time), running (amber pulse), failed (red), archived (dimmed) |
+| `RCListHeaderView` | iOS 6 plain-table section header in jade grey, optional count | light / dark |
+| `RCEmptyStateView` | debossed 64 pt glyph, engraved title and text, green / white 44 pt buttons | any subset |
+| `RCDeviceHeaderView` | 57 pt tile, device name, lamp + status line (Wi-Fi network card) | lamp off hides it |
+| `RCComposeFieldView` | Mail compose header field: label, value with optional lamp, chevron or switch | placeholder, highlighted |
+| `RCCodeEntryView` | pairing code boxes `XXXX-XXXX`, own `UIKeyInput` (A–Z, 0–9, upper-cased) | current box jade, failed red |
+| `RCSetupStepsView` | Setup Assistant steps | pending (number), busy (spinner), done (jade check), failed (red «!») |
+
+Kit changes: `RCFormRow.leadingCheck` (Wi-Fi check in the left gutter) and
+`detailButton` (stock detail-disclosure, `form:didTapDetailOfRow:`),
+`RCFormSection.busy` (spinner after the header), `RCFormViewController.headerView`,
+`RCTheme attentionInkColor` (#2d6db3 / #8fbaf0). The gallery route's `y=` now scrolls
+any page with a `scrollView`.
+
+Verified on iPhone5,2 / iOS 6.1.4 over USB: only ChatGPTXKit reinstalled (ChatGPT X
+stayed build 48); every route captured in Russian, the task list, where-to-run,
+task and compose also in dark. Fixed after the device pass: a refresh-control crash
+on the task list, toolbars leaking between screens, row heights, the strips pinned
+over the history, the chart outside its answer card. Not verified: real touches
+(swipe to archive, code typing, sheets), VoiceOver, XL text, the app using these
+screens (no API wiring yet).

@@ -1,0 +1,47 @@
+# Codex section — screen design (iOS 6)
+
+A clean-slate design of the Codex section, made from the feature map only
+(`OpenRevive/projects/chatgpt-ios6/docs/research/function-map-data/features.json`,
+Codex features with usefulness ≥ 3: everything implemented plus what iOS 6 can do;
+voice, remote desktop and the local lock are out). It is built in the ChatGPTXKit
+gallery first, without the API (`chatgptxkit://page/CodexDesign…`), from the kit.
+
+The model is a 2012 Apple app: Mail for the task list and the new-task sheet,
+Settings › Wi-Fi for choosing where tasks run, Messages for a task's history,
+Setup Assistant for pairing.
+
+## Screens
+
+| # | Screen | Pattern | Features |
+|---|---|---|---|
+| 1 | **Tasks** (section root) | Mail inbox: plain list, search bar with scopes «Активные · Готово · Архив», sections «Ждут вас / Выполняются / Сегодня / Ранее», swipe «В архив», pull to refresh, bottom toolbar (filter · «Обновлено …» · settings) | home, task-list, archive, rename (row menu) |
+| 1a | Tasks — no computer | Linen empty state, embossed glyph, «Подключить компьютер» / «Облачные окружения» | home, pair |
+| 1b | Tasks — computer offline | Amber banner under the bar with «Повторить»; cached list stays | connections, transcript |
+| 2 | **Where to run** (title tap) | Settings › Wi-Fi: check on the left, device tile, «в сети / не в сети», detail button, «Поиск…» spinner in the header, cloud section, «Другой компьютер…» | connections, cloud, computers |
+| 3 | **Computer** (detail button) | Wi-Fi network details: big tile header with status, name (rename), system, Codex version, how it is connected, last contact, «Использовать для задач» switch, «Забыть компьютер» | connections |
+| 4 | **Add computer** | Setup Assistant: numbered steps on linen, «Сканировать QR-код» / «Ввести код», «Подключить по SSH…»; OpenSSH missing card | pair, ssh |
+| 4a | Enter code | Large code boxes «XXXX-XXXX» | pair |
+| 4b | Pairing | Step list with spinner / check / failure and retry | pair |
+| 4c | SSH | Grouped form | ssh |
+| 5 | **New task** | Mail compose: «Где:», «Проект:», «Ветка:», «Модель:», «План» fields over a white text area, attachments | new-task, workspace, worktree, model, plan, attachments |
+| 6 | **Task** | Messages history on linen: title with lamp, goal strip, changes strip, «Загрузить ранние события», bubbles and Codex parts (terminal, files, approval, plan, subagents, MCP, hooks, rich output), reconnection notes, rating at the end, composer with Stop | transcript, commands, file-changes, approvals, network-approval, plan, goals, subagents, collaboration, mcp, hooks, rich-output, feedback, fork, rename, archive |
+| 6a | Subagent | Same history, read only, info banner | subagents |
+| 7 | **Changes** | Segmented «Ход · Рабочие · Индекс · Ветка», figures, file list → file diff; «Ревью» → findings | diff, review |
+| 8 | **Commands** | Running and finished terminals with «Стоп» | commands |
+| 9 | **Project files** | Search, folders and files, preview with «В задачу»; picker mode with «Новая папка» / «Выбрать» | files, workspace |
+| 10 | **Task settings** | Checklists: model, reasoning, speed, personality; permissions with the chosen policy explained | model, personality, approval-policy |
+| 11 | **Codex** (settings and profile) | Account header, figures, 7-day activity chart, share card; computers, defaults, feedback | profile, connections, feedback |
+| 12 | **Report a problem** | Form: what happened, text, «Приложить журналы» with the cloud warning | feedback |
+
+## New kit components
+
+| Class | What |
+|---|---|
+| `RCTaskCell` | Mail-style task row: attention dot / running lamp, bold title, time, project · branch, last event (blue when it waits for you), +/− counts |
+| `RCListHeaderView` | iOS 6 plain-table section header (grey gradient strip) |
+| `RCEmptyStateView` | Embossed glyph, title, text and up to two buttons on linen |
+| `RCComposeFieldView` | Mail compose header field: grey label, value, lamp, chevron or switch |
+| `RCCodeEntryView` | Pairing code boxes with a dash |
+| `RCSetupStepsView` | Numbered / busy / done / failed steps |
+| `RCDeviceHeaderView` | Large tile, name and status line for a device |
+| `RCFormRow.detailButton`, `.leadingCheck` | Wi-Fi style detail button and left check in forms |

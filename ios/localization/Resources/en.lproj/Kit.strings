@@ -84,8 +84,12 @@ The market is growing for the third year in a row: demand is shifting to city mo
 3. Service nearby
 
 &gt; Data from public retailer reports and industry reviews.</string>
+	<key>%@ is paired</key>
+	<string>%@ is paired</string>
 	<key>%@ s</key>
 	<string>%@ s</string>
+	<key>%@, details</key>
+	<string>%@, details</string>
 	<key>%@, remove mode</key>
 	<string>%@, remove mode</string>
 	<key>%@: %d of 4 entered</key>
@@ -94,6 +98,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>%d of %d</string>
 	<key>%d p.</key>
 	<string>%d p.</string>
+	<key>%ld lines added, %ld removed</key>
+	<string>%ld lines added, %ld removed</string>
 	<key>%lu of %lu</key>
 	<string>%lu of %lu</string>
 	<key>0.5×</key>
@@ -102,14 +108,20 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>1.2 MB · yesterday</string>
 	<key>1.5×</key>
 	<string>1.5×</string>
+	<key>14 KB</key>
+	<string>14 KB</string>
 	<key>16 cores</key>
 	<string>16 cores</string>
 	<key>1×</key>
 	<string>1×</string>
+	<key>2 KB</key>
+	<string>2 KB</string>
 	<key>2 KB · a month ago</key>
 	<string>2 KB · a month ago</string>
 	<key>2 h ago</key>
 	<string>2 h ago</string>
+	<key>2 of 3 finished</key>
+	<string>2 of 3 finished</string>
 	<key>2026 hybrid bike ratings</key>
 	<string>2026 hybrid bike ratings</string>
 	<key>2×</key>
@@ -118,24 +130,34 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>3000 JPY</string>
 	<key>4 cores</key>
 	<string>4 cores</string>
+	<key>4 cores · 16 GB · free</key>
+	<string>4 cores · 16 GB · free</string>
 	<key>4 digits. A forgotten PIN cannot be recovered — only reset along with locked chats.</key>
 	<string>4 digits. A forgotten PIN cannot be recovered — only reset along with locked chats.</string>
 	<key>40 pt tiles</key>
 	<string>40 pt tiles</string>
 	<key>44 pt buttons (RCButton)</key>
 	<string>44 pt buttons (RCButton)</string>
+	<key>5 tasks</key>
+	<string>5 tasks</string>
 	<key>50–100K RUB</key>
 	<string>50–100K RUB</string>
 	<key>6 messages · today, 14:20</key>
 	<string>6 messages · today, 14:20</string>
 	<key>640 KB · a week ago</key>
 	<string>640 KB · a week ago</string>
+	<key>8 cores · 32 GB · busy</key>
+	<string>8 cores · 32 GB · busy</string>
 	<key>820 KB</key>
 	<string>820 KB</string>
 	<key>84 KB · 3 days ago</key>
 	<string>84 KB · 3 days ago</string>
+	<key>9 KB</key>
+	<string>9 KB</string>
 	<key>A cloud environment clones the repository and runs the task without your computer.</key>
 	<string>A cloud environment clones the repository and runs the task without your computer.</string>
+	<key>A code like ABCD-EFGH is shown under it.</key>
+	<string>A code like ABCD-EFGH is shown under it.</string>
 	<key>A tool's access request uses the ordinary permission card with the server tile.</key>
 	<string>A tool's access request uses the ordinary permission card with the server tile.</string>
 	<key>A warm jacket and waterproof shoes.</key>
@@ -166,22 +188,36 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Active</string>
 	<key>Add</key>
 	<string>Add</string>
+	<key>Add Computer</key>
+	<string>Add Computer</string>
 	<key>Add a computer…</key>
 	<string>Add a computer…</string>
 	<key>Add a dark theme to settings</key>
 	<string>Add a dark theme to settings</string>
+	<key>Add a project file</key>
+	<string>Add a project file</string>
+	<key>Add the key to ~/.ssh/authorized_keys on the computer.</key>
+	<string>Add the key to ~/.ssh/authorized_keys on the computer.</string>
+	<key>Add the missing kit components</key>
+	<string>Add the missing kit components</string>
 	<key>Add the public key to ~/.ssh/authorized_keys on the computer. The private key never leaves this iPhone.</key>
 	<string>Add the public key to ~/.ssh/authorized_keys on the computer. The private key never leaves this iPhone.</string>
+	<key>Add to Task</key>
+	<string>Add to Task</string>
 	<key>Add to message</key>
 	<string>Add to message</string>
 	<key>Added</key>
 	<string>Added</string>
+	<key>Added to the task</key>
+	<string>Added to the task</string>
 	<key>After logout</key>
 	<string>After logout</string>
 	<key>Alexey Smirnov</key>
 	<string>Alexey Smirnov</string>
 	<key>All</key>
 	<string>All</string>
+	<key>All projects</key>
+	<string>All projects</string>
 	<key>Allow</key>
 	<string>Allow</string>
 	<key>Allowed</key>
@@ -194,6 +230,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Always allowed for registry.npmjs.org</string>
 	<key>Always ask</key>
 	<string>Always ask</string>
+	<key>Always for This Domain</key>
+	<string>Always for This Domain</string>
 	<key>Always for registry.npmjs.org</key>
 	<string>Always for registry.npmjs.org</string>
 	<key>An offline computer continues its tasks when it comes back.</key>
@@ -222,6 +260,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Answers</string>
 	<key>Answers sooner, uses the limit faster</key>
 	<string>Answers sooner, uses the limit faster</string>
+	<key>Any available</key>
+	<string>Any available</string>
 	<key>Anyone with the link can read this conversation. Messages added after the link is created are not included.</key>
 	<string>Anyone with the link can read this conversation. Messages added after the link is created are not included.</string>
 	<key>App action</key>
@@ -242,14 +282,22 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Archived tasks keep their history; «Restore» in the task menu.</string>
 	<key>Around freezing and sleet tomorrow.</key>
 	<string>Around freezing and sleet tomorrow.</string>
+	<key>Ask</key>
+	<string>Ask</string>
 	<key>Ask anything. The answer appears as it is written.</key>
 	<string>Ask anything.</string>
+	<key>Ask before risky commands</key>
+	<string>Ask before risky commands</string>
 	<key>Asks Codex to fix this comment in the task</key>
 	<string>Asks Codex to fix this comment in the task</string>
+	<key>Asks to run: tests/codex-pair/run.sh</key>
+	<string>Asks to run: tests/codex-pair/run.sh</string>
 	<key>At stage 10 Markdown is not rendered: formatting symbols are stripped and text reads as plain.</key>
 	<string>At stage 10 Markdown is not rendered: formatting symbols are stripped and text reads as plain.</string>
 	<key>At this stage chat deletion is not available yet: rows do not respond to swiping.</key>
 	<string>At this stage chat deletion is not available yet: rows do not respond to swiping.</string>
+	<key>Attach Logs</key>
+	<string>Attach Logs</string>
 	<key>Attachments and dictation use the chat's «+» sheet and RCDictationView in the task composer.</key>
 	<string>Attachments and dictation use the chat's «+» sheet and RCDictationView in the task composer.</string>
 	<key>Attachments and versions (stage 8+)</key>
@@ -258,18 +306,26 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Audio</string>
 	<key>Auto</key>
 	<string>Auto</string>
+	<key>Automatic in the project</key>
+	<string>Automatic in the project</string>
 	<key>Bad result</key>
 	<string>Bad result</string>
 	<key>Banners</key>
 	<string>Banners</string>
 	<key>Before every command</key>
 	<string>Before every command</string>
+	<key>Best for most tasks</key>
+	<string>Best for most tasks</string>
 	<key>Block %ld is copied by the app</key>
 	<string>Block %ld is copied by the app</string>
 	<key>Borscht recipe</key>
 	<string>Borscht recipe</string>
+	<key>Branch</key>
+	<string>Branch</string>
 	<key>Branch for a new task</key>
 	<string>Branch for a new task</string>
+	<key>Branch:</key>
+	<string>Branch:</string>
 	<key>Browser check — running</key>
 	<string>Browser check — running</string>
 	<key>Build time, s</key>
@@ -282,6 +338,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>By community</string>
 	<key>By example.com</key>
 	<string>By example.com</string>
+	<key>By project</key>
+	<string>By project</string>
 	<key>CSS build faster than 2 s</key>
 	<string>CSS build faster than 2 s</string>
 	<key>CSS comparison — identical</key>
@@ -326,16 +384,26 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Chat link — from stage 7</string>
 	<key>Chat “Trip plan”</key>
 	<string>Chat “Trip plan”</string>
+	<key>ChatGPT sign-in confirmed</key>
+	<string>ChatGPT sign-in confirmed</string>
+	<key>ChatGPT · QR</key>
+	<string>ChatGPT · QR</string>
 	<key>Chats</key>
 	<string>Chats</string>
 	<key>Chats locked with a PIN are hidden from the list and search.</key>
 	<string>Chats locked with a PIN are hidden from the list and search.</string>
 	<key>Check again</key>
 	<string>Check again</string>
+	<key>Check every screen on the iPhone</key>
+	<string>Check every screen on the iPhone</string>
 	<key>Check iPhone</key>
 	<string>Check iPhone</string>
 	<key>Check in history</key>
 	<string>Check in history</string>
+	<key>Check the iPhone 4 launch</key>
+	<string>Check the iPhone 4 launch</string>
+	<key>Check the relay handshake</key>
+	<string>Check the relay handshake</string>
 	<key>Checking chat → create</key>
 	<string>Checking chat → create</string>
 	<key>Checking saved login</key>
@@ -344,6 +412,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Checking the chat</string>
 	<key>Checking the chat…</key>
 	<string>Checking the chat…</string>
+	<key>Checking the connection</key>
+	<string>Checking the connection</string>
 	<key>Checking the file…</key>
 	<string>Checking the file…</string>
 	<key>Checking the saved login…</key>
@@ -356,6 +426,12 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Checking…</string>
 	<key>Choice</key>
 	<string>Choice</string>
+	<key>Choose</key>
+	<string>Choose</string>
+	<key>Choose Folder</key>
+	<string>Choose Folder</string>
+	<key>Choose Photo</key>
+	<string>Choose Photo</string>
 	<key>Choosing…</key>
 	<string>Choosing…</string>
 	<key>Clarifying questions</key>
@@ -376,10 +452,14 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Close showcase</string>
 	<key>Cloud</key>
 	<string>Cloud</string>
+	<key>Cloud Environments</key>
+	<string>Cloud Environments</string>
 	<key>Cloud machine</key>
 	<string>Cloud machine</string>
 	<key>Code copied</key>
 	<string>Code copied</string>
+	<key>Code from the computer</key>
+	<string>Code from the computer</string>
 	<key>Code: the app copies it (blockIndex)</key>
 	<string>Code: the app copies it (blockIndex)</string>
 	<key>Codex asked for permission</key>
@@ -394,18 +474,34 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Codex is waiting for permission</string>
 	<key>Codex is working…</key>
 	<string>Codex is working…</string>
+	<key>Codex keeps this iPhone's key in ssh-agent from the OpenSSH package, so the key cannot be copied out of the app. Install OpenSSH in Cydia, then come back here.</key>
+	<string>Codex keeps this iPhone's key in ssh-agent from the OpenSSH package, so the key cannot be copied out of the app. Install OpenSSH in Cydia, then come back here.</string>
+	<key>Codex must be open on the computer. New cloud environments are created in Codex on the computer or on chatgpt.com.</key>
+	<string>Codex must be open on the computer. New cloud environments are created in Codex on the computer or on chatgpt.com.</string>
 	<key>Codex never asks. Use only on a separate machine.</key>
 	<string>Codex never asks. Use only on a separate machine.</string>
 	<key>Codex passcode</key>
 	<string>Codex passcode</string>
+	<key>Codex picks a free machine</key>
+	<string>Codex picks a free machine</string>
+	<key>Codex reviewed the unstaged changes</key>
+	<string>Codex reviewed the unstaged changes</string>
 	<key>Codex runs commands and changes files in your projects. Confirm once that this iPhone belongs to your account. The device key stays in the iPhone keychain.</key>
 	<string>Codex runs commands and changes files in your projects. Confirm once that this iPhone belongs to your account. The device key stays in the iPhone keychain.</string>
+	<key>Codex section (new design)</key>
+	<string>Codex section (new design)</string>
 	<key>Codex settings</key>
 	<string>Codex settings</string>
+	<key>Codex since March 2026</key>
+	<string>Codex since March 2026</string>
 	<key>Codex tasks</key>
 	<string>Codex tasks</string>
 	<key>Codex will not run this action</key>
 	<string>Codex will not run this action</string>
+	<key>Codex works in the project folder and asks before commands that change other files, use the network or cannot be undone.</key>
+	<string>Codex works in the project folder and asks before commands that change other files, use the network or cannot be undone.</string>
+	<key>Codex works on your Mac or PC, or in a cloud environment. The iPhone follows the tasks, answers Codex and starts new ones.</key>
+	<string>Codex works on your Mac or PC, or in a cloud environment. The iPhone follows the tasks, answers Codex and starts new ones.</string>
 	<key>Codex works where your account started it. The iPhone shows progress and stops a task only where your decision is needed.</key>
 	<string>Codex works where your account started it. The iPhone shows progress and stops a task only where your decision is needed.</string>
 	<key>Codex · review</key>
@@ -422,10 +518,14 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Codex: tier 3</string>
 	<key>Collapsed</key>
 	<string>Collapsed</string>
+	<key>Collect the OpenRevive release picture</key>
+	<string>Collect the OpenRevive release picture</string>
 	<key>Command</key>
 	<string>Command</string>
 	<key>Commands</key>
 	<string>Commands</string>
+	<key>Commands (2)</key>
+	<string>Commands (2)</string>
 	<key>Compared data and verified dates</key>
 	<string>Compared data and verified dates</string>
 	<key>Completed answer</key>
@@ -436,18 +536,30 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Composer</string>
 	<key>Computer</key>
 	<string>Computer</string>
+	<key>Computer name</key>
+	<string>Computer name</string>
 	<key>Computer screen</key>
 	<string>Computer screen</string>
 	<key>Computers</key>
 	<string>Computers</string>
+	<key>Computers for cloud tasks</key>
+	<string>Computers for cloud tasks</string>
 	<key>Connect</key>
 	<string>Connect</string>
+	<key>Connect Computer</key>
+	<string>Connect Computer</string>
+	<key>Connect a computer</key>
+	<string>Connect a computer</string>
+	<key>Connect over SSH…</key>
+	<string>Connect over SSH…</string>
 	<key>Connected</key>
 	<string>Connected</string>
 	<key>Connected · SSH</key>
 	<string>Connected · SSH</string>
 	<key>Connected · SSH · 192.168.1.20</key>
 	<string>Connected · SSH · 192.168.1.20</string>
+	<key>Connection</key>
+	<string>Connection</string>
 	<key>Connection dropped after sending. The message may have arrived.</key>
 	<string>Connection dropped after sending. The message may have arrived.</string>
 	<key>Connection not secure, </key>
@@ -474,6 +586,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Copies the selection or all the text</string>
 	<key>Copy</key>
 	<string>Copy</string>
+	<key>Copy Public Key</key>
+	<string>Copy Public Key</string>
 	<key>Copy code</key>
 	<string>Copy code</string>
 	<key>Copy link</key>
@@ -498,6 +612,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Could not refresh chat history.</string>
 	<key>Could not show the image</key>
 	<string>Could not show the image</string>
+	<key>Create</key>
+	<string>Create</string>
 	<key>Create PIN</key>
 	<string>Create PIN</string>
 	<key>Create a PIN</key>
@@ -518,6 +634,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Creating link…</string>
 	<key>Creating the device key</key>
 	<string>Creating the device key</string>
+	<key>Current Branch (main)</key>
+	<string>Current Branch (main)</string>
 	<key>Current branch main</key>
 	<string>Current branch main</string>
 	<key>Dark</key>
@@ -566,6 +684,10 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Denied — nothing changed</string>
 	<key>Deny</key>
 	<string>Deny</string>
+	<key>Design the Codex section</key>
+	<string>Design the Codex section</string>
+	<key>Details</key>
+	<string>Details</string>
 	<key>Detect</key>
 	<string>Detect</string>
 	<key>Detected: Russian</key>
@@ -592,10 +714,22 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Done (PDF — stage 6)</string>
 	<key>Done · 12 min · 3 sources · 9 pp.</key>
 	<string>Done · 12 min · 3 sources · 9 pp.</string>
+	<key>Done · 3 files changed</key>
+	<string>Done · 3 files changed</string>
 	<key>Done · 4 min · 33 sources · 8 pp.</key>
 	<string>Done · 4 min · 33 sources · 8 pp.</string>
+	<key>Done · 5 files changed, tests passed</key>
+	<string>Done · 5 files changed, tests passed</string>
+	<key>Done · README updated</key>
+	<string>Done · README updated</string>
+	<key>Done · report in RELEASE.md</key>
+	<string>Done · report in RELEASE.md</string>
+	<key>Done. Pairing and the relay connect; the task list of the computer is shown. Tests pass on this Mac.</key>
+	<string>Done. Pairing and the relay connect; the task list of the computer is shown. Tests pass on this Mac.</string>
 	<key>Double-tap and hold for chat actions</key>
 	<string>Double-tap and hold for chat actions</string>
+	<key>Double-tap to type the code shown on the computer.</key>
+	<string>Double-tap to type the code shown on the computer.</string>
 	<key>Double-tap zooms in, single-tap hides the bars. “Edit” is stage 6.</key>
 	<string>Double-tap zooms in, single-tap hides the bars. “Edit” is stage 6.</string>
 	<key>Download</key>
@@ -610,10 +744,14 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Downloads and shows the image</string>
 	<key>Downloads the image again</key>
 	<string>Downloads the image again</string>
+	<key>Draw the task list, where-to-run and pairing screens</key>
+	<string>Draw the task list, where-to-run and pairing screens</string>
 	<key>Drawer sections</key>
 	<string>Drawer sections</string>
 	<key>Drawer: press and hold a row</key>
 	<string>Drawer: press and hold a row</string>
+	<key>Earlier</key>
+	<string>Earlier</string>
 	<key>Edit</key>
 	<string>Edit</string>
 	<key>Electric bike market in Russia</key>
@@ -646,6 +784,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Ends the voice conversation</string>
 	<key>Engineer</key>
 	<string>Engineer</string>
+	<key>Enter Code</key>
+	<string>Enter Code</string>
 	<key>Enter PIN</key>
 	<string>Enter PIN</string>
 	<key>Enter code</key>
@@ -666,12 +806,18 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Expired — download the file again</string>
 	<key>Explains step by step without giving away the answer</key>
 	<string>Explains step by step without giving away the answer</string>
+	<key>Explorer — reads the relay code</key>
+	<string>Explorer — reads the relay code</string>
 	<key>External tool (MCP)</key>
 	<string>External tool (MCP)</string>
 	<key>Extra High</key>
 	<string>Extra High</string>
+	<key>Extra high</key>
+	<string>Extra high</string>
 	<key>Failed — tap retries</key>
 	<string>Failed — tap retries</string>
+	<key>Failed: 1 of 14 tests fails, see the last command</key>
+	<string>Failed: 1 of 14 tests fails, see the last command</string>
 	<key>Failure with the caller's explanation (failureText)</key>
 	<string>Failure with the caller's explanation (failureText)</string>
 	<key>Family A</key>
@@ -682,6 +828,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Fast</string>
 	<key>Fast and economical</key>
 	<string>Fast and economical</string>
+	<key>Fast and light</key>
+	<string>Fast and light</string>
 	<key>Faucet repair</key>
 	<string>Faucet repair</string>
 	<key>Favorites</key>
@@ -704,8 +852,12 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Files</string>
 	<key>Files you send in chats will appear here.</key>
 	<string>Files you send in chats will appear here.</string>
+	<key>Filter</key>
+	<string>Filter</string>
 	<key>Find where the code does this</key>
 	<string>Find where the code does this</string>
+	<key>Finished</key>
+	<string>Finished</string>
 	<key>Finishes the phrase and sends it</key>
 	<string>Finishes the phrase and sends it</string>
 	<key>First connection to this computer. Compare the fingerprint with ssh-keygen -lf on the computer.</key>
@@ -716,16 +868,24 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>First the app reads the chat (read-only), then offers “Create link”. Retrying after an error is read-only again.</string>
 	<key>Fix</key>
 	<string>Fix</string>
+	<key>Fix All</key>
+	<string>Fix All</string>
+	<key>Fix QR pairing on iPhone 5</key>
+	<string>Fix QR pairing on iPhone 5</string>
 	<key>Fix sign-in by link</key>
 	<string>Fix sign-in by link</string>
 	<key>Folders</key>
 	<string>Folders</string>
+	<key>For a computer that Codex reaches over SSH: a server or a Mac with Remote Login turned on.</key>
+	<string>For a computer that Codex reaches over SSH: a server or a Mac with Remote Login turned on.</string>
 	<key>For code, default</key>
 	<string>For code, default</string>
 	<key>For colleagues</key>
 	<string>For colleagues</string>
 	<key>For me</key>
 	<string>For me</string>
+	<key>For new tasks</key>
+	<string>For new tasks</string>
 	<key>For the city, a hybrid or city bike works well.
 
 A step-through frame is comfortable in everyday clothes, an internal gear hub needs less maintenance, and fenders and a rack are usually included.
@@ -740,8 +900,12 @@ Budget: from 35,000 ₽ and up.</string>
 	<string>For the city, a hybrid or city bike works well: a step-through frame, an internal gear hub…</string>
 	<key>For what budget?</key>
 	<string>For what budget?</string>
+	<key>Forget This Computer</key>
+	<string>Forget This Computer</string>
 	<key>Fork</key>
 	<string>Fork</string>
+	<key>Fork into a New Task</key>
+	<string>Fork into a New Task</string>
 	<key>Form</key>
 	<string>Form</string>
 	<key>Found %d sources</key>
@@ -750,10 +914,14 @@ Budget: from 35,000 ₽ and up.</string>
 	<string>Found 33 sources</string>
 	<key>Foundation</key>
 	<string>Foundation</string>
+	<key>Fr</key>
+	<string>Fr</string>
 	<key>Free inside the project</key>
 	<string>Free inside the project</string>
 	<key>Fri, Nov 14, 15:00</key>
 	<string>Fri, Nov 14, 15:00</string>
+	<key>Friendly</key>
+	<string>Friendly</string>
 	<key>From library</key>
 	<string>From library</string>
 	<key>From: </key>
@@ -762,6 +930,8 @@ Budget: from 35,000 ₽ and up.</string>
 	<string>Full access</string>
 	<key>Full-screen editor</key>
 	<string>Full-screen editor</string>
+	<key>GPT-5.5 · high</key>
+	<string>GPT-5.5 · high</string>
 	<key>General, for analysis and text</key>
 	<string>General, for analysis and text</string>
 	<key>Gift ideas</key>
@@ -786,6 +956,8 @@ Budget: from 35,000 ₽ and up.</string>
 	<string>Headings, lists, quote, table, links, and code. “Copy” on code appears at stage 7.</string>
 	<key>Headings, lists, quote, table, links, and code. “Copy” on code is stage 7.</key>
 	<string>Headings, lists, quote, table, links, and code. “Copy” on code is stage 7.</string>
+	<key>Held by ssh-agent</key>
+	<string>Held by ssh-agent</string>
 	<key>Hello!
 
 The kitchen faucet is leaking. When would be a good time to send a plumber?
@@ -824,6 +996,8 @@ Thanks, Anna</string>
 	<string>Hooks</string>
 	<key>Host</key>
 	<string>Host</string>
+	<key>Host: 192.168.1.20</key>
+	<string>Host: 192.168.1.20</string>
 	<key>Host: 192.168.1.30</key>
 	<string>Host: 192.168.1.30</string>
 	<key>How is the result?</key>
@@ -874,6 +1048,8 @@ Thanks, Anna</string>
 	<string>In the project</string>
 	<key>Input</key>
 	<string>Input</string>
+	<key>Install in Cydia</key>
+	<string>Install in Cydia</string>
 	<key>Instant</key>
 	<string>Instant</string>
 	<key>Instructions</key>
@@ -896,12 +1072,20 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Kazan in a weekend: on Saturday — the Kremlin, Kul Sharif Mosque, and Bauman Street, and the Kazanka embankment in the evening. On Sunday — the Old Tatar Quarter and the Chak-Chak Museum.
 
 From the airport, the Aeroexpress is most convenient: about 25 minutes to the station.</string>
+	<key>Key for this iPhone created</key>
+	<string>Key for this iPhone created</string>
+	<key>Keychain of this app</key>
+	<string>Keychain of this app</string>
 	<key>Language selection and “Copy / Share” are stage 7. At stage 8 the pair is fixed: “Detect → English”.</key>
 	<string>Language selection and “Copy / Share” are stage 7. At stage 8 the pair is fixed: “Detect → English”.</string>
 	<key>Large</key>
 	<string>Large</string>
 	<key>Larger</key>
 	<string>Larger</string>
+	<key>Last contact</key>
+	<string>Last contact</string>
+	<key>Last turn</key>
+	<string>Last turn</string>
 	<key>Launch</key>
 	<string>Launch</string>
 	<key>Launch without transition (10 s)</key>
@@ -946,6 +1130,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Listen</string>
 	<key>Listening</key>
 	<string>Listening</string>
+	<key>Load Earlier Events</key>
+	<string>Load Earlier Events</string>
 	<key>Locked chats</key>
 	<string>Locked chats</string>
 	<key>Locked chats (stage 6)</key>
@@ -974,14 +1160,24 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Login: alex</string>
 	<key>Logout: flip to sign-in</key>
 	<string>Logout: flip to sign-in</string>
+	<key>Long agentic work</key>
+	<string>Long agentic work</string>
 	<key>Long text</key>
 	<string>Long text</string>
 	<key>Low</key>
 	<string>Low</string>
+	<key>MCP tool</key>
+	<string>MCP tool</string>
+	<key>Mac mini (office)</key>
+	<string>Mac mini (office)</string>
+	<key>MacBook Pro (Nikolai)</key>
+	<string>MacBook Pro (Nikolai)</string>
 	<key>MacBook Pro · snapshot</key>
 	<string>MacBook Pro · snapshot</string>
 	<key>Mail, Messages…</key>
 	<string>Mail, Messages…</string>
+	<key>Mail-style compose</key>
+	<string>Mail-style compose</string>
 	<key>Make a trip plan:
 — Saturday: Kremlin, Kul Sharif
 — Sunday: Old Quarter
@@ -994,8 +1190,12 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Make a weekend trip plan for Kazan</string>
 	<key>Make the change and update the tests</key>
 	<string>Make the change and update the tests</string>
+	<key>Make the drawer sections configurable</key>
+	<string>Make the drawer sections configurable</string>
 	<key>Manually over SSH</key>
 	<string>Manually over SSH</string>
+	<key>Map the Codex features of usefulness 3 and above</key>
+	<string>Map the Codex features of usefulness 3 and above</string>
 	<key>Mar</key>
 	<string>Mar</string>
 	<key>Mark without a tile (RCBrandMark)</key>
@@ -1024,6 +1224,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Microphone</string>
 	<key>Microphone off</key>
 	<string>Microphone off</string>
+	<key>Mo</key>
+	<string>Mo</string>
 	<key>Mode</key>
 	<string>Mode</string>
 	<key>Mode, attachments, limit (stage 8+)</key>
@@ -1036,8 +1238,12 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Model choice appears from stage 8.</string>
 	<key>Model family</key>
 	<string>Model family</string>
+	<key>Model:</key>
+	<string>Model:</string>
 	<key>Modified</key>
 	<string>Modified</string>
+	<key>Mon</key>
+	<string>Mon</string>
 	<key>Month: 3000 JPY · year: 30000 JPY</key>
 	<string>Month: 3000 JPY · year: 30000 JPY</string>
 	<key>More</key>
@@ -1048,6 +1254,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>My Chef</string>
 	<key>My GPTs</key>
 	<string>My GPTs</string>
+	<key>Name</key>
+	<string>Name</string>
 	<key>Navigation</key>
 	<string>Navigation</string>
 	<key>Needs permission</key>
@@ -1058,8 +1266,14 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Network access</string>
 	<key>Network and outside — ask</key>
 	<string>Network and outside — ask</string>
+	<key>New Branch in a Separate Worktree</key>
+	<string>New Branch in a Separate Worktree</string>
+	<key>New Folder</key>
+	<string>New Folder</string>
 	<key>New PIN</key>
 	<string>New PIN</string>
+	<key>New Task</key>
+	<string>New Task</string>
 	<key>New branch in a separate worktree</key>
 	<string>New branch in a separate worktree</string>
 	<key>New chat</key>
@@ -1070,16 +1284,32 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>New chat in project “Vacation”. Its files and instructions are included.</string>
 	<key>New project</key>
 	<string>New project</string>
+	<key>New task</key>
+	<string>New task</string>
+	<key>New tasks will run on this computer. You can choose another one in the title of the task list.</key>
+	<string>New tasks will run on this computer. You can choose another one in the title of the task list.</string>
+	<key>Newest first</key>
+	<string>Newest first</string>
 	<key>Next</key>
 	<string>Next</string>
+	<key>No computer</key>
+	<string>No computer</string>
+	<key>No connection to %@. The list was saved at 00:58.</key>
+	<string>No connection to %@. The list was saved at 00:58.</string>
+	<key>No connection to the computer</key>
+	<string>No connection to the computer</string>
 	<key>No internet connection. Your draft is saved.</key>
 	<string>No internet connection. Your draft is saved.</string>
 	<key>No limit</key>
 	<string>No limit</string>
 	<key>No network</key>
 	<string>No network</string>
+	<key>None</key>
+	<string>None</string>
 	<key>Normal</key>
 	<string>Normal</string>
+	<key>Not Now</key>
+	<string>Not Now</string>
 	<key>Not recognized. The recording is saved.</key>
 	<string>Not recognized. The recording is saved.</string>
 	<key>Not sent</key>
@@ -1100,6 +1330,10 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Nothing selected</string>
 	<key>Nothing will happen without your permission</key>
 	<string>Nothing will happen without your permission</string>
+	<key>Nov 12</key>
+	<string>Nov 12</string>
+	<key>Nov 9</key>
+	<string>Nov 9</string>
 	<key>Occupation</key>
 	<string>Occupation</string>
 	<key>Off</key>
@@ -1110,20 +1344,36 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Offline</string>
 	<key>Offline showcase: no network, account or session. Build: OR6_UI_GALLERY=1.</key>
 	<string>Offline showcase: no network, account or session. Build: OR6_UI_GALLERY=1.</string>
+	<key>Offline · seen yesterday at 19:12</key>
+	<string>Offline · seen yesterday at 19:12</string>
 	<key>Offline · seen yesterday at 19:40</key>
 	<string>Offline · seen yesterday at 19:40</string>
 	<key>Old report.pdf</key>
 	<string>Old report.pdf</string>
 	<key>On</key>
 	<string>On</string>
+	<key>Online · Codex 0.48 · via ChatGPT</key>
+	<string>Online · Codex 0.48 · via ChatGPT</string>
+	<key>Online · SSH 192.168.1.20</key>
+	<string>Online · SSH 192.168.1.20</string>
+	<key>Online · via ChatGPT</key>
+	<string>Online · via ChatGPT</string>
+	<key>Only Now</key>
+	<string>Only Now</string>
 	<key>Only manually</key>
 	<string>Only manually</string>
 	<key>Only now</key>
 	<string>Only now</string>
 	<key>Only on a separate machine</key>
 	<string>Only on a separate machine</string>
+	<key>Only what the computer offers is listed.</key>
+	<string>Only what the computer offers is listed.</string>
 	<key>Open</key>
 	<string>Open</string>
+	<key>Open Codex on the computer</key>
+	<string>Open Codex on the computer</string>
+	<key>Open Explorer</key>
+	<string>Open Explorer</string>
 	<key>Open chat with drawer</key>
 	<string>Open chat with drawer</string>
 	<key>Open image</key>
@@ -1142,6 +1392,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Open “Selection”</string>
 	<key>Open “Translate”</key>
 	<string>Open “Translate”</string>
+	<key>OpenSSH is needed</key>
+	<string>OpenSSH is needed</string>
 	<key>Opens from the research card: “Open report”. “Save PDF” is stage 6.</key>
 	<string>Opens from the research card: “Open report”. “Save PDF” is stage 6.</string>
 	<key>Opens the ChatGPT login page</key>
@@ -1156,10 +1408,18 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Opens the link</string>
 	<key>Opens the list of changed files</key>
 	<string>Opens the list of changed files</string>
+	<key>Order</key>
+	<string>Order</string>
 	<key>Ordinary</key>
 	<string>Ordinary</string>
 	<key>Ordinary chat</key>
 	<string>Ordinary chat</string>
+	<key>Other Computer…</key>
+	<string>Other Computer…</string>
+	<key>P1 · OR6CodexPairRelay.m:14 — the stream id changes on every initialize</key>
+	<string>P1 · OR6CodexPairRelay.m:14 — the stream id changes on every initialize</string>
+	<key>P2 · session.m:41 — the test leaves a temporary folder</key>
+	<string>P2 · session.m:41 — the test leaves a temporary folder</string>
 	<key>PDF ready</key>
 	<string>PDF ready</string>
 	<key>PDF saved</key>
@@ -1172,8 +1432,22 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Page %d</string>
 	<key>Page background: light linen (rc-linen-light.png). Without the PNG, components fall back to a solid color.</key>
 	<string>Page background: light linen (rc-linen-light.png). Without the PNG, components fall back to a solid color.</string>
+	<key>Pair a computer</key>
+	<string>Pair a computer</string>
+	<key>Paired · not used for tasks</key>
+	<string>Paired · not used for tasks</string>
+	<key>Pairing</key>
+	<string>Pairing</string>
+	<key>Pairing by QR fails on the iPhone 5. Read the device log, find the cause and fix it.</key>
+	<string>Pairing by QR fails on the iPhone 5. Read the device log, find the cause and fix it.</string>
+	<key>Pairing by QR fails on the iPhone 5. Read the device log, find the cause and fix it. Run the offline tests before finishing.</key>
+	<string>Pairing by QR fails on the iPhone 5. Read the device log, find the cause and fix it. Run the offline tests before finishing.</string>
 	<key>Pairing code</key>
 	<string>Pairing code</string>
+	<key>Pairing with the computer</key>
+	<string>Pairing with the computer</string>
+	<key>Pairing works on iPhone 5</key>
+	<string>Pairing works on iPhone 5</string>
 	<key>Palette</key>
 	<string>Palette</string>
 	<key>Part not shown at this stage</key>
@@ -1192,6 +1466,10 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Permission</string>
 	<key>Permissions</key>
 	<string>Permissions</string>
+	<key>Permissions:</key>
+	<string>Permissions:</string>
+	<key>Personality</key>
+	<string>Personality</string>
 	<key>Photo.jpg</key>
 	<string>Photo.jpg</string>
 	<key>Photos</key>
@@ -1208,6 +1486,10 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Plan</string>
 	<key>Plan </key>
 	<string>Plan </string>
+	<key>Plan first</key>
+	<string>Plan first</string>
+	<key>Plan is ready: 6 steps. Run it?</key>
+	<string>Plan is ready: 6 steps. Run it?</string>
 	<key>Plan: write what to change</key>
 	<string>Plan: write what to change</string>
 	<key>Playback (RCPlaybackView)</key>
@@ -1240,6 +1522,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Port: 22</string>
 	<key>Position %@ of %@</key>
 	<string>Position %@ of %@</string>
+	<key>Pragmatic</key>
+	<string>Pragmatic</string>
 	<key>Preparing to send (live countdown)</key>
 	<string>Preparing to send (live countdown)</string>
 	<key>Preparing to send: lamp on “Send”</key>
@@ -1260,16 +1544,26 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Pro</string>
 	<key>Profile</key>
 	<string>Profile</string>
+	<key>Project</key>
+	<string>Project</string>
+	<key>Project Files</key>
+	<string>Project Files</string>
 	<key>Project files</key>
 	<string>Project files</string>
+	<key>Project:</key>
+	<string>Project:</string>
 	<key>Projects</key>
 	<string>Projects</string>
+	<key>Pull request #42 opened</key>
+	<string>Pull request #42 opened</string>
 	<key>Pull to refresh</key>
 	<string>Pull to refresh</string>
 	<key>Putting together a two-day plan</key>
 	<string>Putting together a two-day plan</string>
 	<key>Python: reading CSV</key>
 	<string>Python: reading CSV</string>
+	<key>QR, code, pairing steps, SSH</key>
+	<string>QR, code, pairing steps, SSH</string>
 	<key>Quarterly report.pdf</key>
 	<string>Quarterly report.pdf</string>
 	<key>Questions → placeholder before stage 7</key>
@@ -1304,12 +1598,18 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Read aloud mini player</string>
 	<key>Read answers aloud</key>
 	<string>Read answers aloud</string>
+	<key>Read only</key>
+	<string>Read only</string>
+	<key>Read only · a subagent of «%@»</key>
+	<string>Read only · a subagent of «%@»</string>
 	<key>Read only: the service values and where to change them.</key>
 	<string>Read only: the service values and where to change them.</string>
 	<key>Reading aloud</key>
 	<string>Reading aloud</string>
 	<key>Reading the latest version of the chat. Nothing is published.</key>
 	<string>Reading the latest version of the chat. Nothing is published.</string>
+	<key>Reading the relay code: **OR6CodexPairRelay.m** and the session in **OR6CodexSession.m**.</key>
+	<string>Reading the relay code: **OR6CodexPairRelay.m** and the session in **OR6CodexSession.m**.</string>
 	<key>Reading, edits and commands in the project folder go without questions. Network and anything outside the project ask first.</key>
 	<string>Reading, edits and commands in the project folder go without questions. Network and anything outside the project ask first.</string>
 	<key>Reads the chat again. No link is created</key>
@@ -1324,6 +1624,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Ready to send · 820 KB</string>
 	<key>Ready: model picker (stage 8+)</key>
 	<string>Ready: model picker (stage 8+)</string>
+	<key>Reasoning</key>
+	<string>Reasoning</string>
 	<key>Reasoning depth</key>
 	<string>Reasoning depth</string>
 	<key>Recipes from what’s in your fridge</key>
@@ -1350,6 +1652,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Refreshing…</string>
 	<key>Regenerate</key>
 	<string>Regenerate</string>
+	<key>Release notes for 1.0.1</key>
+	<string>Release notes for 1.0.1</string>
 	<key>Remind me about the meeting</key>
 	<string>Remind me about the meeting</string>
 	<key>Remove %@</key>
@@ -1368,8 +1672,14 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Replace</string>
 	<key>Replace attachment?</key>
 	<string>Replace attachment?</string>
+	<key>Reply to Codex</key>
+	<string>Reply to Codex</string>
 	<key>Report</key>
 	<string>Report</string>
+	<key>Report a Problem</key>
+	<string>Report a Problem</string>
+	<key>Report a Problem…</key>
+	<string>Report a Problem…</string>
 	<key>Report a problem</key>
 	<string>Report a problem</string>
 	<key>Report — from stage 7</key>
@@ -1386,6 +1696,10 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Research report (stage 7)</string>
 	<key>Research → placeholder before stage 7</key>
 	<string>Research → placeholder before stage 7</string>
+	<key>Restore</key>
+	<string>Restore</string>
+	<key>Restored</key>
+	<string>Restored</string>
 	<key>Restoring session…</key>
 	<string>Restoring session…</string>
 	<key>Result unknown — no retry</key>
@@ -1404,8 +1718,14 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Revenue, M RUB</string>
 	<key>Review</key>
 	<string>Review</string>
+	<key>Review · 2 remarks</key>
+	<string>Review · 2 remarks</string>
+	<key>Reviewer — 1 remark</key>
+	<string>Reviewer — 1 remark</string>
 	<key>Rotate</key>
 	<string>Rotate</string>
+	<key>Run the offline tests · in ~/Projects/chatgpt-x</key>
+	<string>Run the offline tests · in ~/Projects/chatgpt-x</string>
 	<key>Run the plan</key>
 	<string>Run the plan</string>
 	<key>Run the sign-in module tests · in ~/src/shop-web</key>
@@ -1414,10 +1734,16 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Run the tests and show the diff</string>
 	<key>Running</key>
 	<string>Running</string>
+	<key>Running · 2</key>
+	<string>Running · 2</string>
+	<key>Running: gmake package (2 min)</key>
+	<string>Running: gmake package (2 min)</string>
 	<key>Running…</key>
 	<string>Running…</string>
 	<key>Russian</key>
 	<string>Russian</string>
+	<key>Sa</key>
+	<string>Sa</string>
 	<key>Safari</key>
 	<string>Safari</string>
 	<key>Sales are growing for the third month in a row:</key>
@@ -1444,6 +1770,10 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Saving…</string>
 	<key>Scan</key>
 	<string>Scan</string>
+	<key>Scan Again</key>
+	<string>Scan Again</string>
+	<key>Scan QR Code</key>
+	<string>Scan QR Code</string>
 	<key>Scan QR code</key>
 	<string>Scan QR code</string>
 	<key>Scan.png</key>
@@ -1462,8 +1792,12 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Search chats</string>
 	<key>Search everywhere</key>
 	<string>Search everywhere</string>
+	<key>Search files</key>
+	<string>Search files</string>
 	<key>Search library</key>
 	<string>Search library</string>
+	<key>Search tasks</key>
+	<string>Search tasks</string>
 	<key>Searching for sights in Kazan</key>
 	<string>Searching for sights in Kazan</string>
 	<key>Searching the web</key>
@@ -1506,8 +1840,12 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Settings</string>
 	<key>Settings form (API 7)</key>
 	<string>Settings form (API 7)</string>
+	<key>Settings › Remote control</key>
+	<string>Settings › Remote control</string>
 	<key>Share</key>
 	<string>Share</string>
+	<key>Share Card</key>
+	<string>Share Card</string>
 	<key>Share link</key>
 	<string>Share link</string>
 	<key>Shared conversation · read-only</key>
@@ -1520,18 +1858,24 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Short and to the point.</string>
 	<key>Should read: (tiramisu). (desu, masu). *not italic*, C:\temp; code keeps its backslash.</key>
 	<string>Should read: (tiramisu). (desu, masu). *not italic*, C:\temp; code keeps its backslash.</string>
+	<key>Show</key>
+	<string>Show</string>
 	<key>Show analysis code ›</key>
 	<string>Show analysis code ›</string>
 	<key>Show more</key>
 	<string>Show more</string>
 	<key>Show my name</key>
 	<string>Show my name</string>
+	<key>Show the QR code</key>
+	<string>Show the QR code</string>
 	<key>Showcase</key>
 	<string>Showcase</string>
 	<key>Shown (real image)</key>
 	<string>Shown (real image)</string>
 	<key>Shown for reference. You can change this in the web version.</key>
 	<string>Shown for reference. You can change this in the web version.</string>
+	<key>Shown only on this iPhone.</key>
+	<string>Shown only on this iPhone.</string>
 	<key>Shows more output</key>
 	<string>Shows more output</string>
 	<key>Shows only the last lines</key>
@@ -1550,6 +1894,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Sign-in page frame</string>
 	<key>Sign-in page with error</key>
 	<string>Sign-in page with error</string>
+	<key>Signed in to the same ChatGPT account.</key>
+	<string>Signed in to the same ChatGPT account.</string>
 	<key>Signing the account request</key>
 	<string>Signing the account request</string>
 	<key>Single line and read-only</key>
@@ -1562,6 +1908,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Small controls</string>
 	<key>Smaller</key>
 	<string>Smaller</string>
+	<key>Something else</key>
+	<string>Something else</string>
 	<key>Sound</key>
 	<string>Sound</string>
 	<key>Sound off</key>
@@ -1600,18 +1948,26 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Stage 8 · model, attachments, voice</string>
 	<key>Stage 9 · reliability and text</key>
 	<string>Stage 9 · reliability and text</string>
+	<key>Staged</key>
+	<string>Staged</string>
 	<key>Stages 10–9</key>
 	<string>Stages 10–9</string>
 	<key>Stages 10–9: “New chat” and history by date, without search.</key>
 	<string>Stages 10–9: “New chat” and history by date, without search.</string>
 	<key>Standard</key>
 	<string>Standard</string>
+	<key>Start</key>
+	<string>Start</string>
 	<key>Stop</key>
 	<string>Stop</string>
 	<key>Stop the command</key>
 	<string>Stop the command</string>
 	<key>Stopped</key>
 	<string>Stopped</string>
+	<key>Stopped by you</key>
+	<string>Stopped by you</string>
+	<key>Stopped or hung</key>
+	<string>Stopped or hung</string>
 	<key>Stops reading aloud</key>
 	<string>Stops reading aloud</string>
 	<key>Stream with cursor</key>
@@ -1622,12 +1978,16 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Streaming answer: “Stop” (stage 9+)</string>
 	<key>Study</key>
 	<string>Study</string>
+	<key>Su</key>
+	<string>Su</string>
 	<key>Subagents</key>
 	<string>Subagents</string>
 	<key>Subagents · 3</key>
 	<string>Subagents · 3</string>
 	<key>Subject:</key>
 	<string>Subject:</string>
+	<key>Sun</key>
+	<string>Sun</string>
 	<key>Swap languages</key>
 	<string>Swap languages</string>
 	<key>Swipe a task left to archive it; hold it for the menu.</key>
@@ -1636,6 +1996,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Swipe to delete (stage 7)</string>
 	<key>Swipe to delete — from stage 7</key>
 	<string>Swipe to delete — from stage 7</string>
+	<key>System</key>
+	<string>System</string>
 	<key>System + manual choice</key>
 	<string>System + manual choice</string>
 	<key>System controls</key>
@@ -1644,6 +2006,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>System sheets and alerts</string>
 	<key>System “Open in” menu with iPhone apps.</key>
 	<string>System “Open in” menu with iPhone apps.</string>
+	<key>Take Photo</key>
+	<string>Take Photo</string>
 	<key>Tap a file for its status, retry or replace. ✕ removes the file from the message.</key>
 	<string>Tap a file for its status, retry or replace. ✕ removes the file from the message.</string>
 	<key>Tap the orb to interrupt</key>
@@ -1658,6 +2022,10 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Tapping an attachment (didTapAttachmentAtIndex, detail)</string>
 	<key>Tapping the title with ▾ opens the model picker. iOS 6 takes the status bar tint from the navigation bar.</key>
 	<string>Tapping the title with ▾ opens the model picker. iOS 6 takes the status bar tint from the navigation bar.</string>
+	<key>Task</key>
+	<string>Task</string>
+	<key>Task Settings</key>
+	<string>Task Settings</string>
 	<key>Task actions</key>
 	<string>Task actions</string>
 	<key>Task list</key>
@@ -1666,10 +2034,14 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Task menu</string>
 	<key>Task name</key>
 	<string>Task name</string>
+	<key>Task started</key>
+	<string>Task started</string>
 	<key>Tasks</key>
 	<string>Tasks</string>
 	<key>Tasks and archive</key>
 	<string>Tasks and archive</string>
+	<key>Tasks on this computer stay on it. To use it from the iPhone again, pair it again.</key>
+	<string>Tasks on this computer stay on it. To use it from the iPhone again, pair it again.</string>
 	<key>Tatar</key>
 	<string>Tatar</string>
 	<key>Tell a long story</key>
@@ -1688,6 +2060,10 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Temporary chat: graphite (stage 8+)</string>
 	<key>Terminal</key>
 	<string>Terminal</string>
+	<key>Test time, s</key>
+	<string>Test time, s</string>
+	<key>Tester — 5 test suites passed</key>
+	<string>Tester — 5 test suites passed</string>
 	<key>Tests for the date parser</key>
 	<string>Tests for the date parser</string>
 	<key>Text</key>
@@ -1702,6 +2078,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Text to select</string>
 	<key>Text to translate</key>
 	<string>Text to translate</string>
+	<key>Th</key>
+	<string>Th</string>
 	<key>Thanks</key>
 	<string>Thanks</string>
 	<key>Thanks!</key>
@@ -1726,6 +2104,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>The app would retry the download</string>
 	<key>The cache is not reset when browserslist changes: after a browser update the CSS stays old.</key>
 	<string>The cache is not reset when browserslist changes: after a browser update the CSS stays old.</string>
+	<key>The code has expired. Show a new code on the computer and try again.</key>
+	<string>The code has expired. Show a new code on the computer and try again.</string>
 	<key>The code is shown in Codex on the computer: Settings › Mobile device.</key>
 	<string>The code is shown in Codex on the computer: Settings › Mobile device.</string>
 	<key>The download is not repeated</key>
@@ -1734,10 +2114,16 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>The field grows up to 118 pt; “⤢” appears on a tall field from stage 7. All fields are interactive: “+”, microphone, send.</string>
 	<key>The file is no longer on this iPhone.</key>
 	<string>The file is no longer on this iPhone.</string>
+	<key>The iPhone controls Codex running on your Mac or PC.</key>
+	<string>The iPhone controls Codex running on your Mac or PC.</string>
+	<key>The key is held by ssh-agent (OpenSSH from Cydia) and never leaves it. After the iPhone restarts, pair the computer again.</key>
+	<string>The key is held by ssh-agent (OpenSSH from Cydia) and never leaves it. After the iPhone restarts, pair the computer again.</string>
 	<key>The link could not be created. Nothing was published.</key>
 	<string>The link could not be created. Nothing was published.</string>
 	<key>The list comes from the account; models it does not offer are not shown.</key>
 	<string>The list comes from the account; models it does not offer are not shown.</string>
+	<key>The list refreshes when you open it.</key>
+	<string>The list refreshes when you open it.</string>
 	<key>The microphone in any field above starts a live simulation: recording → “Recognizing…” → text in the field.</key>
 	<string>The microphone in any field above starts a live simulation: recording → “Recognizing…” → text in the field.</string>
 	<key>The page did not load. Check your connection.</key>
@@ -1752,10 +2138,18 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>The result is unknown. It is not retried, so the recording is not uploaded twice.</string>
 	<key>The second question takes no own answer (allowFreeText NO).</key>
 	<string>The second question takes no own answer (allowFreeText NO).</string>
+	<key>The server rejects the device key: it is **software_exportable**. I will keep the key in ssh-agent from OpenSSH and label it *os_protected_nonextractable*.</key>
+	<string>The server rejects the device key: it is **software_exportable**. I will keep the key in ssh-agent from OpenSSH and label it *os_protected_nonextractable*.</string>
 	<key>The service rate-limited requests. Sending will resume automatically in 2 minutes; your draft is saved.</key>
 	<string>The service rate-limited requests. Sending will resume automatically in 2 minutes; your draft is saved.</string>
+	<key>The session rejects any message key it does not know. Live app-servers add **emittedAtMs** to notifications.</key>
+	<string>The session rejects any message key it does not know. Live app-servers add **emittedAtMs** to notifications.</string>
 	<key>The slider only changes the sample on this page; the global size is the toggle in the component list.</key>
 	<string>The slider only changes the sample on this page; the global size is the toggle in the component list.</string>
+	<key>The stream id changes on every initialize; keep it for a resumed stream so the server can replay.</key>
+	<string>The stream id changes on every initialize; keep it for a resumed stream so the server can replay.</string>
+	<key>The task's logs go with the report. For a cloud task they can include file contents and command output.</key>
+	<string>The task's logs go with the report. For a cloud task they can include file contents and command output.</string>
 	<key>The upload result is unknown. It is not retried automatically.</key>
 	<string>The upload result is unknown. It is not retried automatically.</string>
 	<key>Theme and buttons</key>
@@ -1774,6 +2168,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Thinking…</string>
 	<key>This chat won’t be saved to history or memory. A copy may be kept on servers for up to 30 days.</key>
 	<string>This chat won’t be saved to history or memory. A copy may be kept on servers for up to 30 days.</string>
+	<key>This iPhone's key</key>
+	<string>This iPhone's key</string>
 	<key>This is how ChatGPT answers and your messages will look.</key>
 	<string>This is how ChatGPT answers and your messages will look.</string>
 	<key>This part of the answer cannot be shown on the iPhone yet — it is saved in the conversation.</key>
@@ -1800,12 +2196,16 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Today</string>
 	<key>Today’s upload limit is reached — resets at 18:40. You can send text without the attachment.</key>
 	<string>Today’s upload limit is reached — resets at 18:40. You can send text without the attachment.</string>
+	<key>Tokens this week, thousands</key>
+	<string>Tokens this week, thousands</string>
 	<key>Too many attempts</key>
 	<string>Too many attempts</string>
 	<key>Too many attempts. Try again in %d min</key>
 	<string>Too many attempts. Try again in %d min</string>
 	<key>Too many attempts. Try again in %d s</key>
 	<string>Too many attempts. Try again in %d s</string>
+	<key>Too slow</key>
+	<string>Too slow</string>
 	<key>Translate</key>
 	<string>Translate</string>
 	<key>Translate (stage 8)</key>
@@ -1832,14 +2232,22 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Trip plan to Kazan</string>
 	<key>Trust</key>
 	<string>Trust</string>
+	<key>Try the stock UIWebView for Reflect</key>
+	<string>Try the stock UIWebView for Reflect</string>
+	<key>Tu</key>
+	<string>Tu</string>
 	<key>Turn on the microphone to continue</key>
 	<string>Turn on the microphone to continue</string>
 	<key>Turn-by-turn voice</key>
 	<string>Turn-by-turn voice</string>
 	<key>Turn-by-turn voice (stage 8)</key>
 	<string>Turn-by-turn voice (stage 8)</string>
+	<key>Turned off on this computer</key>
+	<string>Turned off on this computer</string>
 	<key>Type or paste text</key>
 	<string>Type or paste text</string>
+	<key>Type the code shown under the QR code in Codex on the computer.</key>
+	<string>Type the code shown under the QR code in Codex on the computer.</string>
 	<key>UIAppearance: bars, UISwitch, tables</key>
 	<string>UIAppearance: bars, UISwitch, tables</string>
 	<key>Unavailable</key>
@@ -1850,16 +2258,32 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Unknown server key</string>
 	<key>Unlocked</key>
 	<string>Unlocked</string>
+	<key>Unofficial app. Not affiliated with OpenAI.</key>
+	<string>Unofficial app. Not affiliated with OpenAI.</string>
+	<key>Unstaged</key>
+	<string>Unstaged</string>
 	<key>Up to 1,500 characters. The service may have its own limits.</key>
 	<string>Up to 1,500 characters. The service may have its own limits.</string>
 	<key>Update dependencies</key>
 	<string>Update dependencies</string>
+	<key>Update the kit gallery screenshots</key>
+	<string>Update the kit gallery screenshots</string>
+	<key>Updated at 01:04</key>
+	<string>Updated at 01:04</string>
 	<key>Uploading · 40%</key>
 	<string>Uploading · 40%</string>
+	<key>Use for Tasks</key>
+	<string>Use for Tasks</string>
 	<key>Use personalization</key>
 	<string>Use personalization</string>
+	<key>User</key>
+	<string>User</string>
 	<key>User messages</key>
 	<string>User messages</string>
+	<key>User: oz</key>
+	<string>User: oz</string>
+	<key>Uses more of the limit</key>
+	<string>Uses more of the limit</string>
 	<key>Vacation</key>
 	<string>Vacation</string>
 	<key>Values</key>
@@ -1868,6 +2292,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Version %@</string>
 	<key>Via custom copy handler</key>
 	<string>Via custom copy handler</string>
+	<key>Viewfinder: frame the QR code</key>
+	<string>Viewfinder: frame the QR code</string>
 	<key>Viewfinder: frame the page</key>
 	<string>Viewfinder: frame the page</string>
 	<key>Voice</key>
@@ -1888,6 +2314,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Voice — from stage 8</string>
 	<key>Voice: %@</key>
 	<string>Voice: %@</string>
+	<key>Waiting first</key>
+	<string>Waiting first</string>
 	<key>Waiting for answer: dots</key>
 	<string>Waiting for answer: dots</string>
 	<key>Waiting for connection — will be sent once</key>
@@ -1898,6 +2326,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Waiting for your decision</string>
 	<key>Watercolor: lighthouse on a cliff at sunset</key>
 	<string>Watercolor: lighthouse on a cliff at sunset</string>
+	<key>We</key>
+	<string>We</string>
 	<key>Web search</key>
 	<string>Web search</string>
 	<key>Weekly menu</key>
@@ -1912,6 +2342,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>What</string>
 	<key>What can I help with?</key>
 	<string>What can I help with?</string>
+	<key>What happened</key>
+	<string>What happened</string>
 	<key>What is in the photo?</key>
 	<string>What is in the photo?</string>
 	<key>What is in these files?</key>
@@ -1924,16 +2356,28 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>What matters more?</string>
 	<key>What should I wear?</key>
 	<string>What should I wear?</string>
+	<key>What went wrong?</key>
+	<string>What went wrong?</string>
 	<key>What would you like to change?</key>
 	<string>What would you like to change?</string>
 	<key>When</key>
 	<string>When</string>
+	<key>When off, the computer stays paired but is not offered for new tasks.</key>
+	<string>When off, the computer stays paired but is not offered for new tasks.</string>
 	<key>Where</key>
 	<string>Where</string>
+	<key>Where should Codex make its changes?</key>
+	<string>Where should Codex make its changes?</string>
+	<key>Where should the device key live?</key>
+	<string>Where should the device key live?</string>
+	<key>Where to Run</key>
+	<string>Where to Run</string>
 	<key>Where to make the changes</key>
 	<string>Where to make the changes</string>
 	<key>Where to run</key>
 	<string>Where to run</string>
+	<key>Where:</key>
+	<string>Where:</string>
 	<key>White</key>
 	<string>White</string>
 	<key>Who is the text for?</key>
@@ -1962,6 +2406,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Writing report</string>
 	<key>Wrong PIN</key>
 	<string>Wrong PIN</string>
+	<key>Wrong result</key>
+	<string>Wrong result</string>
 	<key>Yesterday</key>
 	<string>Yesterday</string>
 	<key>You</key>
@@ -1972,6 +2418,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>You can continue by text in the same chat.</string>
 	<key>You logged out of ChatGPT X. Your history remains in your account.</key>
 	<string>You logged out of ChatGPT X. Your history remains in your account.</string>
+	<key>You logged out.</key>
+	<string>You logged out.</string>
 	<key>Your ChatGPT account and all your history on an iPhone with iOS 6.</key>
 	<string>Your ChatGPT account and all your history on an iPhone with iOS 6.</string>
 	<key>Your name is not shown.</key>
@@ -1982,12 +2430,18 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Your own answer</string>
 	<key>You’re welcome! Have a nice day.</key>
 	<string>You’re welcome! Have a nice day.</string>
+	<key>added</key>
+	<string>added</string>
 	<key>address</key>
 	<string>address</string>
 	<key>after</key>
 	<string>after</string>
 	<key>before</key>
 	<string>before</string>
+	<key>branch</key>
+	<string>branch</string>
+	<key>browse, preview, choose a folder</key>
+	<string>browse, preview, choose a folder</string>
 	<key>budget %d %%</key>
 	<string>budget %d %%</string>
 	<key>budget used up</key>
@@ -1998,20 +2452,42 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>colors, linen, RCButton</string>
 	<key>comments: %lu</key>
 	<string>comments: %lu</string>
+	<key>computers and cloud, Wi-Fi style</key>
+	<string>computers and cloud, Wi-Fi style</string>
+	<key>days in a row</key>
+	<string>days in a row</string>
+	<key>details, rename, forget</key>
+	<string>details, rename, forget</string>
+	<key>diff scopes and review</key>
+	<string>diff scopes and review</string>
 	<key>done</key>
 	<string>done</string>
+	<key>done · chatgpt-x</key>
+	<string>done · chatgpt-x</string>
+	<key>empty</key>
+	<string>empty</string>
 	<key>err: no network</key>
 	<string>err: no network</string>
 	<key>exit %ld</key>
 	<string>exit %ld</string>
 	<key>failed</key>
 	<string>failed</string>
+	<key>feedback with logs</key>
+	<string>feedback with logs</string>
+	<key>files</key>
+	<string>files</string>
 	<key>files: %lu</key>
 	<string>files: %lu</string>
 	<key>goal, subagents, hooks, settings, files, archive</key>
 	<string>goal, subagents, hooks, settings, files, archive</string>
+	<key>history, approvals, plan, subagents</key>
+	<string>history, approvals, plan, subagents</string>
 	<key>hook post-run · linter · stopped the task: 2 flake8 errors · 1.2 s</key>
 	<string>hook post-run · linter · stopped the task: 2 flake8 errors · 1.2 s</string>
+	<key>hook pre-commit · clang-format · ok 0.4 s</key>
+	<string>hook pre-commit · clang-format · ok 0.4 s</string>
+	<key>hook pre-push · secrets scan · blocked 1 file</key>
+	<string>hook pre-push · secrets scan · blocked 1 file</string>
 	<key>hook pre-run · working copy check · passed · 0.4 s</key>
 	<string>hook pre-run · working copy check · passed · 0.4 s</string>
 	<key>iPhone confirmed</key>
@@ -2026,6 +2502,8 @@ plt.title("Revenue, M RUB")</key>
 	<string>import matplotlib.pyplot as plt
 plt.bar(["Jan","Feb","Mar"], [1.2, 1.5, 1.9])
 plt.title("Revenue, M RUB")</string>
+	<key>in progress</key>
+	<string>in progress</string>
 	<key>in use</key>
 	<string>in use</string>
 	<key>line %ld</key>
@@ -2036,24 +2514,50 @@ plt.title("Revenue, M RUB")</string>
 	<string>lines added: %ld, removed: %ld</string>
 	<key>lines removed</key>
 	<string>lines removed</string>
+	<key>list, search, archive, empty and offline</key>
+	<string>list, search, archive, empty and offline</string>
+	<key>main · in place</key>
+	<string>main · in place</string>
+	<key>main · new worktree</key>
+	<string>main · new worktree</string>
+	<key>model, reasoning, speed, personality</key>
+	<string>model, reasoning, speed, personality</string>
 	<key>no preference</key>
 	<string>no preference</string>
+	<key>openrevive/chatgpt-x · Ubuntu 24.04</key>
+	<string>openrevive/chatgpt-x · Ubuntu 24.04</string>
+	<key>openrevive/code · Ubuntu 24.04</key>
+	<string>openrevive/code · Ubuntu 24.04</string>
 	<key>plan, network, MCP, review, connections, model</key>
 	<string>plan, network, MCP, review, connections, model</string>
+	<key>profile, figures, defaults</key>
+	<string>profile, figures, defaults</string>
 	<key>query: «css build»</key>
 	<string>query: «css build»</string>
+	<key>removed</key>
+	<string>removed</string>
 	<key>running</key>
 	<string>running</string>
+	<key>running and finished</key>
+	<string>running and finished</string>
+	<key>running · chatgpt-x</key>
+	<string>running · chatgpt-x</string>
 	<key>source</key>
 	<string>source</string>
 	<key>sources</key>
 	<string>sources</string>
 	<key>sources (2–4)</key>
 	<string>sources (2–4)</string>
+	<key>ssh-agent from OpenSSH</key>
+	<string>ssh-agent from OpenSSH</string>
 	<key>stopped</key>
 	<string>stopped</string>
 	<key>stopped with an error</key>
 	<string>stopped with an error</string>
+	<key>subagent · read only</key>
+	<string>subagent · read only</string>
+	<key>tasks</key>
+	<string>tasks</string>
 	<key>tasks this week</key>
 	<string>tasks this week</string>
 	<key>terminal, files, permission, diff (Codex tier 1)</key>
@@ -2062,8 +2566,14 @@ plt.title("Revenue, M RUB")</string>
 	<string>text size, segments, account, swipe</string>
 	<key>title: «Reset the CSS cache when browserslist changes»</key>
 	<string>title: «Reset the CSS cache when browserslist changes»</string>
+	<key>today, 01:04</key>
+	<string>today, 01:04</string>
 	<key>waiting for approval</key>
 	<string>waiting for approval</string>
+	<key>waits for you</key>
+	<string>waits for you</string>
+	<key>waits for you · chatgpt-x</key>
+	<string>waits for you · chatgpt-x</string>
 	<key>warn: session expired</key>
 	<string>warn: session expired</string>
 	<key>«Mention» adds the file to the task's next message.</key>
@@ -2100,11 +2610,5 @@ plt.title("Revenue, M RUB")</string>
 	<string>… %lu more lines</string>
 	<key>☰ or swiping the navbar right opens the drawer; tapping or swiping the screen back closes it. “Close showcase” or the account row at the bottom returns here.</key>
 	<string>☰ or swiping the navbar right opens the drawer; tapping or swiping the screen back closes it. “Close showcase” or the account row at the bottom returns here.</string>
-	<key>Viewfinder: frame the QR code</key>
-	<string>Viewfinder: frame the QR code</string>
-	<key>Unofficial app. Not affiliated with OpenAI.</key>
-	<string>Unofficial app. Not affiliated with OpenAI.</string>
-	<key>You logged out.</key>
-	<string>You logged out.</string>
 </dict>
 </plist>
