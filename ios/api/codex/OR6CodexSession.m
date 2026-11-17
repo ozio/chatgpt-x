@@ -1,4 +1,5 @@
 #import "OR6CodexSession.h"
+#import "pair/OR6CodexPairDebug.h"
 #import "OR6CodexPolicy8.h"
 #import <mach/mach_time.h>
 #import <dispatch/dispatch.h>
@@ -24,12 +25,21 @@ static BOOL Mutates(NSString*m){return![@[@"initialize",@"thread/goal/get",@"con
 - (BOOL)contextIsCurrent{return YES;}
 - (void)verifyAdmission:(OR6APIReply)completion{
  [self send:@"account/read"params:@{@"refreshToken":@NO}operationID:nil completion:^(NSDictionary*account,NSError*admission){
-  BOOL match=[account[@"account"]isKindOfClass:NSDictionary.class]&&[account[@"workspaceRouting"]isKindOfClass:NSDictionary.class]&&[account[@"account"][@"type"]isEqual:@"chatgpt"]&&OR6CodexText(account[@"account"][@"email"],256,NO)&&[[account[@"account"][@"email"]lowercaseString]isEqual:[_context[@"owner"]lowercaseString]]&&[account[@"workspaceRouting"][@"chatgptAccountId"]isEqual:_context[@"workspace"]];
+  BOOL match;
+  if([_context[@"accountEmailDigest"]isKindOfClass:NSString.class]){
+   // Relay: the computer's app-server must be signed in to this ChatGPT account
+   // (email digest), and to this workspace when it reports routing (null is allowed).
+   id routing=account[@"workspaceRouting"];BOOL chatgpt=[account[@"account"]isKindOfClass:NSDictionary.class]&&[account[@"account"][@"type"]isEqual:@"chatgpt"]&&OR6CodexText(account[@"account"][@"email"],256,NO);
+   BOOL email=chatgpt&&[OR6CodexDigest([account[@"account"][@"email"]lowercaseString])isEqual:_context[@"accountEmailDigest"]];
+   BOOL workspace=!routing||routing==NSNull.null||([routing isKindOfClass:NSDictionary.class]&&(!routing[@"chatgptAccountId"]||[routing[@"chatgptAccountId"]isEqual:_context[@"workspace"]]));
+   match=email&&workspace;
+   if(!admission)OR6CodexPairDebugLog([NSString stringWithFormat:@"admission: account %@, email %@, workspace %@",chatgpt?@"chatgpt":[account[@"account"]isKindOfClass:NSDictionary.class]?[NSString stringWithFormat:@"type=%@",account[@"account"][@"type"]]:@"none",email?@"matches":@"differs",workspace?(routing&&routing!=NSNull.null?@"matches":@"not reported"):@"differs"]);
+  }else match=[account[@"account"]isKindOfClass:NSDictionary.class]&&[account[@"workspaceRouting"]isKindOfClass:NSDictionary.class]&&[account[@"account"][@"type"]isEqual:@"chatgpt"]&&OR6CodexText(account[@"account"][@"email"],256,NO)&&[[account[@"account"][@"email"]lowercaseString]isEqual:[_context[@"owner"]lowercaseString]]&&[account[@"workspaceRouting"][@"chatgptAccountId"]isEqual:_context[@"workspace"]];
   completion(match?account:nil,admission?:match?nil:OR6CodexError(@"owner_mismatch",NO));
  }];
 }
 - (id)initWithTransport:(id<OR6CodexTransport>)transport contracts:(NSDictionary*)contracts context:(NSDictionary*)ctx directory:(NSString*)directory error:(NSError**)error{
- if((self=[super init])){_protocol=[[[[self class]protocolClass]alloc]initWithContracts:contracts error:error];_store=[[OR6CodexStore alloc]initWithDirectory:directory context:ctx error:error];if(!_protocol||!_store||!transport){[self release];return nil;}_transport=[transport retain];_context=[OR6APIJSONSnapshot(ctx,8192)retain];_transcript=[OR6CodexTranscript new];_pending=[NSMutableDictionary new];_server=[NSMutableDictionary new];_seen=[NSMutableSet new];_models=[NSMutableDictionary new];_settings=[NSMutableDictionary new];_modes=[NSMutableSet new];_mcpServers=[NSMutableDictionary new];_state=[@"disconnected"copy];}return self;
+ if((self=[super init])){_protocol=[[[[self class]protocolClass]alloc]initWithContracts:contracts error:error];NSMutableDictionary*stored=[[ctx mutableCopy]autorelease];[stored removeObjectForKey:@"accountEmailDigest"];_store=[[OR6CodexStore alloc]initWithDirectory:directory context:stored error:error];if(!_protocol||!_store||!transport){[self release];return nil;}_transport=[transport retain];_context=[OR6APIJSONSnapshot(ctx,8192)retain];_transcript=[OR6CodexTranscript new];_pending=[NSMutableDictionary new];_server=[NSMutableDictionary new];_seen=[NSMutableSet new];_models=[NSMutableDictionary new];_settings=[NSMutableDictionary new];_modes=[NSMutableSet new];_mcpServers=[NSMutableDictionary new];_state=[@"disconnected"copy];}return self;
 }
 - (void)state:(NSString*)s{[_state release];_state=[s copy];}
 - (void)setEventHandler:(OR6APIEvent)e{if(!NSThread.isMainThread)return;[_event release];_event=[e copy];}
@@ -70,9 +80,15 @@ static BOOL Mutates(NSString*m){return![@[@"initialize",@"thread/goal/get",@"con
  if([c->method isEqual:@"mcpServerStatus/list"]){NSString*thread=c->params[@"threadId"]?:@"*";if(!_mcpServers[thread]){if(_mcpServers.count>=64)[_mcpServers removeObjectForKey:_mcpServers.allKeys[0]];_mcpServers[thread]=[NSMutableSet set];}NSMutableSet*names=_mcpServers[thread];for(NSDictionary*server in r[@"data"]){if(!OR6CodexID(server[@"name"])||(names.count>=128&&![names containsObject:server[@"name"]])){[self finish:c result:nil error:OR6CodexError(@"size_limit",NO)];return;}[names addObject:server[@"name"]];}}
 
  BOOL okay=YES;if([c->method isEqual:@"thread/items/list"])okay=[_transcript mergeItems:r[@"data"]thread:c->params[@"threadId"]beforeRevision:c->transcriptRevision];if([c->method isEqual:@"thread/turns/list"])okay=[_transcript mergeTurns:r[@"data"]thread:c->params[@"threadId"]beforeRevision:c->transcriptRevision];[self finish:c result:okay?r:nil error:okay?nil:OR6CodexError(@"size_limit",NO)];return;}
- if(!OR6CodexText(method,128,NO)||!OR6CodexKeys(m,@[@"method",@"params"],wire?@[@"id"]:@[])){[self lost:OR6CodexError(@"unknown_wire_shape",YES)];return;}
+ // Notifications this client does not know (newer app-servers add some, e.g.
+ // configWarning) are skipped whatever their shape; known ones stay strict.
+ if(!wire&&OR6CodexText(method,128,NO)&&![method hasPrefix:@"account/"]&&![_protocol supports:@"notifications"method:method])return;
+ if(!OR6CodexText(method,128,NO)||!OR6CodexKeys(m,@[@"method",@"params"],wire?@[@"id",@"emittedAtMs"]:@[@"emittedAtMs"])){[self lost:OR6CodexError(@"unknown_wire_shape",YES)];return;}
  NSDictionary*p=m[@"params"];if(![p isKindOfClass:NSDictionary.class]){[self lost:OR6CodexError(@"unknown_wire_shape",YES)];return;}
- if([method hasPrefix:@"account/"]){[self lost:OR6CodexError(@"stale_context",YES)];return;}
+ if(!wire&&[method isEqual:@"account/rateLimits/updated"])return; // usage meter, not an account change
+ // The app-server announces its account (account/updated) at start and on change:
+ // read it again and keep the session only while it is still this account.
+ if([method hasPrefix:@"account/"]){if(wire){[self lost:OR6CodexError(@"service_challenge",YES)];return;}NSUInteger at=_epoch;[self verifyAdmission:^(NSDictionary*account,NSError*problem){(void)account;if(problem&&at==_epoch&&!_closing)[self lost:[problem.userInfo[@"code"]isEqual:@"owner_mismatch"]?problem:OR6CodexError(@"stale_context",YES)];}];return;}
  if(wire){NSString*k=WireKey(wire);if(!k){[self lost:OR6CodexError(@"unknown_wire_shape",YES)];return;}if([method isEqual:@"attestation/generate"]||[method hasPrefix:@"account/"]){[self lost:OR6CodexError(@"service_challenge",YES)];return;}
  if(![_protocol validate:p group:@"server"method:method direction:@"params"]){if([_protocol supports:@"server"method:method]){[self lost:OR6CodexError(@"schema_mismatch",YES)];return;}NSError*e=nil;[_transport send:@{@"id":wire,@"error":@{@"code":@(-32601),@"message":@"Unsupported client request"}}error:&e];return;}
  if([_seen containsObject:[@"server:"stringByAppendingString:k]])return;
@@ -102,7 +118,7 @@ static BOOL Mutates(NSString*m){return![@[@"initialize",@"thread/goal/get",@"con
  if(![_transport send:@{@"id":r[@"id"],@"result":response}error:error]){[self lost:OR6CodexError(@"uncertain_outcome",YES)];return NO;}return YES;}
 invalid:if(error)*error=OR6CodexError(@"invalid_request",NO);return NO;
 }
-- (void)lost:(NSError*)e{if(_closing)return;[self retain];_closing=YES;_epoch++;[self state:@"disconnected"];[_transport close];[_transcript invalidate];[_models removeAllObjects];[_modes removeAllObjects];[_settings removeAllObjects];[_mcpServers removeAllObjects];[_server removeAllObjects];NSArray*calls=[[_pending.allValues copy]autorelease];for(OR6CodexCall*c in calls)[self finish:c result:nil error:OR6CodexError(e.userInfo[@"code"]?:@"network_unavailable",c->mutating)];[self emit:@{@"kind":@"disconnected",@"code":e.userInfo[@"code"]?:@"network_unavailable"}];_closing=NO;[self release];}
+- (void)lost:(NSError*)e{if(_closing)return;if([_context[@"connection"]hasPrefix:@"codex-relay:"])OR6CodexPairDebugLog([NSString stringWithFormat:@"session lost: %@",e.userInfo[@"code"]?:e.domain]);[self retain];_closing=YES;_epoch++;[self state:@"disconnected"];[_transport close];[_transcript invalidate];[_models removeAllObjects];[_modes removeAllObjects];[_settings removeAllObjects];[_mcpServers removeAllObjects];[_server removeAllObjects];NSArray*calls=[[_pending.allValues copy]autorelease];for(OR6CodexCall*c in calls)[self finish:c result:nil error:OR6CodexError(e.userInfo[@"code"]?:@"network_unavailable",c->mutating)];[self emit:@{@"kind":@"disconnected",@"code":e.userInfo[@"code"]?:@"network_unavailable"}];_closing=NO;[self release];}
 - (void)disconnect{if(NSThread.isMainThread)[self lost:OR6CodexError(@"cancelled",YES)];}
 - (void)deactivate{_deactivated=YES;[self disconnect];[_store close];[self setEventHandler:nil];[_transcript reset];}
 - (BOOL)matchesContext:(NSDictionary*)c{return[_context isEqual:c];}

@@ -1,4 +1,5 @@
 #import "OR6CodexPairOAuth.h"
+#import "OR6CodexPairDebug.h"
 #import "../../../auth/OR6OAuthCrypto.h"
 #include <math.h>
 static BOOL Integer(id value,double low,double high){return [value isKindOfClass:NSNumber.class]&&CFGetTypeID((CFTypeRef)value)!=CFBooleanGetTypeID()&&isfinite([value doubleValue])&&[value doubleValue]==floor([value doubleValue])&&[value doubleValue]>=low&&[value doubleValue]<=high;}
@@ -42,10 +43,12 @@ static NSString *Escape(NSString *s) {
     if(_consumed)return nil;
     NSDictionary *p=@{@"response_type":@"code",@"client_id":@"app_EMoamEEZ73f0CkXaXp7hrann",@"redirect_uri":@"http://localhost:1455/auth/callback",@"scope":@"codex.remote_control.enroll",@"code_challenge":[OR6OAuthCrypto pkceChallengeForVerifier:_verifier],@"code_challenge_method":@"S256",@"state":_state,@"originator":@"legacy_ios6",@"reauth":@"remote_control",@"max_age":@"0",@"codex_cli_simplified_flow":@"true",@"allowed_workspace_id":_workspace,@"current_workspace_id":_workspace};
     NSMutableArray *a=[NSMutableArray array];for(NSString *k in [[p allKeys]sortedArrayUsingSelector:@selector(compare:)])[a addObject:[NSString stringWithFormat:@"%@=%@",k,Escape(p[k])]];
-    return [NSURL URLWithString:[@"https://auth.openai.com/oauth/authorize?"stringByAppendingString:[a componentsJoinedByString:@"&"]]];
+    NSString *query=[a componentsJoinedByString:@"&"];OR6CodexPairDebugLog([@"oauth authorize → https://auth.openai.com/oauth/authorize?" stringByAppendingString:OR6CodexPairDebugQuery(query)]);
+    return [NSURL URLWithString:[@"https://auth.openai.com/oauth/authorize?"stringByAppendingString:query]];
 }
 - (NSDictionary *)consume:(NSURL *)URL error:(NSError **)error {
     NSString *reason=@"invalid_callback";
+    OR6CodexPairDebugLog([NSString stringWithFormat:@"oauth callback ← %@://%@:%@%@ ?%@",URL.scheme,URL.host,URL.port,URL.path,OR6CodexPairDebugQuery(URL.query?:@"")]);
     if(_consumed){reason=@"callback_used";goto invalid;}
     if([NSDate.date timeIntervalSince1970]-_created>600){reason=@"callback_expired";goto invalid;}
     if(![[URL.scheme lowercaseString]isEqual:@"http"]||![URL.host isEqual:@"localhost"]||![URL.port isEqual:@1455]||![URL.path isEqual:@"/auth/callback"]||URL.user||URL.password||URL.fragment||!OR6CodexText(URL.query,8192,NO))goto invalid;

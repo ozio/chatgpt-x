@@ -33,6 +33,14 @@ NSDictionary *OR6APIHTTPPerform(NSURLRequest *request, NSString *CAFile,
     NSSet *allowedHosts, NSDictionary *options, BOOL (^cancelled)(void),
     OR6APIHTTPHeaders onHeaders, OR6APIHTTPBytes onBytes, NSError **error);
 
+// Response header names come back in canonical form ("Content-Type"), not
+// lowercase. Look headers up through this helper, which ignores case.
+static inline NSString *OR6APIHTTPHeaderValue(NSDictionary *headers,NSString *name){
+    if(![headers isKindOfClass:[NSDictionary class]])return nil;
+    for(id key in headers)if([key isKindOfClass:[NSString class]]&&[key caseInsensitiveCompare:name]==NSOrderedSame){id v=headers[key];return [v isKindOfClass:[NSString class]]?v:nil;}
+    return nil;
+}
+
 // Private protocol-adapter primitive for an explicit WebSocket upgrade. The
 // pump owns RFC6455 validation and framing. Same verified TLS/host/CA path as
 // HTTPS. Read returns -2 when no bytes are ready, 0 on TLS close, -1 on error.

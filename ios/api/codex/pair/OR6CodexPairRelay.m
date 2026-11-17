@@ -1,15 +1,19 @@
 #import "OR6CodexPairRelay.h"
+#import "OR6CodexPairAgent.h"
+#import "OR6CodexPairDebug.h"
 #import "../../../auth/OR6OAuthCrypto.h"
 static BOOL Integer(id v,uint64_t minimum,uint64_t maximum) {
     return OR6APISchemaCheck(v,@{@"type":@"integer",@"minimum":@(minimum),@"maximum":@(maximum)},@{});
 }
+// Stream ids are plain lowercase RFC 4122 UUIDs, as the reference clients send.
+static NSString *OR6CodexPairStreamID(void){CFUUIDRef u=CFUUIDCreate(NULL);NSString *s=[(NSString *)CFUUIDCreateString(NULL,u)autorelease];CFRelease(u);return s.lowercaseString;}
 @implementation OR6CodexPairCodec
 - (id)initClient:(NSString *)client environment:(NSString *)environment {
     if((self=[super init])){if(!OR6CodexID(client)||!OR6CodexID(environment)){[self release];return nil;}_client=[client copy];_environment=[environment copy];}return self;
 }
 - (NSArray *)outgoing:(NSDictionary *)RPC error:(NSError **)error {
     RPC=OR6APIJSONSnapshot(RPC,262144);if(!RPC)goto invalid;
-    if([RPC[@"method"]isEqual:@"initialize"]||!_stream){[_stream release];_stream=[NSProcessInfo.processInfo.globallyUniqueString copy];_outSequence=0;_lastSequence=0;_hasSequence=NO;[_assembly release];_assembly=nil;[_segment release];_segment=nil;[_cursor release];_cursor=nil;}
+    if([RPC[@"method"]isEqual:@"initialize"]||!_stream){[_stream release];_stream=[OR6CodexPairStreamID() copy];_outSequence=0;_lastSequence=0;_hasSequence=NO;[_assembly release];_assembly=nil;[_segment release];_segment=nil;[_cursor release];_cursor=nil;}
     if(_outSequence>=9007199254740991ULL)goto invalid;
     NSMutableDictionary *envelope=[NSMutableDictionary dictionaryWithDictionary:@{@"type":@"client_message",@"client_id":_client,@"env_id":_environment,@"stream_id":_stream,@"seq_id":@(++_outSequence),@"skip_history":@NO}];
     NSData *bytes=[NSJSONSerialization dataWithJSONObject:RPC options:0 error:NULL];
@@ -23,7 +27,7 @@ static BOOL Integer(id v,uint64_t minimum,uint64_t maximum) {
     }return segments;
 invalid:if(error)*error=OR6CodexError(@"size_limit",NO);return nil;
 }
-- (NSDictionary *)heartbeat {if(!_stream||_outSequence>=9007199254740991ULL)return nil;return @{@"type":@"ping",@"client_id":_client,@"env_id":_environment,@"stream_id":_stream,@"seq_id":@(++_outSequence),@"state":@"foreground",@"skip_history":@YES};}
+- (NSDictionary *)heartbeat {if(!_stream||_outSequence>=9007199254740991ULL)return nil;return @{@"type":@"ping",@"client_id":_client,@"env_id":_environment,@"stream_id":_stream,@"seq_id":@(++_outSequence),@"state":@"foreground",@"skip_history":@YES,@"cursor":_cursor?:(id)NSNull.null};}
 - (NSArray *)incoming:(NSDictionary *)raw error:(NSError **)error {
     NSDictionary *e=OR6APIJSONSnapshot(raw,180224);if(!e||!_stream||![e[@"client_id"]isEqual:_client])goto invalid;
     if(![e[@"env_id"]isEqual:_environment]||![e[@"stream_id"]isEqual:_stream])goto invalid;
@@ -66,7 +70,7 @@ invalid:if(error)*error=OR6CodexError(@"schema_mismatch",YES);return nil;
     // Bypass only the generic host initializer. This separate transport admits
     // exactly the pinned first-party relay; generic app-server rules stay intact.
     if((self=[super init])){
-        if(!source||!OR6CodexID(grant[@"clientId"])||!OR6CodexID(environment)||!OR6CodexText(grant[@"token"],16384,NO)||!OR6CodexPath(roots)||scalar.length!=32){[self release];return nil;}
+        if(!source||!OR6CodexID(grant[@"clientId"])||!OR6CodexID(environment)||!OR6CodexText(grant[@"token"],16384,NO)||!OR6CodexPath(roots)||(scalar&&scalar.length!=32)||(!scalar&&![identity[@"protectionClass"]isEqual:OR6CodexPairAgentProtectionClass])){[self release];return nil;}
         _source=[source copy];_snapshot=[snapshot retain];_grant=[grant copy];_identity=[identity copy];_scalar=[scalar copy];_roots=[roots copy];_URL=[[NSURL URLWithString:@"wss://chatgpt.com/backend-api/codex/remote/control/client"]retain];_outgoing=[NSMutableArray new];_codec=[[OR6CodexPairCodec alloc]initClient:grant[@"clientId"]environment:environment];
     }return self;
 }
@@ -87,31 +91,59 @@ invalid:if(error)*error=OR6CodexError(@"schema_mismatch",YES);return nil;
     if(!_relayReady)return;if(![self channelIsCurrent]){[self fail:OR6CodexError(@"stale_context",NO)];return;}NSDictionary *ping=[_codec heartbeat];NSError *e=nil;if(ping&&![super send:ping error:&e]){[self fail:e];return;}[self performSelector:@selector(heartbeat)withObject:nil afterDelay:15];
 }
 - (void)challengeTimedOut {if(!_relayReady)[self fail:OR6CodexError(@"timeout",NO)];}
+@synthesize refresher=_refresher;
+- (void)traceHandshake:(NSData *)head {
+    NSString *s=[[[NSString alloc]initWithData:head encoding:NSASCIIStringEncoding]autorelease];NSArray *lines=[s componentsSeparatedByString:@"\r\n"];
+    NSMutableArray *names=[NSMutableArray array];NSSet *plain=[NSSet setWithArray:@[@"content-type",@"content-length",@"server",@"cf-ray",@"upgrade",@"connection",@"sec-websocket-extensions",@"sec-websocket-protocol",@"x-request-id",@"x-oai-request-id"]];
+    for(NSUInteger i=1;i<lines.count;i++){NSString *l=lines[i];NSRange r=[l rangeOfString:@":"];if(!r.length)continue;NSString *k=[[l substringToIndex:r.location]lowercaseString];[names addObject:[plain containsObject:k]?[l stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet]:k];}
+    OR6CodexPairDebugLog([NSString stringWithFormat:@"relay handshake ← %@ | %@",lines.count?lines[0]:@"?",[names componentsJoinedByString:@" | "]]);
+}
+- (void)traceClose:(NSData *)payload {
+    NSUInteger code=payload.length>=2?(((const unsigned char*)payload.bytes)[0]<<8|((const unsigned char*)payload.bytes)[1]):0;
+    NSString *reason=payload.length>2?[[[NSString alloc]initWithData:[payload subdataWithRange:NSMakeRange(2,payload.length-2)]encoding:NSUTF8StringEncoding]autorelease]:@"";
+    OR6CodexPairDebugLog([NSString stringWithFormat:@"relay closed by server: code %lu reason \"%@\"",(unsigned long)code,reason.length>200?[reason substringToIndex:200]:reason]);
+}
+- (void)traceFailure:(NSString *)code {OR6CodexPairDebugLog([@"relay transport ended: " stringByAppendingString:code]);}
 - (void)open:(void(^)(NSDictionary *))receive closed:(void(^)(NSError *))closed ready:(void(^)(NSError *))ready {
+    if(_refresher&&!_refreshing&&!_relayOpened&&!_running){
+        _refreshing=YES;[self retain];OR6CodexPairDebugLog(@"relay: refreshing the remote-control token before connecting");
+        void(^r)(NSDictionary *)=[[receive copy]autorelease];void(^c)(NSError *)=[[closed copy]autorelease];void(^d)(NSError *)=[[ready copy]autorelease];
+        _refresher(^(NSDictionary *grant,NSError *e){
+            if(grant){[_grant release];_grant=[grant copy];}
+            OR6CodexPairDebugLog(grant?@"relay: token refreshed":[NSString stringWithFormat:@"relay: refresh failed (%@)",e.userInfo[@"code"]?:@"?"]);
+            if(!grant&&[_grant[@"expiry"]doubleValue]<=[NSDate.date timeIntervalSince1970]+15){_refreshing=NO;if(d)d(e?:OR6CodexError(@"expired",NO));[self release];return;}
+            [self openRelay:r closed:c ready:d];_refreshing=NO;[self release];
+        });return;
+    }
+    [self openRelay:receive closed:closed ready:ready];
+}
+- (void)openRelay:(void(^)(NSDictionary *))receive closed:(void(^)(NSError *))closed ready:(void(^)(NSError *))ready {
+    OR6CodexPairDebugLog(@"relay: opening WebSocket");
     if(_relayOpened||_running){if(ready)ready(OR6CodexError(@"conflict",NO));return;}
     _proofSent=NO;_relayReady=NO;_relayOpened=[ready copy];[_relayClosed release];_relayClosed=[closed copy];
     [super open:^(NSDictionary *raw){
         if(!_relayReady){
             if(_proofSent||![raw[@"type"]isEqual:@"device_key_challenge"]||![raw[@"purpose"]isEqual:@"remote_control_client_websocket"]){[self fail:OR6CodexError(@"schema_mismatch",NO)];return;}
-            NSDictionary *payload=OR6CodexPairConnectionPayload(raw,_snapshot[@"accountUserId"],_grant[@"clientId"],_grant[@"token"],_grant[@"expiry"],[NSDate.date timeIntervalSince1970]);
-            NSDictionary *proof=payload?OR6CodexPairSign(_scalar,_identity[@"keyId"],payload):nil;
-            if(!proof){[self fail:OR6CodexError(@"access_denied",NO)];return;}
+            NSDictionary *payload=OR6CodexPairConnectionPayload(raw,_grant[@"accountUserId"]?:_snapshot[@"accountUserId"],_grant[@"clientId"],_grant[@"token"],_grant[@"expiry"],[NSDate.date timeIntervalSince1970]);
+            NSDictionary *proof=payload?OR6CodexPairSignProof(_identity,_scalar,payload):nil;
+            if(!proof){OR6CodexPairDebugLog(payload?@"relay: device key could not sign":@"relay: connection challenge rejected");[self fail:OR6CodexError(payload?@"device_key_unavailable":@"schema_mismatch",NO)];return;}
             NSMutableDictionary *response=[[proof mutableCopy]autorelease];response[@"type"]=@"device_key_proof";NSError *e=nil;
             if(![super send:response error:&e]){[self fail:e];return;}
-            _proofSent=YES;_relayReady=YES;[self performSelector:@selector(heartbeat)withObject:nil afterDelay:15];[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(challengeTimedOut)object:nil];
+            OR6CodexPairDebugLog(@"relay: device-key proof sent");_proofSent=YES;_relayReady=YES;[self performSelector:@selector(heartbeat)withObject:nil afterDelay:15];[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(challengeTimedOut)object:nil];
             void(^opened)(NSError *)=[[_relayOpened copy]autorelease];[_relayOpened release];_relayOpened=nil;if(opened)opened(nil);return;
         }
+        OR6CodexPairDebugLog([NSString stringWithFormat:@"relay ← %@ seq=%@%@",[raw[@"type"]isKindOfClass:NSString.class]?raw[@"type"]:@"?",raw[@"seq_id"]?:@"-",[raw[@"status"]isKindOfClass:NSString.class]?[@" status=" stringByAppendingString:raw[@"status"]]:@""]);
         NSError *e=nil;NSArray *messages=[_codec incoming:raw error:&e];
-        if(!messages){[self fail:e];return;}for(NSDictionary *message in messages)if(receive)receive(message);
+        if(!messages){OR6CodexPairDebugLog([NSString stringWithFormat:@"relay envelope rejected: %@",e.userInfo[@"code"]]);[self fail:e];return;}for(NSDictionary *message in messages){OR6CodexPairDebugLog([NSString stringWithFormat:@"relay message: %@",[message[@"method"]isKindOfClass:NSString.class]?[NSString stringWithFormat:@"%@%@ keys=%@",message[@"id"]?@"request ":@"notification ",message[@"method"],[[message.allKeys sortedArrayUsingSelector:@selector(compare:)]componentsJoinedByString:@","]]:message[@"error"]?[NSString stringWithFormat:@"error code=%@",[message[@"error"]isKindOfClass:NSDictionary.class]?message[@"error"][@"code"]:@"?"]:[message[@"result"]isKindOfClass:NSDictionary.class]?[NSString stringWithFormat:@"result keys=%@",[[[message[@"result"]allKeys]sortedArrayUsingSelector:@selector(compare:)]componentsJoinedByString:@","]]:@"result"]);if(receive)receive(message);}
     }closed:^(NSError *e){[self fail:e];}ready:^(NSError *e){if(e){[self fail:e];return;}[self performSelector:@selector(challengeTimedOut)withObject:nil afterDelay:10];}];
 }
 - (BOOL)send:(NSDictionary *)message error:(NSError **)error {
     if(!_relayReady||![self channelIsCurrent]){if(error)*error=OR6CodexError(@"unavailable",NO);return NO;}
     NSArray *segments=[_codec outgoing:message error:error];if(!segments)return NO;
-    @synchronized(self){if(_outgoing.count+segments.count>32){if(error)*error=OR6CodexError(@"size_limit",NO);return NO;}for(NSDictionary *segment in segments)if(![super send:segment error:error])return NO;}
+    @synchronized(self){if(_outgoing.count+segments.count>32){if(error)*error=OR6CodexError(@"size_limit",NO);return NO;}for(NSDictionary *segment in segments){if(![super send:segment error:error])return NO;OR6CodexPairDebugLog([NSString stringWithFormat:@"relay → %@ seq=%@%@",segment[@"type"],segment[@"seq_id"],[message[@"method"]isKindOfClass:NSString.class]?[@" method=" stringByAppendingString:message[@"method"]]:message[@"id"]?@" response":@""]);}}
     return YES;
 }
 - (void)close {[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(heartbeat)object:nil];[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(challengeTimedOut)object:nil];_relayReady=NO;[super close];}
 - (NSString *)description {return @"<OR6CodexPairRelay private>";}
-- (void)dealloc {[self close];[_relayOpened release];[_relayClosed release];[_source release];[_snapshot release];[_grant release];[_identity release];[_scalar release];[_codec release];[super dealloc];}
+- (void)dealloc {[self close];[_refresher release];[_relayOpened release];[_relayClosed release];[_source release];[_snapshot release];[_grant release];[_identity release];[_scalar release];[_codec release];[super dealloc];}
 @end

@@ -16,7 +16,7 @@ static BOOL Private(NSString*p,BOOL dir){struct stat s;return!lstat(p.fileSystem
  {NSString*part=@"/";for(NSString*p in dir.pathComponents){if([p isEqual:@"/"])continue;part=[part stringByAppendingPathComponent:p];struct stat s;if(lstat(part.fileSystemRepresentation,&s)||!S_ISDIR(s.st_mode))goto fail;}}
  if(!Private(dir,YES))goto fail;
  _context=[OR6APIJSONSnapshot(ctx,8192)retain];{NSMutableString*k=[NSMutableString string];for(NSString*p in @[@"owner",@"workspace",@"credentialGeneration"]){NSString*v=[ctx[p]description];[k appendFormat:@"%lu:%@",(unsigned long)v.length,v];}_path=[[dir stringByAppendingPathComponent:[NSString stringWithFormat:@"%@-%@.json",name,OR6CodexDigest(k)]]copy];}
- {NSString*lock=[_path stringByAppendingString:@".lock"];_lockFD=open(lock.fileSystemRepresentation,O_RDWR|O_CREAT|O_NOFOLLOW,0600);if(_lockFD<0||!Private(lock,NO)||flock(_lockFD,LOCK_EX|LOCK_NB))goto fail;}
+ {NSString*lock=[_path stringByAppendingString:@".lock"];_lockFD=open(lock.fileSystemRepresentation,O_RDWR|O_CREAT|O_NOFOLLOW,0600);if(_lockFD>=0)fcntl(_lockFD,F_SETFD,FD_CLOEXEC);if(_lockFD<0||!Private(lock,NO)||flock(_lockFD,LOCK_EX|LOCK_NB))goto fail;}
  {struct stat s;if(!lstat(_path.fileSystemRepresentation,&s)){if(!Private(_path,NO)||s.st_size>65536)goto fail;NSDictionary*d=[NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:_path]options:0 error:NULL];if(!OR6CodexKeys(d,@[@"context",@"value"],@[])||![d[@"context"]isEqual:ctx]||![d[@"value"]isKindOfClass:NSDictionary.class])goto fail;_value=[OR6APIJSONSnapshot(d[@"value"],65536)retain];if(!_value)goto fail;}else if(errno!=ENOENT)goto fail;else _value=[@{}retain];}return self;
 fail:if(error)*error=OR6CodexError(@"storage_failure",NO);[self release];return nil;
 }

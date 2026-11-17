@@ -40,7 +40,22 @@ Resolve the current USB UDID and identity before each install, and leave other
 apps alone. Report offline checks, live checks on a modern host and checks on the
 phone separately.
 
-## UI: only the kit
+## HTTP response headers
+
+`OR6APIHTTPPerform` returns response header names in canonical form
+(`Content-Type`, `X-Request-Id`), not lowercase. Plain dictionary lookups are
+case-sensitive, so `r[@"headers"][@"content-type"]` is always nil and a valid
+response gets rejected as `invalid_response`. This has broken features more
+than once: Codex pairing and pronunciation audio.
+
+- Read response headers only through `OR6APIHTTPHeaderValue(headers, @"Content-Type")`
+  from `ios/api/OR6APIHTTP.h`, which ignores case. Never index the headers
+  dictionary directly, in either case.
+- Test fixtures that stand in for `OR6APIHTTPPerform` must return canonical
+  names, as the real client does. A lowercase-only fixture hides this bug.
+- Exception: the WebSocket handshake parsers (`OR6CodexTransport.m`,
+  `OR6API7HWire.m`) lowercase the headers they parse themselves; that is fine.
+
 
 Every screen, control and visual element is built only from the kit in `ios/ui`
 (`RC*`, `RCTheme`, `RCGlyph`, `RCStage`). Before choosing how to present a feature,

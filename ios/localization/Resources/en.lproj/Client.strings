@@ -2882,5 +2882,19 @@
 	<string>Source code on GitHub</string>
 	<key>ChatGPT X %@ (build %@). Unofficial app, not affiliated with OpenAI.</key>
 	<string>ChatGPT X %@ (build %@). Unofficial app, not affiliated with OpenAI.</string>
+	<key>OpenSSH is needed</key>
+	<string>OpenSSH is needed</string>
+	<key>Pairing needs OpenSSH from Cydia. Its ssh-agent keeps this iPhone's device key so that the app cannot read it. You can also connect over SSH.</key>
+	<string>Pairing needs OpenSSH from Cydia. Its ssh-agent keeps this iPhone's device key so that the app cannot read it. You can also connect over SSH.</string>
+	<key>Install OpenSSH in Cydia</key>
+	<string>Install OpenSSH in Cydia</string>
+	<key>The device key was lost, probably after a restart. Forget local setup and pair again.</key>
+	<string>The device key was lost, probably after a restart. Forget local setup and pair again.</string>
+	<key>This iPhone's device key is kept by OpenSSH's ssh-agent, not by the app. It is lost when the iPhone restarts; then pair again.</key>
+	<string>This iPhone's device key is kept by OpenSSH's ssh-agent, not by the app. It is lost when the iPhone restarts; then pair again.</string>
+	<key>OpenSSH is not installed. Install it in Cydia to pair a computer.</key>
+	<string>OpenSSH is not installed. Install it in Cydia to pair a computer.</string>
+	<key>The device key is unavailable. If the iPhone restarted, forget local setup and pair again.</key>
+	<string>The device key is unavailable. If the iPhone restarted, forget local setup and pair again.</string>
 </dict>
 </plist>

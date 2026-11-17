@@ -2882,5 +2882,19 @@
 	<string>Исходный код на GitHub</string>
 	<key>ChatGPT X %@ (build %@). Unofficial app, not affiliated with OpenAI.</key>
 	<string>ChatGPT X %@ (сборка %@). Неофициальное приложение, не связано с OpenAI.</string>
+	<key>OpenSSH is needed</key>
+	<string>Нужен OpenSSH</string>
+	<key>Pairing needs OpenSSH from Cydia. Its ssh-agent keeps this iPhone's device key so that the app cannot read it. You can also connect over SSH.</key>
+	<string>Для привязки нужен OpenSSH из Cydia. Его ssh-agent хранит ключ этого iPhone так, что само приложение не может его прочитать. Можно подключиться и по SSH.</string>
+	<key>Install OpenSSH in Cydia</key>
+	<string>Установить OpenSSH в Cydia</string>
+	<key>The device key was lost, probably after a restart. Forget local setup and pair again.</key>
+	<string>Ключ устройства пропал, вероятно после перезагрузки. Забудьте локальную настройку и привяжите компьютер заново.</string>
+	<key>This iPhone's device key is kept by OpenSSH's ssh-agent, not by the app. It is lost when the iPhone restarts; then pair again.</key>
+	<string>Ключ этого iPhone хранит ssh-agent из OpenSSH, а не приложение. После перезагрузки iPhone ключ пропадает, и привязку нужно пройти заново.</string>
+	<key>OpenSSH is not installed. Install it in Cydia to pair a computer.</key>
+	<string>OpenSSH не установлен. Установите его в Cydia, чтобы привязать компьютер.</string>
+	<key>The device key is unavailable. If the iPhone restarted, forget local setup and pair again.</key>
+	<string>Ключ устройства недоступен. Если iPhone перезагружался, забудьте локальную настройку и привяжите компьютер заново.</string>
 </dict>
 </plist>

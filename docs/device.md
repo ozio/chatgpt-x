@@ -22,6 +22,10 @@ make phone-restart    # one cold launch, keeping a supplied draft
 - AppSync Unified, which provides `/usr/bin/appinst`.
 - `uiopen` for launching URLs. A HID touch helper is needed only if you use the
   `tap`, `swipe` and `longpress` commands.
+- OpenSSH from Cydia (package `openssh`) for Codex computer pairing. The app
+  starts its own `ssh-agent`, which holds the device key so that the app cannot
+  read it (`ios/api/codex/pair/OR6CodexPairAgent.h`). The key lives in the agent's
+  memory: after the phone restarts, forget the local setup and pair again.
 
 The tool checks for one exact device identity, `iPhone5,2` / iOS 6.1.4 / 10B350,
 in `EXPECTED` in `scripts/phone.py`. Change it for your own phone.

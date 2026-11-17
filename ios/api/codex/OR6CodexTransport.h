@@ -23,6 +23,10 @@ BOOL OR6CodexHandshakeProtocol(NSData*data,NSString*key,NSString*protocol,NSErro
 - (NSDictionary*)handshakeHeaders;
 - (NSString*)handshakeProtocol;
 - (BOOL)channelIsCurrent;
+// Diagnostics only; default no-ops. Called off the main thread.
+- (void)traceHandshake:(NSData*)responseHead;
+- (void)traceClose:(NSData*)payload;
+- (void)traceFailure:(NSString*)code;
 @end
 @interface OR6CodexFrames:NSObject {
  NSMutableData *_buffer,*_fragment;

@@ -1,5 +1,6 @@
 #import "OR6CodexPair.h"
 #import "OR6CodexPairOAuth.h"
+#import "OR6CodexPairDebug.h"
 #import "../OR6CodexOperation.h"
 #import "../../OR6APIHTTP.h"
 #import <Security/Security.h>
@@ -37,11 +38,13 @@ static NSString *Escape(NSString *s) {
     OR6CodexOperation *c=[[[OR6CodexOperation alloc]init]autorelease];[_calls addObject:c];NSUInteger epoch=_epoch;
     c->reply=[^(NSDictionary *r,NSError *e){[_calls removeObject:c];cb(r,e);}copy];
     OR6CodexPairStop *stop=[[[OR6CodexPairStop alloc]init]autorelease];c->cancelAction=[^{@synchronized(stop){stop->stopped=YES;}}copy];
+    OR6CodexPairDebugLog([NSString stringWithFormat:@"%@ %@",endpoint,OR6CodexPairDebugRequest(request)]);
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT,0),^{NSAutoreleasePool *pool=[NSAutoreleasePool new];NSError *error=nil;NSDictionary *value=nil;
         NSDictionary *r=OR6APIHTTPPerform(request,_roots,[NSSet setWithObject:URL.host],@{@"connectTimeout":@10,@"idleTimeout":@15,@"overallTimeout":@35,@"maxEncodedBytes":@262144,@"maxDecodedBytes":@262144,@"maxRequestBytes":@65536},^BOOL{@synchronized(stop){return stop->stopped;}},nil,nil,&error);
+        OR6CodexPairDebugLog([NSString stringWithFormat:@"%@ %@",endpoint,OR6CodexPairDebugResponse(r,error)]);
         NSInteger status=[r[@"status"]integerValue];
         NSError *transport=error;
-        NSString *type=[r[@"headers"][@"content-type"]isKindOfClass:NSString.class]?r[@"headers"][@"content-type"]:@"";
+        NSString *type=OR6APIHTTPHeaderValue(r[@"headers"],@"Content-Type")?:@"";
         NSString *mime=[[type.lowercaseString componentsSeparatedByString:@";"][0]stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
         NSData *data=[r[@"data"]isKindOfClass:NSData.class]?r[@"data"]:nil;
         id decoded=data&&data.length<=262144?[NSJSONSerialization JSONObjectWithData:data options:0 error:NULL]:nil;
@@ -66,6 +69,7 @@ static NSString *Escape(NSString *s) {
             if(!r&&[transport.domain isEqual:OR6APIHTTPErrorDomain]&&[sent isKindOfClass:NSNumber.class]&&CFGetTypeID((CFTypeRef)sent)!=CFBooleanGetTypeID()&&[sent doubleValue]==0)possible=NO;
             error=OR6CodexPairOAuthFailure(code,possible,@"token_exchange",details);
         }
+        OR6CodexPairDebugLog([NSString stringWithFormat:@"%@ = %@",endpoint,error?[NSString stringWithFormat:@"error %@ %@",error.userInfo[@"code"]?:@(error.code),error.userInfo[@"oauthFailure"]?:@""]:@"ok"]);
         [value retain];[error retain];dispatch_async(dispatch_get_main_queue(),^{if(!c->done)[c finish:epoch==_epoch?value:nil error:epoch==_epoch?error:OR6CodexError(@"stale_context",NO)];[value release];[error release];});[pool drain];
     });return c;
 }

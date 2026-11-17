@@ -13,8 +13,13 @@
 @interface OR6CodexPairRelay : OR6CodexWSS {
     OR6CodexPairCredentials _source; NSDictionary *_snapshot,*_grant,*_identity;
     NSData *_scalar; OR6CodexPairCodec *_codec;
-    BOOL _proofSent,_relayReady; void(^_relayOpened)(NSError *); void(^_relayClosed)(NSError *);
+    BOOL _proofSent,_relayReady,_refreshing; void(^_relayOpened)(NSError *); void(^_relayClosed)(NSError *);
+    void(^_refresher)(void(^)(NSDictionary *grant,NSError *error));
 }
+// As in the reference client, a fresh remote-control token is fetched (device-key
+// refresh, no password) before every relay connection. The block returns the new
+// grant ({token, expiry, scopes, clientId, accountUserId}) or an error.
+@property(nonatomic,copy)void(^refresher)(void(^done)(NSDictionary *grant,NSError *error));
 - (id)initWithSource:(OR6CodexPairCredentials)source snapshot:(NSDictionary *)snapshot
     grant:(NSDictionary *)grant identity:(NSDictionary *)identity scalar:(NSData *)scalar
     environment:(NSString *)environment roots:(NSString *)roots;

@@ -1,4 +1,5 @@
 #import "OR6CodexPairCrypto.h"
+#import "OR6CodexPairDebug.h"
 #import "../../../auth/OR6OAuthCrypto.h"
 #include <math.h>
 
@@ -95,19 +96,51 @@ BOOL OR6CodexPairStepUp(NSString *token,NSString *user,NSTimeInterval now) {
     return !p[@"exp"]||(Integer(p[@"exp"])&&[p[@"exp"]doubleValue]>now);
 }
 NSDictionary *OR6CodexPairEnrollmentPayload(NSDictionary *c,NSDictionary *identity,NSString *user,NSString *client,BOOL refresh,NSTimeInterval now) {
-    if(![c isKindOfClass:NSDictionary.class])return nil;
+#define REJECT(why) do{OR6CodexPairDebugLog([NSString stringWithFormat:@"enroll challenge rejected: %@",why]);return nil;}while(0)
+    if(![c isKindOfClass:NSDictionary.class])REJECT(@"not an object");
     NSString *hash=OR6CodexPairIdentityHash(identity),*path=refresh?@"/backend-api/codex/remote/control/client/refresh/finish":@"/backend-api/codex/remote/control/client/enroll/finish";
-    if(!hash||!Text(user,256)||!Text(client,256)||![c[@"account_user_id"]isEqual:user]||![c[@"client_id"]isEqual:client]||![c[@"purpose"]isEqual:@"remote_control_client_enrollment"]||![c[@"audience"]isEqual:@"remote_control_client_enrollment"]||![c[@"target_origin"]isEqual:@"https://chatgpt.com"]||![c[@"target_path"]isEqual:path]||!Integer(c[@"challenge_expires_at"])||[c[@"challenge_expires_at"]doubleValue]<=now||[c[@"challenge_expires_at"]doubleValue]>now+600||!Text(c[@"challenge_id"],256)||!Text(c[@"challenge_token"],16384))return nil;
+    if(!hash)REJECT(@"local identity hash");
+    if(!Text(user,256)||![c[@"account_user_id"]isEqual:user])REJECT(@"account_user_id");
+    if(!Text(client,256)||![c[@"client_id"]isEqual:client])REJECT(@"client_id");
+    if(![c[@"purpose"]isEqual:@"remote_control_client_enrollment"])REJECT(@"purpose");
+    if(![c[@"audience"]isEqual:@"remote_control_client_enrollment"])REJECT(@"audience");
+    if(![c[@"target_origin"]isEqual:@"https://chatgpt.com"])REJECT(@"target_origin");
+    if(![c[@"target_path"]isEqual:path])REJECT(@"target_path");
+    if(!Integer(c[@"challenge_expires_at"]))REJECT(@"challenge_expires_at type");
+    if([c[@"challenge_expires_at"]doubleValue]<=now||[c[@"challenge_expires_at"]doubleValue]>now+600)REJECT(([NSString stringWithFormat:@"challenge_expires_at %@ outside (now %.0f, now+600]",c[@"challenge_expires_at"],now]));
+    if(!Text(c[@"challenge_id"],256))REJECT(@"challenge_id");
+    if(!Text(c[@"challenge_token"],16384))REJECT(@"challenge_token");
     NSData *nonce=[OR6OAuthCrypto dataForBase64urlString:c[@"nonce"]];
-    if(nonce.length<32||nonce.length>128||(refresh&&!c[@"device_identity_hash"])||(c[@"device_identity_hash"]&&![c[@"device_identity_hash"]isEqual:hash]))return nil;
+    if(nonce.length<32||nonce.length>128)REJECT(([NSString stringWithFormat:@"nonce length %lu",(unsigned long)nonce.length]));
+    // JSON null means "absent", as in the reference client: only a present hash must match.
+    id remoteHash=c[@"device_identity_hash"];if(remoteHash==NSNull.null)remoteHash=nil;
+    if(refresh&&!remoteHash)REJECT(@"device_identity_hash missing on refresh");
+    if(remoteHash&&![remoteHash isEqual:hash])REJECT(@"device_identity_hash mismatch");
+#undef REJECT
     return @{@"accountUserId":user,@"clientId":client,@"audience":@"remote_control_client_enrollment",@"type":@"remoteControlClientEnrollment",@"challengeExpiresAt":c[@"challenge_expires_at"],@"challengeId":c[@"challenge_id"],@"deviceIdentitySha256Base64url":hash,@"nonce":c[@"nonce"],@"targetOrigin":@"https://chatgpt.com",@"targetPath":path};
 }
 NSDictionary *OR6CodexPairConnectionPayload(NSDictionary *c,NSString *user,NSString *client,NSString *token,NSNumber *expiry,NSTimeInterval now) {
-    if(![c isKindOfClass:NSDictionary.class])return nil;
+    // As in the reference client: the local enrollment must match (account user and
+    // client); audience, scopes and formats are checked; the remaining challenge
+    // values are signed exactly as the server sent them.
+#define REJECT(why) do{OR6CodexPairDebugLog([NSString stringWithFormat:@"relay challenge rejected: %@",why]);return nil;}while(0)
+    (void)now;
+    if(![c isKindOfClass:NSDictionary.class])REJECT(@"not an object");
+    if(!Text(token,16384))REJECT(@"local token");
+    if(![c[@"accountUserId"]isEqual:user])REJECT(@"accountUserId");
+    if(![c[@"clientId"]isEqual:client])REJECT(@"clientId");
+    if(![c[@"audience"]isEqual:@"remote_control_client_websocket"])REJECT(@"audience");
+    if(![c[@"scopes"]isEqual:@[@"remote_control_controller_websocket"]])REJECT(@"scopes");
+    if(![c[@"targetOrigin"]isEqual:@"https://chatgpt.com"])REJECT(@"targetOrigin");
+    if(!Text(c[@"targetPath"],1024)||![c[@"targetPath"]hasPrefix:@"/"])REJECT(@"targetPath");
+    if(!Text(c[@"sessionId"],256))REJECT(@"sessionId");
+    NSData *nonce=[OR6OAuthCrypto dataForBase64urlString:c[@"nonce"]];if(nonce.length<16||nonce.length>256)REJECT(@"nonce");
+    NSData *tokenHash=[OR6OAuthCrypto dataForBase64urlString:c[@"tokenSha256Base64url"]];if(tokenHash.length!=32)REJECT(@"tokenSha256Base64url format");
+    id expires=c[@"tokenExpiresAt"];if(!Integer(expires)&&!Text(expires,64))REJECT(@"tokenExpiresAt type");
     NSString *hash=[OR6OAuthCrypto base64urlStringForData:[OR6OAuthCrypto sha256:[token dataUsingEncoding:NSUTF8StringEncoding]]];
-    NSData *nonce=[OR6OAuthCrypto dataForBase64urlString:c[@"nonce"]];
-    if(!Text(token,16384)||![c[@"accountUserId"]isEqual:user]||![c[@"clientId"]isEqual:client]||![c[@"audience"]isEqual:@"remote_control_client_websocket"]||![c[@"targetOrigin"]isEqual:@"https://chatgpt.com"]||![c[@"targetPath"]isEqual:@"/backend-api/codex/remote/control/client"]||![c[@"tokenSha256Base64url"]isEqual:hash]||![c[@"tokenExpiresAt"]isEqual:expiry]||!Integer(expiry)||expiry.doubleValue<=now||![c[@"scopes"]isEqual:@[@"remote_control_controller_websocket"]]||!Text(c[@"sessionId"],256)||nonce.length<32||nonce.length>128)return nil;
-    return @{@"accountUserId":user,@"clientId":client,@"audience":@"remote_control_client_websocket",@"type":@"remoteControlClientConnection",@"nonce":c[@"nonce"],@"scopes":c[@"scopes"],@"sessionId":c[@"sessionId"],@"targetOrigin":c[@"targetOrigin"],@"targetPath":c[@"targetPath"],@"tokenExpiresAt":expiry,@"tokenSha256Base64url":hash};
+    OR6CodexPairDebugLog([NSString stringWithFormat:@"relay challenge: targetPath=%@ tokenSha256 %@ local, tokenExpiresAt=%@ (local %@)",c[@"targetPath"],[c[@"tokenSha256Base64url"]isEqual:hash]?@"matches":@"differs from",expires,expiry]);
+#undef REJECT
+    return @{@"accountUserId":user,@"clientId":client,@"audience":@"remote_control_client_websocket",@"type":@"remoteControlClientConnection",@"nonce":c[@"nonce"],@"scopes":c[@"scopes"],@"sessionId":c[@"sessionId"],@"targetOrigin":c[@"targetOrigin"],@"targetPath":c[@"targetPath"],@"tokenExpiresAt":expires,@"tokenSha256Base64url":c[@"tokenSha256Base64url"]};
 }
 NSString *OR6CodexPairCode(NSString *s) {
     if(!OR6CodexText(s,4096,NO))return nil;
