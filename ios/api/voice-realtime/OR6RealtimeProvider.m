@@ -89,6 +89,12 @@ NSDictionary*OR6RealtimeRegistry(NSDictionary*base){NSMutableDictionary*r=[[OR6V
 
  reply([self snapshot],nil);return done;
 }
+- (void)didValidate:(NSString *)operation result:(NSDictionary *)result context:(NSDictionary *)context {
+ if ([_next respondsToSelector:_cmd]) [_next didValidate:operation result:result context:context];
+}
+- (void)releaseCompletedDraft:(NSString *)draftId context:(NSDictionary *)context {
+ if ([_next respondsToSelector:_cmd]) [_next releaseCompletedDraft:draftId context:context];
+}
 - (void)interrupted:(NSNotification*)n{if([n.name isEqual:@"AVAudioSessionInterruptionNotification"]&&[n.userInfo[RTAudioType]unsignedIntegerValue]!=1)return;[self pause];}
 - (void)routeChanged:(NSNotification*)n{if([n.userInfo[RTAudioRouteReason]unsignedIntegerValue]==2)[self pause];}
 - (void)pause{if(!_session||[_phase isEqual:@"ended"])return;[self stop];[self phase:@"paused"issue:nil];}

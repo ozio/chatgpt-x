@@ -112,6 +112,10 @@ Report three levels separately:
    one is needed.
 3. **On the phone:** installed with `make phone` and checked with screenshots.
 
+For scrolling, memory or launch work, measure on the phone with the development
+probe (`OR6_PERF_PROBE=1` builds and `scripts/perf.py`, see
+[performance.md](performance.md)) before and after the change.
+
 Then commit following [CONTRIBUTING.md](../CONTRIBUTING.md#commits).
 
 ## 7. Troubleshooting

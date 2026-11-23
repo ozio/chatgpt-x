@@ -1,4 +1,5 @@
 #import "OR6CodexPairCrypto.h"
+#include "mbedtls/base64.h"
 #import "OR6CodexPairDebug.h"
 #import "../../../auth/OR6OAuthCrypto.h"
 #include <math.h>
@@ -37,16 +38,20 @@ static NSString *JSON(id v, NSUInteger depth) {
 NSData *OR6CodexPairCanonical(id value) { return [JSON(value,0)dataUsingEncoding:NSUTF8StringEncoding]; }
 NSString *OR6CodexPairBase64(NSData *d) {
     if(![d isKindOfClass:NSData.class])return nil;
-    NSString *s=[[OR6OAuthCrypto base64urlStringForData:d]stringByReplacingOccurrencesOfString:@"-"withString:@"+"];
-    s=[s stringByReplacingOccurrencesOfString:@"_"withString:@"/"];
-    while(s.length%4)s=[s stringByAppendingString:@"="];return s;
+    if(d.length>8388608)return nil;if(!d.length)return @"";
+    size_t length=0,capacity=4*((d.length+2)/3)+1;NSMutableData *out=[NSMutableData dataWithLength:capacity];
+    if(mbedtls_base64_encode(out.mutableBytes,capacity,&length,d.bytes,d.length)!=0)return nil;
+    return [[[NSString alloc]initWithBytes:out.bytes length:length encoding:NSASCIIStringEncoding]autorelease];
 }
 NSData *OR6CodexPairDecode64(NSString *s) {
-    if(!OR6CodexText(s,131072,YES)||s.length%4)return nil;
-    NSString *n=[s stringByReplacingOccurrencesOfString:@"+"withString:@"-"];
-    n=[n stringByReplacingOccurrencesOfString:@"/"withString:@"_"];
-    while([n hasSuffix:@"="])n=[n substringToIndex:n.length-1];
-    NSData *d=[OR6OAuthCrypto dataForBase64urlString:n];
+    // Relay chunks carry up to 150 KB, about 200 K characters of base64.
+    if(!OR6CodexText(s,262144,YES)||s.length%4)return nil;
+    // Standard base64 only (the OAuth helper caps its input at 64 KB on purpose).
+    NSCharacterSet *allowed=[NSCharacterSet characterSetWithCharactersInString:@"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/="];
+    if([s rangeOfCharacterFromSet:allowed.invertedSet].location!=NSNotFound)return nil;
+    NSData *ascii=[s dataUsingEncoding:NSASCIIStringEncoding];NSMutableData *d=[NSMutableData dataWithLength:3*(s.length/4)+3];size_t length=0;
+    if(!ascii||mbedtls_base64_decode(d.mutableBytes,d.length,&length,ascii.bytes,ascii.length)!=0)return nil;
+    d.length=length;
     return [OR6CodexPairBase64(d)isEqual:s]?d:nil;
 }
 NSDictionary *OR6CodexPairClaims(NSString *s) {

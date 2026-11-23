@@ -3,10 +3,25 @@
 #import <objc/runtime.h>
 #import <dispatch/dispatch.h>
 
-static NSData *(^gPreviewResolver)(NSString *);
-void OR6Chat7SetImagePreviewResolver(NSData *(^r)(NSString *)) { [gPreviewResolver release]; gPreviewResolver = [r copy]; }
-NSData *OR6Chat7LoadedImageData(NSString *assetId) { return gPreviewResolver && [assetId isKindOfClass:NSString.class] ? gPreviewResolver(assetId) : nil; }
+static OR6AssetDataReader (^gPreviewResolver)(NSString *);
+void OR6Chat7SetImagePreviewResolver(OR6AssetDataReader (^r)(NSString *)) {
+    if (r == gPreviewResolver) return;
+    [gPreviewResolver release]; gPreviewResolver = [r copy];
+}
+NSData *OR6Chat7LoadedImageData(NSString *assetId) {
+    OR6AssetDataReader read = gPreviewResolver && [assetId isKindOfClass:NSString.class] ? gPreviewResolver(assetId) : nil;
+    return read ? read() : nil;
+}
 BOOL OR6Chat7ImagePreviewAvailable(void) { return gPreviewResolver != nil; }
+static dispatch_queue_t PreviewQueue(void) {
+    static dispatch_queue_t queue;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        queue = dispatch_queue_create("io.ozio.chatgptx.image-preview", DISPATCH_QUEUE_SERIAL);
+        dispatch_set_target_queue(queue, dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0));
+    });
+    return queue;
+}
 
 CGImageRef OR6Chat7PreviewThumbnail(NSData *data, NSUInteger maxPixels) {
     if (![data isKindOfClass:NSData.class] || !data.length || data.length > 8 * 1024 * 1024 || maxPixels < 16 || maxPixels > 2048) return NULL;
@@ -28,7 +43,7 @@ CGImageRef OR6Chat7PreviewThumbnail(NSData *data, NSUInteger maxPixels) {
 
 CGImageRef OR6Chat7LocalThumbnail(NSString *identifier) {
  if(![identifier isKindOfClass:NSString.class]||!identifier.length||identifier.length>128||!gPreviewResolver)return NULL;
- return OR6Chat7PreviewThumbnail(gPreviewResolver(identifier),160);
+ return OR6Chat7PreviewThumbnail(OR6Chat7LoadedImageData(identifier),160);
 }
 
 #pragma mark - Per-Core store
@@ -187,19 +202,19 @@ static NSString *Latch(NSArray *k) { return [NSString stringWithFormat:@"downloa
 }
 // Trusted bytes of the exact current binding → bounded thumbnail off the main thread → cache.
 - (void)resolve:(NSString *)asset key:(NSArray *)k life:(NSUInteger)life generation:(NSUInteger)gen {
-    NSData *data = gPreviewResolver ? gPreviewResolver(asset) : nil;
-    if (![data isKindOfClass:NSData.class] || !data.length) { [self end:k state:@"unavailable" error:nil]; return; }
-    [data retain]; [self retain];
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^{
-        CGImageRef cg = OR6Chat7PreviewThumbnail(data, 720); [data release];
+    OR6AssetDataReader read = gPreviewResolver ? gPreviewResolver(asset) : nil;
+    if (!read) { [self end:k state:@"unavailable" error:nil]; return; }
+    dispatch_async(PreviewQueue(), ^{
+        NSAutoreleasePool *pool = [NSAutoreleasePool new];
+        CGImageRef cg = OR6Chat7PreviewThumbnail(read(), 720);
         dispatch_async(dispatch_get_main_queue(), ^{
             if (life == _life && gen == OR6Chat7Generation(_core)) {
                 if (cg) [Store(_core, YES) setImage:cg key:k];
                 [self end:k state:cg ? nil : @"unavailable" error:nil];
             } else if (life == _life) [self end:k state:nil error:OR6APIError(@"stale_context", @"none")]; // another owner now: the picture is dropped
             if (cg) CGImageRelease(cg);
-            [self release];
         });
+        [pool drain];
     });
 }
 - (void)invalidate {

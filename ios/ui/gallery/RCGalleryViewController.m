@@ -32,6 +32,7 @@
                          [NSArray arrayWithObjects:RCL(@"User messages"), RCL(@"RCUserMessageView: bubble, attachments, versions"), @"RCGalleryUserMessagePage", nil],
                          [NSArray arrayWithObjects:RCL(@"Answers"), @"RCAnswerCardView, RCActionBar", @"RCGalleryAnswerPage", nil],
                          [NSArray arrayWithObjects:RCL(@"Markdown and code"), @"RCMarkdownView, RCCodeBlockView", @"RCGalleryMarkdownPage", nil],
+                         [NSArray arrayWithObjects:RCL(@"Long chat navigation"), @"RCScrollToBottomButton, RCBottomRefreshView", @"RCGalleryScrollPage", nil],
                          [NSArray arrayWithObjects:RCL(@"Answer parts"), RCL(@"image, chart, research, email…"), @"RCGalleryPartsPage", nil],
                          [NSArray arrayWithObjects:RCL(@"Composer"), @"RCComposerView, RCDictationView", @"RCGalleryComposerPage", nil],
                          [NSArray arrayWithObjects:RCL(@"“+” menu"), @"RCActivitySheet", @"RCGalleryActivityPage", nil],

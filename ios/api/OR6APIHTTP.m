@@ -48,7 +48,7 @@ typedef struct {
     double overall,connect,idle,lastProgress,started,phases[N6PhaseCount];
     BOOL connecting;
     BOOL (^cancelled)(void);
-    NSUInteger requestLimit,encodedLimit,decodedLimit,sent,received,encoded,decoded,connections;
+    NSUInteger requestLimit,encodedLimit,decodedLimit,sent,received,encoded,decoded,connections,streamLimit;
     BOOL collect,identityEncoding;NSUInteger responseEncoding,responseFraming;
     BOOL traceEnabled,traceTruncated;NSUInteger traceCount,socketWaitCalls,socketReadTimeouts;
     double socketWait,trace[128][6];
@@ -805,7 +805,7 @@ static NSDictionary *N6Network(NSURLRequest *request,NSDictionary *prepared,NSSt
                 if(!bytes||!capacity||capacity>65536||!N6Alive(state,issue))return -1;
                 for(NSUInteger ticket=0;ticket<32;ticket++){
                     int n=mbedtls_ssl_read(sslPtr,bytes,capacity);
-                    if(n>0){if(state->received>8*1024*1024||(NSUInteger)n>8*1024*1024-state->received){N6Fail(issue,OR6APIHTTPSizeLimit,nil);return -1;}state->received+=(NSUInteger)n;state->lastProgress=N6Now();return n;}
+                    if(n>0){if(state->received>state->streamLimit||(NSUInteger)n>state->streamLimit-state->received){N6Fail(issue,OR6APIHTTPSizeLimit,nil);return -1;}state->received+=(NSUInteger)n;state->lastProgress=N6Now();return n;}
                     if(n==MBEDTLS_ERR_SSL_WANT_READ||n==MBEDTLS_ERR_SSL_WANT_WRITE)return -2;
                     if(n==MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET)continue;
                     if(n==MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY)return 0;
@@ -814,7 +814,7 @@ static NSDictionary *N6Network(NSURLRequest *request,NSDictionary *prepared,NSSt
                 }N6Fail(issue,OR6APIHTTPInvalidResponse,nil);return -1;
             };
             OR6APIHTTPDuplexWrite send=^BOOL(NSData *bytes,NSError **issue){
-                if(![bytes isKindOfClass:NSData.class]||bytes.length>65536||state->sent>8*1024*1024||bytes.length>8*1024*1024-state->sent)return N6Fail(issue,OR6APIHTTPSizeLimit,nil);
+                if(![bytes isKindOfClass:NSData.class]||bytes.length>65536||state->sent>state->streamLimit||bytes.length>state->streamLimit-state->sent)return N6Fail(issue,OR6APIHTTPSizeLimit,nil);
                 return N6Write(sslPtr,socketPtr,bytes.bytes,bytes.length,issue);
             };
             if(pump(receive,send,error)&&N6Alive(state,error))result=@{@"certificateVerified":@YES};break;
@@ -876,7 +876,11 @@ NSDictionary *OR6APIHTTPPerform(NSURLRequest *request,NSString *CAFile,NSSet *al
 }
 
 NSDictionary *OR6APIHTTPDuplex(NSURLRequest *request,NSString *CAFile,NSSet *allowedHosts,BOOL(^cancelled)(void),OR6APIHTTPDuplexPump pump,NSError **error){
- NSAutoreleasePool*pool=[NSAutoreleasePool new];NSError*failure=nil;NSDictionary*result=nil;NSURLRequest*fixed=nil;NSString*roots=nil;NSSet*hosts=nil;BOOL(^stop)(void)=nil;OR6APIHTTPDuplexPump processor=nil;N6State state;memset(&state,0,sizeof(state));state.started=N6Now();state.overall=state.started+90;state.connect=state.started+15;state.idle=25;state.lastProgress=state.started;state.connecting=YES;state.requestLimit=32768;state.encodedLimit=8*1024*1024;state.decodedLimit=state.encodedLimit;state.identityEncoding=YES;
+ return OR6APIHTTPDuplexLimits(request,CAFile,allowedHosts,cancelled,pump,90,8*1024*1024,error);
+}
+NSDictionary *OR6APIHTTPDuplexLimits(NSURLRequest *request,NSString *CAFile,NSSet *allowedHosts,BOOL(^cancelled)(void),OR6APIHTTPDuplexPump pump,NSTimeInterval overall,NSUInteger streamBytes,NSError **error){
+ if(!(overall>0&&overall<=86400)||streamBytes<65536||streamBytes>1024*1024*1024){if(error)*error=N6Error(OR6APIHTTPInvalidRequest);return nil;}
+ NSAutoreleasePool*pool=[NSAutoreleasePool new];NSError*failure=nil;NSDictionary*result=nil;NSURLRequest*fixed=nil;NSString*roots=nil;NSSet*hosts=nil;BOOL(^stop)(void)=nil;OR6APIHTTPDuplexPump processor=nil;N6State state;memset(&state,0,sizeof(state));state.started=N6Now();state.overall=state.started+overall;state.streamLimit=streamBytes;state.connect=state.started+15;state.idle=25;state.lastProgress=state.started;state.connecting=YES;state.requestLimit=32768;state.encodedLimit=8*1024*1024;state.decodedLimit=state.encodedLimit;state.identityEncoding=YES;
  @try{
   if([request isKindOfClass:NSURLRequest.class]&&[CAFile isKindOfClass:NSString.class]&&[allowedHosts isKindOfClass:NSSet.class]){fixed=[request copy];roots=[CAFile copy];hosts=[allowedHosts copy];stop=[cancelled copy];processor=[pump copy];state.cancelled=stop;}
   if(!fixed||!roots||!processor||![fixed.HTTPMethod isEqual:@"GET"]||fixed.HTTPBody.length||fixed.HTTPBodyStream||!N6ValidateURL(fixed.URL,hosts,&failure))N6Fail(&failure,OR6APIHTTPInvalidRequest,nil);

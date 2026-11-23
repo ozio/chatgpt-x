@@ -16,6 +16,8 @@
 	<string>%@ (default)</string>
 	<key>%@ (optional)</key>
 	<string>%@ (optional)</string>
+	<key>%@ MB</key>
+	<string>%@ MB</string>
 	<key>%@ is on for the next message</key>
 	<string>%@ is on for the next message</string>
 	<key>%@ of %@ tokens used</key>
@@ -26,12 +28,20 @@
 	<string>%@ · on this iPhone</string>
 	<key>%@ · priority</key>
 	<string>%@ · priority</string>
+	<key>%@–%@</key>
+	<string>%@–%@</string>
+	<key>%ld times</key>
+	<string>%ld times</string>
 	<key>%lu KB</key>
 	<string>%lu KB</string>
 	<key>%lu bytes</key>
 	<string>%lu bytes</string>
 	<key>%lu images — not shown in a locked chat; they stay in the chat.</key>
 	<string>%lu images — not shown in a locked chat; they stay in the chat.</string>
+	<key>%lu of %lu</key>
+	<string>%lu of %lu</string>
+	<key>%lu on</key>
+	<string>%lu on</string>
 	<key>%lu parts of this message that ChatGPT X cannot show — they stay in the chat.</key>
 	<string>%lu parts of this message that ChatGPT X cannot show — they stay in the chat.</string>
 	<key>%lu runs · %@</key>
@@ -40,6 +50,8 @@
 	<string>(not read back yet)</string>
 	<key>A 4-digit PIN protects locked chats on the service. ChatGPT X never stores it.</key>
 	<string>A 4-digit PIN protects locked chats on the service. ChatGPT X never stores it.</string>
+	<key>A QR code appears, with a code like ABCD-EFGH under it.</key>
+	<string>A QR code appears, with a code like ABCD-EFGH under it.</string>
 	<key>A file is no longer available. Remove it or replace it with a new copy.</key>
 	<string>A file is no longer available. Remove it or replace it with a new copy.</string>
 	<key>A folder cannot be moved into a folder inside it.</key>
@@ -58,22 +70,30 @@
 	<string>A subscription bought through the App Store must be cancelled separately.</string>
 	<key>A text preview is unavailable for this file.</key>
 	<string>A text preview is unavailable for this file.</string>
+	<key>About</key>
+	<string>About</string>
 	<key>About you</key>
 	<string>About you</string>
 	<key>Access</key>
 	<string>Access</string>
 	<key>Access removed.</key>
 	<string>Access removed.</string>
+	<key>Account</key>
+	<string>Account</string>
 	<key>Account settings</key>
 	<string>Account settings</string>
 	<key>Accounts of other services that your apps use. Open one to see its state, permissions or disconnect it.</key>
 	<string>Accounts your apps use.</string>
 	<key>Action permissions on the website…</key>
 	<string>Action permissions on the website…</string>
+	<key>Actions</key>
+	<string>Actions</string>
 	<key>Active</key>
 	<string>Active</string>
 	<key>Active tasks</key>
 	<string>Active</string>
+	<key>Add Computer</key>
+	<string>Add Computer</string>
 	<key>Add a computer…</key>
 	<string>Add a computer…</string>
 	<key>Add image</key>
@@ -116,6 +136,10 @@
 	<string>Age or birth date verified</string>
 	<key>All</key>
 	<string>All</string>
+	<key>All Projects</key>
+	<string>All Projects</string>
+	<key>All Tasks</key>
+	<string>All Tasks</string>
 	<key>All apps</key>
 	<string>All apps</string>
 	<key>All memories deleted.</key>
@@ -128,10 +152,14 @@
 	<string>All text is selected. Tap Copy in the selection menu.</string>
 	<key>All types</key>
 	<string>All types</string>
+	<key>Allow</key>
+	<string>Allow</string>
 	<key>Allow command prefix: %@</key>
 	<string>Allow command prefix: %@</string>
 	<key>Allow full access</key>
 	<string>Allow full access</string>
+	<key>Allow once</key>
+	<string>Allow once</string>
 	<key>Allow sending this conversation with the report first.</key>
 	<string>Allow sending this conversation with the report first.</string>
 	<key>Allow this action once? %@</key>
@@ -150,6 +178,8 @@
 	<string>An earlier attempt of this change has an unknown result. It is not sent again. Check the current state?</string>
 	<key>An export is already being prepared. Wait for its e-mail before you request another one.</key>
 	<string>An export is already being prepared. Wait for its e-mail before you request another one.</string>
+	<key>An operation has no confirmed result. Check it in Recovery before repeating it.</key>
+	<string>An operation has no confirmed result. Check it in Recovery before repeating it.</string>
 	<key>Analysis results</key>
 	<string>Analysis results</string>
 	<key>Answer element</key>
@@ -162,6 +192,8 @@
 	<string>App</string>
 	<key>App installed.</key>
 	<string>App installed.</string>
+	<key>App language</key>
+	<string>App language</string>
 	<key>App mention</key>
 	<string>App mention</string>
 	<key>App name</key>
@@ -174,16 +206,22 @@
 	<string>App turned off.</string>
 	<key>App turned on.</key>
 	<string>App turned on.</string>
+	<key>Appearance</key>
+	<string>Appearance</string>
 	<key>Applies after a restart. Chats are not translated.</key>
 	<string>Applies after a restart. Chats are not translated.</string>
 	<key>Applies to apps that do not have their own setting.</key>
 	<string>Applies to apps that do not have their own setting.</string>
 	<key>Applies to this connection only.</key>
 	<string>Applies to this connection only.</string>
+	<key>Apply</key>
+	<string>Apply</string>
 	<key>Approval prompts: %@</key>
 	<string>Approval prompts: %@</string>
 	<key>Approve on another device</key>
 	<string>Approve on another device</string>
+	<key>Apps</key>
+	<string>Apps</string>
 	<key>Apps act without asking. Use only with apps you trust.</key>
 	<string>Apps act without asking. Use only with apps you trust.</string>
 	<key>Apps ask before they change or send anything.</key>
@@ -194,6 +232,10 @@
 	<string>Apps ask you to review important actions.</string>
 	<key>Apps let ChatGPT use other services in your chats. Open an app to see what you can do with it.</key>
 	<string>Apps let ChatGPT use other services.</string>
+	<key>Apps with access</key>
+	<string>Apps with access</string>
+	<key>Archive</key>
+	<string>Archive</string>
 	<key>Archive (collection)</key>
 	<string>Archived chats</string>
 	<key>As on the iPhone</key>
@@ -212,6 +254,8 @@
 	<string>Asks ChatGPT to stop the response</string>
 	<key>Audio</key>
 	<string>Audio</string>
+	<key>Authenticator app</key>
+	<string>Authenticator app</string>
 	<key>Authorize connection</key>
 	<string>Authorize connection</string>
 	<key>Auto</key>
@@ -224,10 +268,20 @@
 	<string>Auto picks a model for each message.</string>
 	<key>Automatic</key>
 	<string>Automatic</string>
+	<key>Automation</key>
+	<string>Automation</string>
+	<key>Automation is on</key>
+	<string>On</string>
+	<key>Automation is paused</key>
+	<string>Paused</string>
+	<key>Automations</key>
+	<string>Automations</string>
 	<key>Availability</key>
 	<string>Availability</string>
 	<key>Available</key>
 	<string>Available</string>
+	<key>Base style and tone</key>
+	<string>Base style and tone</string>
 	<key>Bcc</key>
 	<string>Bcc</string>
 	<key>Before</key>
@@ -240,8 +294,18 @@
 	<string>Budget exhausted</string>
 	<key>Buying is on the web page.</key>
 	<string>Buying is on the web page.</string>
+	<key>By creation</key>
+	<string>By creation</string>
+	<key>By last update</key>
+	<string>By last update</string>
+	<key>Camera</key>
+	<string>Camera</string>
 	<key>Can be installed</key>
 	<string>Can be installed</string>
+	<key>Cancel</key>
+	<string>Cancel</string>
+	<key>Cancel request</key>
+	<string>Cancel request</string>
 	<key>Catalogue for %@</key>
 	<string>Catalogue for %@</string>
 	<key>Cc</key>
@@ -264,6 +328,12 @@
 	<string>This project can't be changed here.</string>
 	<key>Changes to this task are not available.</key>
 	<string>Changes to this task are not available.</string>
+	<key>Characteristics</key>
+	<string>Characteristics</string>
+	<key>Chart</key>
+	<string>Chart</string>
+	<key>Chat</key>
+	<string>Chat</string>
 	<key>Chat actions</key>
 	<string>Chat actions</string>
 	<key>Chat archived.</key>
@@ -276,6 +346,30 @@
 	<string>Chat returned.</string>
 	<key>Chat unpinned.</key>
 	<string>Chat unpinned.</string>
+	<key>ChatGPT X %@ (build %@). Unofficial app, not affiliated with OpenAI.</key>
+	<string>ChatGPT X %@ (build %@). Unofficial app, not affiliated with OpenAI.</string>
+	<key>ChatGPT X cannot check this folder, so it cannot move items into it.</key>
+	<string>ChatGPT X cannot check this folder, so it cannot move items into it.</string>
+	<key>ChatGPT X cannot confirm that this setting may be changed for your account, so it is shown read-only. You can change it in the web version.</key>
+	<string>Read-only here. Change it on chatgpt.com.</string>
+	<key>ChatGPT X cannot confirm your recent sign-in for this request. Continue on the web.</key>
+	<string>ChatGPT X cannot confirm your recent sign-in for this request. Continue on the web.</string>
+	<key>ChatGPT X cannot edit this schedule. It is kept exactly as it is.</key>
+	<string>ChatGPT X cannot edit this schedule. It is kept exactly as it is.</string>
+	<key>ChatGPT X cannot list your projects: the service has no such request in this build. Paste a project link from the web version (chatgpt.com/g/…/project).</key>
+	<string>Paste a project link from chatgpt.com to open it.</string>
+	<key>ChatGPT X cannot open this source now.</key>
+	<string>ChatGPT X cannot open this source now.</string>
+	<key>ChatGPT X cannot start a chat with a GPT.</key>
+	<string>ChatGPT X cannot start a chat with a GPT.</string>
+	<key>ChatGPT X does not read the iPhone's location. This setting is for the service.</key>
+	<string>ChatGPT X does not read the iPhone's location. This setting is for the service.</string>
+	<key>ChatGPT X has no voice conversations. These settings are saved to your ChatGPT account and apply in other ChatGPT apps.</key>
+	<string>These settings apply to all your ChatGPT apps.</string>
+	<key>ChatGPT X only prepares the letter. Mail opens it; you check and send it there.</key>
+	<string>ChatGPT X only prepares the letter. Mail opens it; you check and send it there.</string>
+	<key>ChatGPT X shows no live voice screen. The transcript appears where the voice conversation is shown.</key>
+	<string>The transcript appears in the chat.</string>
 	<key>ChatGPT account</key>
 	<string>ChatGPT account</string>
 	<key>ChatGPT can look at files in your Library when they help with an answer.</key>
@@ -294,6 +388,10 @@
 	<string>ChatGPT has not saved any memories yet.</string>
 	<key>ChatGPT login</key>
 	<string>ChatGPT login</string>
+	<key>ChatGPT on the computer runs automations: new tasks on a schedule or reminders in a task. Create and change them there.</key>
+	<string>ChatGPT on the computer runs automations: new tasks on a schedule or reminders in a task. Create and change them there.</string>
+	<key>ChatGPT on the computer runs this automation. Change it there.</key>
+	<string>ChatGPT on the computer runs this automation. Change it there.</string>
 	<key>ChatGPT prepares a copy of your account data and sends a download link to the e-mail address of your account. Preparing it can take a while.</key>
 	<string>ChatGPT prepares a copy of your account data and sends a download link to the e-mail address of your account. Preparing it can take a while.</string>
 	<key>ChatGPT response</key>
@@ -302,6 +400,8 @@
 	<string>ChatGPT suggests doing this task in Work mode.</string>
 	<key>ChatGPT uses these tools when an answer needs them.</key>
 	<string>ChatGPT uses these tools when an answer needs them.</string>
+	<key>Chats</key>
+	<string>Chats</string>
 	<key>Chats · %lu</key>
 	<string>Chats · %lu</string>
 	<key>Chats, recordings and downloads stay.</key>
@@ -346,10 +446,16 @@
 	<string>Checking…</string>
 	<key>Chinese</key>
 	<string>Chinese</string>
+	<key>Choose</key>
+	<string>Choose</string>
 	<key>Choose Read aloud again from the answer menu.</key>
 	<string>Choose Read aloud again from the answer menu.</string>
+	<key>Choose a computer or the cloud</key>
+	<string>Choose a computer or the cloud</string>
 	<key>Choose a conversation or start a new chat.</key>
 	<string>Choose a conversation or start a new chat.</string>
+	<key>Choose a folder</key>
+	<string>Choose a folder</string>
 	<key>Choose a new PIN.</key>
 	<string>Choose a new PIN.</string>
 	<key>Choose a reason first.</key>
@@ -376,6 +482,8 @@
 	<string>Choosing the file…</string>
 	<key>Choosing the model…</key>
 	<string>Choosing the model…</string>
+	<key>Clear</key>
+	<string>Clear</string>
 	<key>Clear rating</key>
 	<string>Clear rating</string>
 	<key>Clear temporary files</key>
@@ -386,12 +494,18 @@
 	<string>Cloud environments</string>
 	<key>Cloud tasks</key>
 	<string>Cloud tasks</string>
+	<key>Code block</key>
+	<string>Code block</string>
 	<key>Code block copied.</key>
 	<string>Code block copied.</string>
 	<key>Code block. </key>
 	<string>Code block. </string>
+	<key>Code from the computer</key>
+	<string>Code from the computer</string>
 	<key>Codex</key>
 	<string>Codex</string>
+	<key>Codex Cloud</key>
+	<string>Codex Cloud</string>
 	<key>Codex asks before actions the computer does not already trust.</key>
 	<string>Codex asks before actions the computer does not already trust.</string>
 	<key>Codex asks for network access</key>
@@ -402,6 +516,10 @@
 	<string>Codex authorization could not finish. Close verification and start connecting again.</string>
 	<key>Codex authorization failed. %@: %@. Close verification and start connecting again. No request was repeated.</key>
 	<string>Codex authorization failed. %@: %@. Close verification and start connecting again. No request was repeated.</string>
+	<key>Codex compacted the task context</key>
+	<string>Codex compacted the task context</string>
+	<key>Codex connection changed</key>
+	<string>Codex connection changed</string>
 	<key>Codex could not accept this request. Check the values and the connection.</key>
 	<string>Codex could not accept this request. Check the values and the connection.</string>
 	<key>Codex could not verify this session. Check Account before connecting again.</key>
@@ -410,10 +528,20 @@
 	<string>Codex is unavailable. Your draft is kept.</string>
 	<key>Codex is waiting for permission</key>
 	<string>Codex is waiting for permission</string>
+	<key>Codex is working…</key>
+	<string>Codex is working…</string>
+	<key>Codex keeps this iPhone's key in ssh-agent from the OpenSSH package, so the key cannot be copied out of the app. Install OpenSSH in Cydia, then come back here.</key>
+	<string>Codex keeps this iPhone's key in ssh-agent from the OpenSSH package, so the key cannot be copied out of the app. Install OpenSSH in Cydia, then come back here.</string>
+	<key>Codex must be open on the computer. New cloud environments are created in Codex on the computer or on chatgpt.com.</key>
+	<string>Codex must be open on the computer. New cloud environments are created in Codex on the computer or on chatgpt.com.</string>
+	<key>Codex runs tasks on your computer or in the cloud. This iPhone shows the progress and asks you only when a decision is needed.</key>
+	<string>Codex runs tasks on your computer or in the cloud.</string>
 	<key>Codex task</key>
 	<string>Codex task</string>
 	<key>Codex will not ask for approval. The computer still enforces its access restrictions.</key>
 	<string>Codex will not ask for approval. The computer still enforces its access restrictions.</string>
+	<key>Codex works on your Mac or PC, or in a cloud environment. The iPhone follows the tasks, answers Codex and starts new ones.</key>
+	<string>Codex works on your Mac or PC, or in a cloud environment. The iPhone follows the tasks, answers Codex and starts new ones.</string>
 	<key>Command rules</key>
 	<string>Command rules</string>
 	<key>Commands</key>
@@ -438,6 +566,10 @@
 	<string>Completed</string>
 	<key>Computer</key>
 	<string>Computer</string>
+	<key>Computer name</key>
+	<string>Computer name</string>
+	<key>Computer or Cloud</key>
+	<string>Computer or Cloud</string>
 	<key>Computer paired</key>
 	<string>Computer paired</string>
 	<key>Computers</key>
@@ -448,16 +580,28 @@
 	<string>Confirm on the website.</string>
 	<key>Confirm to lock the chat.</key>
 	<string>Confirm to lock the chat.</string>
+	<key>Connect</key>
+	<string>Connect</string>
+	<key>Connect Computer</key>
+	<string>Connect Computer</string>
+	<key>Connect a computer</key>
+	<string>Connect a computer</string>
+	<key>Connect over SSH…</key>
+	<string>Connect over SSH…</string>
 	<key>Connected</key>
 	<string>Connected</string>
 	<key>Connected accounts</key>
 	<string>Connected accounts</string>
+	<key>Connected source</key>
+	<string>Connected source</string>
 	<key>Connected sources</key>
 	<string>Connected sources</string>
 	<key>Connected sources are read-only here: files are not downloaded, copied or attached.</key>
 	<string>Connected sources are read-only here.</string>
 	<key>Connecting and sending…</key>
 	<string>Connecting and sending…</string>
+	<key>Connecting…</key>
+	<string>Connecting…</string>
 	<key>Connection</key>
 	<string>Connection</string>
 	<key>Connection %lu</key>
@@ -468,6 +612,10 @@
 	<string>Connection restored</string>
 	<key>Connections</key>
 	<string>Connections</string>
+	<key>Content</key>
+	<string>Content</string>
+	<key>Continue</key>
+	<string>Continue</string>
 	<key>Continue in Safari.</key>
 	<string>Continue in Safari.</string>
 	<key>Continue in Safari. Nothing was reset in ChatGPT X; tap Check again when you return.</key>
@@ -480,14 +628,28 @@
 	<string>Continue on the web</string>
 	<key>Continue this task in Work with:</key>
 	<string>Continue this task in Work with:</string>
+	<key>Continue with Google</key>
+	<string>Continue with Google</string>
 	<key>Continue with Google on the service page. A code from your authenticator app is entered there too.</key>
 	<string>Continue with Google on the service page. A code from your authenticator app is entered there too.</string>
+	<key>Continues a task</key>
+	<string>Continues a task</string>
 	<key>Conversation</key>
 	<string>Conversation</string>
+	<key>Conversation starters</key>
+	<string>Conversation starters</string>
+	<key>Copied</key>
+	<string>Copied</string>
 	<key>Copy Markdown</key>
 	<string>Copy Markdown</string>
+	<key>Copy code</key>
+	<string>Copy code</string>
+	<key>Copy link</key>
+	<string>Copy link</string>
 	<key>Copy public key</key>
 	<string>Copy public key</string>
+	<key>Copy text</key>
+	<string>Copy text</string>
 	<key>Copy verification link</key>
 	<string>Copy verification link</string>
 	<key>Correct this memory</key>
@@ -530,6 +692,8 @@
 	<string>Create an account</string>
 	<key>Create e-mail from answer…</key>
 	<string>Create e-mail from answer…</string>
+	<key>Create image</key>
+	<string>Create image</string>
 	<key>Create images</key>
 	<string>Create images</string>
 	<key>Created</key>
@@ -540,16 +704,32 @@
 	<string>Created by me</string>
 	<key>Current branch</key>
 	<string>Current branch</string>
+	<key>Custom instructions</key>
+	<string>Custom instructions</string>
+	<key>Custom schedule</key>
+	<string>Custom schedule</string>
+	<key>Dark</key>
+	<string>Dark</string>
 	<key>Data analysis</key>
 	<string>Data analysis</string>
+	<key>Data controls</key>
+	<string>Data controls</string>
+	<key>Date</key>
+	<string>Date</string>
 	<key>Day of the month</key>
 	<string>Day of the month</string>
 	<key>Days of the week</key>
 	<string>Days of the week</string>
+	<key>Deep research</key>
+	<string>Deep research</string>
 	<key>Default</key>
 	<string>Default</string>
 	<key>Default model</key>
 	<string>Default model</string>
+	<key>Delete</key>
+	<string>Delete</string>
+	<key>Delete account</key>
+	<string>Delete account</string>
 	<key>Delete all memories</key>
 	<string>Delete all memories</string>
 	<key>Delete all saved memories? ChatGPT will forget everything it has saved about you. This cannot be undone.</key>
@@ -560,10 +740,14 @@
 	<string>Delete everything in Trash forever? This cannot be undone.</string>
 	<key>Delete forever</key>
 	<string>Delete forever</string>
+	<key>Delete link</key>
+	<string>Delete link</string>
 	<key>Delete locked chats and reset</key>
 	<string>Delete locked chats and reset</string>
 	<key>Delete memory</key>
 	<string>Delete memory</string>
+	<key>Delete project</key>
+	<string>Delete project</string>
 	<key>Delete recording</key>
 	<string>Delete recording</string>
 	<key>Delete requested.</key>
@@ -596,14 +780,22 @@
 	<string>Delivery not confirmed</string>
 	<key>Delivery not confirmed · tap “?”</key>
 	<string>Delivery not confirmed · tap “?”</string>
+	<key>Deny</key>
+	<string>Deny</string>
+	<key>Details</key>
+	<string>Details</string>
 	<key>Details unavailable</key>
 	<string>Details unavailable</string>
+	<key>Detect language</key>
+	<string>Detect language</string>
 	<key>Device check</key>
 	<string>Device check</string>
 	<key>Device verification is unavailable on iOS 6.</key>
 	<string>Device verification is unavailable on iOS 6.</string>
 	<key>Devices and sessions</key>
 	<string>Devices and sessions</string>
+	<key>Dictation</key>
+	<string>Dictation</string>
 	<key>Dictation text</key>
 	<string>Dictation text</string>
 	<key>Discard</key>
@@ -612,6 +804,8 @@
 	<string>Discard pages</string>
 	<key>Discard your changes?</key>
 	<string>Discard your changes?</string>
+	<key>Disconnect</key>
+	<string>Disconnect</string>
 	<key>Disconnect this account from «%@»? ChatGPT can no longer use it until you connect it again on the web.</key>
 	<string>Disconnect this account from «%@»? ChatGPT can no longer use it until you connect it again on the web.</string>
 	<key>Disconnected.</key>
@@ -622,10 +816,14 @@
 	<string>Document</string>
 	<key>Documents</key>
 	<string>Documents</string>
+	<key>Done</key>
+	<string>Done</string>
 	<key>Download %@</key>
 	<string>Download %@</string>
 	<key>Downloading the image to this iPhone…</key>
 	<string>Downloading the image to this iPhone…</string>
+	<key>Downloading…</key>
+	<string>Downloading…</string>
 	<key>E-mail</key>
 	<string>E-mail</string>
 	<key>E-mail and password</key>
@@ -634,12 +832,18 @@
 	<string>E-mail code</string>
 	<key>E-mail…</key>
 	<string>E-mail…</string>
+	<key>Each Run</key>
+	<string>Each Run</string>
 	<key>Earlier</key>
 	<string>Earlier</string>
 	<key>Earlier chat</key>
 	<string>Earlier chat</string>
 	<key>Earlier output is kept in the task.</key>
 	<string>Earlier output is kept in the task.</string>
+	<key>Edit message</key>
+	<string>Edit message</string>
+	<key>Edit project</key>
+	<string>Edit project</string>
 	<key>Edit project…</key>
 	<string>Edit project…</string>
 	<key>Edit task</key>
@@ -662,6 +866,8 @@
 	<string>Emptying Trash deletes every file in it forever, including files not shown yet.</string>
 	<key>English</key>
 	<string>English</string>
+	<key>Enter Code</key>
+	<string>Enter Code</string>
 	<key>Enter a message of up to 16,000 characters.</key>
 	<string>Enter a message of up to 16,000 characters.</string>
 	<key>Enter a name.</key>
@@ -692,10 +898,30 @@
 	<string>Environment selected</string>
 	<key>Environments</key>
 	<string>Environments</string>
+	<key>Every %ld days</key>
+	<string>Every %ld days</string>
+	<key>Every %ld hours</key>
+	<string>Every %ld hours</string>
+	<key>Every Friday</key>
+	<string>Every Friday</string>
+	<key>Every Monday</key>
+	<string>Every Monday</string>
+	<key>Every Saturday</key>
+	<string>Every Saturday</string>
+	<key>Every Sunday</key>
+	<string>Every Sunday</string>
+	<key>Every Thursday</key>
+	<string>Every Thursday</string>
+	<key>Every Tuesday</key>
+	<string>Every Tuesday</string>
+	<key>Every Wednesday</key>
+	<string>Every Wednesday</string>
 	<key>Every day</key>
 	<string>Every day</string>
 	<key>Every day at %@</key>
 	<string>Every day at %@</string>
+	<key>Every hour</key>
+	<string>Every hour</string>
 	<key>Every month</key>
 	<string>Every month</string>
 	<key>Every month on day %d at %@</key>
@@ -704,10 +930,18 @@
 	<string>Every week</string>
 	<key>Every week on %@ at %@</key>
 	<string>Every week on %@ at %@</string>
+	<key>Every year</key>
+	<string>Every year</string>
 	<key>Exact time</key>
 	<string>Exact time</string>
 	<key>Examples</key>
 	<string>Examples</string>
+	<key>Explored the project</key>
+	<string>Explored the project</string>
+	<key>Exploring the project</key>
+	<string>Exploring the project</string>
+	<key>Export data</key>
+	<string>Export data</string>
 	<key>Extra protection from sensitive content</key>
 	<string>Extra protection from sensitive content</string>
 	<key>Failed</key>
@@ -716,12 +950,16 @@
 	<string>Favorite folders</string>
 	<key>Favorites</key>
 	<string>Favorites</string>
+	<key>File</key>
+	<string>File</string>
 	<key>File mentioned</key>
 	<string>File mentioned</string>
 	<key>File type</key>
 	<string>File type</string>
 	<key>File «%@»%@ — it stays in the chat.</key>
 	<string>File «%@»%@ — it stays in the chat.</string>
+	<key>Files</key>
+	<string>Files</string>
 	<key>Files and folders</key>
 	<string>Files and folders</string>
 	<key>Files in Trash can be restored.</key>
@@ -766,6 +1004,8 @@
 	<string>For this session</string>
 	<key>Forget</key>
 	<string>Forget</string>
+	<key>Forget This Computer</key>
+	<string>Forget This Computer</string>
 	<key>Forget local setup?</key>
 	<string>Forget local setup?</string>
 	<key>Forget local setup…</key>
@@ -796,6 +1036,8 @@
 	<string>Groups</string>
 	<key>Helpful</key>
 	<string>Helpful</string>
+	<key>History</key>
+	<string>History</string>
 	<key>History appears after the session is restored.</key>
 	<string>History appears after the session is restored.</string>
 	<key>History arrived in an unknown format. Try loading it again later.</key>
@@ -808,6 +1050,8 @@
 	<string>How should ChatGPT answer in this project?</string>
 	<key>Icon</key>
 	<string>Icon</string>
+	<key>Image</key>
+	<string>Image</string>
 	<key>Image %lu</key>
 	<string>Image %lu</string>
 	<key>Image creation is locked for this account.</key>
@@ -816,8 +1060,12 @@
 	<string>Image saved in the task</string>
 	<key>Image — not shown in a locked chat; it stays in the chat.</key>
 	<string>Image — not shown in a locked chat; it stays in the chat.</string>
+	<key>Images</key>
+	<string>Images</string>
 	<key>Implement the approved plan.</key>
 	<string>Implement the approved plan.</string>
+	<key>Improve the model for everyone</key>
+	<string>Improve the model for everyone</string>
 	<key>In Trash since</key>
 	<string>In Trash since</string>
 	<key>In favorites</key>
@@ -828,6 +1076,10 @@
 	<string>Inserts text without sending the message</string>
 	<key>Install</key>
 	<string>Install</string>
+	<key>Install OpenSSH in Cydia</key>
+	<string>Install OpenSSH in Cydia</string>
+	<key>Install in Cydia</key>
+	<string>Install in Cydia</string>
 	<key>Install skill</key>
 	<string>Install skill</string>
 	<key>Install «%@»? ChatGPT can then use it in your chats.</key>
@@ -840,6 +1092,8 @@
 	<string>Installed by default</string>
 	<key>Instant</key>
 	<string>Instant</string>
+	<key>Instructions</key>
+	<string>Instructions</string>
 	<key>Instructions…</key>
 	<string>Instructions…</string>
 	<key>Interrupted</key>
@@ -876,24 +1130,36 @@
 	<string>Large</string>
 	<key>Larger</key>
 	<string>Larger</string>
+	<key>Last contact</key>
+	<string>Last contact</string>
 	<key>Later</key>
 	<string>Later</string>
 	<key>Leave empty for no token budget.</key>
 	<string>Leave empty for no token budget.</string>
 	<key>Leave empty to mention the first line.</key>
 	<string>Leave empty to mention the first line.</string>
+	<key>Library</key>
+	<string>Library</string>
 	<key>Library (no folder)</key>
 	<string>Library (no folder)</string>
 	<key>Library files will be used in answers.</key>
 	<string>Library files will be used in answers.</string>
 	<key>Library files will not be used in answers.</key>
 	<string>Library files will not be used in answers.</string>
+	<key>Light</key>
+	<string>Light</string>
 	<key>Line</key>
 	<string>Line</string>
 	<key>Line number</key>
 	<string>Line number</string>
+	<key>Link copied</key>
+	<string>Link copied</string>
 	<key>Link deleted.</key>
 	<string>Link deleted.</string>
+	<key>Listed files</key>
+	<string>Listed files</string>
+	<key>Listed files in %@</key>
+	<string>Listed files in %@</string>
 	<key>Load earlier messages</key>
 	<string>Load earlier messages</string>
 	<key>Load history</key>
@@ -906,8 +1172,12 @@
 	<string>Loading models…</string>
 	<key>Loading the shared chat…</key>
 	<string>Loading the shared chat…</string>
+	<key>Loading…</key>
+	<string>Loading…</string>
 	<key>Location</key>
 	<string>Location</string>
+	<key>Lock chat</key>
+	<string>Lock chat</string>
 	<key>Lock chat…</key>
 	<string>Lock chat…</string>
 	<key>Lock «%@»? It moves to Locked chats, is hidden from the chat list and search, and new messages in it are not added to memory.</key>
@@ -920,6 +1190,10 @@
 	<string>Locked chats</string>
 	<key>Locked chats are hidden from the chat list and search.</key>
 	<string>Locked chats are hidden from the chat list and search.</string>
+	<key>Log in</key>
+	<string>Log in</string>
+	<key>Log out</key>
+	<string>Log out</string>
 	<key>Log out of ChatGPT X</key>
 	<string>Log out of ChatGPT X</string>
 	<key>Log out of ChatGPT X on this iPhone? The session and recordings are removed from the device. Chats stay in your account.</key>
@@ -950,6 +1224,8 @@
 	<string>Managed policy %lu</string>
 	<key>Manually over SSH</key>
 	<string>Manually over SSH</string>
+	<key>Memory</key>
+	<string>Memory</string>
 	<key>Memory deleted.</key>
 	<string>Memory deleted.</string>
 	<key>Memory in search</key>
@@ -964,6 +1240,8 @@
 	<string>Mention</string>
 	<key>Mention an app</key>
 	<string>Mention an app</string>
+	<key>Message</key>
+	<string>Message</string>
 	<key>Message copied.</key>
 	<string>Message copied.</string>
 	<key>Message for Codex</key>
@@ -972,6 +1250,10 @@
 	<string>Message text</string>
 	<key>Minute</key>
 	<string>Minute</string>
+	<key>Mode</key>
+	<string>Mode</string>
+	<key>Model</key>
+	<string>Model</string>
 	<key>Model family</key>
 	<string>Model family</string>
 	<key>Model selected.</key>
@@ -980,8 +1262,14 @@
 	<string>Models</string>
 	<key>Month: %@ · year: %@</key>
 	<string>Month: %@ · year: %@</string>
+	<key>Monthly, %@</key>
+	<string>Monthly, %@</string>
+	<key>More</key>
+	<string>More</string>
 	<key>More about this reason</key>
 	<string>More about this reason</string>
+	<key>More about you</key>
+	<string>More about you</string>
 	<key>More files match. Refine the search.</key>
 	<string>More files match. Refine the search.</string>
 	<key>Move here</key>
@@ -1010,10 +1298,20 @@
 	<string>Moved to the project.</string>
 	<key>Moved.</key>
 	<string>Moved.</string>
+	<key>My GPTs</key>
+	<string>My GPTs</string>
+	<key>Name</key>
+	<string>Name</string>
+	<key>Name on the computer</key>
+	<string>Name on the computer</string>
 	<key>Network access for this turn</key>
 	<string>Network access for this turn</string>
 	<key>New branch in a separate worktree</key>
 	<string>New branch in a separate worktree</string>
+	<key>New chat</key>
+	<string>New chat</string>
+	<key>New chat and your chats are always in the menu. A hidden section keeps its content; turn it on here to bring it back.</key>
+	<string>New chat and your chats always stay in the menu.</string>
 	<key>New chat created.</key>
 	<string>New chat created.</string>
 	<key>New chat in this project</key>
@@ -1022,12 +1320,18 @@
 	<string>New folder</string>
 	<key>New folder…</key>
 	<string>New folder…</string>
+	<key>New project</key>
+	<string>New project</string>
 	<key>New project…</key>
 	<string>New project…</string>
+	<key>New task</key>
+	<string>New task</string>
 	<key>New task…</key>
 	<string>New task…</string>
 	<key>New working tree</key>
 	<string>New working tree</string>
+	<key>Next</key>
+	<string>Next</string>
 	<key>Next message</key>
 	<string>Next message</string>
 	<key>Next run</key>
@@ -1036,8 +1340,12 @@
 	<string>Next run: %@</string>
 	<key>Next runs</key>
 	<string>Next runs</string>
+	<key>No</key>
+	<string>No</string>
 	<key>No Codex tasks yet.</key>
 	<string>No Codex tasks yet.</string>
+	<key>No Project</key>
+	<string>No Project</string>
 	<key>No accounts are connected.</key>
 	<string>No accounts are connected.</string>
 	<key>No apps are installed.</key>
@@ -1048,10 +1356,18 @@
 	<string>No apps have access to your account.</string>
 	<key>No archived chats.</key>
 	<string>No archived chats.</string>
+	<key>No archived tasks.</key>
+	<string>No archived tasks.</string>
+	<key>No automations on this computer.</key>
+	<string>No automations on this computer.</string>
 	<key>No calculation was observed in this answer. The answer text is all there is.</key>
 	<string>No calculation was observed in this answer. The answer text is all there is.</string>
 	<key>No chats in this project.</key>
 	<string>No chats in this project.</string>
+	<key>No computer</key>
+	<string>No computer</string>
+	<key>No computer selected</key>
+	<string>No computer selected</string>
 	<key>No connected sources.</key>
 	<string>No connected sources.</string>
 	<key>No favorites yet.</key>
@@ -1088,8 +1404,12 @@
 	<string>No other devices.</string>
 	<key>No pending operations.</key>
 	<string>No pending operations.</string>
+	<key>No project</key>
+	<string>No project</string>
 	<key>No projects yet.</key>
 	<string>No projects yet.</string>
+	<key>No recent runs.</key>
+	<string>No recent runs.</string>
 	<key>No response yet.</key>
 	<string>No response yet.</string>
 	<key>No running commands.</key>
@@ -1120,6 +1440,10 @@
 	<string>Not available for this account</string>
 	<key>Not confirmed yet</key>
 	<string>Not confirmed yet</string>
+	<key>Not connected</key>
+	<string>Not connected</string>
+	<key>Not connected. Codex must be open on the computer.</key>
+	<string>Not connected. Codex must be open on the computer.</string>
 	<key>Not determined</key>
 	<string>Not determined</string>
 	<key>Not downloaded: %@</key>
@@ -1164,8 +1488,16 @@
 	<string>OAuth token validation</string>
 	<key>Occupation</key>
 	<string>Occupation</string>
+	<key>Off</key>
+	<string>Off</string>
+	<key>Offline</key>
+	<string>Offline</string>
 	<key>Older events</key>
 	<string>Older events</string>
+	<key>On</key>
+	<string>On</string>
+	<key>On a schedule</key>
+	<string>On a schedule</string>
 	<key>On the service page</key>
 	<string>On the service page</string>
 	<key>On weekdays</key>
@@ -1178,6 +1510,14 @@
 	<string>Once</string>
 	<key>Once, %@</key>
 	<string>Once, %@</string>
+	<key>Once: %@</key>
+	<string>Once: %@</string>
+	<key>Online</key>
+	<string>Online</string>
+	<key>Online · busy</key>
+	<string>Online · busy</string>
+	<key>Online · through ChatGPT</key>
+	<string>Online · through ChatGPT</string>
 	<key>Only a clean working tree can be removed. Its branch is kept.</key>
 	<string>Only a clean working tree can be removed. Its branch is kept.</string>
 	<key>Only a research report can be saved as PDF.</key>
@@ -1190,6 +1530,10 @@
 	<string>Only this project</string>
 	<key>Open</key>
 	<string>Open</string>
+	<key>Open Again</key>
+	<string>Open Again</string>
+	<key>Open ChatGPT on the computer</key>
+	<string>Open ChatGPT on the computer</string>
 	<key>Open Session to log in to ChatGPT.</key>
 	<string>Open Session to log in to ChatGPT.</string>
 	<key>Open a chat and start typing to add this file to a message.</key>
@@ -1204,20 +1548,34 @@
 	<string>Open in Mail</string>
 	<key>Open in Safari</key>
 	<string>Open in Safari</string>
+	<key>Open link</key>
+	<string>Open link</string>
 	<key>Open text selection and copying</key>
 	<string>Open text selection and copying</string>
+	<key>Open the Task</key>
+	<string>Open the Task</string>
 	<key>Open the link on your computer. After verification, copy the full localhost callback URL and paste it here within ten minutes.</key>
 	<string>Open the link on your computer. After verification, copy the full localhost callback URL and paste it here within ten minutes.</string>
 	<key>Open this GPT on the ChatGPT website to manage its action permissions? Nothing changes in ChatGPT X.</key>
 	<string>Manage this GPT's permissions on chatgpt.com?</string>
 	<key>OpenAI reviews the report together with this conversation. Nothing is sent until you tap Send report.</key>
 	<string>OpenAI reviews the report together with this conversation. Nothing is sent until you tap Send report.</string>
+	<key>OpenSSH is needed</key>
+	<string>OpenSSH is needed</string>
+	<key>OpenSSH is not installed. Install it in Cydia to pair a computer.</key>
+	<string>OpenSSH is not installed. Install it in Cydia to pair a computer.</string>
 	<key>Opening the login page…</key>
 	<string>Opening the login page…</string>
 	<key>Opening the secure login page…</key>
 	<string>Opening the secure login page…</string>
 	<key>Opens dictation. Recording starts with a separate button</key>
 	<string>Opens dictation. Recording starts with a separate button</string>
+	<key>Other</key>
+	<string>Other</string>
+	<key>Other Computer</key>
+	<string>Other Computer</string>
+	<key>Other Computer…</key>
+	<string>Other Computer…</string>
 	<key>Other devices</key>
 	<string>Other devices</string>
 	<key>Other devices stay logged in.</key>
@@ -1238,6 +1596,8 @@
 	<string>Pair a computer</string>
 	<key>Paired computer</key>
 	<string>Paired computer</string>
+	<key>Pairing needs OpenSSH from Cydia. Its ssh-agent keeps this iPhone's device key so that the app cannot read it. You can also connect over SSH.</key>
+	<string>Pairing needs OpenSSH from Cydia. Its ssh-agent keeps this iPhone's device key so that the app cannot read it. You can also connect over SSH.</string>
 	<key>Pairing on this legacy iPhone is experimental. The service may reject this device. You can also connect over SSH.</key>
 	<string>Pairing is experimental on iOS 6. SSH also works.</string>
 	<key>Paste the full localhost callback URL shown after verification on your computer. It is used only for this pending request.</key>
@@ -1256,8 +1616,20 @@
 	<string>Permission requests</string>
 	<key>Permissions</key>
 	<string>Permissions</string>
+	<key>Personalization</key>
+	<string>Personalization</string>
+	<key>Phone number</key>
+	<string>Phone number</string>
+	<key>Photos</key>
+	<string>Photos</string>
 	<key>Photos did not confirm the save.</key>
 	<string>Photos did not confirm the save.</string>
+	<key>Pin</key>
+	<string>Pin</string>
+	<key>Pinned</key>
+	<string>Pinned</string>
+	<key>Places</key>
+	<string>Places</string>
 	<key>Places, products and images from this answer that you can keep in your Library.</key>
 	<string>Places, products and images from this answer that you can keep in your Library.</string>
 	<key>Plan</key>
@@ -1294,6 +1666,8 @@
 	<string>Presentation</string>
 	<key>Presentations</key>
 	<string>Presentations</string>
+	<key>Press Add</key>
+	<string>Press Add</string>
 	<key>Previous 30 days</key>
 	<string>Previous 30 days</string>
 	<key>Previous 7 days</key>
@@ -1310,10 +1684,14 @@
 	<string>Pro</string>
 	<key>Products</key>
 	<string>Products</string>
+	<key>Project</key>
+	<string>Project</string>
 	<key>Project actions</key>
 	<string>Project actions</string>
 	<key>Project chat</key>
 	<string>Project chat</string>
+	<key>Project files</key>
+	<string>Project files</string>
 	<key>Project folder</key>
 	<string>Project folder</string>
 	<key>Project link</key>
@@ -1322,8 +1700,14 @@
 	<string>Project memory changed.</string>
 	<key>Project title</key>
 	<string>Project title</string>
+	<key>Project:</key>
+	<string>Project:</string>
+	<key>Projects</key>
+	<string>Projects</string>
 	<key>Projects you open by link appear here until you log out.</key>
 	<string>Projects you open by link appear here until you log out.</string>
+	<key>Projects: %lu</key>
+	<string>Projects: %lu</string>
 	<key>Protection</key>
 	<string>Protection</string>
 	<key>QR code recognized, but its connection format is unsupported.</key>
@@ -1338,6 +1722,8 @@
 	<string>Rated helpful</string>
 	<key>Rated not helpful</key>
 	<string>Rated not helpful</string>
+	<key>Read %@</key>
+	<string>Read %@</string>
 	<key>Read again</key>
 	<string>Read again</string>
 	<key>Read aloud</key>
@@ -1366,6 +1752,8 @@
 	<string>Receiving response…</string>
 	<key>Recent</key>
 	<string>Recent</string>
+	<key>Recent Runs</key>
+	<string>Recent Runs</string>
 	<key>Recipient</key>
 	<string>Recipient</string>
 	<key>Reconnect</key>
@@ -1378,6 +1766,8 @@
 	<string>Recording stopped. Tap Transcribe to submit it for transcription.</string>
 	<key>Recovery</key>
 	<string>Recovery</string>
+	<key>Reference chat history</key>
+	<string>Reference chat history</string>
 	<key>Refresh</key>
 	<string>Refresh</string>
 	<key>Refresh connection authorization</key>
@@ -1390,14 +1780,22 @@
 	<string>Regenerate</string>
 	<key>Region is not set.</key>
 	<string>Region is not set.</string>
+	<key>Remove</key>
+	<string>Remove</string>
 	<key>Remove ChatGPT X's temporary files from this iPhone?</key>
 	<string>Remove ChatGPT X's temporary files from this iPhone?</string>
+	<key>Remove access</key>
+	<string>Remove access</string>
+	<key>Remove connection</key>
+	<string>Remove connection</string>
 	<key>Remove from Library</key>
 	<string>Remove from Library</string>
 	<key>Remove from favorites</key>
 	<string>Remove from favorites</string>
 	<key>Remove from message</key>
 	<string>Remove from message</string>
+	<key>Remove from project</key>
+	<string>Remove from project</string>
 	<key>Remove goal</key>
 	<string>Remove goal</string>
 	<key>Remove image</key>
@@ -1428,6 +1826,10 @@
 	<string>Removed from the project.</string>
 	<key>Removes the saved session only on this iPhone</key>
 	<string>Removes the saved session only on this iPhone</string>
+	<key>Rename</key>
+	<string>Rename</string>
+	<key>Rename chat</key>
+	<string>Rename chat</string>
 	<key>Rename file</key>
 	<string>Rename file</string>
 	<key>Rename folder</key>
@@ -1446,6 +1848,8 @@
 	<string>Repeat</string>
 	<key>Replace…</key>
 	<string>Replace…</string>
+	<key>Report</key>
+	<string>Report</string>
 	<key>Report sent.</key>
 	<string>Report sent.</string>
 	<key>Report…</key>
@@ -1494,10 +1898,14 @@
 	<string>Results may be incomplete: some sources did not answer.</string>
 	<key>Resume goal</key>
 	<string>Resume goal</string>
+	<key>Retry</key>
+	<string>Retry</string>
 	<key>Retry previous send</key>
 	<string>Retry previous send</string>
 	<key>Retry transcription</key>
 	<string>Retry transcription</string>
+	<key>Return</key>
+	<string>Return</string>
 	<key>Return from archive</key>
 	<string>Return from archive</string>
 	<key>Return this chat from the archive?</key>
@@ -1510,36 +1918,18 @@
 	<string>Review important actions</string>
 	<key>Review the text. Inserting will add it to the message field.</key>
 	<string>Review the text. Inserting will add it to the message field.</string>
-	<key>ChatGPT X cannot check this folder, so it cannot move items into it.</key>
-	<string>ChatGPT X cannot check this folder, so it cannot move items into it.</string>
-	<key>ChatGPT X cannot confirm that this setting may be changed for your account, so it is shown read-only. You can change it in the web version.</key>
-	<string>Read-only here. Change it on chatgpt.com.</string>
-	<key>ChatGPT X cannot confirm your recent sign-in for this request. Continue on the web.</key>
-	<string>ChatGPT X cannot confirm your recent sign-in for this request. Continue on the web.</string>
-	<key>ChatGPT X cannot edit this schedule. It is kept exactly as it is.</key>
-	<string>ChatGPT X cannot edit this schedule. It is kept exactly as it is.</string>
-	<key>ChatGPT X cannot list your projects: the service has no such request in this build. Paste a project link from the web version (chatgpt.com/g/…/project).</key>
-	<string>Paste a project link from chatgpt.com to open it.</string>
-	<key>ChatGPT X cannot open this source now.</key>
-	<string>ChatGPT X cannot open this source now.</string>
-	<key>ChatGPT X cannot start a chat with a GPT.</key>
-	<string>ChatGPT X cannot start a chat with a GPT.</string>
-	<key>ChatGPT X does not read the iPhone's location. This setting is for the service.</key>
-	<string>ChatGPT X does not read the iPhone's location. This setting is for the service.</string>
-	<key>ChatGPT X has no voice conversations. These settings are saved to your ChatGPT account and apply in other ChatGPT apps.</key>
-	<string>These settings apply to all your ChatGPT apps.</string>
-	<key>ChatGPT X only prepares the letter. Mail opens it; you check and send it there.</key>
-	<string>ChatGPT X only prepares the letter. Mail opens it; you check and send it there.</string>
-	<key>ChatGPT X shows no live voice screen. The transcript appears where the voice conversation is shown.</key>
-	<string>The transcript appears in the chat.</string>
 	<key>Run %lu</key>
 	<string>Run %lu</string>
 	<key>Run now</key>
 	<string>Run now</string>
 	<key>Run «%@» now? The result appears in the task's chat.</key>
 	<string>Run «%@» now? The result appears in the task's chat.</string>
+	<key>Running</key>
+	<string>Running</string>
 	<key>Running on the service. Check the status yourself; it is not polled automatically.</key>
 	<string>Running on the service.</string>
+	<key>Runs tasks in a cloud environment</key>
+	<string>Runs tasks in a cloud environment</string>
 	<key>Russian</key>
 	<string>Russian</string>
 	<key>Safari</key>
@@ -1548,12 +1938,16 @@
 	<string>Sample</string>
 	<key>Sandbox access</key>
 	<string>Sandbox access</string>
+	<key>Save</key>
+	<string>Save</string>
 	<key>Save goal</key>
 	<string>Save goal</string>
 	<key>Save image to Photos</key>
 	<string>Save image to Photos</string>
 	<key>Save instructions</key>
 	<string>Save instructions</string>
+	<key>Save profile</key>
+	<string>Save profile</string>
 	<key>Save this answer to your Library? (Saved answers of long chats may not all be listed.)</key>
 	<string>Save this answer to your Library?</string>
 	<key>Save this answer to your Library? The saved copy keeps the answer as it is now.</key>
@@ -1572,6 +1966,8 @@
 	<string>Saved items</string>
 	<key>Saved items…</key>
 	<string>Saved items…</string>
+	<key>Saved memories</key>
+	<string>Saved memories</string>
 	<key>Saved memory</key>
 	<string>Saved memory</string>
 	<key>Saved to Library.</key>
@@ -1588,18 +1984,24 @@
 	<string>Saving…</string>
 	<key>Say what is wrong. ChatGPT uses your correction from now on.</key>
 	<string>Say what is wrong. ChatGPT uses your correction from now on.</string>
+	<key>Scan QR Code</key>
+	<string>Scan QR Code</string>
 	<key>Scanned pages</key>
 	<string>Scanned pages</string>
 	<key>Schedule</key>
 	<string>Schedule</string>
 	<key>Scheduled</key>
 	<string>Scheduled</string>
+	<key>Search</key>
+	<string>Search</string>
 	<key>Search GPTs</key>
 	<string>Search GPTs</string>
 	<key>Search again</key>
 	<string>Search again</string>
 	<key>Search apps</key>
 	<string>Search apps</string>
+	<key>Search chats</key>
+	<string>Search chats</string>
 	<key>Search files</key>
 	<string>Search files</string>
 	<key>Search in %@</key>
@@ -1614,18 +2016,36 @@
 	<string>Search looks through one page of projects at a time. Show more to look further.</string>
 	<key>Search memories</key>
 	<string>Search memories</string>
+	<key>Search projects</key>
+	<string>Search projects</string>
 	<key>Search results</key>
 	<string>Search results</string>
+	<key>Search tasks</key>
+	<string>Search tasks</string>
 	<key>Search the web automatically</key>
 	<string>Search the web automatically</string>
+	<key>Searched files</key>
+	<string>Searched files</string>
+	<key>Searched for “%@”</key>
+	<string>Searched for “%@”</string>
+	<key>Searched for “%@” in %@</key>
+	<string>Searched for “%@” in %@</string>
+	<key>Searched the web</key>
+	<string>Searched the web</string>
 	<key>Searching starts when you stop typing.</key>
 	<string>Searching starts when you stop typing.</string>
 	<key>Searching the web…</key>
 	<string>Searching the web…</string>
+	<key>Searching…</key>
+	<string>Searching…</string>
 	<key>Security</key>
 	<string>Security</string>
+	<key>Select all</key>
+	<string>Select all</string>
 	<key>Select in text</key>
 	<string>Select Text</string>
+	<key>Send</key>
+	<string>Send</string>
 	<key>Send again</key>
 	<string>Send again</string>
 	<key>Send report</key>
@@ -1634,8 +2054,12 @@
 	<string>Send this conversation with the report</string>
 	<key>Sending the request…</key>
 	<string>Sending the request…</string>
+	<key>Sending…</key>
+	<string>Sending…</string>
 	<key>Sent · waiting for confirmation</key>
 	<string>Sent · waiting for confirmation</string>
+	<key>Separate worktree</key>
+	<string>Separate worktree</string>
 	<key>Service order</key>
 	<string>Service order</string>
 	<key>Services</key>
@@ -1652,16 +2076,28 @@
 	<string>Session renewal is available</string>
 	<key>Set</key>
 	<string>Set</string>
+	<key>Settings › Connections › Control this Mac or PC</key>
+	<string>Settings › Connections › Control this Mac or PC</string>
+	<key>Share</key>
+	<string>Share</string>
 	<key>Share image</key>
 	<string>Share image</string>
+	<key>Share link</key>
+	<string>Share link</string>
 	<key>Share link…</key>
 	<string>Share link…</string>
+	<key>Share text</key>
+	<string>Share text</string>
 	<key>Shared chat</key>
 	<string>Shared chat</string>
 	<key>Shared link · read only · %lu messages</key>
 	<string>Shared link · read only · %lu messages</string>
 	<key>Shared with me</key>
 	<string>Shared with me</string>
+	<key>Shared with you</key>
+	<string>Shared with you</string>
+	<key>Show</key>
+	<string>Show</string>
 	<key>Show all</key>
 	<string>Show all</string>
 	<key>Show all apps</key>
@@ -1670,6 +2106,10 @@
 	<string>Show as grid</string>
 	<key>Show as list</key>
 	<string>Show as list</string>
+	<key>Show in the menu</key>
+	<string>Show in the menu</string>
+	<key>Show more</key>
+	<string>Show more</string>
 	<key>Show transcript</key>
 	<string>Show transcript</string>
 	<key>Showing: %@ · %@.</key>
@@ -1678,8 +2118,14 @@
 	<string>Shown for reference. You can change this in the web version.</string>
 	<key>Shown on this screen only. The next message starts a separate conversation.</key>
 	<string>Shown on this screen only. The next message starts a separate conversation.</string>
+	<key>Shown only on this iPhone. Leave empty to use the computer's own name.</key>
+	<string>Shown only on this iPhone. Leave empty to use the computer's own name.</string>
 	<key>Side</key>
 	<string>Side</string>
+	<key>Side menu</key>
+	<string>Side menu</string>
+	<key>Sign in</key>
+	<string>Sign in</string>
 	<key>Sign in again on the web</key>
 	<string>Sign in again on the web</string>
 	<key>Sign in to the app again</key>
@@ -1696,6 +2142,8 @@
 	<string>Sign out on «%@»? That device will need to sign in again.</string>
 	<key>Sign-in</key>
 	<string>Sign-in</string>
+	<key>Signed in to the same ChatGPT account.</key>
+	<string>Signed in to the same ChatGPT account.</string>
 	<key>Signed out everywhere.</key>
 	<string>Signed out everywhere.</string>
 	<key>Signed out on that device.</key>
@@ -1720,34 +2168,52 @@
 	<string>Sort by name</string>
 	<key>Sorted by name within each page the service returns.</key>
 	<string>Sorted by name within each page the service returns.</string>
+	<key>Source</key>
+	<string>Source</string>
+	<key>Source code on GitHub</key>
+	<string>Source code on GitHub</string>
 	<key>Source language</key>
 	<string>Source language</string>
 	<key>Source removed.</key>
 	<string>Source removed.</string>
 	<key>Source: %@</key>
 	<string>Source: %@</string>
+	<key>Sources</key>
+	<string>Sources</string>
 	<key>Spanish</key>
 	<string>Spanish</string>
 	<key>Speak naturally. You can interrupt by speaking.</key>
 	<string>Speak naturally. You can interrupt by speaking.</string>
 	<key>Speed</key>
 	<string>Speed</string>
+	<key>Spreadsheet</key>
+	<string>Spreadsheet</string>
 	<key>Spreadsheets</key>
 	<string>Spreadsheets</string>
 	<key>Staged changes</key>
 	<string>Staged changes</string>
 	<key>Standard</key>
 	<string>Standard</string>
+	<key>Start</key>
+	<string>Start</string>
 	<key>Start a chat</key>
 	<string>Start a chat</string>
 	<key>Start a new chat that continues from this message? This chat stays as it is.</key>
 	<string>Start a new chat that continues from this message? This chat stays as it is.</string>
+	<key>Starts a new task</key>
+	<string>Starts a new task</string>
 	<key>State</key>
 	<string>State</string>
+	<key>Status</key>
+	<string>Status</string>
 	<key>Status unknown</key>
 	<string>Status unknown</string>
 	<key>Still running. You can check again in %@ s.</key>
 	<string>Still running. You can check again in %@ s.</string>
+	<key>Stop</key>
+	<string>Stop</string>
+	<key>Stop generating</key>
+	<string>Stop generating</string>
 	<key>Stop recording</key>
 	<string>Stop recording</string>
 	<key>Stop research</key>
@@ -1782,6 +2248,8 @@
 	<string>Switched to standard voice.</string>
 	<key>Sync</key>
 	<string>Sync</string>
+	<key>System</key>
+	<string>System</string>
 	<key>Tap Load history or start a new chat.</key>
 	<string>Tap Load history or start a new chat.</string>
 	<key>Tap a device to sign it out. Signing out ends its session there.</key>
@@ -1800,6 +2268,8 @@
 	<string>Tap the orb to resume</string>
 	<key>Tap to reconnect. Your last message will not be sent again.</key>
 	<string>Tap to reconnect. Your last message will not be sent again.</string>
+	<key>Target language</key>
+	<string>Target language</string>
 	<key>Task</key>
 	<string>Task</string>
 	<key>Task request</key>
@@ -1808,8 +2278,14 @@
 	<string>Task title</string>
 	<key>Tasks</key>
 	<string>Tasks</string>
+	<key>Tasks on this computer stay on it. To use it from the iPhone again, pair it again.</key>
+	<string>Tasks on this computer stay on it. To use it from the iPhone again, pair it again.</string>
 	<key>Tasks run on the service; the result appears in the task's chat. iOS 6 gets no notification: you see it when you open the app.</key>
 	<string>Results appear in the task's chat.</string>
+	<key>Tasks: %lu</key>
+	<string>Tasks: %lu</string>
+	<key>Temporary chat</key>
+	<string>Temporary chat</string>
 	<key>Temporary chat is off</key>
 	<string>Temporary chat is off</string>
 	<key>Temporary chat is on</key>
@@ -1818,6 +2294,8 @@
 	<string>Temporary files</string>
 	<key>Temporary files removed.</key>
 	<string>Temporary files removed.</string>
+	<key>Text</key>
+	<string>Text</string>
 	<key>Text inserted into the message field. Send it from the chat when you are ready.</key>
 	<string>Text inserted into the message field. Send it from the chat when you are ready.</string>
 	<key>Text size</key>
@@ -1884,6 +2362,10 @@
 	<string>The destination must be clean. Untracked files must be added first. Nothing is committed or pushed.</string>
 	<key>The device is no longer trusted.</key>
 	<string>The device is no longer trusted.</string>
+	<key>The device key is unavailable. If the iPhone restarted, forget local setup and pair again.</key>
+	<string>The device key is unavailable. If the iPhone restarted, forget local setup and pair again.</string>
+	<key>The device key was lost, probably after a restart. Forget local setup and pair again.</key>
+	<string>The device key was lost, probably after a restart. Forget local setup and pair again.</string>
 	<key>The device list was out of date and has been read again. Choose the device again.</key>
 	<string>The device list was out of date and has been read again. Choose the device again.</string>
 	<key>The download result is unknown. It is not repeated.</key>
@@ -1902,6 +2384,8 @@
 	<string>The file is not downloaded or uploaded again. It is checked once more right before sending.</string>
 	<key>The file is ready but was not added to the message. Tap it to try again.</key>
 	<string>The file is ready but was not added to the message. Tap it to try again.</string>
+	<key>The iPhone controls Codex running on your Mac or PC.</key>
+	<string>The iPhone controls Codex running on your Mac or PC.</string>
 	<key>The icon is too long.</key>
 	<string>The icon is too long.</string>
 	<key>The image could not be prepared for sharing.</key>
@@ -1914,6 +2398,8 @@
 	<string>The instructions are too long.</string>
 	<key>The instructions were saved.</key>
 	<string>The instructions were saved.</string>
+	<key>The key is held by ssh-agent (OpenSSH from Cydia) and never leaves it. After the iPhone restarts, pair the computer again.</key>
+	<string>The key is held by ssh-agent (OpenSSH from Cydia) and never leaves it. After the iPhone restarts, pair the computer again.</string>
 	<key>The language changes after a restart.</key>
 	<string>The language changes after a restart.</string>
 	<key>The language you speak in voice conversations. Automatic lets ChatGPT detect it.</key>
@@ -1988,6 +2474,8 @@
 	<string>The response format is not supported yet.</string>
 	<key>The response stop was not confirmed.</key>
 	<string>The response stop was not confirmed.</string>
+	<key>The result is kept in the task.</key>
+	<string>The result is kept in the task.</string>
 	<key>The result is still unknown. Nothing was sent again.</key>
 	<string>The result is still unknown. Nothing was sent again.</string>
 	<key>The result is unconfirmed. Read again before making another change.</key>
@@ -2120,10 +2608,14 @@
 	<string>These pages open in Safari. Requests made there are not tracked in ChatGPT X.</string>
 	<key>These steps happen on the ChatGPT website in Safari. ChatGPT X does not see your codes or password.</key>
 	<string>These steps open on chatgpt.com.</string>
+	<key>Thinking</key>
+	<string>Thinking</string>
 	<key>Thinking effort</key>
 	<string>Thinking effort</string>
 	<key>Thinking mini</key>
 	<string>Thinking mini</string>
+	<key>Thinking…</key>
+	<string>Thinking…</string>
 	<key>This GPT can contact these external services.</key>
 	<string>This GPT can contact these external services.</string>
 	<key>This GPT can contact these external services. Allowing or blocking them happens on the ChatGPT website; ChatGPT X changes nothing here.</key>
@@ -2184,6 +2676,10 @@
 	<string>This iPhone</string>
 	<key>This iPhone is signed out too. Sign in again to keep using ChatGPT.</key>
 	<string>This iPhone is signed out too. Sign in again to keep using ChatGPT.</string>
+	<key>This iPhone's device key is kept by OpenSSH's ssh-agent, not by the app. It is lost when the iPhone restarts; then pair again.</key>
+	<string>This iPhone's device key is kept by OpenSSH's ssh-agent, not by the app. It is lost when the iPhone restarts; then pair again.</string>
+	<key>This iPhone's key</key>
+	<string>This iPhone's key</string>
 	<key>This image is too large. Choose a smaller image.</key>
 	<string>This image is too large. Choose a smaller image.</string>
 	<key>This is an account setting of the service. ChatGPT X never reads the iPhone's location.</key>
@@ -2246,10 +2742,22 @@
 	<string>This task item is not shown on iPhone yet — it is saved in the task.</string>
 	<key>This task runs when its condition is met. Its schedule cannot be changed in ChatGPT X.</key>
 	<string>This task runs when its condition is met.</string>
+	<key>Thought</key>
+	<string>Thought</string>
+	<key>Through ChatGPT</key>
+	<string>Through ChatGPT</string>
+	<key>Time zone</key>
+	<string>Time zone</string>
 	<key>Timing</key>
 	<string>Timing</string>
+	<key>Title</key>
+	<string>Title</string>
+	<key>To</key>
+	<string>To</string>
 	<key>To put a favorite file into a folder, open it and choose Move to folder.</key>
 	<string>To put a favorite file into a folder, open it and choose Move to folder.</string>
+	<key>Today</key>
+	<string>Today</string>
 	<key>Token budget (optional)</key>
 	<string>Token budget (optional)</string>
 	<key>Tokens used: %@ · Time: %@ s</key>
@@ -2258,10 +2766,14 @@
 	<string>Tomorrow</string>
 	<key>Too many wrong PINs. The service allows a new try in %lu min.</key>
 	<string>Too many wrong PINs. The service allows a new try in %lu min.</string>
+	<key>Tool</key>
+	<string>Tool</string>
 	<key>Tool mode is off</key>
 	<string>Tool mode is off</string>
 	<key>Tool questions</key>
 	<string>Tool questions</string>
+	<key>Tools</key>
+	<string>Tools</string>
 	<key>Touch and hold the text to select a passage.</key>
 	<string>Touch and hold the text to select a passage.</string>
 	<key>Transcribe</key>
@@ -2294,6 +2806,8 @@
 	<string>Trust</string>
 	<key>Trusted</key>
 	<string>Trusted</string>
+	<key>Try again</key>
+	<string>Try again</string>
 	<key>Turkish</key>
 	<string>Turkish</string>
 	<key>Turn off</key>
@@ -2304,6 +2818,8 @@
 	<string>Turn on</string>
 	<key>Turn on «%@»? ChatGPT can then use it in your chats.</key>
 	<string>Turn on «%@»? ChatGPT can then use it in your chats.</string>
+	<key>Turned On</key>
+	<string>On</string>
 	<key>Turned off</key>
 	<string>Turned off</string>
 	<key>Turned off by your admin</key>
@@ -2320,6 +2836,8 @@
 	<string>Type</string>
 	<key>Type DELETE to confirm</key>
 	<string>Type DELETE to confirm</string>
+	<key>Type the code shown under the QR code in Codex on the computer.</key>
+	<string>Type the code shown under the QR code in Codex on the computer.</string>
 	<key>Type the word DELETE in capital letters.</key>
 	<string>Type the word DELETE in capital letters.</string>
 	<key>Type your first message.</key>
@@ -2332,12 +2850,20 @@
 	<string>Uncommitted changes</string>
 	<key>Under 18</key>
 	<string>Under 18</string>
+	<key>Unknown</key>
+	<string>Unknown</string>
 	<key>Unknown device</key>
 	<string>Unknown device</string>
 	<key>Unknown server key</key>
 	<string>Unknown server key</string>
 	<key>Unknown source</key>
 	<string>Unknown source</string>
+	<key>Unofficial app. Not affiliated with OpenAI.</key>
+	<string>Unofficial app. Not affiliated with OpenAI.</string>
+	<key>Unpin</key>
+	<string>Unpin</string>
+	<key>Untitled</key>
+	<string>Untitled</string>
 	<key>Up to %lu files · %@ each</key>
 	<string>Up to %lu files · %@ each</string>
 	<key>Up to %lu files, %@ each. These are this app's limits; the service may set its own.</key>
@@ -2346,10 +2872,14 @@
 	<string>Up to 1,500 characters. The service may have its own limits.</string>
 	<key>Updated</key>
 	<string>Updated</string>
+	<key>Updated at %@</key>
+	<string>Updated at %@</string>
 	<key>Updates were interrupted. Check the send result before continuing.</key>
 	<string>Updates were interrupted. Check the send result before continuing.</string>
 	<key>Updates were interrupted. The response may still be running on the server.</key>
 	<string>Updates were interrupted. The response may still be running on the server.</string>
+	<key>Updating…</key>
+	<string>Updating…</string>
 	<key>Uploaded but not added to the message.</key>
 	<string>Uploaded but not added to the message.</string>
 	<key>Uploaded by you</key>
@@ -2364,6 +2894,8 @@
 	<string>Use Library files in answers</string>
 	<key>Use Log in or Restore session</key>
 	<string>Use Log in or Restore session</string>
+	<key>Use This Computer</key>
+	<string>Use This Computer</string>
 	<key>Use a recovery code</key>
 	<string>Use a recovery code</string>
 	<key>Use default</key>
@@ -2392,8 +2924,18 @@
 	<string>Verification could not finish on this iPhone. Your chat session is unchanged.</string>
 	<key>Verification on a computer</key>
 	<string>Verification on a computer</string>
+	<key>Verify age</key>
+	<string>Verify age</string>
+	<key>Video</key>
+	<string>Video</string>
+	<key>Viewed image %@</key>
+	<string>Viewed image %@</string>
+	<key>Voice</key>
+	<string>Voice</string>
 	<key>Voice conversation</key>
 	<string>Voice conversation</string>
+	<key>Voice ended</key>
+	<string>Voice ended</string>
 	<key>Voice ended because the account changed.</key>
 	<string>Voice ended because the account changed.</string>
 	<key>Voice is turned off for this account.</key>
@@ -2404,12 +2946,16 @@
 	<string>Voice limit reached</string>
 	<key>Voice limits</key>
 	<string>Voice limits</string>
+	<key>Voice mode</key>
+	<string>Voice mode</string>
 	<key>Voice mode saved.</key>
 	<string>Voice mode saved.</string>
 	<key>Voice paused</key>
 	<string>Voice paused</string>
 	<key>Voice saved.</key>
 	<string>Voice saved.</string>
+	<key>Voice unavailable</key>
+	<string>Voice unavailable</string>
 	<key>Wait for the current turn to finish before sending images.</key>
 	<string>Wait for the current turn to finish before sending images.</string>
 	<key>Wait until the files are ready, or remove the ones that were not uploaded.</key>
@@ -2420,6 +2966,14 @@
 	<string>Waiting</string>
 	<key>Waiting for the answer…</key>
 	<string>Waiting for the answer…</string>
+	<key>Waiting for you</key>
+	<string>Waiting for you</string>
+	<key>Waits for your answer</key>
+	<string>Waits for your answer</string>
+	<key>Waits for your permission</key>
+	<string>Waits for your permission</string>
+	<key>Web</key>
+	<string>Web</string>
 	<key>Web search</key>
 	<string>Web search</string>
 	<key>Web search is off</key>
@@ -2438,6 +2992,8 @@
 	<string>What should ChatGPT call you?</string>
 	<key>What should ChatGPT do?</key>
 	<string>What should ChatGPT do?</string>
+	<key>What should Codex do?</key>
+	<string>What should Codex do?</string>
 	<key>What should Codex plan?</key>
 	<string>What should Codex plan?</string>
 	<key>When a condition is met</key>
@@ -2448,10 +3004,14 @@
 	<string>When memory is full, ChatGPT keeps the most relevant memories in use. Priority memories stay in use.</string>
 	<key>When on, chats in this project use only memories from this project.</key>
 	<string>When on, chats in this project use only memories from this project.</string>
+	<key>Where to Run</key>
+	<string>Where to Run</string>
 	<key>Where to make the changes</key>
 	<string>Where to make the changes</string>
 	<key>Where to run</key>
 	<string>Where to run</string>
+	<key>Where:</key>
+	<string>Where:</string>
 	<key>While a chat is locked, ChatGPT does not add to memory from it. A chat unlocked again follows your usual settings.</key>
 	<string>While a chat is locked, ChatGPT does not add to memory from it. A chat unlocked again follows your usual settings.</string>
 	<key>Why are you reporting this chat?</key>
@@ -2460,6 +3020,8 @@
 	<string>Wingman</string>
 	<key>With full access, this app acts for you without asking, including changing and sending things. Allow full access?</key>
 	<string>With full access, this app acts for you without asking, including changing and sending things. Allow full access?</string>
+	<key>Work</key>
+	<string>Work</string>
 	<key>Work does longer tasks with files, spreadsheets and documents. Choose the model for the next message.</key>
 	<string>Work handles longer tasks with files and documents.</string>
 	<key>Work is not available on this account.</key>
@@ -2476,12 +3038,16 @@
 	<string>Work · %@</string>
 	<key>Working</key>
 	<string>Working</string>
+	<key>Working Copy</key>
+	<string>Working Copy</string>
 	<key>Working files</key>
 	<string>Working files</string>
 	<key>Working tree</key>
 	<string>Working tree</string>
 	<key>Working tree is clean</key>
 	<string>Working tree is clean</string>
+	<key>Workspace</key>
+	<string>Workspace</string>
 	<key>Write files</key>
 	<string>Write files</string>
 	<key>Write the correction first.</key>
@@ -2490,6 +3056,14 @@
 	<string>Writing the answer…</string>
 	<key>Wrong PIN</key>
 	<string>Wrong PIN</string>
+	<key>Yearly, %@</key>
+	<string>Yearly, %@</string>
+	<key>Yes</key>
+	<string>Yes</string>
+	<key>Yesterday</key>
+	<string>Yesterday</string>
+	<key>You</key>
+	<string>You</string>
 	<key>You are logged in to ChatGPT</key>
 	<string>You are logged in to ChatGPT</string>
 	<key>You can change this in the web version.</key>
@@ -2538,363 +3112,59 @@
 	<string>Yours</string>
 	<key>[Image: %@]</key>
 	<string>[Image: %@]</string>
+	<key>at %@</key>
+	<string>at %@</string>
+	<key>at :%02ld</key>
+	<string>at :%02ld</string>
+	<key>day %ld</key>
+	<string>day %ld</string>
+	<key>done</key>
+	<string>done</string>
+	<key>every %ld weeks</key>
+	<string>every %ld weeks</string>
+	<key>files read: %lu</key>
+	<string>files read: %lu</string>
 	<key>iPhone key</key>
 	<string>iPhone key</string>
+	<key>in a task</key>
+	<string>in a task</string>
 	<key>in use</key>
 	<string>in use</string>
+	<key>lists: %lu</key>
+	<string>lists: %lu</string>
 	<key>no caption</key>
 	<string>no caption</string>
 	<key>not added to memory</key>
 	<string>not added to memory</string>
+	<key>running</key>
+	<string>running</string>
+	<key>running: %lu</key>
+	<string>running: %lu</string>
+	<key>searches: %lu</key>
+	<string>searches: %lu</string>
 	<key>this app</key>
 	<string>this app</string>
 	<key>this chat</key>
 	<string>this chat</string>
+	<key>today, %@</key>
+	<string>today, %@</string>
+	<key>waiting: %lu</key>
+	<string>waiting: %lu</string>
+	<key>waits for you</key>
+	<string>waits for you</string>
+	<key>yesterday</key>
+	<string>yesterday</string>
 	<key>«%@» is moved here.</key>
 	<string>«%@» is moved here.</string>
 	<key>“Default” uses the account’s default model and the service’s default thinking effort.</key>
 	<string>“Default” uses your account’s defaults.</string>
-	<key>Voice ended</key>
-	<string>Voice ended</string>
-	<key>No computer selected</key>
-	<string>No computer selected</string>
-	<key>Not connected</key>
-	<string>Not connected</string>
-	<key>Choose a computer or the cloud</key>
-	<string>Choose a computer or the cloud</string>
-	<key>Codex runs tasks on your computer or in the cloud. This iPhone shows the progress and asks you only when a decision is needed.</key>
-	<string>Codex runs tasks on your computer or in the cloud.</string>
-	<key>Side menu</key>
-	<string>Side menu</string>
-	<key>Show in the menu</key>
-	<string>Show in the menu</string>
-	<key>%lu of %lu</key>
-	<string>%lu of %lu</string>
-	<key>New chat and your chats are always in the menu. A hidden section keeps its content; turn it on here to bring it back.</key>
-	<string>New chat and your chats always stay in the menu.</string>
-	<key>%@ MB</key>
-	<string>%@ MB</string>
-	<key>Account</key>
-	<string>Account</string>
-	<key>Actions</key>
-	<string>Actions</string>
-	<key>Allow</key>
-	<string>Allow</string>
-	<key>Allow once</key>
-	<string>Allow once</string>
-	<key>App language</key>
-	<string>App language</string>
-	<key>Appearance</key>
-	<string>Appearance</string>
-	<key>Apply</key>
-	<string>Apply</string>
-	<key>Apps</key>
-	<string>Apps</string>
-	<key>Apps with access</key>
-	<string>Apps with access</string>
-	<key>Archive</key>
-	<string>Archive</string>
-	<key>Authenticator app</key>
-	<string>Authenticator app</string>
-	<key>Base style and tone</key>
-	<string>Base style and tone</string>
-	<key>Camera</key>
-	<string>Camera</string>
-	<key>Cancel</key>
-	<string>Cancel</string>
-	<key>Cancel request</key>
-	<string>Cancel request</string>
-	<key>Characteristics</key>
-	<string>Characteristics</string>
-	<key>Chart</key>
-	<string>Chart</string>
-	<key>Chat</key>
-	<string>Chat</string>
-	<key>Chats</key>
-	<string>Chats</string>
-	<key>Clear</key>
-	<string>Clear</string>
-	<key>Code block</key>
-	<string>Code block</string>
-	<key>Connect</key>
-	<string>Connect</string>
-	<key>Connected source</key>
-	<string>Connected source</string>
-	<key>Connecting…</key>
-	<string>Connecting…</string>
-	<key>Content</key>
-	<string>Content</string>
-	<key>Continue</key>
-	<string>Continue</string>
-	<key>Continue with Google</key>
-	<string>Continue with Google</string>
-	<key>Conversation starters</key>
-	<string>Conversation starters</string>
-	<key>Copied</key>
-	<string>Copied</string>
-	<key>Copy code</key>
-	<string>Copy code</string>
-	<key>Copy link</key>
-	<string>Copy link</string>
-	<key>Copy text</key>
-	<string>Copy text</string>
-	<key>Create image</key>
-	<string>Create image</string>
-	<key>Custom instructions</key>
-	<string>Custom instructions</string>
-	<key>Custom schedule</key>
-	<string>Custom schedule</string>
-	<key>Dark</key>
-	<string>Dark</string>
-	<key>Data controls</key>
-	<string>Data controls</string>
-	<key>Date</key>
-	<string>Date</string>
-	<key>Deep research</key>
-	<string>Deep research</string>
-	<key>Delete</key>
-	<string>Delete</string>
-	<key>Delete account</key>
-	<string>Delete account</string>
-	<key>Delete link</key>
-	<string>Delete link</string>
-	<key>Delete project</key>
-	<string>Delete project</string>
-	<key>Deny</key>
-	<string>Deny</string>
-	<key>Details</key>
-	<string>Details</string>
-	<key>Detect language</key>
-	<string>Detect language</string>
-	<key>Dictation</key>
-	<string>Dictation</string>
-	<key>Disconnect</key>
-	<string>Disconnect</string>
-	<key>Done</key>
-	<string>Done</string>
-	<key>Downloading…</key>
-	<string>Downloading…</string>
-	<key>Edit message</key>
-	<string>Edit message</string>
-	<key>Edit project</key>
-	<string>Edit project</string>
-	<key>Export data</key>
-	<string>Export data</string>
-	<key>File</key>
-	<string>File</string>
-	<key>Files</key>
-	<string>Files</string>
-	<key>History</key>
-	<string>History</string>
-	<key>Image</key>
-	<string>Image</string>
-	<key>Images</key>
-	<string>Images</string>
-	<key>Improve the model for everyone</key>
-	<string>Improve the model for everyone</string>
-	<key>Instructions</key>
-	<string>Instructions</string>
-	<key>Library</key>
-	<string>Library</string>
-	<key>Light</key>
-	<string>Light</string>
-	<key>Link copied</key>
-	<string>Link copied</string>
-	<key>Loading…</key>
-	<string>Loading…</string>
-	<key>Lock chat</key>
-	<string>Lock chat</string>
-	<key>Log in</key>
-	<string>Log in</string>
-	<key>Log out</key>
-	<string>Log out</string>
-	<key>Memory</key>
-	<string>Memory</string>
-	<key>Message</key>
-	<string>Message</string>
-	<key>Mode</key>
-	<string>Mode</string>
-	<key>Model</key>
-	<string>Model</string>
-	<key>More</key>
-	<string>More</string>
-	<key>More about you</key>
-	<string>More about you</string>
-	<key>My GPTs</key>
-	<string>My GPTs</string>
-	<key>Name</key>
-	<string>Name</string>
-	<key>New chat</key>
-	<string>New chat</string>
-	<key>New project</key>
-	<string>New project</string>
-	<key>New task</key>
-	<string>New task</string>
-	<key>No</key>
-	<string>No</string>
-	<key>Off</key>
-	<string>Off</string>
-	<key>On</key>
-	<string>On</string>
-	<key>Open link</key>
-	<string>Open link</string>
-	<key>Other</key>
-	<string>Other</string>
-	<key>Personalization</key>
-	<string>Personalization</string>
-	<key>Phone number</key>
-	<string>Phone number</string>
-	<key>Photos</key>
-	<string>Photos</string>
-	<key>Pin</key>
-	<string>Pin</string>
-	<key>Pinned</key>
-	<string>Pinned</string>
-	<key>Places</key>
-	<string>Places</string>
-	<key>Project</key>
-	<string>Project</string>
-	<key>Project files</key>
-	<string>Project files</string>
-	<key>Projects</key>
-	<string>Projects</string>
-	<key>Reference chat history</key>
-	<string>Reference chat history</string>
-	<key>Remove</key>
-	<string>Remove</string>
-	<key>Remove access</key>
-	<string>Remove access</string>
-	<key>Remove connection</key>
-	<string>Remove connection</string>
-	<key>Remove from project</key>
-	<string>Remove from project</string>
-	<key>Rename</key>
-	<string>Rename</string>
-	<key>Rename chat</key>
-	<string>Rename chat</string>
-	<key>Report</key>
-	<string>Report</string>
-	<key>Retry</key>
-	<string>Retry</string>
-	<key>Return</key>
-	<string>Return</string>
-	<key>Save</key>
-	<string>Save</string>
-	<key>Save profile</key>
-	<string>Save profile</string>
-	<key>Saved memories</key>
-	<string>Saved memories</string>
-	<key>Search</key>
-	<string>Search</string>
-	<key>Search chats</key>
-	<string>Search chats</string>
-	<key>Search projects</key>
-	<string>Search projects</string>
-	<key>Searching…</key>
-	<string>Searching…</string>
-	<key>Select all</key>
-	<string>Select all</string>
-	<key>Send</key>
-	<string>Send</string>
-	<key>Sending…</key>
-	<string>Sending…</string>
-	<key>Share</key>
-	<string>Share</string>
-	<key>Share link</key>
-	<string>Share link</string>
-	<key>Share text</key>
-	<string>Share text</string>
-	<key>Shared with you</key>
-	<string>Shared with you</string>
-	<key>Show</key>
-	<string>Show</string>
-	<key>Show more</key>
-	<string>Show more</string>
-	<key>Sign in</key>
-	<string>Sign in</string>
-	<key>Source</key>
-	<string>Source</string>
-	<key>Sources</key>
-	<string>Sources</string>
-	<key>Spreadsheet</key>
-	<string>Spreadsheet</string>
-	<key>Status</key>
-	<string>Status</string>
-	<key>Stop</key>
-	<string>Stop</string>
-	<key>Stop generating</key>
-	<string>Stop generating</string>
-	<key>Target language</key>
-	<string>Target language</string>
-	<key>Temporary chat</key>
-	<string>Temporary chat</string>
-	<key>Text</key>
-	<string>Text</string>
-	<key>Thinking</key>
-	<string>Thinking</string>
-	<key>Thinking…</key>
-	<string>Thinking…</string>
-	<key>Time zone</key>
-	<string>Time zone</string>
-	<key>Title</key>
-	<string>Title</string>
-	<key>To</key>
-	<string>To</string>
-	<key>Today</key>
-	<string>Today</string>
-	<key>Tools</key>
-	<string>Tools</string>
-	<key>Try again</key>
-	<string>Try again</string>
-	<key>Unknown</key>
-	<string>Unknown</string>
-	<key>Unpin</key>
-	<string>Unpin</string>
-	<key>Untitled</key>
-	<string>Untitled</string>
-	<key>Verify age</key>
-	<string>Verify age</string>
-	<key>Video</key>
-	<string>Video</string>
-	<key>Voice</key>
-	<string>Voice</string>
-	<key>Voice mode</key>
-	<string>Voice mode</string>
-	<key>Voice unavailable</key>
-	<string>Voice unavailable</string>
-	<key>Web</key>
-	<string>Web</string>
-	<key>Work</key>
-	<string>Work</string>
-	<key>Workspace</key>
-	<string>Workspace</string>
-	<key>Yes</key>
-	<string>Yes</string>
-	<key>Yesterday</key>
-	<string>Yesterday</string>
-	<key>You</key>
-	<string>You</string>
-	<key>Unofficial app. Not affiliated with OpenAI.</key>
-	<string>Unofficial app. Not affiliated with OpenAI.</string>
-	<key>About</key>
-	<string>About</string>
-	<key>Source code on GitHub</key>
-	<string>Source code on GitHub</string>
-	<key>ChatGPT X %@ (build %@). Unofficial app, not affiliated with OpenAI.</key>
-	<string>ChatGPT X %@ (build %@). Unofficial app, not affiliated with OpenAI.</string>
-	<key>OpenSSH is needed</key>
-	<string>OpenSSH is needed</string>
-	<key>Pairing needs OpenSSH from Cydia. Its ssh-agent keeps this iPhone's device key so that the app cannot read it. You can also connect over SSH.</key>
-	<string>Pairing needs OpenSSH from Cydia. Its ssh-agent keeps this iPhone's device key so that the app cannot read it. You can also connect over SSH.</string>
-	<key>Install OpenSSH in Cydia</key>
-	<string>Install OpenSSH in Cydia</string>
-	<key>The device key was lost, probably after a restart. Forget local setup and pair again.</key>
-	<string>The device key was lost, probably after a restart. Forget local setup and pair again.</string>
-	<key>This iPhone's device key is kept by OpenSSH's ssh-agent, not by the app. It is lost when the iPhone restarts; then pair again.</key>
-	<string>This iPhone's device key is kept by OpenSSH's ssh-agent, not by the app. It is lost when the iPhone restarts; then pair again.</string>
-	<key>OpenSSH is not installed. Install it in Cydia to pair a computer.</key>
-	<string>OpenSSH is not installed. Install it in Cydia to pair a computer.</string>
-	<key>The device key is unavailable. If the iPhone restarted, forget local setup and pair again.</key>
-	<string>The device key is unavailable. If the iPhone restarted, forget local setup and pair again.</string>
+	<key>… and %lu earlier</key>
+	<string>… and %lu earlier</string>
+	<key>Add file to project</key>
+	<string>Add file to project</string>
+	<key>Source added.</key>
+	<string>Source added.</string>
+	<key>Upload a file in a chat first. You can add it here once it is ready.</key>
+	<string>Upload a file in a chat first. You can add it here once it is ready.</string>
 </dict>
 </plist>

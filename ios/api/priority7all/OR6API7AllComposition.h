@@ -57,6 +57,6 @@ NSDictionary *OR6API7AllAdmission(NSDictionary *manifest,NSDictionary *extension
 - (void)deactivate;
 // Trusted host only: a one-use images.export share token → revalidated vault file URLs (exact current Core context).
 - (NSArray*)exportURLsForToken:(NSString*)token;
-- (NSData*)imagePreviewDataForAsset:(NSString*)assetId;
+- (OR6AssetDataReader)imagePreviewReaderForAsset:(NSString*)assetId;
 - (NSDictionary*)diagnostics;
 @end

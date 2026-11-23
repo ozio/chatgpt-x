@@ -1,0 +1,134 @@
+diff --git a/scripts/build_core_deps.sh b/scripts/build_core_deps.sh
+index ca93c82..ea7ae9c 100644
+--- a/scripts/build_core_deps.sh
++++ b/scripts/build_core_deps.sh
+@@ -11,12 +11,9 @@ export YOZORA_CORE_CXX="$(command -v "${YOZORA_CORE_CXX:-clang++}")"
+ export YOZORA_CORE_AR="$(command -v "${YOZORA_CORE_AR:-llvm-ar}")"
+ export YOZORA_CORE_RANLIB="$(command -v "${YOZORA_CORE_RANLIB:-llvm-ranlib}")"
+ yozora_sdk_v7="${YOZORA_SDK_V7:?set YOZORA_SDK_V7}"
+-yozora_sdk_v64="${YOZORA_SDK_V64:?set YOZORA_SDK_V64}"
+ [[ "${yozora_jobs}" =~ ^[1-8]$ ]] || { echo "yozora: YOZORA_CORE_JOBS must be between 1 and 8" >&2; exit 1; }
+ [[ -x "${YOZORA_TC}/ld" ]] || { echo "yozora: missing Darwin linker at ${YOZORA_TC}" >&2; exit 1; }
+-for yozora_sdk in "${yozora_sdk_v7}" "${yozora_sdk_v64}"; do
+-    [[ -f "${yozora_sdk}/usr/include/mach/mach.h" ]] || { echo "yozora: missing Mach headers in ${yozora_sdk}" >&2; exit 1; }
+-done
++[[ -f "${yozora_sdk_v7}/usr/include/mach/mach.h" ]] || { echo "yozora: missing Mach headers in ${yozora_sdk_v7}" >&2; exit 1; }
+ python3 -B "${yozora_root}/scripts/fetch_core_deps.py"
+ yozora_llvm="${YOZORA_LLVM_SRC:-${yozora_sources}/llvm-project-23.1.1}"
+ yozora_icu="${YOZORA_ICU_SRC:-${yozora_sources}/icu-78.3/icu}"
+@@ -34,16 +31,9 @@ fi
+ make -C "${yozora_host_icu}" -j"${yozora_jobs}"
+ make -C "${yozora_host_icu}" install
+ 
+-for YOZORA_SLICE in armv7 arm64; do
+-    export YOZORA_SLICE
+-    if [[ "${YOZORA_SLICE}" == armv7 ]]; then
+-        yozora_sdk="${yozora_sdk_v7}"
+-        export YOZORA_SLICE_MIN=5.0
+-    else
+-        yozora_sdk="${yozora_sdk_v64}"
+-        export YOZORA_SLICE_MIN=7.0
+-    fi
+-    yozora_sdk="$(cd "${yozora_sdk}" && pwd)"
++for YOZORA_SLICE in armv7; do
++    export YOZORA_SLICE YOZORA_SLICE_MIN=5.0
++    yozora_sdk="$(cd "${yozora_sdk_v7}" && pwd)"
+     export YOZORA_SLICE_SDK="${yozora_deps}/sdk/iPhoneOS-${YOZORA_SLICE}.sdk"
+     if [[ -e "${YOZORA_SLICE_SDK}" || -L "${YOZORA_SLICE_SDK}" ]]; then
+         [[ "$(readlink -f "${YOZORA_SLICE_SDK}")" == "${yozora_sdk}" ]] || {
+@@ -114,4 +104,3 @@ PY
+     make -C "${yozora_icu_build}" -j"${yozora_jobs}"
+     make -C "${yozora_icu_build}" install
+ done
+-bash "${yozora_root}/scripts/build_runtime_ios.sh"
+diff --git a/scripts/build_text_deps.sh b/scripts/build_text_deps.sh
+index 5500ef6..92306d1 100644
+--- a/scripts/build_text_deps.sh
++++ b/scripts/build_text_deps.sh
+@@ -21,7 +21,7 @@ yozora_harfbuzz="${YOZORA_HARFBUZZ_SRC:-${yozora_sources}/$(python3 -c 'import j
+ yozora_slices=(host)
+ if [[ "${yozora_mode}" == ios ]]; then
+     export YOZORA_TC="${YOZORA_TC:?run through meow, which sets YOZORA_TC}"
+-    yozora_slices=(armv7 arm64)
++    yozora_slices=(armv7)
+ fi
+ 
+ for YOZORA_SLICE in "${yozora_slices[@]}"; do
+@@ -69,17 +69,4 @@ if [[ "${yozora_mode}" == host ]]; then
+     python3 -B "${yozora_root}/tests/test_text_probe.py" "${yozora_text_deps}/host/text/bin/yozora-text" \
+         "${YOZORA_TEST_FONT:-${yozora_harfbuzz}/test/subset/data/fonts/Roboto-Regular.ttf}" \
+         "${YOZORA_TEST_ARABIC_FONT:-${yozora_harfbuzz}/test/subset/data/fonts/Amiri-Regular.ttf}"
+-else
+-    mkdir -p "${yozora_build}/universal"
+-    for yozora_library in libfreetype.a libharfbuzz.a libharfbuzz-icu.a; do
+-        "${YOZORA_LIPO:-${YOZORA_TC}/lipo}" -create "${yozora_text_deps}/armv7/text/lib/${yozora_library}" \
+-            "${yozora_text_deps}/arm64/text/lib/${yozora_library}" -output "${yozora_build}/universal/${yozora_library}"
+-        chmod 644 "${yozora_build}/universal/${yozora_library}"
+-        "${YOZORA_LIPO:-${YOZORA_TC}/lipo}" "${yozora_build}/universal/${yozora_library}" -verify_arch armv7 arm64
+-    done
+-    "${YOZORA_LIPO:-${YOZORA_TC}/lipo}" -create "${yozora_text_deps}/armv7/text/bin/yozora-text" \
+-        "${yozora_text_deps}/arm64/text/bin/yozora-text" -output "${yozora_build}/yozora-text"
+-    "${YOZORA_LIPO:-${YOZORA_TC}/lipo}" "${yozora_build}/yozora-text" -verify_arch armv7 arm64
+-    python3 -B "${yozora_root}/scripts/verify_core_ios.py" "${YOZORA_OTOOL:-${YOZORA_TC}/otool}" \
+-        "${yozora_build}/yozora-text" "${YOZORA_NM:-${YOZORA_TC}/nm}"
+ fi
+diff --git a/scripts/build_web_deps.py b/scripts/build_web_deps.py
+index 0c6f01e..3d0214d 100644
+--- a/scripts/build_web_deps.py
++++ b/scripts/build_web_deps.py
+@@ -103,7 +103,7 @@ def build(mode):
+     def wanted(name):
+         return not only or name in only
+ 
+-    for arch in (("host",) if mode == "host" else tuple(arches or ("armv7", "arm64"))):
++    for arch in (("host",) if mode == "host" else tuple(arches or ("armv7",))):
+         env = os.environ.copy()
+         prefix = output / arch / "web"
+         icu = deps / arch / "icu"
+@@ -274,17 +274,8 @@ def build(mode):
+         if not partial:
+             (prefix / "yozora-inputs.json").write_text(json.dumps(identity, indent=2) + "\n")
+         print(f"yozora: installed {arch} web dependencies in {prefix}", flush=True)
+-    if partial:
++    if partial or mode == "ios":
+         return
+-    if mode == "ios":
+-        universal = builds / "universal"
+-        universal.mkdir(exist_ok=True)
+-        for path in sorted((output / "armv7/web/lib").glob("*.a")):
+-            result = universal / path.name
+-            run([Path(tc) / "lipo", "-create", path, output / "arm64/web/lib" / path.name, "-output", result], ROOT, os.environ.copy())
+-            run([Path(tc) / "lipo", "-info", result], ROOT, os.environ.copy())
+-            run([Path(tc) / "lipo", result, "-verify_arch", "armv7", "arm64"], ROOT, os.environ.copy())
+-
+     from test_web_deps import test
+     test(mode)
+ 
+diff --git a/scripts/build_webcore_ios.sh b/scripts/build_webcore_ios.sh
+index 95f91fa..28101e5 100644
+--- a/scripts/build_webcore_ios.sh
++++ b/scripts/build_webcore_ios.sh
+@@ -54,6 +54,23 @@ python3 -B "${yozora_root}/scripts/fetch_network_sources.py"
+ for yozora_patch in webkit-ios webkit-yozora webkit-yozora-ios; do
+     python3 -B "${yozora_root}/scripts/apply_core_patches.py" "${yozora_source}" "${yozora_patch}"
+ done
++# The Yozora port supplies its own cross toolchain and legacy iOS SDK.
++# On a macOS host, skip WebKit's pre-project discovery of the current Xcode SDK.
++if [[ "$(uname -s)" == Darwin ]]; then
++    python3 - "${yozora_source}/CMakeLists.txt" <<'PYTHON'
++from pathlib import Path
++import sys
++
++path = Path(sys.argv[1])
++text = path.read_text()
++original = 'if (CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")\n    # Resolve the SDK'
++replacement = 'if (CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin" AND NOT PORT STREQUAL "Yozora")\n    # Resolve the SDK'
++if replacement not in text:
++    if text.count(original) != 1:
++        raise SystemExit("Unexpected WebKit Xcode SDK discovery code")
++    path.write_text(text.replace(original, replacement))
++PYTHON
++fi
+ # YOZORA_SLICES limits the build to one slice, the universal archives need both
+ yozora_slices="${YOZORA_SLICES:-armv7 arm64}"
+ [[ "${yozora_slices}" == "armv7 arm64" || "${yozora_slices}" == armv7 || "${yozora_slices}" == arm64 ]] || { echo 'yozora: YOZORA_SLICES must be armv7, arm64 or "armv7 arm64"' >&2; exit 1; }

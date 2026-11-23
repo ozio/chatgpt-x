@@ -19,6 +19,11 @@
 > or sponsored by OpenAI. I hold no rights to ChatGPT, OpenAI or their trademarks;
 > "ChatGPT", "OpenAI" and the OpenAI logo belong to OpenAI.
 >
+> **Use this code at your own risk.** OpenAI's internal ChatGPT and Codex APIs
+> can change without notice and break features in this app. Using these APIs
+> from a third-party client may violate OpenAI's terms and could lead to account
+> suspension or termination. See [OpenAI's Terms of Use](https://openai.com/policies/row-terms-of-use/).
+>
 > The project is a hobby experiment, not a product: no support, no guarantees, and
 > not meant for real-world use. It is completely free and always will be. The repository has no
 > assets or strings taken from the official app and no decompiled code. The code
@@ -35,12 +40,6 @@
   <img src="docs/images/screenshots/models.png" width="200" alt="Model picker">
   <img src="docs/images/screenshots/voice.png" width="200" alt="Voice conversation">
 </p>
-
-## Thank you, OpenAI
-
-Special thanks to OpenAI for ChatGPT, a wonderful product. This project exists only
-because it is such a pleasure to use, and we wanted to use it on the phones we still
-love.
 
 ## What it can do
 
@@ -71,6 +70,21 @@ is no API key, no OpenAI developer account and no Mac or proxy in between.
 
 The [feature map](docs/feature-map.md) lists all 527 features of the current
 official iOS app and shows which ones ChatGPT X covers.
+
+## How it works
+
+- **App and interface.** The app is written in Objective-C with manual memory
+  management and a custom UIKit component library. It builds with Theos and the
+  iOS 6.1 SDK for armv7.
+- **ChatGPT and Codex.** The app uses your ChatGPT session to call OpenAI's
+  internal ChatGPT and Codex APIs directly. It uses neither the public OpenAI API
+  nor the Codex SDK. For Codex tasks on a paired computer, the app connects to
+  Codex App Server through OpenAI's relay. It can also connect over SSH using
+  libssh2.
+- **Sign-in and networking.** The app embeds [Web Port](https://lululab.net/),
+  lululab's port of a modern WebKit engine to iOS 6, for sign-in and web content.
+  Native HTTPS uses Mbed TLS and a bundled root certificate store.
+- **Voice.** Realtime voice uses WebRTC with Opus audio.
 
 ## Compatibility
 
@@ -109,20 +123,10 @@ and every method works there: email and password, Google, Apple or a phone numbe
 You enter your password and codes only on that page. The app keeps the session in
 the iPhone's keychain.
 
-## Reviving the old web view
-
-iOS 6 Safari and its web view can no longer open today's web. ChatGPT X embeds
-[Web Port](https://lululab.net/) by **lululab**, a port of a modern WebKit engine
-to iOS 6, and runs the sign-in page and the web parts of the service on it. The
-app also carries its own TLS stack and root certificates, so it doesn't depend on
-iOS 6's outdated ones. Many thanks to lululab for Web Port.
-
 ## Building
 
-The app is Objective-C (manual retain/release) built with [Theos](https://theos.dev)
-against the iOS 6.1 SDK for armv7. The build needs several pinned third-party
-libraries and one module from chatgpt.com that is not stored in this repository.
-[docs/building.md](docs/building.md) has the full list and the steps.
+The build requires pinned third-party libraries and JavaScript from chatgpt.com.
+See [docs/building.md](docs/building.md) for the full list and build steps.
 
 ## What's where
 
@@ -147,6 +151,7 @@ tests/              fixtures compiled only into acceptance builds
 
 | Document | For |
 |---|---|
+| [Documentation index](docs/README.md) | Implementation guides and regression checks |
 | [docs/development.md](docs/development.md) | Toolchain, everyday build-and-deploy loop, kit gallery, troubleshooting |
 | [docs/building.md](docs/building.md) | Every build input and how to get it |
 | [docs/device.md](docs/device.md) | USB install tooling and its safety rules |

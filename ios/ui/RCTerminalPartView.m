@@ -6,10 +6,10 @@
 #import <QuartzCore/QuartzCore.h> // headers only (layer messages)
 
 #define RC_TERM_HEAD 27
-#define RC_TERM_TAIL 4
 #define RC_TERM_MAX 200
-
-@interface RCTerminalPartView () { UIImageView *_head; UILabel *_title, *_status; RCLampView *_lamp; UIButton *_stop, *_body; RCTextStackView *_text; BOOL _dying; }
+// Collapsed, the panel is one line: «$ command…» cut to the characters that fit the
+// width of the monospaced font; the exit status stays in the header.
+@interface RCTerminalPartView () { UIImageView *_head; UILabel *_title, *_status; RCLampView *_lamp; UIButton *_stop, *_body; RCTextStackView *_text; BOOL _dying; NSUInteger _lineChars; }
 @end
 
 @implementation RCTerminalPartView
@@ -30,7 +30,7 @@ static UIImage *RCStopImage(BOOL pressed) {
 - (id)initWithFrame:(CGRect)frame {
     if (CGRectIsEmpty(frame)) frame = CGRectMake(0, 0, 300, 80);
     if ((self = [super initWithFrame:frame])) {
-        _duration = -1;
+        _duration = -1; _lineChars = 36;
         self.backgroundColor = RCHex(0x1b2b24);
         self.layer.cornerRadius = 7; self.layer.borderWidth = 1; self.layer.borderColor = RCHex(0x10241b).CGColor;
         self.clipsToBounds = YES;
@@ -74,20 +74,40 @@ static UIImage *RCStopImage(BOOL pressed) {
 - (void)dealloc { _dying = YES; [_command release]; [_outputLines release]; [_head release]; [_title release]; [_status release]; [_lamp release]; [_stop release]; [_body release]; [_text release]; [super dealloc]; }
 
 - (NSArray *)shownLines {
-    NSUInteger n = _outputLines.count, keep = _expanded ? RC_TERM_MAX : RC_TERM_TAIL;
-    return n > keep ? [_outputLines subarrayWithRange:NSMakeRange(n - keep, keep)] : (_outputLines ? _outputLines : [NSArray array]);
+    if (!_expanded) return [NSArray array];
+    NSUInteger n = _outputLines.count;
+    return n > RC_TERM_MAX ? [_outputLines subarrayWithRange:NSMakeRange(n - RC_TERM_MAX, RC_TERM_MAX)] : (_outputLines ? _outputLines : [NSArray array]);
 }
-- (NSUInteger)hiddenCount { NSUInteger n = _outputLines.count, keep = _expanded ? RC_TERM_MAX : RC_TERM_TAIL; return n > keep ? n - keep : 0; }
+- (NSUInteger)hiddenCount { NSUInteger n = _outputLines.count; return _expanded && n > RC_TERM_MAX ? n - RC_TERM_MAX : 0; }
+- (NSString *)shownCommand {
+    NSString *c = _command ? _command : @"";
+    if (_expanded) return c;
+    NSString *line = [[[c componentsSeparatedByCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"length > 0"]] componentsJoinedByString:@" "];
+    NSUInteger fit = _lineChars > 3 ? _lineChars - 3 : 1; // «$ » and «…»
+    if (line.length <= fit + 1 && line.length == c.length) return line;
+    if (line.length <= fit + 1) return [line stringByAppendingString:@"…"];
+    NSRange r = [line rangeOfComposedCharacterSequenceAtIndex:fit];
+    return [[line substringToIndex:r.location] stringByAppendingString:@"…"];
+}
+- (BOOL)expandable { return _expanded || _outputLines.count || ![[self shownCommand] isEqualToString:(_command ? _command : @"")]; }
+// Characters of the code font per body line at this width; a change re-cuts the line.
+- (void)fitWidth:(CGFloat)width {
+    CGFloat advance = [@"M" sizeWithFont:[RCCodeBlockView codeFont]].width;
+    NSUInteger n = advance > 0 ? (NSUInteger)floor(MAX(0, width - 20) / advance) : 36;
+    if (n && n != _lineChars) { _lineChars = n; if (!_expanded) [self refresh]; }
+}
 
 - (NSAttributedString *)bodyText {
     UIFont *font = [RCCodeBlockView codeFont];
     NSMutableParagraphStyle *ps = [[[NSMutableParagraphStyle alloc] init] autorelease];
     ps.minimumLineHeight = 16; ps.maximumLineHeight = 16; ps.lineBreakMode = NSLineBreakByCharWrapping;
     NSDictionary *base = [NSDictionary dictionaryWithObjectsAndKeys:font, NSFontAttributeName, RCHex(0xd8efe2), NSForegroundColorAttributeName, ps, NSParagraphStyleAttributeName, nil];
+    NSMutableParagraphStyle *single = [[ps mutableCopy] autorelease]; single.lineBreakMode = NSLineBreakByClipping;
+    NSMutableDictionary *oneLine = [[base mutableCopy] autorelease]; [oneLine setObject:single forKey:NSParagraphStyleAttributeName];
     NSMutableAttributedString *s = [[[NSMutableAttributedString alloc] init] autorelease];
     NSMutableDictionary *prompt = [[base mutableCopy] autorelease]; [prompt setObject:RCHex(0x7fdcab) forKey:NSForegroundColorAttributeName];
     [s appendAttributedString:[[[NSAttributedString alloc] initWithString:@"$ " attributes:prompt] autorelease]];
-    [s appendAttributedString:[[[NSAttributedString alloc] initWithString:(_command ? _command : @"") attributes:base] autorelease]];
+    [s appendAttributedString:[[[NSAttributedString alloc] initWithString:[self shownCommand] attributes:(_expanded ? base : oneLine)] autorelease]];
     NSUInteger hidden = [self hiddenCount];
     if (hidden && _expanded) {
         NSMutableDictionary *dim = [[base mutableCopy] autorelease]; [dim setObject:RCHex(0x7c958a) forKey:NSForegroundColorAttributeName];
@@ -118,7 +138,7 @@ static UIImage *RCStopImage(BOOL pressed) {
     NSString *out = [[self shownLines] componentsJoinedByString:@"\n"];
     _body.accessibilityLabel = [NSString stringWithFormat:@"%@: %@. %@", RCL(@"Command"), _command ? _command : @"", [self statusText]];
     _body.accessibilityValue = out;
-    _body.accessibilityHint = _outputLines.count > RC_TERM_TAIL ? (_expanded ? RCL(@"Shows only the last lines") : RCL(@"Shows more output")) : nil;
+    _body.accessibilityHint = [self expandable] ? (_expanded ? RCL(@"Shows only the last lines") : RCL(@"Shows more output")) : nil;
     [self setNeedsLayout];
 }
 - (void)changed { [self refresh]; if ([_delegate respondsToSelector:@selector(terminalPartDidChangeHeight:)]) [_delegate terminalPartDidChangeHeight:self]; }
@@ -132,13 +152,14 @@ static UIImage *RCStopImage(BOOL pressed) {
 - (void)setStopAvailable:(BOOL)s { _stopAvailable = s; [self refresh]; }
 - (void)setExpanded:(BOOL)e { if (e == _expanded) return; _expanded = e; [self changed]; }
 
-- (CGFloat)heightForWidth:(CGFloat)width { return RC_TERM_HEAD + 8 + ceil([_text heightForWidth:width - 20]) + 8; }
+- (CGFloat)heightForWidth:(CGFloat)width { [self fitWidth:width]; return RC_TERM_HEAD + 8 + ceil([_text heightForWidth:width - 20]) + 8; }
 - (CGSize)sizeThatFits:(CGSize)size { return CGSizeMake(size.width, [self heightForWidth:size.width]); }
 
 - (void)layoutSubviews {
     [super layoutSubviews];
     if (_dying) return;
     CGFloat w = self.bounds.size.width, sx = w - 8;
+    [self fitWidth:w];
     _head.frame = CGRectMake(0, 0, w, RC_TERM_HEAD);
     if (!_stop.hidden) { CGFloat bw = MAX(44, [_stop.currentTitle sizeWithFont:_stop.titleLabel.font].width + 16); _stop.frame = CGRectMake(w - 6 - bw, 4, bw, 19); sx = w - 6 - bw - 8; }
     CGFloat stw = [_status.text sizeWithFont:_status.font].width;
@@ -150,5 +171,5 @@ static UIImage *RCStopImage(BOOL pressed) {
 }
 
 - (void)tapStop { if ([_delegate respondsToSelector:@selector(terminalPartDidTapStop:)]) [_delegate terminalPartDidTapStop:self]; }
-- (void)toggle { if (_outputLines.count > RC_TERM_TAIL) self.expanded = !_expanded; }
+- (void)toggle { if ([self expandable]) self.expanded = !_expanded; }
 @end

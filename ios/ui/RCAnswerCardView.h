@@ -56,4 +56,7 @@ typedef enum {
 // links as "title (url)"); the raw text in RCAnswerTextRaw mode.
 - (NSString *)readableText;
 - (CGFloat)heightForWidth:(CGFloat)width; // full row incl. 12 pt gap below
+// Memory: drops the text bitmaps of a card that is off screen (they are drawn
+// again when it comes back). The app calls it for cards kept for scrolling back.
+- (void)discardRenderedText;
 @end

@@ -151,5 +151,4 @@ void OR6ChatCodexAlert(NSString*t,NSString*m,NSString*a,BOOL input,void(^done)(N
 }
 - (void)dealloc{[NSNotificationCenter.defaultCenter removeObserver:self];self.delegate=nil;[_images invalidate];[_images release];[_model cancel];[_model release];[_page release];[_parameters release];[_fields release];[_items release];[_done release];[_cursor release];[_scope release];[super dealloc];}
 @end
-UIViewController*OR6ChatCodexHome(id<OR6ChatCodexBackend>b){return OR6ChatCodexForm(b,@"home",@{},nil);}
 UIViewController*OR6ChatCodexForm(id<OR6ChatCodexBackend>b,NSString*p,NSDictionary*parameters,void(^done)(NSDictionary*)){if([p isEqual:@"model"])return[[[OR6CodexModels alloc]initBackend:b parameters:parameters done:done]autorelease];return[[[OR6CodexForm alloc]initBackend:b page:p parameters:parameters done:done]autorelease];}

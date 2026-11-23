@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 
 extern NSString * const OR6FilesErrorDomain;
+typedef NSData *(^OR6AssetDataReader)(void);
 
 // Synchronous, MRC, Foundation-only local asset vault. All instances serialize
 // operations in-process and flock the vault across processes. Never starts I/O
@@ -47,6 +48,9 @@ extern NSString * const OR6FilesErrorDomain;
 - (NSArray *)assetsWithError:(NSError **)error;
 - (NSDictionary *)assetForID:(NSString *)identifier error:(NSError **)error;
 - (NSURL *)URLForAssetID:(NSString *)identifier error:(NSError **)error;
+// Trusted callers capture the owner-specific binding before dispatch. The
+// reader checks that descriptor, reads the blob once and returns verified bytes.
+- (OR6AssetDataReader)verifiedDataReaderForAsset:(NSString *)identifier matching:(NSDictionary *)descriptor;
 - (BOOL)removeAssetID:(NSString *)identifier error:(NSError **)error;
 // Makes an existing asset a cache asset (idempotent): for owners adopting re-fetchable copies
 // imported before -importCacheURL: existed. Never the reverse.

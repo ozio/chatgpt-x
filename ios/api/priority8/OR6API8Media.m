@@ -58,12 +58,17 @@ static NSData*ReadAsset8(NSURL*url,NSDictionary*asset){
  for(NSUInteger n=0;n<128;n++){NSString*k=[NSString stringWithFormat:@"asset:%@:%lu",identifier,(unsigned long)n];NSDictionary*r=[_journal record:k scope:scope error:error];if(!r){if(next)*next=n;return last;}if(![r[@"state"]isEqual:@"completed"]||![r[@"result"][@"assetId"]isEqual:identifier]){if(error)*error=OR6APIError(@"storage_failure",@"none");return nil;}last=r[@"result"];}
  if(error)*error=OR6APIError(@"size_limit",@"none");return nil;
 }
-- (NSData*)imagePreviewDataForAsset:(NSString*)identifier context:(NSDictionary*)ctx {
+- (OR6AssetDataReader)imagePreviewReaderForAsset:(NSString*)identifier context:(NSDictionary*)ctx {
  if(!NSThread.isMainThread||![_scope isEqual:ctx[@"key"]]||_epoch!=[ctx[@"generation"]unsignedIntegerValue])return nil;
  if(OR6API8RemoteID(identifier)){NSDictionary*r=[_journal record:[@"preview:"stringByAppendingString:identifier]scope:_scope error:NULL];identifier=r[@"result"][@"assetId"];}
  if(![identifier isKindOfClass:NSString.class])return nil;
- NSDictionary*a=[self asset:identifier context:ctx error:NULL];if(![@[@"image/png",@"image/jpeg"]containsObject:a[@"mediaType"]])return nil;
- return ReadAsset8([_vault URLForAssetID:identifier error:NULL],a);
+ NSDictionary*a=[self stored:identifier scope:ctx[@"key"] next:NULL error:NULL];
+ if(![@[@"image/png",@"image/jpeg"]containsObject:a[@"mediaType"]]||!a[@"sha256"]||!a[@"bytes"])return nil;
+ return [_vault verifiedDataReaderForAsset:identifier matching:@{@"mediaType":a[@"mediaType"],@"sha256":a[@"sha256"],@"bytes":a[@"bytes"]}];
+}
+- (NSData*)imagePreviewDataForAsset:(NSString*)identifier context:(NSDictionary*)ctx {
+ OR6AssetDataReader read=[self imagePreviewReaderForAsset:identifier context:ctx];
+ return read ? read() : nil;
 }
 - (BOOL)store:(NSDictionary*)asset scope:(NSString*)scope error:(NSError**)error {
  NSUInteger n=0;[self stored:asset[@"assetId"]scope:scope next:&n error:error];if(error&&*error)return NO;

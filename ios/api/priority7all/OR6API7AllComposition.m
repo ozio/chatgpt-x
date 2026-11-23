@@ -125,7 +125,7 @@ static BOOL PrivateDirectory(NSString*path){
  return self;
 }
 - (NSArray*)exportURLsForToken:(NSString*)token{return _observer->_context?[_g takeExportURLs:token context:_observer->_context]:nil;}
-- (NSData*)imagePreviewDataForAsset:(NSString*)assetId{return _observer->_context?[_g imagePreviewDataForAsset:assetId context:_observer->_context]:nil;}
+- (OR6AssetDataReader)imagePreviewReaderForAsset:(NSString*)assetId{return _observer->_context?[_g imagePreviewReaderForAsset:assetId context:_observer->_context]:nil;}
 - (BOOL)bindMemoryPolicy:(NSDictionary*)policy context:(NSDictionary*)context{BOOL ok=[_b bindMemoryPolicy:policy context:context];if(ok)_memoryPolicyBound=[policy[@"eligible"]isEqual:@YES];return ok;}
 - (BOOL)bindPrivacyPolicy:(NSDictionary*)policy context:(NSDictionary*)context{BOOL ok=[_e bindPrivacyPolicy:policy context:context];if(ok)_trainingPolicyBound=[policy[@"trainingPermitted"]isEqual:@YES];return ok;}
 - (BOOL)bindProjectUploadedFiles:(NSArray*)files context:(NSDictionary*)context{return[_d bindUploadedFiles:files context:context];}

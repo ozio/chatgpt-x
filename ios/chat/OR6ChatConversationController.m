@@ -33,7 +33,12 @@
 #import "RCActivitySheet.h"
 #import "RCFilePartView.h"
 #import "RCRefreshControl.h"
+#import "RCScrollToBottomButton.h"
+#import "RCBottomRefreshView.h"
 #import "OR6ChatFavicons.h"
+#ifdef OR6_PERF_PROBE
+#import "OR6ChatPerfProbe.h"
+#endif
 
 enum { OR6SheetRetry = 1, OR6SheetCheck, OR6SheetLink, OR6SheetMore, OR6SheetSources };
 // Implemented in OR6Chat7Conversation.m: the row's image preview states (pure reads, nil without images).
@@ -59,11 +64,11 @@ enum { OR6SheetRetry = 1, OR6SheetCheck, OR6SheetLink, OR6SheetMore, OR6SheetSou
 @interface OR6ChatConversationController()<UITableViewDataSource,UITableViewDelegate,UIActionSheetDelegate,RCComposerViewDelegate,RCAnswerCardViewDelegate,RCUserMessageViewDelegate,RCCodeBlockViewDelegate,OR6Chat9DictationDelegate,RCActivitySheetDelegate,OR6Chat8ModelDelegate,OR6Chat7ConversationHost,OR6ChatVoice8Host>{
  OR6APICore*_core;OR6ChatConversationState*_state;OR6Chat9Actions*_actions;OR6Chat9Dictation*_dictation;
  id<OR6ChatConversationHost>_host;NSString*_conversationTitle;NSDictionary*_summary;
- UITableView*_table;RCRefreshControl*_refresh;RCComposerView*_composer;RCTitleView*_titleView;RCBannerView*_banner;RCEmptyChatView*_empty;
+ UITableView*_table;RCRefreshControl*_refresh;RCBottomRefreshView*_bottomRefresh;RCScrollToBottomButton*_toBottom;NSString*_lastRowSignature;RCComposerView*_composer;RCTitleView*_titleView;RCBannerView*_banner;RCEmptyChatView*_empty;
  RCAnswerCardView*_measureCard;RCUserMessageView*_measureUser;NSMutableDictionary*_heights;NSMutableSet*_reasoningOpen;CGFloat _heightsWidth;
  NSArray*_rows;id<OR6APITask>_request,_stopRequest;NSUInteger _epoch,_stopEpoch;NSString*_notice,*_stopIssue;
  CGFloat _keyboardHeight;CGRect _keyboardFrame;NSUInteger _editorEpoch;BOOL _busy,_draftPrepared,_sendRequested,_sessionReady,_disposed,_stickToBottom,_stopped,_dictationDone,_dictationInserted;
- NSUInteger _windowStart;BOOL _windowSet;NSMutableDictionary*_cards;NSMutableArray*_cardOrder;
+ NSUInteger _windowStart;BOOL _windowSet;NSMutableDictionary*_cards;NSMutableArray*_cardOrder;NSMutableArray*_rowHeights; // per-row heights of _rows (NSNull: not measured yet)
  NSDictionary*_pendingRecovery;NSString*_recoveryOperation;BOOL _recoveryLatched,_hydrateLatched,_recoveryHydrate,_hydrating,_recoveryOff;
  NSTimer*_historyPoll;NSUInteger _historyPolls,_historyReads,_historyRefreshes,_historyReadSuccesses;NSTimer*_streamTimer,*_clock;NSDate*_sendStarted,*_dictationStarted;NSDictionary*_sheetRow;NSURL*_sheetURL;NSArray*_sheetSources;
  // Priority 8: draft files, downloads, shared model catalog, explicit web search mode, search status polling.
@@ -84,10 +89,11 @@ enum { OR6SheetRetry = 1, OR6SheetCheck, OR6SheetLink, OR6SheetMore, OR6SheetSou
  if((self=[super init])){
   _sessionReady=YES;_stickToBottom=YES;_core=[core retain];_state=[[OR6ChatConversationState alloc]initWithConversationId:identifier];_actions=[[OR6Chat9Actions alloc]initWithState:_state];
   _dictation=[[OR6Chat9Dictation alloc]initWithCore:core recordingId:[NSUserDefaults.standardUserDefaults objectForKey:@"ChatGPTXUI9RecordingID"]];_dictation.delegate=self;
-  _heights=[NSMutableDictionary new];_reasoningOpen=[NSMutableSet new];_cards=[NSMutableDictionary new];_cardOrder=[NSMutableArray new];
+  _heights=[NSMutableDictionary new];_reasoningOpen=[NSMutableSet new];_cards=[NSMutableDictionary new];_cardOrder=[NSMutableArray new];_rowHeights=[NSMutableArray new];
   _files=[[OR6Chat8Attachments alloc]initWithCore:core];_files.delegate=self;_downloads=[[OR6Chat8Downloads alloc]initWithCore:core];_downloads.delegate=self;_api7=[[OR6Chat7Conversation alloc]initWithCore:core host:self];_api6=[[OR6Chat6Conversation alloc]initWithCore:core host:self api7:_api7];_api20=[[OR6Chat20Conversation alloc]initWithCore:core host:self];
   NSNotificationCenter*nc=NSNotificationCenter.defaultCenter;
   for(NSString*name in @[RCThemeTextSizeDidChangeNotification,RCThemeAppearanceDidChangeNotification])[nc addObserver:self selector:@selector(lookChanged:)name:name object:nil];
+  [nc addObserver:self selector:@selector(memoryWarning:)name:UIApplicationDidReceiveMemoryWarningNotification object:nil];
  }return self;
 }
 - (NSString*)conversationId{return _state.conversationId;}
@@ -115,6 +121,9 @@ enum { OR6SheetRetry = 1, OR6SheetCheck, OR6SheetLink, OR6SheetMore, OR6SheetSou
  self.navigationItem.leftBarButtonItem=[self barGlyph:@"menu" action:@selector(toggleDrawer)label:OR6L(@"Chats")identifier:@"chat.drawer"];
  self.navigationItem.rightBarButtonItem=[self barGlyph:@"compose" action:@selector(newChat)label:OR6L(@"New chat")identifier:@"chat.new"];
  _refresh=[[RCRefreshControl alloc]init];[_refresh addTarget:self action:@selector(refreshConversation:)forControlEvents:UIControlEventValueChanged];[_refresh attachToTableView:_table inViewController:self];_table.alwaysBounceVertical=YES;
+ // Pull up at the end of the chat: the same history read as the pull at the top, where new messages appear.
+ _bottomRefresh=[[RCBottomRefreshView alloc]initWithFrame:CGRectZero];_bottomRefresh.accessibilityIdentifier=@"chat.refresh.bottom";[_bottomRefresh addTarget:self action:@selector(refreshFromBottom:)forControlEvents:UIControlEventValueChanged];[_bottomRefresh attachToScrollView:_table];
+ _toBottom=[[RCScrollToBottomButton alloc]initWithFrame:(CGRect){CGPointZero,[RCScrollToBottomButton preferredSize]}];_toBottom.accessibilityIdentifier=@"chat.scroll.bottom";[_toBottom addTarget:self action:@selector(scrollToLatest)forControlEvents:UIControlEventTouchUpInside];[v addSubview:_toBottom];
  _measureCard=[[RCAnswerCardView alloc]initWithFrame:CGRectMake(0,0,320,100)];_measureUser=[[RCUserMessageView alloc]initWithFrame:CGRectMake(0,0,320,100)];
  [self render:YES];
 }
@@ -136,7 +145,11 @@ static void RCEmptyChatViewSetMessage(RCEmptyChatView*e){e.message=e.temporary?O
 - (RCBarVariant)barVariant{return _state.temporary?RCBarVariantTemporary:RCBarVariantJade;}
 - (void)viewWillAppear:(BOOL)animated{[super viewWillAppear:animated];if(!_webSearch)[_api7 refreshModeChip];if(!_state.conversationId&&!_state.messages.count&&_sessionReady)[_api6 newChatOpened];[RCTheme styleNavigationBar:self.navigationController.navigationBar variant:[self barVariant]];_titleView.variant=[self barVariant];_catalog.delegate=self;if([self updateKeyboardInset])[self layout];[self render:NO];}
 - (void)viewWillDisappear:(BOOL)animated{[super viewWillDisappear:animated];[_historyPoll invalidate];_historyPoll=nil;}
-- (void)viewDidAppear:(BOOL)animated{[super viewDidAppear:animated];[self scheduleRemoteHistory];if([self updateKeyboardInset])[UIView animateWithDuration:.25 animations:^{[self layout];}];} // back in the window: a keyboard still up is measured against this view now
+- (void)viewDidAppear:(BOOL)animated{[super viewDidAppear:animated];
+#ifdef OR6_PERF_PROBE
+ OR6PerfProbeMark(@"conversationAppeared");
+#endif
+[self scheduleRemoteHistory];if([self updateKeyboardInset])[UIView animateWithDuration:.25 animations:^{[self layout];}];} // back in the window: a keyboard still up is measured against this view now
 - (void)viewDidLayoutSubviews{[super viewDidLayoutSubviews];[self layout];}
 - (void)layout{
  if(!self.isViewLoaded)return;CGFloat w=self.view.bounds.size.width,h=MAX(0,self.view.bounds.size.height-_keyboardHeight);
@@ -144,8 +157,9 @@ static void RCEmptyChatViewSetMessage(RCEmptyChatView*e){e.message=e.temporary?O
  CGFloat bh=_banner?[_banner heightForWidth:w]:0;_banner.frame=CGRectMake(0,0,w,bh);CGFloat ph=_readAloud.presented?[_readAloud heightForWidth:w]:0;_readAloud.frame=CGRectMake(0,bh,w,ph);
  CGRect old=_table.frame;_table.frame=CGRectMake(0,bh+ph,w,MAX(0,h-ch-bh-ph));
  _historySpinner.center=CGPointMake(CGRectGetMidX(_table.frame),CGRectGetMidY(_table.frame));
+ CGSize bs=[RCScrollToBottomButton preferredSize];_toBottom.frame=CGRectMake(w-bs.width-6,CGRectGetMaxY(_table.frame)-bs.height-6,bs.width,bs.height);[self.view bringSubviewToFront:_toBottom];
  CGFloat eh=[_empty heightForWidth:w];_empty.frame=CGRectMake(0,bh+ph+MAX(0,floor((h-ch-bh-ph-eh)/2.5)),w,eh);
- if(w!=_heightsWidth){[_heights removeAllObjects];_heightsWidth=w;[_table reloadData];}
+ if(w!=_heightsWidth){[_heights removeAllObjects];[self forgetRowHeights];_heightsWidth=w;[_table reloadData];}
  if(!CGRectEqualToRect(old,_table.frame)&&_stickToBottom)[self scrollToBottom:NO];
 }
 // Keyboard inset (tests/chat-keyboard). `keyboard` is the last end frame in screen coordinates (CGRectNull
@@ -171,7 +185,8 @@ static CGFloat OR6ChatKeyboardInset(CGFloat current,BOOL inWindow,CGRect screen,
  [self updateKeyboardInset];NSTimeInterval d=[note.userInfo[UIKeyboardAnimationDurationUserInfoKey]doubleValue];UIViewAnimationCurve c=[note.userInfo[UIKeyboardAnimationCurveUserInfoKey]integerValue];
  [UIView animateWithDuration:d delay:0 options:(UIViewAnimationOptions)(c<<16)|UIViewAnimationOptionBeginFromCurrentState animations:^{[self layout];if(_keyboardHeight>0)[self scrollToBottom:NO];}completion:nil];
 }
-- (void)lookChanged:(NSNotification*)n{(void)n;[_heights removeAllObjects];if(!self.isViewLoaded)return;self.view.backgroundColor=[RCTheme contentBackgroundColor];[_rows release];_rows=nil;[_cards removeAllObjects];[_cardOrder removeAllObjects];[self render:NO];} // stage/size/appearance change the cells, not the rows
+- (void)forgetRowHeights{for(NSUInteger i=0;i<_rowHeights.count;i++)_rowHeights[i]=NSNull.null;}
+- (void)lookChanged:(NSNotification*)n{(void)n;[_heights removeAllObjects];[self forgetRowHeights];if(!self.isViewLoaded)return;self.view.backgroundColor=[RCTheme contentBackgroundColor];[_rows release];_rows=nil;[_cards removeAllObjects];[_cardOrder removeAllObjects];[self render:NO];} // stage/size/appearance change the cells, not the rows
 
 #pragma mark State → UI
 
@@ -274,11 +289,29 @@ static BOOL OR6ChatPickerSource(UIImagePickerControllerSourceType type){static i
 - (CGFloat)heightForRow:(NSDictionary*)r index:(NSUInteger)i{
  if([r[@"kind"]isEqual:@"earlier"])return 52;
  NSString*key=[self heightKey:r];NSNumber*cached=_heights[key];if(cached)return cached.floatValue;CGFloat w=_table.bounds.size.width?:320,h;
- if([r[@"kind"]isEqual:@"user"]){[self configureUser:_measureUser row:r index:i];h=[_measureUser heightForWidth:w];}else{[self configureAnswer:_measureCard row:r index:i];h=[_measureCard heightForWidth:w];}
+ // A plain answer (text only, no image, file, player, tool or Work card) is measured with the card that
+ // will show it: the Markdown views are built once instead of once for the height and again on screen.
+ if([r[@"kind"]isEqual:@"user"]){[self configureUser:_measureUser row:r index:i];h=[_measureUser heightForWidth:w];}else{RCAnswerCardView*c=[self plainAnswerRow:r]?[self cardForRow:r]:_measureCard;[self configureAnswer:c row:r index:i];h=[c heightForWidth:w];}
  // Streaming text changes every chunk: do not grow the cache with intermediate keys.
  if(![r[@"state"]isEqual:@(RCAnswerStreaming)])_heights[key]=@(h);return h;
 }
 
+- (BOOL)plainAnswerRow:(NSDictionary*)r{return[r[@"id"]isKindOfClass:NSString.class]&&![r[@"images"]count]&&![r[@"files"]count]&&![r[@"unsupported"]count]&&!r[@"tool7"]&&!r[@"six"]&&![r[@"detached"]boolValue];}
+// Built answer cards are kept per message (up to 100, least recently used first out): scrolling back
+// does not rebuild Markdown. A card on screen is never dropped; only 8 keep their bitmaps (trimCardBitmaps).
+- (RCAnswerCardView*)cardForRow:(NSDictionary*)r{
+ NSString*identifier=r[@"id"];RCAnswerCardView*c=identifier?_cards[identifier]:nil;
+ if(!c){c=[[[RCAnswerCardView alloc]initWithFrame:CGRectMake(0,0,_table.bounds.size.width?:320,100)]autorelease];if(identifier){_cards[identifier]=c;[_cardOrder addObject:identifier];while(_cardOrder.count>100){NSString*old=_cardOrder[0];RCAnswerCardView*o=_cards[old];if(!o.window){o.delegate=nil;o.codeDelegate=nil;[_cards removeObjectForKey:old];}[_cardOrder removeObjectAtIndex:0];}}}
+ else{[_cardOrder removeObject:identifier];[_cardOrder addObject:identifier];}
+ return c;
+}
+- (NSSet*)visibleCards{NSMutableSet*v=[NSMutableSet set];for(UITableViewCell*cell in _table.visibleCells)if([cell isKindOfClass:OR6ChatMessageCell.class]&&((OR6ChatMessageCell*)cell).item)[v addObject:((OR6ChatMessageCell*)cell).item];return v;}
+// Memory warning: built cards that are not on screen go (rebuilt when needed); heights stay (they are
+// small). A card held by a cell waiting for reuse is not on screen either.
+- (void)memoryWarning:(NSNotification*)n{(void)n;if(!self.isViewLoaded)return;NSSet*shown=[self visibleCards];for(NSString*k in _cards.allKeys){RCAnswerCardView*c=_cards[k];if(![shown containsObject:c]){[c discardRenderedText];c.delegate=nil;c.codeDelegate=nil;[_cards removeObjectForKey:k];[_cardOrder removeObject:k];}}[_measureCard discardRenderedText];}
+// Cards kept for scrolling back hold their text bitmaps (about 2.5 MB for a screen of text). Only the
+// most recently shown keep them; older ones keep their views and draw again if they come back.
+- (void)trimCardBitmaps{NSUInteger keep=8,n=_cardOrder.count;if(n<=keep)return;NSSet*shown=[self visibleCards];for(NSUInteger i=0;i+keep<n;i++){RCAnswerCardView*c=_cards[_cardOrder[i]];if(c&&![shown containsObject:c])[c discardRenderedText];}}
 - (void)renderTitle{
  if(!_titleView)return;NSString*title=_state.temporary?OR6L(@"Temporary chat"):_conversationTitle.length?_conversationTitle:(_state.conversationId?OR6L(@"Chat"):OR6L(@"New chat"));
  BOOL auth=[_summary[@"authenticated"]boolValue];NSString*sub=nil;BOOL caret=NO;
@@ -330,6 +363,12 @@ static BOOL OR6ChatPickerSource(UIImagePickerControllerSourceType type){static i
  OR6Chat8SyncRetryLock(_state,_actions,_files,[self retryAvailable]);
  if(!self.isViewLoaded)return;
  NSArray*rows=[self buildRows];BOOL structural=rows.count!=_rows.count;
+ // Heights of rows that did not change carry over (matched by ID): a stream tick or a reload no longer
+ // rebuilds every row's height key (citation resolving, hashing the whole text) for each row.
+ NSMutableArray*heights=[NSMutableArray arrayWithCapacity:rows.count];NSMutableDictionary*previous=[NSMutableDictionary dictionaryWithCapacity:_rows.count];
+ for(NSUInteger i=0;i<_rows.count&&i<_rowHeights.count;i++){id k=_rows[i][@"id"];if(k&&_rowHeights[i]!=NSNull.null)previous[k]=@[_rows[i],_rowHeights[i]];}
+ for(NSDictionary*r in rows){NSArray*p=r[@"id"]?previous[r[@"id"]]:nil;[heights addObject:(p&&[p[0]isEqual:r])?p[1]:NSNull.null];}
+ [_rowHeights setArray:heights];
  if(!structural)for(NSUInteger i=0;i<rows.count;i++){NSDictionary*a=rows[i],*b=_rows[i];if(![a[@"id"]isEqual:b[@"id"]]||![a[@"kind"]isEqual:b[@"kind"]]){structural=YES;break;}}
  NSArray*old=[_rows retain];[_rows release];_rows=[rows retain];
  if(structural||!old)[_table reloadData];
@@ -346,15 +385,42 @@ static BOOL OR6ChatPickerSource(UIImagePickerControllerSourceType type){static i
  if(_empty.temporary!=_state.temporary){_empty.temporary=_state.temporary;_empty.title=_state.temporary?OR6L(@"Temporary chat"):OR6L(@"What can I help with?");RCEmptyChatViewSetMessage(_empty);}
  _refresh.enabled=_sessionReady&&_state.conversationId!=nil&&!_busy&&!_state.sending&&!_state.uncertain&&!_api7.running;_refresh.hidden=_state.conversationId==nil;BOOL playerShown=_readAloud.presented;[_api20 readAloudBar];[self renderTitle];[self renderBanner];[self renderComposer];[self renderActionsButton];if(playerShown!=_readAloud.presented&&self.view.window)[UIView animateWithDuration:[RCReadAloudBar presentationDuration]delay:0 options:UIViewAnimationOptionBeginFromCurrentState|UIViewAnimationOptionCurveEaseInOut animations:^{[self layout];[_readAloud layoutIfNeeded];}completion:nil];else[self layout]; // read-aloud player slides in/out with the chat
  if(scroll||_stickToBottom)[self scrollToBottom:NO];
+ // Something new below while the reader is further up: a dot on the scroll-to-bottom button.
+ NSDictionary*lastRow=rows.lastObject;NSString*signature=lastRow?[NSString stringWithFormat:@"%@|%lu|%@",lastRow[@"id"],(unsigned long)[lastRow[@"text"]length],lastRow[@"state"]?:@""]:nil;
+ if(_lastRowSignature&&signature&&![signature isEqual:_lastRowSignature]&&!_stickToBottom&&!scroll)_toBottom.hasNewContent=YES;
+ [_lastRowSignature release];_lastRowSignature=[signature copy];
+ _bottomRefresh.enabled=_refresh.enabled&&!_refresh.hidden;[self updateScrollButton:NO];
+#ifdef OR6_PERF_PROBE
+ if(_state.loaded&&_rows.count&&self.view.window)OR6PerfProbeMark(@"conversationRowsShown");
+#endif
 }
 - (void)scrollToBottom:(BOOL)animated{NSInteger n=[_table numberOfRowsInSection:0];if(n>0)[_table scrollToRowAtIndexPath:[NSIndexPath indexPathForRow:n-1 inSection:0]atScrollPosition:UITableViewScrollPositionBottom animated:animated];}
-- (void)scrollViewDidScroll:(UIScrollView*)s{if(s!=_table||!s.isDragging)return;_stickToBottom=s.contentOffset.y+s.bounds.size.height>=s.contentSize.height-24;}
+- (void)scrollViewDidScroll:(UIScrollView*)s{if(s!=_table)return;[_bottomRefresh scrollViewDidScroll:s];[self updateScrollButton:YES];if(!s.isDragging)return;_stickToBottom=s.contentOffset.y+s.bounds.size.height>=s.contentSize.height-24;}
+- (void)scrollViewDidEndDragging:(UIScrollView*)s willDecelerate:(BOOL)decelerate{(void)decelerate;if(s==_table)[_bottomRefresh scrollViewDidEndDragging:s];}
+// Distance from the newest message, in points (0 at the bottom).
+- (CGFloat)distanceFromBottom{UIEdgeInsets i=_table.contentInset;CGFloat max=MAX(-i.top,_table.contentSize.height+i.bottom-_table.bounds.size.height);return MAX(0,max-_table.contentOffset.y);}
+// The button appears once the reader is most of a screen above the newest message and goes away close
+// to it (two thresholds, so it does not flicker at the edge).
+- (void)updateScrollButton:(BOOL)animated{
+ CGFloat d=[self distanceFromBottom],h=_table.bounds.size.height;BOOL show=_rows.count>0&&!_table.hidden&&(_toBottom.shown?d>h*.35:d>h*.8);
+ if(!show&&d<24)_toBottom.hasNewContent=NO;[_toBottom setShown:show animated:animated&&self.view.window!=nil];
+}
+- (void)scrollToLatest{
+ _stickToBottom=YES;_toBottom.hasNewContent=NO;NSInteger n=[_table numberOfRowsInSection:0];if(n<1)return;
+ // A long way up: jump to one screen above the end first, so the animation does not build every row between.
+ UIEdgeInsets i=_table.contentInset;CGFloat max=MAX(-i.top,_table.contentSize.height+i.bottom-_table.bounds.size.height),h=_table.bounds.size.height;
+ if(max-_table.contentOffset.y>h*2)[_table setContentOffset:CGPointMake(0,max-h)animated:NO];
+ [self scrollToBottom:YES];[_toBottom setShown:NO animated:YES];
+ UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification,nil);
+}
 - (void)scrollViewWillBeginDragging:(UIScrollView*)s{if(s==_table&&_composer.textView.isFirstResponder&&!_composer.text.length)[_composer resignFirstResponder];}
 
 #pragma mark Table
 
 - (NSInteger)tableView:(UITableView*)t numberOfRowsInSection:(NSInteger)s{(void)t;(void)s;return (NSInteger)_rows.count;}
-- (CGFloat)tableView:(UITableView*)t heightForRowAtIndexPath:(NSIndexPath*)p{(void)t;return[self heightForRow:_rows[(NSUInteger)p.row]index:(NSUInteger)p.row];}
+- (CGFloat)tableView:(UITableView*)t heightForRowAtIndexPath:(NSIndexPath*)p{(void)t;NSUInteger i=(NSUInteger)p.row;
+ while(_rowHeights.count<_rows.count)[_rowHeights addObject:NSNull.null];id cached=_rowHeights[i];if(cached!=NSNull.null)return[cached floatValue];
+ CGFloat h=[self heightForRow:_rows[i]index:i];if(![_rows[i][@"state"]isEqual:@(RCAnswerStreaming)])_rowHeights[i]=@(h);return h;}
 - (void)configureCell:(OR6ChatMessageCell*)cell index:(NSUInteger)i{
  NSDictionary*r=_rows[i];
  if([r[@"kind"]isEqual:@"earlier"]){
@@ -364,12 +430,9 @@ static BOOL OR6ChatPickerSource(UIImagePickerControllerSourceType type){static i
  }
  if([r[@"kind"]isEqual:@"user"]){RCUserMessageView*v=(id)cell.item;if(![v isKindOfClass:RCUserMessageView.class]){v=[[[RCUserMessageView alloc]initWithFrame:cell.contentView.bounds]autorelease];cell.item=v;}[self configureUser:v row:r index:i];}
  else{
-  // Built answer cards are kept per message (up to 30): scrolling back does not rebuild Markdown.
-  NSString*identifier=r[@"id"];RCAnswerCardView*c=identifier?_cards[identifier]:nil;
-  if(!c){c=[[[RCAnswerCardView alloc]initWithFrame:cell.contentView.bounds]autorelease];if(identifier){_cards[identifier]=c;[_cardOrder addObject:identifier];while(_cardOrder.count>30){NSString*old=_cardOrder[0];RCAnswerCardView*o=_cards[old];if(!o.window){[_cards removeObjectForKey:old];}[_cardOrder removeObjectAtIndex:0];}}}
-  else{[_cardOrder removeObject:identifier];[_cardOrder addObject:identifier];}
+  RCAnswerCardView*c=[self cardForRow:r];BOOL fresh=c.superview!=cell.contentView;
   if(c.superview&&c.superview!=cell.contentView){for(UITableViewCell*other in _table.visibleCells)if([other isKindOfClass:OR6ChatMessageCell.class]&&((OR6ChatMessageCell*)other).item==c)((OR6ChatMessageCell*)other).item=nil;[c removeFromSuperview];}
-  cell.item=c;[self configureAnswer:c row:r index:i];}
+  cell.item=c;[self configureAnswer:c row:r index:i];if(fresh)[self trimCardBitmaps];}
  [cell setNeedsLayout];
 }
 - (UITableViewCell*)tableView:(UITableView*)t cellForRowAtIndexPath:(NSIndexPath*)p{
@@ -378,7 +441,7 @@ static BOOL OR6ChatPickerSource(UIImagePickerControllerSourceType type){static i
 }
 - (void)showEarlier{
  if(!_windowStart)return;CGFloat oldHeight=_table.contentSize.height,offset=_table.contentOffset.y;_windowStart=_windowStart>40?_windowStart-40:0;_stickToBottom=NO;
- [_rows release];_rows=nil;[self render:NO];[_table layoutIfNeeded];[_table setContentOffset:CGPointMake(0,MAX(-_table.contentInset.top,offset+_table.contentSize.height-oldHeight))animated:NO];
+ [_rows release];_rows=nil;[_rowHeights removeAllObjects];[self render:NO];[_table layoutIfNeeded];[_table setContentOffset:CGPointMake(0,MAX(-_table.contentInset.top,offset+_table.contentSize.height-oldHeight))animated:NO];
 }
 - (NSDictionary*)rowForView:(UIView*)v{NSUInteger i=(NSUInteger)v.tag;return i<_rows.count?_rows[i]:nil;}
 
@@ -401,6 +464,7 @@ static BOOL OR6ChatPickerSource(UIImagePickerControllerSourceType type){static i
  if(!finished&&epoch==_epoch)_request=[task retain];
 }
 - (void)setNotice:(NSString*)notice{if(notice==_notice||[notice isEqual:_notice])return;[_notice release];_notice=[notice copy];if(notice&&self.view.window)UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification,notice);}
+- (void)refreshFromBottom:(RCBottomRefreshView*)control{if(_refresh.refreshing){[control endRefreshing];return;}[self refreshConversation:(id)control];}
 - (void)refreshConversation:(RCRefreshControl*)control {
  if(_busy||_state.sending||_state.uncertain||_api7.running||!_sessionReady||!_state.conversationId){[control endRefreshing];return;}
  _historyRefreshes++;_historyPolls=0;[self loadConversation];
@@ -412,7 +476,7 @@ static BOOL OR6ChatPickerSource(UIImagePickerControllerSourceType type){static i
 }
 - (void)loadConversation{
  if(_busy||_state.sending||_state.uncertain||!_state.conversationId)return;[_historyPoll invalidate];_historyPoll=nil;_historyReads++;_busy=YES;[self setNotice:nil];[self render:NO];NSUInteger epoch=++_epoch;__block BOOL finished=NO;NSString*identifier=[[_state.conversationId copy]autorelease];
- id<OR6APITask>task=[_core perform:@"history.get"parameters:@{@"conversationId":identifier}event:nil completion:^(NSDictionary*result,NSError*error){finished=YES;if(epoch!=_epoch)return;[_request release];_request=nil;_busy=NO;[_refresh endRefreshing];BOOL hydrating=_hydrating;_hydrating=NO;
+ id<OR6APITask>task=[_core perform:@"history.get"parameters:@{@"conversationId":identifier}event:nil completion:^(NSDictionary*result,NSError*error){finished=YES;if(epoch!=_epoch)return;[_request release];_request=nil;_busy=NO;[_refresh endRefreshing];[_bottomRefresh endRefreshing];BOOL hydrating=_hydrating;_hydrating=NO;
   _windowSet=NO;if(error||![_state acceptConversation:result]){[self setNotice:error?OR6ChatErrorText(error):OR6L(@"Could not read this conversation.")];if(hydrating)_recoveryHydrate=YES;} // rows (partial) stay; next activation reads again
   else{_historyReadSuccesses++;if([result[@"title"]isKindOfClass:NSString.class])self.conversationTitle=result[@"title"];[self importDeploymentDraft];[_api6 conversationLoaded];[self scheduleRemoteHistory];}
   [self render:_stickToBottom];[_host conversationDidChange:self];[NSNotificationCenter.defaultCenter postNotificationName:@"OR6ChatUIChanged"object:self];}];
@@ -865,7 +929,7 @@ OR6ChatTextEditorController*e=[[[OR6ChatTextEditorController alloc]initWithTitle
  [self render:NO];
 }
 - (void)prepareForBackground{
- if(_disposed)return;[_refresh endRefreshing];[_historyPoll invalidate];_historyPoll=nil;_editorEpoch++;[_api7 prepareForBackground];[_api6 prepareForBackground];[_api20 prepareForBackground];[_dictation prepareForBackground];[_files prepareForBackground];[_downloads cancelAll];[self stopStatusPoll];_wantsPicker=NO;
+ if(_disposed)return;[_refresh endRefreshing];[_bottomRefresh endRefreshing];[_historyPoll invalidate];_historyPoll=nil;_editorEpoch++;[_api7 prepareForBackground];[_api6 prepareForBackground];[_api20 prepareForBackground];[_dictation prepareForBackground];[_files prepareForBackground];[_downloads cancelAll];[self stopStatusPoll];_wantsPicker=NO;
  if(_state.sending&&[_state.kind isEqual:@"search"]){[_state finishWebSearch:nil error:OR6APIError(@"cancelled",@"possible")];[self setNotice:OR6L(@"The web search may still have run. It was not repeated; check your chats before searching again.")];}_stopEpoch++;[_stopRequest cancel];[_stopRequest release];_stopRequest=nil;[_composer resignFirstResponder];_sendRequested=NO;[_streamTimer invalidate];_streamTimer=nil;
  if(_state.sending){[_state finishReceipt:nil error:[NSError errorWithDomain:@"OR6API"code:1 userInfo:@{@"code":@"cancelled",@"dispatch":@"possible"}]];[self setNotice:OR6L(@"Updates were interrupted. Check the send result before continuing.")];}
  if(_hydrating){_hydrating=NO;_recoveryHydrate=YES;} // interrupted history read: again on the next activation
@@ -873,6 +937,13 @@ OR6ChatTextEditorController*e=[[[OR6ChatTextEditorController alloc]initWithTitle
  _epoch++;[_request cancel];[_request release];_request=nil;_busy=NO;[self render:NO];
 }
 - (NSDictionary*)diagnostics{NSMutableDictionary*d=[[[_state diagnostics]mutableCopy]autorelease];d[@"voice8"]=_voice8.diagnostics?:@{};d[@"actions9"]=_actions.diagnostics;d[@"stopIssue"]=_stopIssue?:@"";d[@"dictation"]=_dictation.diagnostics;d[@"files8"]=_files.diagnostics;d[@"webSearchMode"]=@(_webSearch);d[@"model8"]=_catalog.chosenModelId?:@"web-current";d[@"effort8"]=_catalog.sendThinkingEffort?:@"";d[@"historyReads"]=@(_historyReads);d[@"manualRefreshes"]=@(_historyRefreshes);d[@"historyReadSuccesses"]=@(_historyReadSuccesses);d[@"refreshing"]=@(_refresh.refreshing);d[@"rows"]=@(_rows.count);d[@"cachedHeights"]=@(_heights.count);d[@"api7"]=_api7.diagnostics?:@{};d[@"api6"]=_api6.diagnostics?:@{};d[@"conversationId"]=_state.conversationId?:@"";return d;} // the open chat's ID (private receipt) for exact restore by a direct install; never the draft text
+#ifdef OR6_PERF_PROBE
+// Performance probe hooks (OR6ChatPerfProbe.h), only in OR6_PERF_PROBE builds.
+- (UIScrollView*)perfTable{return _table;}
+- (BOOL)perfInject:(NSDictionary*)conversation{return[_state acceptConversation:conversation];}
+- (void)perfShowAllEarlier{while(_windowStart)[self showEarlier];}
+- (NSDictionary*)perfInfo{return @{@"rows":@(_rows.count),@"messages":@(_state.messages.count),@"windowStart":@(_windowStart),@"cachedCards":@(_cards.count),@"cachedHeights":@(_heights.count),@"visibleCells":@(_table.visibleCells.count),@"contentHeight":@((int)_table.contentSize.height),@"synthetic":@([_state.conversationId isEqual:@"00000000-0000-4000-8000-00000000c0de"])};}
+#endif
 #ifdef OR6_CHAT_ACCEPTANCE
 #import <CommonCrypto/CommonDigest.h>
 #include <mach/mach.h>
@@ -911,7 +982,7 @@ static NSUInteger OR6Resident(void){struct task_basic_info info;mach_msg_type_nu
 - (void)dealloc{
  [NSNotificationCenter.defaultCenter removeObserver:self];[self prepareForBackground];_voice8.host=nil;[_voice8 invalidate];[_voice8 release];_voice8=nil;_disposed=YES;[_api20 detach];[_api20 release];_api20=nil;[_api6 detach];[_api6 release];_api6=nil;[_api7 detach];[_api7 release];_api7=nil; // detached first: its pending blocks never reach this controller
 _dictation.delegate=nil;[_historyPoll invalidate];[_clock invalidate];[_streamTimer invalidate];_files.delegate=nil;_downloads.delegate=nil;if(_catalog.delegate==(id)self)_catalog.delegate=nil;
- _table.delegate=nil;_table.dataSource=nil;_composer.delegate=nil;_measureCard.delegate=nil;_measureUser.delegate=nil; [_actions release];[_dictation release];[_core release];[_state release];[_rows release];[_table release];[_composer release];[_titleView release];[_banner release];[_empty release];[_historySpinner release];[_measureCard release];[_measureUser release];for(RCAnswerCardView*c in _cards.allValues){c.delegate=nil;c.codeDelegate=nil;}[_heights release];[_reasoningOpen release];[_cards release];[_cardOrder release];
+ _table.delegate=nil;_table.dataSource=nil;_composer.delegate=nil;_measureCard.delegate=nil;_measureUser.delegate=nil; [_actions release];[_dictation release];[_core release];[_state release];[_rows release];[_table release];[_bottomRefresh release];[_toBottom release];[_lastRowSignature release];[_composer release];[_titleView release];[_banner release];[_empty release];[_historySpinner release];[_measureCard release];[_measureUser release];for(RCAnswerCardView*c in _cards.allValues){c.delegate=nil;c.codeDelegate=nil;}[_heights release];[_reasoningOpen release];[_cards release];[_cardOrder release];[_rowHeights release];
  [_notice release];[_stopIssue release];[_sendStarted release];[_dictationStarted release];[_sheetRow release];[_sheetURL release];[_sheetSources release];[_conversationTitle release];[_summary release];[_pendingRecovery release];[_recoveryOperation release];[_files release];[_downloads release];[_catalog release];[_plusActions release];[_traySignature release];[super dealloc];
 }
 @end

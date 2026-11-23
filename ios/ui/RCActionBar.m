@@ -2,7 +2,7 @@
 #import "RCTheme.h"
 #import "RCGlyph.h"
 
-@interface RCActionBar () { NSMutableArray *_buttons; UIButton *_sources, *_pager; }
+@interface RCActionBar () { NSMutableArray *_buttons; UIButton *_sources, *_pager; UIImageView *_bg; }
 @end
 
 @implementation RCActionBar
@@ -21,7 +21,10 @@
     if ((self = [super initWithFrame:frame])) {
         self.opaque = NO;
         self.backgroundColor = [UIColor clearColor];
-        self.contentMode = UIViewContentModeRedraw;
+        // One shared stretchable image instead of -drawRect: every answer used to
+        // carry and redraw its own bar bitmap whenever a cell was configured.
+        _bg = [[UIImageView alloc] initWithImage:[RCActionBar backgroundImage]];
+        [self addSubview:_bg];
         _buttons = [[NSMutableArray alloc] init];
         _sources = [[UIButton buttonWithType:UIButtonTypeCustom] retain];
         _sources.titleLabel.font = [UIFont boldSystemFontOfSize:12];
@@ -39,17 +42,18 @@
     return self;
 }
 
-- (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; [_sourceIcons release]; [_buttons release]; [_sources release]; [_pager release]; [super dealloc]; }
+- (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; [_sourceIcons release]; [_buttons release]; [_sources release]; [_pager release]; [_bg release]; [super dealloc]; }
 
 - (BOOL)isEmpty { return (_actions & 0x1f) == 0 && _sourcesCount == 0 && _pagerCount < 2; }
 
-- (void)setActions:(NSUInteger)a { _actions = a; [self rebuild]; }
-- (void)setSourcesCount:(NSUInteger)n { _sourcesCount = n; [self rebuild]; }
-- (void)setPagerIndex:(NSUInteger)i { _pagerIndex = i; [self rebuild]; }
-- (void)setPagerCount:(NSUInteger)n { _pagerCount = n; [self rebuild]; }
-- (void)setSpeaking:(BOOL)s { _speaking = s; [self rebuild]; }
+// Reused cells set every property on each configure: rebuild only on a real change.
+- (void)setActions:(NSUInteger)a { if (a == _actions) return; _actions = a; [self rebuild]; }
+- (void)setSourcesCount:(NSUInteger)n { if (n == _sourcesCount) return; _sourcesCount = n; [self rebuild]; }
+- (void)setPagerIndex:(NSUInteger)i { if (i == _pagerIndex) return; _pagerIndex = i; [self rebuild]; }
+- (void)setPagerCount:(NSUInteger)n { if (n == _pagerCount) return; _pagerCount = n; [self rebuild]; }
+- (void)setSpeaking:(BOOL)s { if (s == _speaking) return; _speaking = s; [self rebuild]; }
 
-- (void)setSourceIcons:(NSArray *)images { if ([_sourceIcons isEqual:images]) return; [_sourceIcons release]; _sourceIcons = [images copy]; [self rebuild]; }
+- (void)setSourceIcons:(NSArray *)images { if (_sourceIcons == images || [_sourceIcons isEqual:images] || (!_sourceIcons.count && !images.count)) return; [_sourceIcons release]; _sourceIcons = [images copy]; [self rebuild]; }
 - (UIImage *)favicons {
     NSUInteger count = MIN((NSUInteger)3,_sourceIcons.count);
     if (!count) return [RCGlyph imageNamed:@"link" size:16 color:[RCTheme answerSecondaryColor]];
@@ -91,8 +95,8 @@
     }
     _pager.hidden = _pagerCount < 2;
     if (_pagerCount >= 2) [_pager setTitle:[NSString stringWithFormat:@"‹  %lu / %lu  ›", (unsigned long)_pagerIndex + 1, (unsigned long)_pagerCount] forState:UIControlStateNormal];
+    _bg.image = [RCActionBar backgroundImage];
     [self setNeedsLayout];
-    [self setNeedsDisplay];
 }
 
 - (void)applyTitles:(BOOL)compact {
@@ -111,6 +115,7 @@
     if (need > self.bounds.size.width) [self applyTitles:YES];
     _sources.accessibilityLabel = [NSString stringWithFormat:RCL(@"Sources: %lu"), (unsigned long)_sourcesCount];
     CGFloat x = 0, h = self.bounds.size.height;
+    _bg.frame = self.bounds;
     for (UIButton *b in _buttons) { b.frame = CGRectMake(x, 1, 34, h - 1); x += 34; }
     CGFloat right = self.bounds.size.width;
     if (!_sources.hidden) {
@@ -124,24 +129,25 @@
     }
 }
 
-- (void)drawRect:(CGRect)rect {
-    CGContextRef ctx = UIGraphicsGetCurrentContext();
-    CGRect b = self.bounds;
-    // bottom corners follow the card (radius 10 outside, 9 inside its border)
-    CGMutablePathRef p = CGPathCreateMutable();
-    CGFloat r = 9, maxX = CGRectGetMaxX(b), maxY = CGRectGetMaxY(b);
-    CGPathMoveToPoint(p, NULL, 0, 0);
-    CGPathAddLineToPoint(p, NULL, maxX, 0);
-    CGPathAddArcToPoint(p, NULL, maxX, maxY, 0, maxY, r);
-    CGPathAddArcToPoint(p, NULL, 0, maxY, 0, 0, r);
-    CGPathCloseSubpath(p);
-    CGContextAddPath(ctx, p);
-    CGContextClip(ctx);
+// Bottom corners follow the card (radius 10 outside, 9 inside its border). The bar
+// is always 35 pt tall; only the middle column stretches sideways.
++ (UIImage *)backgroundImage {
     BOOL dark = [RCTheme isDark];
-    RCDrawVerticalGradient(ctx, b, [NSArray arrayWithObjects:RCHex(dark ? 0x22302a : 0xfbfcfb), RCHex(dark ? 0x1a2621 : 0xf0f4f2), nil], nil);
-    CGContextSetFillColorWithColor(ctx, RCHex(dark ? 0x2c3d35 : 0xe3e9e6).CGColor);
-    CGContextFillRect(ctx, CGRectMake(0, 0, b.size.width, 1));
-    CGPathRelease(p);
+    return [RCTheme imageForKey:(dark ? @"actionbar-bg-dark" : @"actionbar-bg-light") size:CGSizeMake(24, 35) capInsets:UIEdgeInsetsMake(0, 11, 0, 11) drawing:^(CGContextRef ctx, CGRect b) {
+        CGMutablePathRef p = CGPathCreateMutable();
+        CGFloat r = 9, maxX = CGRectGetMaxX(b), maxY = CGRectGetMaxY(b);
+        CGPathMoveToPoint(p, NULL, 0, 0);
+        CGPathAddLineToPoint(p, NULL, maxX, 0);
+        CGPathAddArcToPoint(p, NULL, maxX, maxY, 0, maxY, r);
+        CGPathAddArcToPoint(p, NULL, 0, maxY, 0, 0, r);
+        CGPathCloseSubpath(p);
+        CGContextAddPath(ctx, p);
+        CGContextClip(ctx);
+        RCDrawVerticalGradient(ctx, b, [NSArray arrayWithObjects:RCHex(dark ? 0x22302a : 0xfbfcfb), RCHex(dark ? 0x1a2621 : 0xf0f4f2), nil], nil);
+        CGContextSetFillColorWithColor(ctx, RCHex(dark ? 0x2c3d35 : 0xe3e9e6).CGColor);
+        CGContextFillRect(ctx, CGRectMake(0, 0, b.size.width, 1));
+        CGPathRelease(p);
+    }];
 }
 
 - (void)tapAction:(UIButton *)b { [_delegate actionBar:self didSelectAction:(RCAnswerAction)b.tag]; }

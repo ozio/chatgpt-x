@@ -115,6 +115,14 @@ int main(int argc,const char **argv){NSAutoreleasePool *pool=[NSAutoreleasePool 
     {   // Reference shapes: lowercase RFC 4122 stream id; heartbeat carries cursor (null before one arrives).
         NSString *sid=out[0][@"stream_id"];A(sid.length==36&&[sid isEqual:sid.lowercaseString]&&[[NSRegularExpression regularExpressionWithPattern:@"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"options:0 error:NULL]numberOfMatchesInString:sid options:0 range:NSMakeRange(0,36)]==1);
     }
+    {   // A message of another stream (an earlier connection) is skipped, not an error.
+        NSDictionary *foreign=@{@"type":@"server_message",@"client_id":@"client",@"env_id":@"environment",@"stream_id":@"other-stream",@"seq_id":@40,@"message":@{@"method":@"turn/started",@"params":@{}}};
+        NSError *fe=nil;A([[codec incoming:foreign error:&fe]count]==0&&!fe);
+    }
+    {   // A 140 KB chunk (about 187 K characters of base64) decodes.
+        NSMutableData *big=[NSMutableData dataWithLength:140000]; ((unsigned char *)big.mutableBytes)[0]=1;
+        A(OR6CodexPairDecode64(OR6CodexPairBase64(big)).length==140000);
+    }
     NSDictionary *incoming=@{@"type":@"server_message",@"client_id":@"client",@"env_id":@"environment",@"stream_id":stream,@"seq_id":@1,@"message":@{@"id":@1,@"result":@{}}};A([[codec incoming:incoming error:&e]count]==1&&!e);A([[codec incoming:incoming error:&e]count]==0&&!e);
     NSMutableDictionary *pong=[[incoming mutableCopy]autorelease];pong[@"type"]=@"pong";pong[@"seq_id"]=@1;pong[@"status"]=@"active";A([[codec incoming:pong error:&e]count]==0&&!e);pong[@"status"]=@"unknown";A(![codec incoming:pong error:&e]&&[e.userInfo[@"code"]isEqual:@"uncertain_outcome"]);e=nil;
     NSMutableDictionary *gap=[[incoming mutableCopy]autorelease];gap[@"seq_id"]=@3;A(![codec incoming:gap error:&e]&&[e.userInfo[@"code"]isEqual:@"uncertain_outcome"]);

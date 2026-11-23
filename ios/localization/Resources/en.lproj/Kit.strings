@@ -1038,6 +1038,8 @@ Thanks, Anna</string>
 	<string>Images</string>
 	<key>Images and GPTs are stage 6; library is stage 7 (folders, favorites, and grid are stage 6).</key>
 	<string>Images and GPTs are stage 6; library is stage 7 (folders, favorites, and grid are stage 6).</string>
+	<key>In a long chat</key>
+	<string>In a long chat</string>
 	<key>In detail</key>
 	<string>In detail</string>
 	<key>In project</key>
@@ -1162,6 +1164,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Logout: flip to sign-in</string>
 	<key>Long agentic work</key>
 	<string>Long agentic work</string>
+	<key>Long chat navigation</key>
+	<string>Long chat navigation</string>
 	<key>Long text</key>
 	<string>Long text</string>
 	<key>Low</key>
@@ -1216,6 +1220,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Mention</string>
 	<key>Message</key>
 	<string>Message</string>
+	<key>Message %ld</key>
+	<string>Message %ld</string>
 	<key>Message body</key>
 	<string>Message body</string>
 	<key>Mic off</key>
@@ -1274,6 +1280,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>New PIN</string>
 	<key>New Task</key>
 	<string>New Task</string>
+	<key>New below</key>
+	<string>New below</string>
 	<key>New branch in a separate worktree</key>
 	<string>New branch in a separate worktree</string>
 	<key>New chat</key>
@@ -1282,6 +1290,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>New chat (toggle — stage 8)</string>
 	<key>New chat in project “Vacation”. Its files and instructions are included.</key>
 	<string>New chat in project “Vacation”. Its files and instructions are included.</string>
+	<key>New messages below</key>
+	<string>New messages below</string>
 	<key>New project</key>
 	<string>New project</string>
 	<key>New task</key>
@@ -1532,6 +1542,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Preparing to send… %d s</string>
 	<key>Preparing…</key>
 	<string>Preparing…</string>
+	<key>Pressed</key>
+	<string>Pressed</string>
 	<key>Preview unavailable</key>
 	<string>Preview unavailable</string>
 	<key>Preview: tap → download → shown</key>
@@ -1558,6 +1570,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Pull request #42 opened</string>
 	<key>Pull to refresh</key>
 	<string>Pull to refresh</string>
+	<key>Pull up to refresh</key>
+	<string>Pull up to refresh</string>
 	<key>Putting together a two-day plan</key>
 	<string>Putting together a two-day plan</string>
 	<key>Python: reading CSV</key>
@@ -1646,6 +1660,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Recording %@</string>
 	<key>Recording 0:07</key>
 	<string>Recording 0:07</string>
+	<key>Refresh</key>
+	<string>Refresh</string>
 	<key>Refreshes this conversation and its title</key>
 	<string>Refreshes this conversation and its title</string>
 	<key>Refreshing…</key>
@@ -1654,6 +1670,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Regenerate</string>
 	<key>Release notes for 1.0.1</key>
 	<string>Release notes for 1.0.1</string>
+	<key>Release to refresh</key>
+	<string>Release to refresh</string>
 	<key>Remind me about the meeting</key>
 	<string>Remind me about the meeting</string>
 	<key>Remove %@</key>
@@ -1784,6 +1802,12 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Screen assembled from components</string>
 	<key>Screens</key>
 	<string>Screens</string>
+	<key>Scroll to the latest message</key>
+	<string>Scroll to the latest message</string>
+	<key>Scroll up: the button appears most of a screen above the newest message; a jade dot means something new arrived below. Pull up past the end to refresh.</key>
+	<string>Scroll up: the button appears most of a screen above the newest message; a jade dot means something new arrived below. Pull up past the end to refresh.</string>
+	<key>Scroll-to-bottom button</key>
+	<string>Scroll-to-bottom button</string>
 	<key>Search</key>
 	<string>Search</string>
 	<key>Search GPTs</key>
@@ -1870,6 +1894,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Show the QR code</string>
 	<key>Showcase</key>
 	<string>Showcase</string>
+	<key>Shown</key>
+	<string>Shown</string>
 	<key>Shown (real image)</key>
 	<string>Shown (real image)</string>
 	<key>Shown for reference. You can change this in the web version.</key>

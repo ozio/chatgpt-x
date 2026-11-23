@@ -1,6 +1,9 @@
 #import "../ui/selected20/OR6Chat20Screens.h"
 #import "../localization/OR6Localization.h"
 #import "OR6ChatRootController.h"
+#ifdef OR6_PERF_PROBE
+#import "OR6ChatPerfProbe.h"
+#endif
 #import "OR6ChatConversationController.h"
 #import "OR6ChatSessionController.h"
 #import "OR6ChatWelcomeController.h"
@@ -31,6 +34,9 @@
  OR6Chat8Catalog*_catalog;OR6Chat8HistorySearch*_searcher;NSTimer*_searchTimer;NSString*_signInNotice; // priority 8
  OR6Chat6Pager*_global;NSString*_globalQuery; // stage 6: search.global, only on an explicit tap; opaque pages, partial sources
  OR6Chat7Call*_pins;BOOL _pinsWanted;NSURL*_pendingRoute; // priority 7: pinned chats (pins.list, once per drawer session), a route that waits for the session
+#ifdef OR6_PERF_PROBE
+ NSArray*_perfHistory; // synthetic drawer rows (performance probe builds only)
+#endif
 }
 @end
 
@@ -128,20 +134,28 @@
 - (void)loadFirst{if(_busy)return;[_history reset];[self loadPage:nil];}
 - (void)loadMore{if(_history.nextToken)[self loadPage:_history.nextToken];}
 - (void)drawerWillOpen{
+#ifdef OR6_PERF_PROBE
+ if(_perfHistory)return; // synthetic rows: no history or pins request
+#endif
  // History is read when the drawer opens (once, then again when stale or after 2 minutes).
  if([self sessionReady]&&(!_history.loaded||_historyStale||(_historyLoaded&&-_historyLoaded.timeIntervalSinceNow>120))&&!_busy)[self loadFirst];
  if([self sessionReady]&&_pinsWanted&&!_pins.busy&&OR6Chat7On(_core,@"pins.list")){_pinsWanted=NO;[_pins perform:@"pins.list"parameters:@{}];} // pinned chats: once, again after a pin change
 }
-static NSString*OR6DayLabel(NSNumber*updated){
- if(![updated isKindOfClass:NSNumber.class])return OR6L(@"Earlier");NSTimeInterval age=[[NSDate date]timeIntervalSince1970]-updated.doubleValue;
- NSCalendar*cal=NSCalendar.currentCalendar;NSDate*d=[NSDate dateWithTimeIntervalSince1970:updated.doubleValue];NSDateComponents*a=[cal components:NSYearCalendarUnit|NSMonthCalendarUnit|NSDayCalendarUnit fromDate:d],*b=[cal components:NSYearCalendarUnit|NSMonthCalendarUnit|NSDayCalendarUnit fromDate:[NSDate date]];
- if(a.year==b.year&&a.month==b.month&&a.day==b.day)return OR6L(@"Today");if(age<2*86400)return OR6L(@"Yesterday");if(age<7*86400)return OR6L(@"Previous 7 days");if(age<30*86400)return OR6L(@"Previous 30 days");return OR6L(@"Earlier");
+// `today` is the start of the current day and `now` the current time, both computed once per list:
+// a calendar lookup for every row made long histories slow to show.
+static NSDictionary*OR6ChatRowInfo(NSDictionary*h,BOOL pinsKnown,BOOL pinned);
+static NSString*OR6DayLabel(NSNumber*updated,NSTimeInterval today,NSTimeInterval now){
+ if(![updated isKindOfClass:NSNumber.class])return OR6L(@"Earlier");NSTimeInterval age=now-updated.doubleValue;
+ if(updated.doubleValue>=today&&updated.doubleValue<today+86400)return OR6L(@"Today");if(age<2*86400)return OR6L(@"Yesterday");if(age<7*86400)return OR6L(@"Previous 7 days");if(age<30*86400)return OR6L(@"Previous 30 days");return OR6L(@"Earlier");
 }
 - (void)renderDrawer{
  if(!_drawer)return;BOOL search=YES;_drawer.showsSearch=search;if(!search){[_search release];_search=nil;}
  NSMutableArray*sections=[NSMutableArray array];NSString*current=_conversation.conversationId;
  RCDrawerItem*newChat=[RCDrawerItem itemWithTitle:OR6L(@"New chat")glyph:@"compose" style:RCDrawerRowNav];newChat.current=current==nil&&_nav.topViewController==_conversation;newChat.userInfo=@"new";
  NSArray*items=_history.items;
+#ifdef OR6_PERF_PROBE
+ if(_perfHistory)items=_perfHistory;
+#endif
  if(_search.length&&[self api8:OR6Chat8FHistorySearch]){
   // history.search (stage 8): paged results from the account, not a filter of the loaded titles.
   NSMutableArray*found=[NSMutableArray array];for(NSDictionary*d in _searcher.items){RCDrawerItem*i=[RCDrawerItem itemWithTitle:([d[@"title"]length]?d[@"title"]:OR6L(@"Untitled"))glyph:nil style:RCDrawerRowChat];i.userInfo=d;i.current=[d[@"id"]isEqual:current];[found addObject:i];}
@@ -170,9 +184,18 @@ static NSString*OR6DayLabel(NSNumber*updated){
   NSArray*pinned=!_pins.error?_pins.result[@"items"]:nil;NSMutableArray*pins=[NSMutableArray array];
   for(NSDictionary*d in pinned){if(![d isKindOfClass:NSDictionary.class]||![d[@"id"]isKindOfClass:NSString.class])continue;RCDrawerItem*i=[RCDrawerItem itemWithTitle:([d[@"title"]length]?d[@"title"]:OR6L(@"Untitled"))glyph:@"pin" style:RCDrawerRowChat];i.userInfo=d;i.current=[d[@"id"]isEqual:current];i.actionsAvailable=OR6Chat7ConversationActions(_core,[self conversationInfo:d[@"id"]]).count>0;[pins addObject:i];}
   if(pins.count)[sections addObject:[RCDrawerSection sectionWithTitle:OR6L(@"Pinned")items:pins]];
-  NSString*label=nil;NSMutableArray*group=nil;
-  for(NSDictionary*d in items){NSString*l=OR6DayLabel(d[@"updatedAt"]);if(![l isEqual:label]){if(group.count)[sections addObject:[RCDrawerSection sectionWithTitle:label items:group]];label=l;group=[NSMutableArray array];}
-   RCDrawerItem*i=[RCDrawerItem itemWithTitle:([d[@"title"]length]?d[@"title"]:OR6L(@"Untitled"))glyph:nil style:RCDrawerRowChat];i.userInfo=d;i.current=[d[@"id"]isEqual:current];i.actionsAvailable=OR6Chat7ConversationActions(_core,[self conversationInfo:d[@"id"]]).count>0;[group addObject:i];}
+  NSString*label=nil;NSMutableArray*group=nil;NSDate*nowDate=[NSDate date];NSDate*dayStart=nil;
+  if(![NSCalendar.currentCalendar rangeOfUnit:NSDayCalendarUnit startDate:&dayStart interval:NULL forDate:nowDate])dayStart=nowDate;
+  NSTimeInterval now=nowDate.timeIntervalSince1970,today=dayStart.timeIntervalSince1970;
+  // Row actions from the row itself and one set of pinned IDs: -conversationInfo: searched the whole
+  // history for every row (quadratic in the number of loaded chats).
+  BOOL pinsKnown=_pins.result&&!_pins.error;NSMutableSet*pinnedIds=[NSMutableSet set];if(pinsKnown)for(NSDictionary*x in _pins.result[@"items"])if([x isKindOfClass:NSDictionary.class]&&[x[@"id"]isKindOfClass:NSString.class])[pinnedIds addObject:x[@"id"]];
+  NSMutableSet*seen=[NSMutableSet set];
+  for(NSDictionary*d in items){NSString*l=OR6DayLabel(d[@"updatedAt"],today,now);if(![l isEqual:label]){if(group.count)[sections addObject:[RCDrawerSection sectionWithTitle:label items:group]];label=l;group=[NSMutableArray array];}
+   RCDrawerItem*i=[RCDrawerItem itemWithTitle:([d[@"title"]length]?d[@"title"]:OR6L(@"Untitled"))glyph:nil style:RCDrawerRowChat];i.userInfo=d;i.current=[d[@"id"]isEqual:current];
+   // Same values as -conversationInfo: (the first history entry with this ID wins there too).
+   NSDictionary*info=[d[@"id"]isKindOfClass:NSString.class]&&![seen containsObject:d[@"id"]]?OR6ChatRowInfo(d,pinsKnown,[pinnedIds containsObject:d[@"id"]]):[self conversationInfo:d[@"id"]];if([d[@"id"]isKindOfClass:NSString.class])[seen addObject:d[@"id"]];
+   i.actionsAvailable=OR6Chat7ConversationActions(_core,info).count>0;[group addObject:i];}
   if(group.count)[sections addObject:[RCDrawerSection sectionWithTitle:label items:group]];
   if(_notice&&!_busy){RCDrawerSection*note=[RCDrawerSection sectionWithTitle:nil items:@[]];note.emptyText=_notice;[sections addObject:note];}
   NSMutableArray*tail=[NSMutableArray array];
@@ -270,9 +293,17 @@ static NSString*OR6DayLabel(NSNumber*updated){
  [_nav popToRootViewControllerAnimated:NO];[_reveal setDrawerOpen:NO animated:YES];if(c)[_nav pushViewController:c animated:YES];
 }
 - (id)conversationNavigator{return self;}
+static NSDictionary*OR6ChatRowInfo(NSDictionary*h,BOOL pinsKnown,BOOL pinned){
+ NSMutableDictionary*d=[NSMutableDictionary dictionaryWithObject:h[@"id"]forKey:@"id"];if([h[@"currentNode"]isKindOfClass:NSString.class])d[@"currentNode"]=h[@"currentNode"];d[@"archived"]=h[@"archived"]?:@NO;if(h[@"title"])d[@"title"]=h[@"title"];
+ if(pinsKnown)d[@"pinned"]=@(pinned);return d;
+}
 - (NSDictionary*)conversationInfo:(NSString*)identifier{
  if(![identifier isKindOfClass:NSString.class])return @{};NSMutableDictionary*d=[NSMutableDictionary dictionaryWithObject:identifier forKey:@"id"];
- for(NSDictionary*h in _history.items)if([h[@"id"]isEqual:identifier]){if([h[@"currentNode"]isKindOfClass:NSString.class])d[@"currentNode"]=h[@"currentNode"];d[@"archived"]=h[@"archived"]?:@NO;if(h[@"title"])d[@"title"]=h[@"title"];break;}
+ NSArray*historyItems=_history.items;
+#ifdef OR6_PERF_PROBE
+ if(_perfHistory)historyItems=_perfHistory;
+#endif
+ for(NSDictionary*h in historyItems)if([h[@"id"]isEqual:identifier]){if([h[@"currentNode"]isKindOfClass:NSString.class])d[@"currentNode"]=h[@"currentNode"];d[@"archived"]=h[@"archived"]?:@NO;if(h[@"title"])d[@"title"]=h[@"title"];break;}
  if(_pins.result&&!_pins.error){d[@"pinned"]=@NO;for(NSDictionary*x in _pins.result[@"items"])if([x[@"id"]isEqual:identifier])d[@"pinned"]=@YES;}
  return d;
 }
@@ -391,6 +422,36 @@ static NSString*OR6DayLabel(NSNumber*updated){
  UIViewController*top=_nav.topViewController;NSString*screen=[self wantsWelcome]?@"welcome":_reveal.drawerOpen?@"history":[top isKindOfClass:OR6Chat9MessageController.class]?@"message_text":[top isKindOfClass:OR6ChatConversationController.class]?@"conversation":[top isKindOfClass:OR6ChatSessionController.class]?@"session":NSStringFromClass(top.class)?:@"none";
  return @{@"screen":screen,@"historyCount":@(_history.items.count),@"historyLoaded":@(_history.loaded),@"historyBusy":@(_busy),@"authenticated":@([_summary[@"authenticated"]boolValue]),@"search8":@{@"loaded":@(_searcher.loaded),@"items":@(_searcher.items.count),@"busy":@(_searcher.busy),@"more":@(_searcher.nextToken!=nil)},@"conversation":_conversation?[_conversation diagnostics]:@{},@"sharePresentation":OR6Chat7SharePresentationDiagnostics(),@"presented":NSStringFromClass(self.presentedViewController.class)?:@""};
 }
+#ifdef OR6_PERF_PROBE
+// Performance probe hooks (OR6ChatPerfProbe.h), only in OR6_PERF_PROBE builds.
+- (UIScrollView*)perfDrawerTable{return _drawer.tableView;}
+- (UIScrollView*)perfConversationTable{return[_conversation perfTable];}
+- (void)perfSetDrawerOpen:(BOOL)open{[_reveal setDrawerOpen:open animated:NO];}
+- (double)perfRenderDrawerMs{CFAbsoluteTime t=CFAbsoluteTimeGetCurrent();[self renderDrawer];[_drawer.tableView layoutIfNeeded];return(CFAbsoluteTimeGetCurrent()-t)*1000;}
+- (void)perfSetSyntheticHistory:(NSUInteger)count{
+ [_perfHistory release];_perfHistory=nil;
+ if(count){NSMutableArray*a=[NSMutableArray array];NSArray*words=@[@"Trip plan",@"Python script for CSV",@"Why is the sky blue",@"Recipe: borscht",@"Objective-C memory management question",@"Translate a letter",@"iOS 6 table view tuning",@"Gift ideas",@"Explain quantum tunnelling simply",@"Weekly workout"];
+  double now=[[NSDate date]timeIntervalSince1970];for(NSUInteger i=0;i<count;i++)[a addObject:@{@"id":[NSString stringWithFormat:@"00000000-0000-4000-8000-%012lu",(unsigned long)i],@"title":[NSString stringWithFormat:@"%@ %lu",words[i%words.count],(unsigned long)i],@"updatedAt":@(now-i*3600*7),@"currentNode":@"node"}];
+  _perfHistory=[a copy];}
+ [self renderDrawer];
+}
+- (NSDictionary*)perfOpenSynthetic:(NSUInteger)count{
+ // Local only, never sent or read: a long conversation with the kinds of content answers have.
+ count=MIN((NSUInteger)1000,MAX((NSUInteger)2,count));NSString*cid=@"00000000-0000-4000-8000-00000000c0de";NSMutableArray*m=[NSMutableArray array];
+ NSArray*answers=@[@"## Heading\n\nA paragraph with **bold**, *italic*, `code` and a [link](https://example.com/a). It goes on for a while so that it wraps over several lines on the narrow iPhone 5 screen, like most real answers do.\n\n- first item\n- second item with enough words to wrap the line on a phone\n- third item\n\nA closing paragraph that sums up the answer in two sentences. Nothing more to add here.",
+  @"A short one-line answer.",
+  @"Here is an example:\n\n```swift\nfunc hello(name: String) -> String {\n    // greet the caller\n    return \"Hello, \\(name)\"\n}\nlet x = hello(name: \"iPhone\")\nprint(x)\n```\n\nThe code above is an example.\n\n1. One\n2. Two\n3. Three\n10. Ten",
+  @"| City | Time | Cost |\n|---|---|---|\n| Kazan | 2 h | 30 |\n| Moscow | 1 h | 45 |\n| Sochi | 3 h | 60 |\n\n> A quote to check, long enough to wrap onto a second line.\n\nOne more paragraph, long enough to take several lines on an iPhone 5 screen at the normal text size.\n\n---\n\n### Notes\n\n- **Bold point**: explanation that wraps to two lines on the phone\n- *Italic point*: another explanation",
+  @"Long answer.\n\nLorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.\n\nExcepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum. Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.\n\n## Part two\n\nNemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione voluptatem sequi nesciunt. Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci velit.\n\n- one\n- two\n- three\n\nAt vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque corrupti quos dolores et quas molestias excepturi sint occaecati cupiditate non provident."];
+ NSArray*questions=@[@"Question %lu: how does this work?",@"Can you explain number %lu in more detail, with an example and a short summary at the end?",@"%lu"];
+ for(NSUInteger i=0;i<count;i++){BOOL user=i%2==0;[m addObject:@{@"id":[NSString stringWithFormat:@"perf-%lu",(unsigned long)i],@"role":user?@"user":@"assistant",@"text":user?[NSString stringWithFormat:questions[(i/2)%questions.count],(unsigned long)i/2]:answers[(i/2)%answers.count]}];}
+ OR6ChatConversationController*c=[self makeConversation:cid];c.conversationTitle=@"Long chat (synthetic)";
+ if(![c perfInject:@{@"id":cid,@"currentNode":@"perf-node",@"messages":m}])return @{@"ok":@NO,@"error":@"inject"};
+ [self setFront:c];[c.view layoutIfNeeded];[[c perfTable]layoutIfNeeded];return @{@"ok":@YES,@"messages":@(count)};
+}
+- (NSDictionary*)perfInfo{NSMutableDictionary*d=[NSMutableDictionary dictionaryWithDictionary:[_conversation perfInfo]?:@{}];d[@"drawerOpen"]=@(_reveal.drawerOpen);d[@"historyItems"]=@((_perfHistory?:_history.items).count);d[@"syntheticHistory"]=@(_perfHistory!=nil);return d;}
+- (void)perfShowAllEarlier{[_conversation perfShowAllEarlier];}
+#endif
 #ifdef OR6_CHAT_ACCEPTANCE
 static NSDictionary*objc_fakeSaved;
 - (NSDictionary*)acceptanceAction:(NSString*)action value:(id)value{
@@ -422,6 +483,9 @@ static NSDictionary*objc_fakeSaved;
 }
 #endif
 - (void)dealloc{
+#ifdef OR6_PERF_PROBE
+ [_perfHistory release];
+#endif
  if(OR6Chat6ChatCatalog()==_catalog)OR6Chat6SetChatCatalog(nil);[NSNotificationCenter.defaultCenter removeObserver:self];[self cancelRequest];[_searchTimer invalidate];_searchTimer=nil;_searcher.delegate=nil;_global.delegate=nil;[_global cancel];_drawer.delegate=nil;_welcome.chatDelegate=nil;_conversation.host=nil;
  [_core release];[_history release];[_summary release];[_profile release];[_global release];[_globalQuery release];[_reveal release];[_nav release];[_drawer release];[_conversation release];[_welcomeNav release];[_welcome release];[_account release];[_launch release];[_notice release];[_search release];[_historyLoaded release];[_catalog release];[_searcher release];[_signInNotice release];_pins.delegate=nil;[_pins cancel];[_pins release];[_pendingRoute release];[super dealloc];
 }

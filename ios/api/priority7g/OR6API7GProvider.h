@@ -1,5 +1,5 @@
 #import "../OR6APICore.h"
-@class OR6Files;
+#import "../../OR6Files.h"
 // No app UI is constructed. Platform work uses a trusted native host adapter;
 // share preparation returns an opaque token, never a private file URL in JSON.
 @protocol OR6API7GPlatform <NSObject>
@@ -24,7 +24,7 @@ NSDictionary *OR6API7GRegistry(NSDictionary *base,NSDictionary *extension,NSErro
 - (NSArray*)takeExportURLs:(NSString*)token context:(NSDictionary*)context;
 // Trusted in-process image preview only; exact owner/generation binding, bounded
 // PNG/JPEG bytes. No file path or data is added to the Core/JSON registry.
-- (NSData*)imagePreviewDataForAsset:(NSString*)assetId context:(NSDictionary*)context;
+- (OR6AssetDataReader)imagePreviewReaderForAsset:(NSString*)assetId context:(NSDictionary*)context;
 - (void)deactivate;
 - (NSDictionary*)diagnostics;
 @end

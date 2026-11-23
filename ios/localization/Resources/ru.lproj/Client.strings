@@ -16,6 +16,8 @@
 	<string>%@ (по умолчанию)</string>
 	<key>%@ (optional)</key>
 	<string>%@ (необязательно)</string>
+	<key>%@ MB</key>
+	<string>%@ МБ</string>
 	<key>%@ is on for the next message</key>
 	<string>%@ — для следующего сообщения</string>
 	<key>%@ of %@ tokens used</key>
@@ -26,12 +28,20 @@
 	<string>%@ · на этом iPhone</string>
 	<key>%@ · priority</key>
 	<string>%@ · приоритет</string>
+	<key>%@–%@</key>
+	<string>%@–%@</string>
+	<key>%ld times</key>
+	<string>%ld раз</string>
 	<key>%lu KB</key>
 	<string>%lu КБ</string>
 	<key>%lu bytes</key>
 	<string>%lu байт</string>
 	<key>%lu images — not shown in a locked chat; they stay in the chat.</key>
 	<string>Изображений: %lu — не показываются в закрытом чате; они сохранены в чате.</string>
+	<key>%lu of %lu</key>
+	<string>%lu из %lu</string>
+	<key>%lu on</key>
+	<string>вкл.: %lu</string>
 	<key>%lu parts of this message that ChatGPT X cannot show — they stay in the chat.</key>
 	<string>Частей сообщения, которые ChatGPT X не может показать: %lu — они сохранены в чате.</string>
 	<key>%lu runs · %@</key>
@@ -40,6 +50,8 @@
 	<string>(ещё не проверено)</string>
 	<key>A 4-digit PIN protects locked chats on the service. ChatGPT X never stores it.</key>
 	<string>PIN из 4 цифр защищает закрытые чаты на сервисе. ChatGPT X его не хранит.</string>
+	<key>A QR code appears, with a code like ABCD-EFGH under it.</key>
+	<string>Появится QR-код, а под ним код вида ABCD-EFGH.</string>
 	<key>A file is no longer available. Remove it or replace it with a new copy.</key>
 	<string>Файл больше недоступен. Уберите его или замените новой копией.</string>
 	<key>A folder cannot be moved into a folder inside it.</key>
@@ -58,22 +70,30 @@
 	<string>Подписку, оформленную через App Store, нужно отменить отдельно.</string>
 	<key>A text preview is unavailable for this file.</key>
 	<string>Для этого файла текстовый предпросмотр недоступен.</string>
+	<key>About</key>
+	<string>О приложении</string>
 	<key>About you</key>
 	<string>О вас</string>
 	<key>Access</key>
 	<string>Доступ</string>
 	<key>Access removed.</key>
 	<string>Доступ отозван.</string>
+	<key>Account</key>
+	<string>Учётная запись</string>
 	<key>Account settings</key>
 	<string>Настройки аккаунта</string>
 	<key>Accounts of other services that your apps use. Open one to see its state, permissions or disconnect it.</key>
 	<string>Аккаунты, которые используют ваши приложения.</string>
 	<key>Action permissions on the website…</key>
 	<string>Разрешения действий на сайте…</string>
+	<key>Actions</key>
+	<string>Действия</string>
 	<key>Active</key>
 	<string>Активна</string>
 	<key>Active tasks</key>
 	<string>Активные</string>
+	<key>Add Computer</key>
+	<string>Добавить компьютер</string>
 	<key>Add a computer…</key>
 	<string>Добавить компьютер…</string>
 	<key>Add image</key>
@@ -116,6 +136,10 @@
 	<string>Возраст или дата рождения подтверждены</string>
 	<key>All</key>
 	<string>Все</string>
+	<key>All Projects</key>
+	<string>Все проекты</string>
+	<key>All Tasks</key>
+	<string>Все задачи</string>
 	<key>All apps</key>
 	<string>Все приложения</string>
 	<key>All memories deleted.</key>
@@ -128,10 +152,14 @@
 	<string>Выделен весь текст. Нажмите «Копировать» в меню выделения.</string>
 	<key>All types</key>
 	<string>Все типы</string>
+	<key>Allow</key>
+	<string>Разрешить</string>
 	<key>Allow command prefix: %@</key>
 	<string>Разрешить команды: %@</string>
 	<key>Allow full access</key>
 	<string>Разрешить полный доступ</string>
+	<key>Allow once</key>
+	<string>Разрешить один раз</string>
 	<key>Allow sending this conversation with the report first.</key>
 	<string>Сначала разрешите отправить этот разговор вместе с жалобой.</string>
 	<key>Allow this action once? %@</key>
@@ -150,6 +178,8 @@
 	<string>Результат прошлой попытки этого изменения неизвестен. Повторно оно не отправляется. Проверить текущее состояние?</string>
 	<key>An export is already being prepared. Wait for its e-mail before you request another one.</key>
 	<string>Экспорт уже готовится. Дождитесь письма, прежде чем запрашивать новый.</string>
+	<key>An operation has no confirmed result. Check it in Recovery before repeating it.</key>
+	<string>У операции нет подтверждённого результата. Проверьте её в разделе «Восстановление», прежде чем повторять.</string>
 	<key>Analysis results</key>
 	<string>Результаты анализа</string>
 	<key>Answer element</key>
@@ -162,6 +192,8 @@
 	<string>Приложение</string>
 	<key>App installed.</key>
 	<string>Приложение установлено.</string>
+	<key>App language</key>
+	<string>Язык приложения</string>
 	<key>App mention</key>
 	<string>Упоминание приложения</string>
 	<key>App name</key>
@@ -174,16 +206,22 @@
 	<string>Приложение выключено.</string>
 	<key>App turned on.</key>
 	<string>Приложение включено.</string>
+	<key>Appearance</key>
+	<string>Внешний вид</string>
 	<key>Applies after a restart. Chats are not translated.</key>
 	<string>После перезапуска. Чаты не переводятся.</string>
 	<key>Applies to apps that do not have their own setting.</key>
 	<string>Действует для приложений без собственной настройки.</string>
 	<key>Applies to this connection only.</key>
 	<string>Действует только для этого подключения.</string>
+	<key>Apply</key>
+	<string>Применить</string>
 	<key>Approval prompts: %@</key>
 	<string>Запросы подтверждения: %@</string>
 	<key>Approve on another device</key>
 	<string>Подтвердить на другом устройстве</string>
+	<key>Apps</key>
+	<string>Приложения</string>
 	<key>Apps act without asking. Use only with apps you trust.</key>
 	<string>Приложения действуют без вопросов. Только для приложений, которым вы доверяете.</string>
 	<key>Apps ask before they change or send anything.</key>
@@ -194,6 +232,10 @@
 	<string>Приложения просят проверить важные действия.</string>
 	<key>Apps let ChatGPT use other services in your chats. Open an app to see what you can do with it.</key>
 	<string>Приложения дают ChatGPT доступ к другим сервисам.</string>
+	<key>Apps with access</key>
+	<string>Приложения с доступом</string>
+	<key>Archive</key>
+	<string>Архив</string>
 	<key>Archive (collection)</key>
 	<string>Архив</string>
 	<key>As on the iPhone</key>
@@ -212,6 +254,8 @@
 	<string>Запрашивает остановку ответа в ChatGPT</string>
 	<key>Audio</key>
 	<string>Аудио</string>
+	<key>Authenticator app</key>
+	<string>Приложение-аутентификатор</string>
 	<key>Authorize connection</key>
 	<string>Подтверждение подключения</string>
 	<key>Auto</key>
@@ -224,10 +268,20 @@
 	<string>«Авто» выбирает модель для каждого сообщения.</string>
 	<key>Automatic</key>
 	<string>Автоматически</string>
+	<key>Automation</key>
+	<string>Автоматизация</string>
+	<key>Automation is on</key>
+	<string>Включена</string>
+	<key>Automation is paused</key>
+	<string>На паузе</string>
+	<key>Automations</key>
+	<string>Автоматизации</string>
 	<key>Availability</key>
 	<string>Доступность</string>
 	<key>Available</key>
 	<string>Доступно</string>
+	<key>Base style and tone</key>
+	<string>Стиль и тон</string>
 	<key>Bcc</key>
 	<string>Скрытая копия</string>
 	<key>Before</key>
@@ -240,8 +294,18 @@
 	<string>Бюджет исчерпан</string>
 	<key>Buying is on the web page.</key>
 	<string>Покупка — на веб-странице.</string>
+	<key>By creation</key>
+	<string>По дате создания</string>
+	<key>By last update</key>
+	<string>По последнему изменению</string>
+	<key>Camera</key>
+	<string>Камера</string>
 	<key>Can be installed</key>
 	<string>Можно установить</string>
+	<key>Cancel</key>
+	<string>Отменить</string>
+	<key>Cancel request</key>
+	<string>Отменить запрос</string>
 	<key>Catalogue for %@</key>
 	<string>Каталог для %@</string>
 	<key>Cc</key>
@@ -264,6 +328,12 @@
 	<string>Этот проект нельзя изменить здесь.</string>
 	<key>Changes to this task are not available.</key>
 	<string>Изменение этой задачи недоступно.</string>
+	<key>Characteristics</key>
+	<string>Черты</string>
+	<key>Chart</key>
+	<string>График</string>
+	<key>Chat</key>
+	<string>Чат</string>
 	<key>Chat actions</key>
 	<string>Действия с чатом</string>
 	<key>Chat archived.</key>
@@ -276,6 +346,30 @@
 	<string>Чат возвращён.</string>
 	<key>Chat unpinned.</key>
 	<string>Чат откреплён.</string>
+	<key>ChatGPT X %@ (build %@). Unofficial app, not affiliated with OpenAI.</key>
+	<string>ChatGPT X %@ (сборка %@). Неофициальное приложение, не связано с OpenAI.</string>
+	<key>ChatGPT X cannot check this folder, so it cannot move items into it.</key>
+	<string>ChatGPT X не может проверить эту папку, поэтому не перемещает в неё объекты.</string>
+	<key>ChatGPT X cannot confirm that this setting may be changed for your account, so it is shown read-only. You can change it in the web version.</key>
+	<string>Здесь только просмотр. Изменить можно на chatgpt.com.</string>
+	<key>ChatGPT X cannot confirm your recent sign-in for this request. Continue on the web.</key>
+	<string>ChatGPT X не может подтвердить ваш недавний вход для этого запроса. Продолжите в веб-версии.</string>
+	<key>ChatGPT X cannot edit this schedule. It is kept exactly as it is.</key>
+	<string>ChatGPT X не может изменить это расписание. Оно сохраняется без изменений.</string>
+	<key>ChatGPT X cannot list your projects: the service has no such request in this build. Paste a project link from the web version (chatgpt.com/g/…/project).</key>
+	<string>Вставьте ссылку на проект с chatgpt.com, чтобы открыть его.</string>
+	<key>ChatGPT X cannot open this source now.</key>
+	<string>Сейчас ChatGPT X не может открыть этот источник.</string>
+	<key>ChatGPT X cannot start a chat with a GPT.</key>
+	<string>ChatGPT X не может начать чат с GPT.</string>
+	<key>ChatGPT X does not read the iPhone's location. This setting is for the service.</key>
+	<string>ChatGPT X не читает геопозицию iPhone. Это настройка сервиса.</string>
+	<key>ChatGPT X has no voice conversations. These settings are saved to your ChatGPT account and apply in other ChatGPT apps.</key>
+	<string>Эти настройки действуют во всех ваших приложениях ChatGPT.</string>
+	<key>ChatGPT X only prepares the letter. Mail opens it; you check and send it there.</key>
+	<string>ChatGPT X только готовит письмо. Его откроет «Почта» — там вы проверите и отправите его.</string>
+	<key>ChatGPT X shows no live voice screen. The transcript appears where the voice conversation is shown.</key>
+	<string>Расшифровка появится в чате.</string>
 	<key>ChatGPT account</key>
 	<string>Аккаунт ChatGPT</string>
 	<key>ChatGPT can look at files in your Library when they help with an answer.</key>
@@ -294,6 +388,10 @@
 	<string>ChatGPT пока ничего не запомнил.</string>
 	<key>ChatGPT login</key>
 	<string>Вход в ChatGPT</string>
+	<key>ChatGPT on the computer runs automations: new tasks on a schedule or reminders in a task. Create and change them there.</key>
+	<string>Автоматизации запускает ChatGPT на компьютере: новые задачи по расписанию или напоминания в задаче. Создавать и менять их можно там.</string>
+	<key>ChatGPT on the computer runs this automation. Change it there.</key>
+	<string>Эту автоматизацию запускает ChatGPT на компьютере. Изменить её можно там.</string>
 	<key>ChatGPT prepares a copy of your account data and sends a download link to the e-mail address of your account. Preparing it can take a while.</key>
 	<string>ChatGPT подготовит копию данных аккаунта и пришлёт ссылку для скачивания на e-mail аккаунта. Подготовка может занять время.</string>
 	<key>ChatGPT response</key>
@@ -302,6 +400,8 @@
 	<string>ChatGPT предлагает выполнить эту задачу в режиме Work.</string>
 	<key>ChatGPT uses these tools when an answer needs them.</key>
 	<string>ChatGPT использует эти инструменты, когда они нужны для ответа.</string>
+	<key>Chats</key>
+	<string>Чаты</string>
 	<key>Chats · %lu</key>
 	<string>Чаты · %lu</string>
 	<key>Chats, recordings and downloads stay.</key>
@@ -346,10 +446,16 @@
 	<string>Проверяю…</string>
 	<key>Chinese</key>
 	<string>Китайский</string>
+	<key>Choose</key>
+	<string>Выбрать</string>
 	<key>Choose Read aloud again from the answer menu.</key>
 	<string>Снова выберите «Прочитать вслух» в меню ответа.</string>
+	<key>Choose a computer or the cloud</key>
+	<string>Выберите компьютер или облако</string>
 	<key>Choose a conversation or start a new chat.</key>
 	<string>Выберите разговор или начните новый.</string>
+	<key>Choose a folder</key>
+	<string>Выберите папку</string>
 	<key>Choose a new PIN.</key>
 	<string>Придумайте новый PIN.</string>
 	<key>Choose a reason first.</key>
@@ -376,6 +482,8 @@
 	<string>Выбор файла…</string>
 	<key>Choosing the model…</key>
 	<string>Выбираем модель…</string>
+	<key>Clear</key>
+	<string>Очистить</string>
 	<key>Clear rating</key>
 	<string>Убрать оценку</string>
 	<key>Clear temporary files</key>
@@ -386,12 +494,18 @@
 	<string>Облачные окружения</string>
 	<key>Cloud tasks</key>
 	<string>Облачные задачи</string>
+	<key>Code block</key>
+	<string>Блок кода</string>
 	<key>Code block copied.</key>
 	<string>Блок кода скопирован.</string>
 	<key>Code block. </key>
 	<string>Блок кода. </string>
+	<key>Code from the computer</key>
+	<string>Код с компьютера</string>
 	<key>Codex</key>
 	<string>Codex</string>
+	<key>Codex Cloud</key>
+	<string>Облако Codex</string>
 	<key>Codex asks before actions the computer does not already trust.</key>
 	<string>Codex спрашивает перед действиями, которые компьютер ещё не считает доверенными.</string>
 	<key>Codex asks for network access</key>
@@ -402,6 +516,10 @@
 	<string>Не удалось завершить авторизацию Codex. Закройте проверку и начните подключение заново.</string>
 	<key>Codex authorization failed. %@: %@. Close verification and start connecting again. No request was repeated.</key>
 	<string>Ошибка авторизации Codex. %@: %@. Закройте проверку и начните подключение заново. Повторная отправка не выполнялась.</string>
+	<key>Codex compacted the task context</key>
+	<string>Codex сжал контекст задачи</string>
+	<key>Codex connection changed</key>
+	<string>Подключение Codex изменилось</string>
 	<key>Codex could not accept this request. Check the values and the connection.</key>
 	<string>Codex не принял запрос. Проверьте значения и подключение.</string>
 	<key>Codex could not verify this session. Check Account before connecting again.</key>
@@ -410,10 +528,20 @@
 	<string>Codex недоступен. Черновик сохранён.</string>
 	<key>Codex is waiting for permission</key>
 	<string>Codex ждёт разрешения</string>
+	<key>Codex is working…</key>
+	<string>Codex работает…</string>
+	<key>Codex keeps this iPhone's key in ssh-agent from the OpenSSH package, so the key cannot be copied out of the app. Install OpenSSH in Cydia, then come back here.</key>
+	<string>Codex хранит ключ этого iPhone в ssh-agent из пакета OpenSSH, поэтому ключ нельзя скопировать из приложения. Установите OpenSSH в Cydia и вернитесь сюда.</string>
+	<key>Codex must be open on the computer. New cloud environments are created in Codex on the computer or on chatgpt.com.</key>
+	<string>Codex на компьютере должен быть открыт. Новые облачные окружения создаются в Codex на компьютере или на chatgpt.com.</string>
+	<key>Codex runs tasks on your computer or in the cloud. This iPhone shows the progress and asks you only when a decision is needed.</key>
+	<string>Codex выполняет задачи на вашем компьютере или в облаке.</string>
 	<key>Codex task</key>
 	<string>Задача Codex</string>
 	<key>Codex will not ask for approval. The computer still enforces its access restrictions.</key>
 	<string>Codex не будет запрашивать подтверждения. Ограничения доступа на компьютере сохраняются.</string>
+	<key>Codex works on your Mac or PC, or in a cloud environment. The iPhone follows the tasks, answers Codex and starts new ones.</key>
+	<string>Codex работает на вашем Mac или ПК либо в облачном окружении. С iPhone можно следить за задачами, отвечать Codex и запускать новые.</string>
 	<key>Command rules</key>
 	<string>Правила команд</string>
 	<key>Commands</key>
@@ -438,6 +566,10 @@
 	<string>Завершено</string>
 	<key>Computer</key>
 	<string>Компьютер</string>
+	<key>Computer name</key>
+	<string>Имя компьютера</string>
+	<key>Computer or Cloud</key>
+	<string>Компьютер или облако</string>
 	<key>Computer paired</key>
 	<string>Компьютер привязан</string>
 	<key>Computers</key>
@@ -448,16 +580,28 @@
 	<string>Подтвердите на сайте.</string>
 	<key>Confirm to lock the chat.</key>
 	<string>Подтвердите, чтобы закрыть чат.</string>
+	<key>Connect</key>
+	<string>Подключить</string>
+	<key>Connect Computer</key>
+	<string>Подключить компьютер</string>
+	<key>Connect a computer</key>
+	<string>Подключите компьютер</string>
+	<key>Connect over SSH…</key>
+	<string>Подключить по SSH…</string>
 	<key>Connected</key>
 	<string>Подключено</string>
 	<key>Connected accounts</key>
 	<string>Подключённые аккаунты</string>
+	<key>Connected source</key>
+	<string>Подключённый источник</string>
 	<key>Connected sources</key>
 	<string>Подключённые источники</string>
 	<key>Connected sources are read-only here: files are not downloaded, copied or attached.</key>
 	<string>Подключённые источники здесь только для чтения.</string>
 	<key>Connecting and sending…</key>
 	<string>Открываем подключение и отправляем…</string>
+	<key>Connecting…</key>
+	<string>Подключение…</string>
 	<key>Connection</key>
 	<string>Подключение</string>
 	<key>Connection %lu</key>
@@ -468,6 +612,10 @@
 	<string>Связь восстановлена</string>
 	<key>Connections</key>
 	<string>Подключения</string>
+	<key>Content</key>
+	<string>Содержимое</string>
+	<key>Continue</key>
+	<string>Продолжить</string>
 	<key>Continue in Safari.</key>
 	<string>Продолжите в Safari.</string>
 	<key>Continue in Safari. Nothing was reset in ChatGPT X; tap Check again when you return.</key>
@@ -480,14 +628,28 @@
 	<string>Продолжить в веб-версии</string>
 	<key>Continue this task in Work with:</key>
 	<string>Продолжить задачу в Work с моделью:</string>
+	<key>Continue with Google</key>
+	<string>Войти через Google</string>
 	<key>Continue with Google on the service page. A code from your authenticator app is entered there too.</key>
 	<string>Продолжите вход через Google на странице сервиса. Код из приложения-аутентификатора вводится там же.</string>
+	<key>Continues a task</key>
+	<string>Продолжает задачу</string>
 	<key>Conversation</key>
 	<string>Разговор</string>
+	<key>Conversation starters</key>
+	<string>Примеры запросов</string>
+	<key>Copied</key>
+	<string>Скопировано</string>
 	<key>Copy Markdown</key>
 	<string>Копировать Markdown</string>
+	<key>Copy code</key>
+	<string>Скопировать код</string>
+	<key>Copy link</key>
+	<string>Скопировать ссылку</string>
 	<key>Copy public key</key>
 	<string>Скопировать открытый ключ</string>
+	<key>Copy text</key>
+	<string>Скопировать текст</string>
 	<key>Copy verification link</key>
 	<string>Скопировать ссылку проверки</string>
 	<key>Correct this memory</key>
@@ -530,6 +692,8 @@
 	<string>Создать аккаунт</string>
 	<key>Create e-mail from answer…</key>
 	<string>Создать письмо из ответа…</string>
+	<key>Create image</key>
+	<string>Создать изображение</string>
 	<key>Create images</key>
 	<string>Создание изображений</string>
 	<key>Created</key>
@@ -540,16 +704,32 @@
 	<string>Созданные мной</string>
 	<key>Current branch</key>
 	<string>Текущая ветка</string>
+	<key>Custom instructions</key>
+	<string>Свои инструкции</string>
+	<key>Custom schedule</key>
+	<string>Своё расписание</string>
+	<key>Dark</key>
+	<string>Тёмный</string>
 	<key>Data analysis</key>
 	<string>Анализ данных</string>
+	<key>Data controls</key>
+	<string>Управление данными</string>
+	<key>Date</key>
+	<string>Дата</string>
 	<key>Day of the month</key>
 	<string>День месяца</string>
 	<key>Days of the week</key>
 	<string>Дни недели</string>
+	<key>Deep research</key>
+	<string>Глубокое исследование</string>
 	<key>Default</key>
 	<string>По умолчанию</string>
 	<key>Default model</key>
 	<string>Модель по умолчанию</string>
+	<key>Delete</key>
+	<string>Удалить</string>
+	<key>Delete account</key>
+	<string>Удалить учётную запись</string>
 	<key>Delete all memories</key>
 	<string>Удалить все воспоминания</string>
 	<key>Delete all saved memories? ChatGPT will forget everything it has saved about you. This cannot be undone.</key>
@@ -560,10 +740,14 @@
 	<string>Навсегда удалить всё содержимое корзины? Это нельзя отменить.</string>
 	<key>Delete forever</key>
 	<string>Удалить навсегда</string>
+	<key>Delete link</key>
+	<string>Удалить ссылку</string>
 	<key>Delete locked chats and reset</key>
 	<string>Удалить закрытые чаты и сбросить</string>
 	<key>Delete memory</key>
 	<string>Удалить воспоминание</string>
+	<key>Delete project</key>
+	<string>Удалить проект</string>
 	<key>Delete recording</key>
 	<string>Удалить запись</string>
 	<key>Delete requested.</key>
@@ -596,14 +780,22 @@
 	<string>Отправка не подтверждена</string>
 	<key>Delivery not confirmed · tap “?”</key>
 	<string>Отправка не подтверждена · коснитесь «?»</string>
+	<key>Deny</key>
+	<string>Запретить</string>
+	<key>Details</key>
+	<string>Подробнее</string>
 	<key>Details unavailable</key>
 	<string>Сведения недоступны</string>
+	<key>Detect language</key>
+	<string>Определять язык</string>
 	<key>Device check</key>
 	<string>Проверка устройства</string>
 	<key>Device verification is unavailable on iOS 6.</key>
 	<string>Проверка устройства недоступна на iOS 6.</string>
 	<key>Devices and sessions</key>
 	<string>Устройства и сеансы</string>
+	<key>Dictation</key>
+	<string>Диктовка</string>
 	<key>Dictation text</key>
 	<string>Текст диктовки</string>
 	<key>Discard</key>
@@ -612,6 +804,8 @@
 	<string>Удалить страницы</string>
 	<key>Discard your changes?</key>
 	<string>Отменить изменения?</string>
+	<key>Disconnect</key>
+	<string>Отключить</string>
 	<key>Disconnect this account from «%@»? ChatGPT can no longer use it until you connect it again on the web.</key>
 	<string>Отключить этот аккаунт от «%@»? ChatGPT не сможет его использовать, пока вы снова не подключите его в веб-версии.</string>
 	<key>Disconnected.</key>
@@ -622,10 +816,14 @@
 	<string>Документ</string>
 	<key>Documents</key>
 	<string>Документы</string>
+	<key>Done</key>
+	<string>Готово</string>
 	<key>Download %@</key>
 	<string>Скачать %@</string>
 	<key>Downloading the image to this iPhone…</key>
 	<string>Скачиваю изображение на iPhone…</string>
+	<key>Downloading…</key>
+	<string>Загрузка…</string>
 	<key>E-mail</key>
 	<string>Письмо</string>
 	<key>E-mail and password</key>
@@ -634,12 +832,18 @@
 	<string>Код по e-mail</string>
 	<key>E-mail…</key>
 	<string>Письмо…</string>
+	<key>Each Run</key>
+	<string>Каждый запуск</string>
 	<key>Earlier</key>
 	<string>Раньше</string>
 	<key>Earlier chat</key>
 	<string>Прошлый чат</string>
 	<key>Earlier output is kept in the task.</key>
 	<string>Предыдущий вывод сохранён в задаче.</string>
+	<key>Edit message</key>
+	<string>Изменить сообщение</string>
+	<key>Edit project</key>
+	<string>Изменить проект</string>
 	<key>Edit project…</key>
 	<string>Изменить проект…</string>
 	<key>Edit task</key>
@@ -662,6 +866,8 @@
 	<string>Очистка корзины навсегда удаляет все файлы в ней, в том числе ещё не показанные.</string>
 	<key>English</key>
 	<string>Английский</string>
+	<key>Enter Code</key>
+	<string>Ввести код</string>
 	<key>Enter a message of up to 16,000 characters.</key>
 	<string>Введите сообщение до 16 000 символов.</string>
 	<key>Enter a name.</key>
@@ -692,10 +898,30 @@
 	<string>Окружение выбрано</string>
 	<key>Environments</key>
 	<string>Окружения</string>
+	<key>Every %ld days</key>
+	<string>Раз в %ld дн.</string>
+	<key>Every %ld hours</key>
+	<string>Раз в %ld ч</string>
+	<key>Every Friday</key>
+	<string>Каждую пятницу</string>
+	<key>Every Monday</key>
+	<string>Каждый понедельник</string>
+	<key>Every Saturday</key>
+	<string>Каждую субботу</string>
+	<key>Every Sunday</key>
+	<string>Каждое воскресенье</string>
+	<key>Every Thursday</key>
+	<string>Каждый четверг</string>
+	<key>Every Tuesday</key>
+	<string>Каждый вторник</string>
+	<key>Every Wednesday</key>
+	<string>Каждую среду</string>
 	<key>Every day</key>
 	<string>Каждый день</string>
 	<key>Every day at %@</key>
 	<string>Каждый день в %@</string>
+	<key>Every hour</key>
+	<string>Каждый час</string>
 	<key>Every month</key>
 	<string>Каждый месяц</string>
 	<key>Every month on day %d at %@</key>
@@ -704,10 +930,18 @@
 	<string>Каждую неделю</string>
 	<key>Every week on %@ at %@</key>
 	<string>Каждую неделю: %@, в %@</string>
+	<key>Every year</key>
+	<string>Каждый год</string>
 	<key>Exact time</key>
 	<string>Точное время</string>
 	<key>Examples</key>
 	<string>Примеры</string>
+	<key>Explored the project</key>
+	<string>Codex изучил проект</string>
+	<key>Exploring the project</key>
+	<string>Codex изучает проект</string>
+	<key>Export data</key>
+	<string>Экспорт данных</string>
 	<key>Extra protection from sensitive content</key>
 	<string>Дополнительная защита от чувствительного контента</string>
 	<key>Failed</key>
@@ -716,12 +950,16 @@
 	<string>Папки избранного</string>
 	<key>Favorites</key>
 	<string>Избранное</string>
+	<key>File</key>
+	<string>Файл</string>
 	<key>File mentioned</key>
 	<string>Файл добавлен в сообщение</string>
 	<key>File type</key>
 	<string>Тип файла</string>
 	<key>File «%@»%@ — it stays in the chat.</key>
 	<string>Файл «%@»%@ — сохранён в чате.</string>
+	<key>Files</key>
+	<string>Файлы</string>
 	<key>Files and folders</key>
 	<string>Файлы и папки</string>
 	<key>Files in Trash can be restored.</key>
@@ -766,6 +1004,8 @@
 	<string>Для этой сессии</string>
 	<key>Forget</key>
 	<string>Забыть</string>
+	<key>Forget This Computer</key>
+	<string>Забыть этот компьютер</string>
 	<key>Forget local setup?</key>
 	<string>Забыть локальную настройку?</string>
 	<key>Forget local setup…</key>
@@ -796,6 +1036,8 @@
 	<string>Группы</string>
 	<key>Helpful</key>
 	<string>Полезно</string>
+	<key>History</key>
+	<string>История</string>
 	<key>History appears after the session is restored.</key>
 	<string>История появится после восстановления сессии.</string>
 	<key>History arrived in an unknown format. Try loading it again later.</key>
@@ -808,6 +1050,8 @@
 	<string>Как ChatGPT должен отвечать в этом проекте?</string>
 	<key>Icon</key>
 	<string>Значок</string>
+	<key>Image</key>
+	<string>Изображение</string>
 	<key>Image %lu</key>
 	<string>Изображение %lu</string>
 	<key>Image creation is locked for this account.</key>
@@ -816,8 +1060,12 @@
 	<string>Изображение сохранено в задаче</string>
 	<key>Image — not shown in a locked chat; it stays in the chat.</key>
 	<string>Изображение — не показывается в закрытом чате; оно сохранено в чате.</string>
+	<key>Images</key>
+	<string>Изображения</string>
 	<key>Implement the approved plan.</key>
 	<string>Реализуй согласованный план.</string>
+	<key>Improve the model for everyone</key>
+	<string>Помогать улучшать модель</string>
 	<key>In Trash since</key>
 	<string>В корзине с</string>
 	<key>In favorites</key>
@@ -828,6 +1076,10 @@
 	<string>Вставляет текст без отправки сообщения</string>
 	<key>Install</key>
 	<string>Установить</string>
+	<key>Install OpenSSH in Cydia</key>
+	<string>Установить OpenSSH в Cydia</string>
+	<key>Install in Cydia</key>
+	<string>Установить в Cydia</string>
 	<key>Install skill</key>
 	<string>Подключить навык</string>
 	<key>Install «%@»? ChatGPT can then use it in your chats.</key>
@@ -840,6 +1092,8 @@
 	<string>Установлено по умолчанию</string>
 	<key>Instant</key>
 	<string>Быстрый</string>
+	<key>Instructions</key>
+	<string>Инструкции</string>
 	<key>Instructions…</key>
 	<string>Инструкции…</string>
 	<key>Interrupted</key>
@@ -876,24 +1130,36 @@
 	<string>Крупный</string>
 	<key>Larger</key>
 	<string>Крупнее</string>
+	<key>Last contact</key>
+	<string>Последняя связь</string>
 	<key>Later</key>
 	<string>Позже</string>
 	<key>Leave empty for no token budget.</key>
 	<string>Оставьте поле пустым, чтобы не ограничивать бюджет токенов.</string>
 	<key>Leave empty to mention the first line.</key>
 	<string>Оставьте поле пустым, чтобы указать первую строку.</string>
+	<key>Library</key>
+	<string>Библиотека</string>
 	<key>Library (no folder)</key>
 	<string>Библиотека (без папки)</string>
 	<key>Library files will be used in answers.</key>
 	<string>Файлы библиотеки будут использоваться в ответах.</string>
 	<key>Library files will not be used in answers.</key>
 	<string>Файлы библиотеки не будут использоваться в ответах.</string>
+	<key>Light</key>
+	<string>Светлый</string>
 	<key>Line</key>
 	<string>Строка</string>
 	<key>Line number</key>
 	<string>Номер строки</string>
+	<key>Link copied</key>
+	<string>Ссылка скопирована</string>
 	<key>Link deleted.</key>
 	<string>Ссылка удалена.</string>
+	<key>Listed files</key>
+	<string>Список файлов</string>
+	<key>Listed files in %@</key>
+	<string>Список файлов: %@</string>
 	<key>Load earlier messages</key>
 	<string>Показать ранние сообщения</string>
 	<key>Load history</key>
@@ -906,8 +1172,12 @@
 	<string>Загружаю модели…</string>
 	<key>Loading the shared chat…</key>
 	<string>Загружаю опубликованный чат…</string>
+	<key>Loading…</key>
+	<string>Загрузка…</string>
 	<key>Location</key>
 	<string>Расположение</string>
+	<key>Lock chat</key>
+	<string>Закрыть чат</string>
 	<key>Lock chat…</key>
 	<string>Закрыть чат…</string>
 	<key>Lock «%@»? It moves to Locked chats, is hidden from the chat list and search, and new messages in it are not added to memory.</key>
@@ -920,6 +1190,10 @@
 	<string>Закрытые чаты</string>
 	<key>Locked chats are hidden from the chat list and search.</key>
 	<string>Закрытые чаты скрыты из списка и поиска.</string>
+	<key>Log in</key>
+	<string>Войти</string>
+	<key>Log out</key>
+	<string>Выйти</string>
 	<key>Log out of ChatGPT X</key>
 	<string>Выйти из ChatGPT X</string>
 	<key>Log out of ChatGPT X on this iPhone? The session and recordings are removed from the device. Chats stay in your account.</key>
@@ -950,6 +1224,8 @@
 	<string>Управляемая политика %lu</string>
 	<key>Manually over SSH</key>
 	<string>Вручную по SSH</string>
+	<key>Memory</key>
+	<string>Память</string>
 	<key>Memory deleted.</key>
 	<string>Воспоминание удалено.</string>
 	<key>Memory in search</key>
@@ -964,6 +1240,8 @@
 	<string>В задачу</string>
 	<key>Mention an app</key>
 	<string>Упомянуть приложение</string>
+	<key>Message</key>
+	<string>Сообщение</string>
 	<key>Message copied.</key>
 	<string>Сообщение скопировано.</string>
 	<key>Message for Codex</key>
@@ -972,6 +1250,10 @@
 	<string>Текст сообщения</string>
 	<key>Minute</key>
 	<string>Минута</string>
+	<key>Mode</key>
+	<string>Режим</string>
+	<key>Model</key>
+	<string>Модель</string>
 	<key>Model family</key>
 	<string>Семейство</string>
 	<key>Model selected.</key>
@@ -980,8 +1262,14 @@
 	<string>Модели</string>
 	<key>Month: %@ · year: %@</key>
 	<string>Месяц: %@ · год: %@</string>
+	<key>Monthly, %@</key>
+	<string>Каждый месяц, %@</string>
+	<key>More</key>
+	<string>Ещё</string>
 	<key>More about this reason</key>
 	<string>Подробнее об этой причине</string>
+	<key>More about you</key>
+	<string>Ещё о вас</string>
 	<key>More files match. Refine the search.</key>
 	<string>Найдены и другие файлы. Уточните поиск.</string>
 	<key>Move here</key>
@@ -1010,10 +1298,20 @@
 	<string>Перенесён в проект.</string>
 	<key>Moved.</key>
 	<string>Перемещено.</string>
+	<key>My GPTs</key>
+	<string>Мои GPT</string>
+	<key>Name</key>
+	<string>Имя</string>
+	<key>Name on the computer</key>
+	<string>Имя на компьютере</string>
 	<key>Network access for this turn</key>
 	<string>Доступ к сети на этот ход</string>
 	<key>New branch in a separate worktree</key>
 	<string>Новая ветка в отдельном worktree</string>
+	<key>New chat</key>
+	<string>Новый чат</string>
+	<key>New chat and your chats are always in the menu. A hidden section keeps its content; turn it on here to bring it back.</key>
+	<string>«Новый чат» и ваши чаты всегда остаются в меню.</string>
 	<key>New chat created.</key>
 	<string>Новый чат создан.</string>
 	<key>New chat in this project</key>
@@ -1022,12 +1320,18 @@
 	<string>Новая папка</string>
 	<key>New folder…</key>
 	<string>Новая папка…</string>
+	<key>New project</key>
+	<string>Новый проект</string>
 	<key>New project…</key>
 	<string>Новый проект…</string>
+	<key>New task</key>
+	<string>Новая задача</string>
 	<key>New task…</key>
 	<string>Новая задача…</string>
 	<key>New working tree</key>
 	<string>Новое рабочее дерево</string>
+	<key>Next</key>
+	<string>Далее</string>
 	<key>Next message</key>
 	<string>Следующее сообщение</string>
 	<key>Next run</key>
@@ -1036,8 +1340,12 @@
 	<string>Следующий запуск: %@</string>
 	<key>Next runs</key>
 	<string>Следующие запуски</string>
+	<key>No</key>
+	<string>Нет</string>
 	<key>No Codex tasks yet.</key>
 	<string>Задач Codex пока нет.</string>
+	<key>No Project</key>
+	<string>Без проекта</string>
 	<key>No accounts are connected.</key>
 	<string>Нет подключённых аккаунтов.</string>
 	<key>No apps are installed.</key>
@@ -1048,10 +1356,18 @@
 	<string>Ни у одного приложения нет доступа к аккаунту.</string>
 	<key>No archived chats.</key>
 	<string>Архив пуст.</string>
+	<key>No archived tasks.</key>
+	<string>В архиве нет задач.</string>
+	<key>No automations on this computer.</key>
+	<string>На этом компьютере нет автоматизаций.</string>
 	<key>No calculation was observed in this answer. The answer text is all there is.</key>
 	<string>В этом ответе вычислений нет — есть только текст ответа.</string>
 	<key>No chats in this project.</key>
 	<string>В проекте нет чатов.</string>
+	<key>No computer</key>
+	<string>Компьютер не выбран</string>
+	<key>No computer selected</key>
+	<string>Компьютер не выбран</string>
 	<key>No connected sources.</key>
 	<string>Нет подключённых источников.</string>
 	<key>No favorites yet.</key>
@@ -1088,8 +1404,12 @@
 	<string>Других устройств нет.</string>
 	<key>No pending operations.</key>
 	<string>Нет незавершённых операций.</string>
+	<key>No project</key>
+	<string>Без проекта</string>
 	<key>No projects yet.</key>
 	<string>Проектов пока нет.</string>
+	<key>No recent runs.</key>
+	<string>Недавних запусков нет.</string>
 	<key>No response yet.</key>
 	<string>Ответ пока не получен.</string>
 	<key>No running commands.</key>
@@ -1120,6 +1440,10 @@
 	<string>Недоступно для этого аккаунта</string>
 	<key>Not confirmed yet</key>
 	<string>Пока не подтверждено</string>
+	<key>Not connected</key>
+	<string>Не подключено</string>
+	<key>Not connected. Codex must be open on the computer.</key>
+	<string>Не подключено. Codex на компьютере должен быть открыт.</string>
 	<key>Not determined</key>
 	<string>Не определён</string>
 	<key>Not downloaded: %@</key>
@@ -1164,8 +1488,16 @@
 	<string>Проверка токена OAuth</string>
 	<key>Occupation</key>
 	<string>Род занятий</string>
+	<key>Off</key>
+	<string>Выкл.</string>
+	<key>Offline</key>
+	<string>Не в сети</string>
 	<key>Older events</key>
 	<string>Предыдущие события</string>
+	<key>On</key>
+	<string>Вкл.</string>
+	<key>On a schedule</key>
+	<string>По расписанию</string>
 	<key>On the service page</key>
 	<string>На странице сервиса</string>
 	<key>On weekdays</key>
@@ -1178,6 +1510,14 @@
 	<string>Один раз</string>
 	<key>Once, %@</key>
 	<string>Однократно, %@</string>
+	<key>Once: %@</key>
+	<string>Один раз: %@</string>
+	<key>Online</key>
+	<string>В сети</string>
+	<key>Online · busy</key>
+	<string>В сети · занят</string>
+	<key>Online · through ChatGPT</key>
+	<string>В сети · через ChatGPT</string>
 	<key>Only a clean working tree can be removed. Its branch is kept.</key>
 	<string>Можно удалить только чистое рабочее дерево. Его ветка сохранится.</string>
 	<key>Only a research report can be saved as PDF.</key>
@@ -1190,6 +1530,10 @@
 	<string>Только этот проект</string>
 	<key>Open</key>
 	<string>Открыть</string>
+	<key>Open Again</key>
+	<string>Открыть заново</string>
+	<key>Open ChatGPT on the computer</key>
+	<string>Откройте ChatGPT на компьютере</string>
 	<key>Open Session to log in to ChatGPT.</key>
 	<string>Откройте «Сессия», чтобы войти в ChatGPT.</string>
 	<key>Open a chat and start typing to add this file to a message.</key>
@@ -1204,20 +1548,34 @@
 	<string>Открыть в «Почте»</string>
 	<key>Open in Safari</key>
 	<string>Открыть в Safari</string>
+	<key>Open link</key>
+	<string>Открыть ссылку</string>
 	<key>Open text selection and copying</key>
 	<string>Открыть выделение и копирование текста</string>
+	<key>Open the Task</key>
+	<string>Открыть задачу</string>
 	<key>Open the link on your computer. After verification, copy the full localhost callback URL and paste it here within ten minutes.</key>
 	<string>Откройте ссылку на компьютере. После проверки скопируйте полный адрес localhost из адресной строки и вставьте его сюда в течение десяти минут.</string>
 	<key>Open this GPT on the ChatGPT website to manage its action permissions? Nothing changes in ChatGPT X.</key>
 	<string>Управлять разрешениями этого GPT на chatgpt.com?</string>
 	<key>OpenAI reviews the report together with this conversation. Nothing is sent until you tap Send report.</key>
 	<string>OpenAI рассмотрит жалобу вместе с этим разговором. Ничего не отправляется, пока вы не нажмёте «Отправить жалобу».</string>
+	<key>OpenSSH is needed</key>
+	<string>Нужен OpenSSH</string>
+	<key>OpenSSH is not installed. Install it in Cydia to pair a computer.</key>
+	<string>OpenSSH не установлен. Установите его в Cydia, чтобы привязать компьютер.</string>
 	<key>Opening the login page…</key>
 	<string>Открываем страницу входа…</string>
 	<key>Opening the secure login page…</key>
 	<string>Открываем безопасную страницу входа…</string>
 	<key>Opens dictation. Recording starts with a separate button</key>
 	<string>Открывает экран диктовки. Запись запускается отдельной кнопкой</string>
+	<key>Other</key>
+	<string>Другое</string>
+	<key>Other Computer</key>
+	<string>Другой компьютер</string>
+	<key>Other Computer…</key>
+	<string>Другой компьютер…</string>
 	<key>Other devices</key>
 	<string>Другие устройства</string>
 	<key>Other devices stay logged in.</key>
@@ -1238,6 +1596,8 @@
 	<string>Привязать компьютер</string>
 	<key>Paired computer</key>
 	<string>Привязанный компьютер</string>
+	<key>Pairing needs OpenSSH from Cydia. Its ssh-agent keeps this iPhone's device key so that the app cannot read it. You can also connect over SSH.</key>
+	<string>Для привязки нужен OpenSSH из Cydia. Его ssh-agent хранит ключ этого iPhone так, что само приложение не может его прочитать. Можно подключиться и по SSH.</string>
 	<key>Pairing on this legacy iPhone is experimental. The service may reject this device. You can also connect over SSH.</key>
 	<string>Сопряжение на iOS 6 экспериментальное. Можно подключиться и по SSH.</string>
 	<key>Paste the full localhost callback URL shown after verification on your computer. It is used only for this pending request.</key>
@@ -1256,8 +1616,20 @@
 	<string>Запросы разрешений</string>
 	<key>Permissions</key>
 	<string>Разрешения</string>
+	<key>Personalization</key>
+	<string>Персонализация</string>
+	<key>Phone number</key>
+	<string>Номер телефона</string>
+	<key>Photos</key>
+	<string>Фото</string>
 	<key>Photos did not confirm the save.</key>
 	<string>«Фото» не подтвердило сохранение.</string>
+	<key>Pin</key>
+	<string>Закрепить</string>
+	<key>Pinned</key>
+	<string>Закреплённые</string>
+	<key>Places</key>
+	<string>Места</string>
 	<key>Places, products and images from this answer that you can keep in your Library.</key>
 	<string>Места, товары и изображения из этого ответа, которые можно сохранить в Библиотеке.</string>
 	<key>Plan</key>
@@ -1294,6 +1666,8 @@
 	<string>Презентация</string>
 	<key>Presentations</key>
 	<string>Презентации</string>
+	<key>Press Add</key>
+	<string>Нажмите «Добавить»</string>
 	<key>Previous 30 days</key>
 	<string>Последние 30 дней</string>
 	<key>Previous 7 days</key>
@@ -1310,10 +1684,14 @@
 	<string>Профи</string>
 	<key>Products</key>
 	<string>Товары</string>
+	<key>Project</key>
+	<string>Проект</string>
 	<key>Project actions</key>
 	<string>Действия с проектом</string>
 	<key>Project chat</key>
 	<string>Чат проекта</string>
+	<key>Project files</key>
+	<string>Файлы проекта</string>
 	<key>Project folder</key>
 	<string>Папка проекта</string>
 	<key>Project link</key>
@@ -1322,8 +1700,14 @@
 	<string>Память проекта изменена.</string>
 	<key>Project title</key>
 	<string>Название проекта</string>
+	<key>Project:</key>
+	<string>Проект:</string>
+	<key>Projects</key>
+	<string>Проекты</string>
 	<key>Projects you open by link appear here until you log out.</key>
 	<string>Проекты, открытые по ссылке, появятся здесь до выхода из аккаунта.</string>
+	<key>Projects: %lu</key>
+	<string>Проектов: %lu</string>
 	<key>Protection</key>
 	<string>Защита</string>
 	<key>QR code recognized, but its connection format is unsupported.</key>
@@ -1338,6 +1722,8 @@
 	<string>Отмечено как полезное</string>
 	<key>Rated not helpful</key>
 	<string>Отмечено как бесполезное</string>
+	<key>Read %@</key>
+	<string>Прочитан %@</string>
 	<key>Read again</key>
 	<string>Прочитать снова</string>
 	<key>Read aloud</key>
@@ -1366,6 +1752,8 @@
 	<string>Ответ поступает…</string>
 	<key>Recent</key>
 	<string>Недавние</string>
+	<key>Recent Runs</key>
+	<string>Недавние запуски</string>
 	<key>Recipient</key>
 	<string>Получатель</string>
 	<key>Reconnect</key>
@@ -1378,6 +1766,8 @@
 	<string>Запись остановлена. Нажмите «Распознать», чтобы отправить её на распознавание.</string>
 	<key>Recovery</key>
 	<string>Восстановление</string>
+	<key>Reference chat history</key>
+	<string>Учитывать историю чатов</string>
 	<key>Refresh</key>
 	<string>Обновить</string>
 	<key>Refresh connection authorization</key>
@@ -1390,14 +1780,22 @@
 	<string>Перегенерировать</string>
 	<key>Region is not set.</key>
 	<string>Регион не задан.</string>
+	<key>Remove</key>
+	<string>Убрать</string>
 	<key>Remove ChatGPT X's temporary files from this iPhone?</key>
 	<string>Удалить временные файлы ChatGPT X с этого iPhone?</string>
+	<key>Remove access</key>
+	<string>Отозвать доступ</string>
+	<key>Remove connection</key>
+	<string>Удалить подключение</string>
 	<key>Remove from Library</key>
 	<string>Удалить из Библиотеки</string>
 	<key>Remove from favorites</key>
 	<string>Убрать из избранного</string>
 	<key>Remove from message</key>
 	<string>Убрать из сообщения</string>
+	<key>Remove from project</key>
+	<string>Убрать из проекта</string>
 	<key>Remove goal</key>
 	<string>Удалить цель</string>
 	<key>Remove image</key>
@@ -1428,6 +1826,10 @@
 	<string>Убран из проекта.</string>
 	<key>Removes the saved session only on this iPhone</key>
 	<string>Удаляет сохранённую сессию только на этом iPhone</string>
+	<key>Rename</key>
+	<string>Переименовать</string>
+	<key>Rename chat</key>
+	<string>Переименовать чат</string>
 	<key>Rename file</key>
 	<string>Переименовать файл</string>
 	<key>Rename folder</key>
@@ -1446,6 +1848,8 @@
 	<string>Повтор</string>
 	<key>Replace…</key>
 	<string>Заменить…</string>
+	<key>Report</key>
+	<string>Пожаловаться</string>
 	<key>Report sent.</key>
 	<string>Жалоба отправлена.</string>
 	<key>Report…</key>
@@ -1494,10 +1898,14 @@
 	<string>Результаты могут быть неполными: некоторые источники не ответили.</string>
 	<key>Resume goal</key>
 	<string>Возобновить цель</string>
+	<key>Retry</key>
+	<string>Повторить</string>
 	<key>Retry previous send</key>
 	<string>Повторить прошлую отправку</string>
 	<key>Retry transcription</key>
 	<string>Повторить распознавание</string>
+	<key>Return</key>
+	<string>Вернуть</string>
 	<key>Return from archive</key>
 	<string>Вернуть из архива</string>
 	<key>Return this chat from the archive?</key>
@@ -1510,36 +1918,18 @@
 	<string>Проверять важные действия</string>
 	<key>Review the text. Inserting will add it to the message field.</key>
 	<string>Проверьте текст. Вставка добавит его в поле сообщения.</string>
-	<key>ChatGPT X cannot check this folder, so it cannot move items into it.</key>
-	<string>ChatGPT X не может проверить эту папку, поэтому не перемещает в неё объекты.</string>
-	<key>ChatGPT X cannot confirm that this setting may be changed for your account, so it is shown read-only. You can change it in the web version.</key>
-	<string>Здесь только просмотр. Изменить можно на chatgpt.com.</string>
-	<key>ChatGPT X cannot confirm your recent sign-in for this request. Continue on the web.</key>
-	<string>ChatGPT X не может подтвердить ваш недавний вход для этого запроса. Продолжите в веб-версии.</string>
-	<key>ChatGPT X cannot edit this schedule. It is kept exactly as it is.</key>
-	<string>ChatGPT X не может изменить это расписание. Оно сохраняется без изменений.</string>
-	<key>ChatGPT X cannot list your projects: the service has no such request in this build. Paste a project link from the web version (chatgpt.com/g/…/project).</key>
-	<string>Вставьте ссылку на проект с chatgpt.com, чтобы открыть его.</string>
-	<key>ChatGPT X cannot open this source now.</key>
-	<string>Сейчас ChatGPT X не может открыть этот источник.</string>
-	<key>ChatGPT X cannot start a chat with a GPT.</key>
-	<string>ChatGPT X не может начать чат с GPT.</string>
-	<key>ChatGPT X does not read the iPhone's location. This setting is for the service.</key>
-	<string>ChatGPT X не читает геопозицию iPhone. Это настройка сервиса.</string>
-	<key>ChatGPT X has no voice conversations. These settings are saved to your ChatGPT account and apply in other ChatGPT apps.</key>
-	<string>Эти настройки действуют во всех ваших приложениях ChatGPT.</string>
-	<key>ChatGPT X only prepares the letter. Mail opens it; you check and send it there.</key>
-	<string>ChatGPT X только готовит письмо. Его откроет «Почта» — там вы проверите и отправите его.</string>
-	<key>ChatGPT X shows no live voice screen. The transcript appears where the voice conversation is shown.</key>
-	<string>Расшифровка появится в чате.</string>
 	<key>Run %lu</key>
 	<string>Запуск %lu</string>
 	<key>Run now</key>
 	<string>Запустить сейчас</string>
 	<key>Run «%@» now? The result appears in the task's chat.</key>
 	<string>Запустить «%@» сейчас? Результат появится в чате задачи.</string>
+	<key>Running</key>
+	<string>Выполняются</string>
 	<key>Running on the service. Check the status yourself; it is not polled automatically.</key>
 	<string>Выполняется на сервисе.</string>
+	<key>Runs tasks in a cloud environment</key>
+	<string>Задачи выполняются в облачном окружении</string>
 	<key>Russian</key>
 	<string>Русский</string>
 	<key>Safari</key>
@@ -1548,12 +1938,16 @@
 	<string>Образец</string>
 	<key>Sandbox access</key>
 	<string>Доступ за пределы ограничений</string>
+	<key>Save</key>
+	<string>Сохранить</string>
 	<key>Save goal</key>
 	<string>Сохранить цель</string>
 	<key>Save image to Photos</key>
 	<string>Сохранить изображение в «Фото»</string>
 	<key>Save instructions</key>
 	<string>Сохранить инструкции</string>
+	<key>Save profile</key>
+	<string>Сохранить профиль</string>
 	<key>Save this answer to your Library? (Saved answers of long chats may not all be listed.)</key>
 	<string>Сохранить ответ в библиотеку?</string>
 	<key>Save this answer to your Library? The saved copy keeps the answer as it is now.</key>
@@ -1572,6 +1966,8 @@
 	<string>Сохранённые элементы</string>
 	<key>Saved items…</key>
 	<string>Сохранённые элементы…</string>
+	<key>Saved memories</key>
+	<string>Сохранённые воспоминания</string>
 	<key>Saved memory</key>
 	<string>Сохранённая память</string>
 	<key>Saved to Library.</key>
@@ -1588,18 +1984,24 @@
 	<string>Сохраняю…</string>
 	<key>Say what is wrong. ChatGPT uses your correction from now on.</key>
 	<string>Напишите, что неверно. ChatGPT будет учитывать ваше исправление.</string>
+	<key>Scan QR Code</key>
+	<string>Сканировать QR-код</string>
 	<key>Scanned pages</key>
 	<string>Отсканированные страницы</string>
 	<key>Schedule</key>
 	<string>Расписание</string>
 	<key>Scheduled</key>
 	<string>Запланированные</string>
+	<key>Search</key>
+	<string>Поиск</string>
 	<key>Search GPTs</key>
 	<string>Поиск GPT</string>
 	<key>Search again</key>
 	<string>Искать снова</string>
 	<key>Search apps</key>
 	<string>Поиск приложений</string>
+	<key>Search chats</key>
+	<string>Поиск чатов</string>
 	<key>Search files</key>
 	<string>Поиск файлов</string>
 	<key>Search in %@</key>
@@ -1614,18 +2016,36 @@
 	<string>Поиск просматривает проекты по одной странице. Нажмите «Показать ещё», чтобы искать дальше.</string>
 	<key>Search memories</key>
 	<string>Поиск по воспоминаниям</string>
+	<key>Search projects</key>
+	<string>Поиск проектов</string>
 	<key>Search results</key>
 	<string>Результаты поиска</string>
+	<key>Search tasks</key>
+	<string>Поиск задач</string>
 	<key>Search the web automatically</key>
 	<string>Автоматический поиск в интернете</string>
+	<key>Searched files</key>
+	<string>Поиск по файлам</string>
+	<key>Searched for “%@”</key>
+	<string>Поиск «%@»</string>
+	<key>Searched for “%@” in %@</key>
+	<string>Поиск «%@» в %@</string>
+	<key>Searched the web</key>
+	<string>Поиск в интернете</string>
 	<key>Searching starts when you stop typing.</key>
 	<string>Поиск начнётся, когда вы перестанете печатать.</string>
 	<key>Searching the web…</key>
 	<string>Ищу в интернете…</string>
+	<key>Searching…</key>
+	<string>Поиск…</string>
 	<key>Security</key>
 	<string>Безопасность</string>
+	<key>Select all</key>
+	<string>Выбрать всё</string>
 	<key>Select in text</key>
 	<string>Выделить</string>
+	<key>Send</key>
+	<string>Отправить</string>
 	<key>Send again</key>
 	<string>Отправить ещё раз</string>
 	<key>Send report</key>
@@ -1634,8 +2054,12 @@
 	<string>Отправить этот разговор вместе с жалобой</string>
 	<key>Sending the request…</key>
 	<string>Отправка запроса…</string>
+	<key>Sending…</key>
+	<string>Отправка…</string>
 	<key>Sent · waiting for confirmation</key>
 	<string>Отправлено · ждём подтверждения</string>
+	<key>Separate worktree</key>
+	<string>Отдельная копия</string>
 	<key>Service order</key>
 	<string>Порядок сервиса</string>
 	<key>Services</key>
@@ -1652,16 +2076,28 @@
 	<string>Обновление сессии доступно</string>
 	<key>Set</key>
 	<string>Задан</string>
+	<key>Settings › Connections › Control this Mac or PC</key>
+	<string>Настройки › Подключения › Управление этим Mac или ПК</string>
+	<key>Share</key>
+	<string>Поделиться</string>
 	<key>Share image</key>
 	<string>Отправить изображение</string>
+	<key>Share link</key>
+	<string>Поделиться ссылкой</string>
 	<key>Share link…</key>
 	<string>Поделиться ссылкой…</string>
+	<key>Share text</key>
+	<string>Поделиться текстом</string>
 	<key>Shared chat</key>
 	<string>Опубликованный чат</string>
 	<key>Shared link · read only · %lu messages</key>
 	<string>Ссылка · только чтение · сообщений: %lu</string>
 	<key>Shared with me</key>
 	<string>Доступные мне</string>
+	<key>Shared with you</key>
+	<string>Доступно вам</string>
+	<key>Show</key>
+	<string>Показать</string>
 	<key>Show all</key>
 	<string>Показать все</string>
 	<key>Show all apps</key>
@@ -1670,6 +2106,10 @@
 	<string>Показать сеткой</string>
 	<key>Show as list</key>
 	<string>Показать списком</string>
+	<key>Show in the menu</key>
+	<string>Показывать в меню</string>
+	<key>Show more</key>
+	<string>Показать ещё</string>
 	<key>Show transcript</key>
 	<string>Показывать расшифровку</string>
 	<key>Showing: %@ · %@.</key>
@@ -1678,8 +2118,14 @@
 	<string>Показано для справки. Изменить можно в веб-версии.</string>
 	<key>Shown on this screen only. The next message starts a separate conversation.</key>
 	<string>Показано только на этом экране. Следующее сообщение начнёт отдельный разговор.</string>
+	<key>Shown only on this iPhone. Leave empty to use the computer's own name.</key>
+	<string>Видно только на этом iPhone. Оставьте пустым, чтобы показывать имя с компьютера.</string>
 	<key>Side</key>
 	<string>Сторона</string>
+	<key>Side menu</key>
+	<string>Боковое меню</string>
+	<key>Sign in</key>
+	<string>Войти</string>
 	<key>Sign in again on the web</key>
 	<string>Войти заново в веб-версии</string>
 	<key>Sign in to the app again</key>
@@ -1696,6 +2142,8 @@
 	<string>Выйти на «%@»? На том устройстве понадобится войти заново.</string>
 	<key>Sign-in</key>
 	<string>Вход</string>
+	<key>Signed in to the same ChatGPT account.</key>
+	<string>С тем же аккаунтом ChatGPT.</string>
 	<key>Signed out everywhere.</key>
 	<string>Выполнен выход везде.</string>
 	<key>Signed out on that device.</key>
@@ -1720,34 +2168,52 @@
 	<string>Сортировать по имени</string>
 	<key>Sorted by name within each page the service returns.</key>
 	<string>Сортировка по имени — внутри каждой страницы, которую возвращает сервис.</string>
+	<key>Source</key>
+	<string>Источник</string>
+	<key>Source code on GitHub</key>
+	<string>Исходный код на GitHub</string>
 	<key>Source language</key>
 	<string>Исходный язык</string>
 	<key>Source removed.</key>
 	<string>Источник убран.</string>
 	<key>Source: %@</key>
 	<string>Источник: %@</string>
+	<key>Sources</key>
+	<string>Источники</string>
 	<key>Spanish</key>
 	<string>Испанский</string>
 	<key>Speak naturally. You can interrupt by speaking.</key>
 	<string>Говорите как обычно. Чтобы перебить ответ, начните говорить.</string>
 	<key>Speed</key>
 	<string>Скорость</string>
+	<key>Spreadsheet</key>
+	<string>Таблица</string>
 	<key>Spreadsheets</key>
 	<string>Таблицы</string>
 	<key>Staged changes</key>
 	<string>Добавленное в индекс</string>
 	<key>Standard</key>
 	<string>Стандартный</string>
+	<key>Start</key>
+	<string>Запустить</string>
 	<key>Start a chat</key>
 	<string>Начать чат</string>
 	<key>Start a new chat that continues from this message? This chat stays as it is.</key>
 	<string>Начать новый чат, продолжающий это сообщение? Этот чат останется без изменений.</string>
+	<key>Starts a new task</key>
+	<string>Новая задача</string>
 	<key>State</key>
 	<string>Состояние</string>
+	<key>Status</key>
+	<string>Статус</string>
 	<key>Status unknown</key>
 	<string>Состояние неизвестно</string>
 	<key>Still running. You can check again in %@ s.</key>
 	<string>Ещё выполняется. Проверить снова можно через %@ с.</string>
+	<key>Stop</key>
+	<string>Остановить</string>
+	<key>Stop generating</key>
+	<string>Остановить ответ</string>
 	<key>Stop recording</key>
 	<string>Остановить запись</string>
 	<key>Stop research</key>
@@ -1782,6 +2248,8 @@
 	<string>Включён стандартный голос.</string>
 	<key>Sync</key>
 	<string>Синхронизация</string>
+	<key>System</key>
+	<string>Система</string>
 	<key>Tap Load history or start a new chat.</key>
 	<string>Нажмите «Загрузить историю» или начните новый чат.</string>
 	<key>Tap a device to sign it out. Signing out ends its session there.</key>
@@ -1800,6 +2268,8 @@
 	<string>Нажмите на шар, чтобы продолжить</string>
 	<key>Tap to reconnect. Your last message will not be sent again.</key>
 	<string>Нажмите для восстановления связи. Последнее сообщение не будет отправлено повторно.</string>
+	<key>Target language</key>
+	<string>Язык перевода</string>
 	<key>Task</key>
 	<string>Задача</string>
 	<key>Task request</key>
@@ -1808,8 +2278,14 @@
 	<string>Название задачи</string>
 	<key>Tasks</key>
 	<string>Задачи</string>
+	<key>Tasks on this computer stay on it. To use it from the iPhone again, pair it again.</key>
+	<string>Задачи на этом компьютере останутся на нём. Чтобы снова работать с ним с iPhone, привяжите его заново.</string>
 	<key>Tasks run on the service; the result appears in the task's chat. iOS 6 gets no notification: you see it when you open the app.</key>
 	<string>Результат появится в чате задачи.</string>
+	<key>Tasks: %lu</key>
+	<string>Задач: %lu</string>
+	<key>Temporary chat</key>
+	<string>Временный чат</string>
 	<key>Temporary chat is off</key>
 	<string>Временный чат выключен</string>
 	<key>Temporary chat is on</key>
@@ -1818,6 +2294,8 @@
 	<string>Временные файлы</string>
 	<key>Temporary files removed.</key>
 	<string>Временные файлы удалены.</string>
+	<key>Text</key>
+	<string>Текст</string>
 	<key>Text inserted into the message field. Send it from the chat when you are ready.</key>
 	<string>Текст вставлен в поле сообщения. Отправьте его из чата, когда будете готовы.</string>
 	<key>Text size</key>
@@ -1884,6 +2362,10 @@
 	<string>Рабочее дерево назначения должно быть чистым. Сначала добавьте неотслеживаемые файлы в Git. Коммиты и отправка не выполняются.</string>
 	<key>The device is no longer trusted.</key>
 	<string>Устройство больше не доверенное.</string>
+	<key>The device key is unavailable. If the iPhone restarted, forget local setup and pair again.</key>
+	<string>Ключ устройства недоступен. Если iPhone перезагружался, забудьте локальную настройку и привяжите компьютер заново.</string>
+	<key>The device key was lost, probably after a restart. Forget local setup and pair again.</key>
+	<string>Ключ устройства пропал, вероятно после перезагрузки. Забудьте локальную настройку и привяжите компьютер заново.</string>
 	<key>The device list was out of date and has been read again. Choose the device again.</key>
 	<string>Список устройств устарел и прочитан заново. Выберите устройство ещё раз.</string>
 	<key>The download result is unknown. It is not repeated.</key>
@@ -1902,6 +2384,8 @@
 	<string>Файл не скачивается и не загружается заново. Перед отправкой он проверяется ещё раз.</string>
 	<key>The file is ready but was not added to the message. Tap it to try again.</key>
 	<string>Файл готов, но не добавлен в сообщение. Нажмите на него, чтобы попробовать снова.</string>
+	<key>The iPhone controls Codex running on your Mac or PC.</key>
+	<string>iPhone управляет Codex, который работает на вашем Mac или ПК.</string>
 	<key>The icon is too long.</key>
 	<string>Значок слишком длинный.</string>
 	<key>The image could not be prepared for sharing.</key>
@@ -1914,6 +2398,8 @@
 	<string>Инструкции слишком длинные.</string>
 	<key>The instructions were saved.</key>
 	<string>Инструкции сохранены.</string>
+	<key>The key is held by ssh-agent (OpenSSH from Cydia) and never leaves it. After the iPhone restarts, pair the computer again.</key>
+	<string>Ключ хранится в ssh-agent (OpenSSH из Cydia) и не покидает его. После перезагрузки iPhone компьютер нужно привязать заново.</string>
 	<key>The language changes after a restart.</key>
 	<string>Язык сменится после перезапуска.</string>
 	<key>The language you speak in voice conversations. Automatic lets ChatGPT detect it.</key>
@@ -1988,6 +2474,8 @@
 	<string>Этот формат ответа пока не поддерживается.</string>
 	<key>The response stop was not confirmed.</key>
 	<string>Остановка ответа не подтверждена.</string>
+	<key>The result is kept in the task.</key>
+	<string>Результат сохранён в задаче.</string>
 	<key>The result is still unknown. Nothing was sent again.</key>
 	<string>Результат по-прежнему неизвестен. Повторно ничего не отправлено.</string>
 	<key>The result is unconfirmed. Read again before making another change.</key>
@@ -2120,10 +2608,14 @@
 	<string>Эти страницы открываются в Safari. Запросы, отправленные там, ChatGPT X не отслеживает.</string>
 	<key>These steps happen on the ChatGPT website in Safari. ChatGPT X does not see your codes or password.</key>
 	<string>Эти шаги открываются на chatgpt.com.</string>
+	<key>Thinking</key>
+	<string>Размышление</string>
 	<key>Thinking effort</key>
 	<string>Глубина размышления</string>
 	<key>Thinking mini</key>
 	<string>Думаю (мини)</string>
+	<key>Thinking…</key>
+	<string>Размышляю…</string>
 	<key>This GPT can contact these external services.</key>
 	<string>Этот GPT может обращаться к этим внешним сервисам.</string>
 	<key>This GPT can contact these external services. Allowing or blocking them happens on the ChatGPT website; ChatGPT X changes nothing here.</key>
@@ -2184,6 +2676,10 @@
 	<string>Этот iPhone</string>
 	<key>This iPhone is signed out too. Sign in again to keep using ChatGPT.</key>
 	<string>На этом iPhone вы тоже вышли. Войдите снова, чтобы продолжить пользоваться ChatGPT.</string>
+	<key>This iPhone's device key is kept by OpenSSH's ssh-agent, not by the app. It is lost when the iPhone restarts; then pair again.</key>
+	<string>Ключ этого iPhone хранит ssh-agent из OpenSSH, а не приложение. После перезагрузки iPhone ключ пропадает, и привязку нужно пройти заново.</string>
+	<key>This iPhone's key</key>
+	<string>Ключ этого iPhone</string>
 	<key>This image is too large. Choose a smaller image.</key>
 	<string>Это изображение слишком большое. Выберите изображение поменьше.</string>
 	<key>This is an account setting of the service. ChatGPT X never reads the iPhone's location.</key>
@@ -2246,10 +2742,22 @@
 	<string>Этот элемент задачи пока не показывается на iPhone — он сохранён в задаче.</string>
 	<key>This task runs when its condition is met. Its schedule cannot be changed in ChatGPT X.</key>
 	<string>Задача запускается, когда выполнено условие.</string>
+	<key>Thought</key>
+	<string>Ход мысли</string>
+	<key>Through ChatGPT</key>
+	<string>Через ChatGPT</string>
+	<key>Time zone</key>
+	<string>Часовой пояс</string>
 	<key>Timing</key>
 	<string>Время запуска</string>
+	<key>Title</key>
+	<string>Название</string>
+	<key>To</key>
+	<string>Кому</string>
 	<key>To put a favorite file into a folder, open it and choose Move to folder.</key>
 	<string>Чтобы положить избранный файл в папку, откройте его и выберите «Переместить в папку».</string>
+	<key>Today</key>
+	<string>Сегодня</string>
 	<key>Token budget (optional)</key>
 	<string>Бюджет токенов (необязательно)</string>
 	<key>Tokens used: %@ · Time: %@ s</key>
@@ -2258,10 +2766,14 @@
 	<string>Завтра</string>
 	<key>Too many wrong PINs. The service allows a new try in %lu min.</key>
 	<string>Слишком много неверных PIN. Сервис разрешит новую попытку через %lu мин.</string>
+	<key>Tool</key>
+	<string>Инструмент</string>
 	<key>Tool mode is off</key>
 	<string>Режим инструмента выключен</string>
 	<key>Tool questions</key>
 	<string>Вопросы инструментов</string>
+	<key>Tools</key>
+	<string>Инструменты</string>
 	<key>Touch and hold the text to select a passage.</key>
 	<string>Удерживайте текст для выделения фрагмента.</string>
 	<key>Transcribe</key>
@@ -2294,6 +2806,8 @@
 	<string>Доверять</string>
 	<key>Trusted</key>
 	<string>Доверенное</string>
+	<key>Try again</key>
+	<string>Повторить попытку</string>
 	<key>Turkish</key>
 	<string>Турецкий</string>
 	<key>Turn off</key>
@@ -2304,6 +2818,8 @@
 	<string>Включить</string>
 	<key>Turn on «%@»? ChatGPT can then use it in your chats.</key>
 	<string>Включить «%@»? Тогда ChatGPT сможет использовать его в ваших чатах.</string>
+	<key>Turned On</key>
+	<string>Включены</string>
 	<key>Turned off</key>
 	<string>Выключено</string>
 	<key>Turned off by your admin</key>
@@ -2320,6 +2836,8 @@
 	<string>Тип</string>
 	<key>Type DELETE to confirm</key>
 	<string>Введите DELETE для подтверждения</string>
+	<key>Type the code shown under the QR code in Codex on the computer.</key>
+	<string>Введите код, который показан под QR-кодом в Codex на компьютере.</string>
 	<key>Type the word DELETE in capital letters.</key>
 	<string>Введите слово DELETE заглавными латинскими буквами.</string>
 	<key>Type your first message.</key>
@@ -2332,12 +2850,20 @@
 	<string>Незакоммиченные изменения</string>
 	<key>Under 18</key>
 	<string>Младше 18</string>
+	<key>Unknown</key>
+	<string>Неизвестно</string>
 	<key>Unknown device</key>
 	<string>Неизвестное устройство</string>
 	<key>Unknown server key</key>
 	<string>Неизвестный ключ сервера</string>
 	<key>Unknown source</key>
 	<string>Неизвестный источник</string>
+	<key>Unofficial app. Not affiliated with OpenAI.</key>
+	<string>Неофициальное приложение. Не связано с OpenAI.</string>
+	<key>Unpin</key>
+	<string>Открепить</string>
+	<key>Untitled</key>
+	<string>Без названия</string>
 	<key>Up to %lu files · %@ each</key>
 	<string>До %lu файлов · до %@ на файл</string>
 	<key>Up to %lu files, %@ each. These are this app's limits; the service may set its own.</key>
@@ -2346,10 +2872,14 @@
 	<string>До 1500 символов. У сервиса могут быть свои ограничения.</string>
 	<key>Updated</key>
 	<string>Изменён</string>
+	<key>Updated at %@</key>
+	<string>Обновлено в %@</string>
 	<key>Updates were interrupted. Check the send result before continuing.</key>
 	<string>Наблюдение прервано. Проверьте результат отправки перед продолжением.</string>
 	<key>Updates were interrupted. The response may still be running on the server.</key>
 	<string>Наблюдение прервано. Это не означает остановку ответа на сервере.</string>
+	<key>Updating…</key>
+	<string>Обновляю…</string>
 	<key>Uploaded but not added to the message.</key>
 	<string>Загружен, но не добавлен в сообщение.</string>
 	<key>Uploaded by you</key>
@@ -2364,6 +2894,8 @@
 	<string>Использовать файлы библиотеки в ответах</string>
 	<key>Use Log in or Restore session</key>
 	<string>Используйте «Войти» или «Восстановить»</string>
+	<key>Use This Computer</key>
+	<string>Использовать этот компьютер</string>
 	<key>Use a recovery code</key>
 	<string>Код восстановления</string>
 	<key>Use default</key>
@@ -2392,8 +2924,18 @@
 	<string>Не удалось завершить проверку на этом iPhone. Сессия чата сохранена.</string>
 	<key>Verification on a computer</key>
 	<string>Проверка на компьютере</string>
+	<key>Verify age</key>
+	<string>Подтвердить возраст</string>
+	<key>Video</key>
+	<string>Видео</string>
+	<key>Viewed image %@</key>
+	<string>Просмотрено изображение %@</string>
+	<key>Voice</key>
+	<string>Голос</string>
 	<key>Voice conversation</key>
 	<string>Голосовой разговор</string>
+	<key>Voice ended</key>
+	<string>Разговор завершён</string>
 	<key>Voice ended because the account changed.</key>
 	<string>Голосовой разговор завершён из-за смены аккаунта.</string>
 	<key>Voice is turned off for this account.</key>
@@ -2404,12 +2946,16 @@
 	<string>Лимит голоса исчерпан</string>
 	<key>Voice limits</key>
 	<string>Лимиты голоса</string>
+	<key>Voice mode</key>
+	<string>Голосовой режим</string>
 	<key>Voice mode saved.</key>
 	<string>Голосовой режим сохранён.</string>
 	<key>Voice paused</key>
 	<string>Разговор на паузе</string>
 	<key>Voice saved.</key>
 	<string>Голос сохранён.</string>
+	<key>Voice unavailable</key>
+	<string>Голос недоступен</string>
 	<key>Wait for the current turn to finish before sending images.</key>
 	<string>Перед отправкой изображений дождитесь завершения текущего ответа.</string>
 	<key>Wait until the files are ready, or remove the ones that were not uploaded.</key>
@@ -2420,6 +2966,14 @@
 	<string>Ожидание</string>
 	<key>Waiting for the answer…</key>
 	<string>Ожидание ответа…</string>
+	<key>Waiting for you</key>
+	<string>Ждут вас</string>
+	<key>Waits for your answer</key>
+	<string>Ждёт вашего ответа</string>
+	<key>Waits for your permission</key>
+	<string>Ждёт вашего разрешения</string>
+	<key>Web</key>
+	<string>Интернет</string>
 	<key>Web search</key>
 	<string>Поиск в интернете</string>
 	<key>Web search is off</key>
@@ -2438,6 +2992,8 @@
 	<string>Как ChatGPT к вам обращаться?</string>
 	<key>What should ChatGPT do?</key>
 	<string>Что должен сделать ChatGPT?</string>
+	<key>What should Codex do?</key>
+	<string>Что нужно сделать Codex?</string>
 	<key>What should Codex plan?</key>
 	<string>Что должен спланировать Codex?</string>
 	<key>When a condition is met</key>
@@ -2448,10 +3004,14 @@
 	<string>Когда память заполнена, ChatGPT использует самые важные воспоминания. Приоритетные остаются в работе.</string>
 	<key>When on, chats in this project use only memories from this project.</key>
 	<string>Если включено, чаты этого проекта используют только воспоминания из этого проекта.</string>
+	<key>Where to Run</key>
+	<string>Где выполнять</string>
 	<key>Where to make the changes</key>
 	<string>Где вносить изменения</string>
 	<key>Where to run</key>
 	<string>Где выполнять</string>
+	<key>Where:</key>
+	<string>Где:</string>
 	<key>While a chat is locked, ChatGPT does not add to memory from it. A chat unlocked again follows your usual settings.</key>
 	<string>Пока чат закрыт, ChatGPT не пополняет из него память. Открытый снова чат учитывает обычные настройки.</string>
 	<key>Why are you reporting this chat?</key>
@@ -2460,6 +3020,8 @@
 	<string>Wingman</string>
 	<key>With full access, this app acts for you without asking, including changing and sending things. Allow full access?</key>
 	<string>С полным доступом это приложение действует за вас без вопросов, в том числе что-то изменяет и отправляет. Разрешить полный доступ?</string>
+	<key>Work</key>
+	<string>Работа</string>
 	<key>Work does longer tasks with files, spreadsheets and documents. Choose the model for the next message.</key>
 	<string>Work справляется с долгими задачами с файлами и документами.</string>
 	<key>Work is not available on this account.</key>
@@ -2476,12 +3038,16 @@
 	<string>Work · %@</string>
 	<key>Working</key>
 	<string>Выполняется</string>
+	<key>Working Copy</key>
+	<string>Рабочая копия</string>
 	<key>Working files</key>
 	<string>Рабочие файлы</string>
 	<key>Working tree</key>
 	<string>Рабочее дерево</string>
 	<key>Working tree is clean</key>
 	<string>Рабочее дерево чистое</string>
+	<key>Workspace</key>
+	<string>Рабочее пространство</string>
 	<key>Write files</key>
 	<string>Запись файлов</string>
 	<key>Write the correction first.</key>
@@ -2490,6 +3056,14 @@
 	<string>Пишет ответ…</string>
 	<key>Wrong PIN</key>
 	<string>Неверный PIN</string>
+	<key>Yearly, %@</key>
+	<string>Каждый год, %@</string>
+	<key>Yes</key>
+	<string>Да</string>
+	<key>Yesterday</key>
+	<string>Вчера</string>
+	<key>You</key>
+	<string>Вы</string>
 	<key>You are logged in to ChatGPT</key>
 	<string>Вы вошли в ChatGPT</string>
 	<key>You can change this in the web version.</key>
@@ -2538,363 +3112,59 @@
 	<string>Ваш</string>
 	<key>[Image: %@]</key>
 	<string>[Изображение: %@]</string>
+	<key>at %@</key>
+	<string>в %@</string>
+	<key>at :%02ld</key>
+	<string>в :%02ld</string>
+	<key>day %ld</key>
+	<string>%ld-го числа</string>
+	<key>done</key>
+	<string>готово</string>
+	<key>every %ld weeks</key>
+	<string>раз в %ld нед.</string>
+	<key>files read: %lu</key>
+	<string>прочитано файлов: %lu</string>
 	<key>iPhone key</key>
 	<string>Ключ iPhone</string>
+	<key>in a task</key>
+	<string>в задаче</string>
 	<key>in use</key>
 	<string>используется</string>
+	<key>lists: %lu</key>
+	<string>списков: %lu</string>
 	<key>no caption</key>
 	<string>без подписи</string>
 	<key>not added to memory</key>
 	<string>не добавляется в память</string>
+	<key>running</key>
+	<string>выполняется</string>
+	<key>running: %lu</key>
+	<string>выполняются: %lu</string>
+	<key>searches: %lu</key>
+	<string>поисков: %lu</string>
 	<key>this app</key>
 	<string>это приложение</string>
 	<key>this chat</key>
 	<string>этот чат</string>
+	<key>today, %@</key>
+	<string>сегодня, %@</string>
+	<key>waiting: %lu</key>
+	<string>ждут: %lu</string>
+	<key>waits for you</key>
+	<string>ждёт вас</string>
+	<key>yesterday</key>
+	<string>вчера</string>
 	<key>«%@» is moved here.</key>
 	<string>«%@» будет перемещён сюда.</string>
 	<key>“Default” uses the account’s default model and the service’s default thinking effort.</key>
 	<string>«По умолчанию» — настройки вашего аккаунта.</string>
-	<key>Voice ended</key>
-	<string>Разговор завершён</string>
-	<key>No computer selected</key>
-	<string>Компьютер не выбран</string>
-	<key>Not connected</key>
-	<string>Не подключено</string>
-	<key>Choose a computer or the cloud</key>
-	<string>Выберите компьютер или облако</string>
-	<key>Codex runs tasks on your computer or in the cloud. This iPhone shows the progress and asks you only when a decision is needed.</key>
-	<string>Codex выполняет задачи на вашем компьютере или в облаке.</string>
-	<key>Side menu</key>
-	<string>Боковое меню</string>
-	<key>Show in the menu</key>
-	<string>Показывать в меню</string>
-	<key>%lu of %lu</key>
-	<string>%lu из %lu</string>
-	<key>New chat and your chats are always in the menu. A hidden section keeps its content; turn it on here to bring it back.</key>
-	<string>«Новый чат» и ваши чаты всегда остаются в меню.</string>
-	<key>%@ MB</key>
-	<string>%@ МБ</string>
-	<key>Account</key>
-	<string>Учётная запись</string>
-	<key>Actions</key>
-	<string>Действия</string>
-	<key>Allow</key>
-	<string>Разрешить</string>
-	<key>Allow once</key>
-	<string>Разрешить один раз</string>
-	<key>App language</key>
-	<string>Язык приложения</string>
-	<key>Appearance</key>
-	<string>Внешний вид</string>
-	<key>Apply</key>
-	<string>Применить</string>
-	<key>Apps</key>
-	<string>Приложения</string>
-	<key>Apps with access</key>
-	<string>Приложения с доступом</string>
-	<key>Archive</key>
-	<string>Архив</string>
-	<key>Authenticator app</key>
-	<string>Приложение-аутентификатор</string>
-	<key>Base style and tone</key>
-	<string>Стиль и тон</string>
-	<key>Camera</key>
-	<string>Камера</string>
-	<key>Cancel</key>
-	<string>Отменить</string>
-	<key>Cancel request</key>
-	<string>Отменить запрос</string>
-	<key>Characteristics</key>
-	<string>Черты</string>
-	<key>Chart</key>
-	<string>График</string>
-	<key>Chat</key>
-	<string>Чат</string>
-	<key>Chats</key>
-	<string>Чаты</string>
-	<key>Clear</key>
-	<string>Очистить</string>
-	<key>Code block</key>
-	<string>Блок кода</string>
-	<key>Connect</key>
-	<string>Подключить</string>
-	<key>Connected source</key>
-	<string>Подключённый источник</string>
-	<key>Connecting…</key>
-	<string>Подключение…</string>
-	<key>Content</key>
-	<string>Содержимое</string>
-	<key>Continue</key>
-	<string>Продолжить</string>
-	<key>Continue with Google</key>
-	<string>Войти через Google</string>
-	<key>Conversation starters</key>
-	<string>Примеры запросов</string>
-	<key>Copied</key>
-	<string>Скопировано</string>
-	<key>Copy code</key>
-	<string>Скопировать код</string>
-	<key>Copy link</key>
-	<string>Скопировать ссылку</string>
-	<key>Copy text</key>
-	<string>Скопировать текст</string>
-	<key>Create image</key>
-	<string>Создать изображение</string>
-	<key>Custom instructions</key>
-	<string>Свои инструкции</string>
-	<key>Custom schedule</key>
-	<string>Своё расписание</string>
-	<key>Dark</key>
-	<string>Тёмный</string>
-	<key>Data controls</key>
-	<string>Управление данными</string>
-	<key>Date</key>
-	<string>Дата</string>
-	<key>Deep research</key>
-	<string>Глубокое исследование</string>
-	<key>Delete</key>
-	<string>Удалить</string>
-	<key>Delete account</key>
-	<string>Удалить учётную запись</string>
-	<key>Delete link</key>
-	<string>Удалить ссылку</string>
-	<key>Delete project</key>
-	<string>Удалить проект</string>
-	<key>Deny</key>
-	<string>Запретить</string>
-	<key>Details</key>
-	<string>Подробнее</string>
-	<key>Detect language</key>
-	<string>Определять язык</string>
-	<key>Dictation</key>
-	<string>Диктовка</string>
-	<key>Disconnect</key>
-	<string>Отключить</string>
-	<key>Done</key>
-	<string>Готово</string>
-	<key>Downloading…</key>
-	<string>Загрузка…</string>
-	<key>Edit message</key>
-	<string>Изменить сообщение</string>
-	<key>Edit project</key>
-	<string>Изменить проект</string>
-	<key>Export data</key>
-	<string>Экспорт данных</string>
-	<key>File</key>
-	<string>Файл</string>
-	<key>Files</key>
-	<string>Файлы</string>
-	<key>History</key>
-	<string>История</string>
-	<key>Image</key>
-	<string>Изображение</string>
-	<key>Images</key>
-	<string>Изображения</string>
-	<key>Improve the model for everyone</key>
-	<string>Помогать улучшать модель</string>
-	<key>Instructions</key>
-	<string>Инструкции</string>
-	<key>Library</key>
-	<string>Библиотека</string>
-	<key>Light</key>
-	<string>Светлый</string>
-	<key>Link copied</key>
-	<string>Ссылка скопирована</string>
-	<key>Loading…</key>
-	<string>Загрузка…</string>
-	<key>Lock chat</key>
-	<string>Закрыть чат</string>
-	<key>Log in</key>
-	<string>Войти</string>
-	<key>Log out</key>
-	<string>Выйти</string>
-	<key>Memory</key>
-	<string>Память</string>
-	<key>Message</key>
-	<string>Сообщение</string>
-	<key>Mode</key>
-	<string>Режим</string>
-	<key>Model</key>
-	<string>Модель</string>
-	<key>More</key>
-	<string>Ещё</string>
-	<key>More about you</key>
-	<string>Ещё о вас</string>
-	<key>My GPTs</key>
-	<string>Мои GPT</string>
-	<key>Name</key>
-	<string>Имя</string>
-	<key>New chat</key>
-	<string>Новый чат</string>
-	<key>New project</key>
-	<string>Новый проект</string>
-	<key>New task</key>
-	<string>Новая задача</string>
-	<key>No</key>
-	<string>Нет</string>
-	<key>Off</key>
-	<string>Выкл.</string>
-	<key>On</key>
-	<string>Вкл.</string>
-	<key>Open link</key>
-	<string>Открыть ссылку</string>
-	<key>Other</key>
-	<string>Другое</string>
-	<key>Personalization</key>
-	<string>Персонализация</string>
-	<key>Phone number</key>
-	<string>Номер телефона</string>
-	<key>Photos</key>
-	<string>Фото</string>
-	<key>Pin</key>
-	<string>Закрепить</string>
-	<key>Pinned</key>
-	<string>Закреплённые</string>
-	<key>Places</key>
-	<string>Места</string>
-	<key>Project</key>
-	<string>Проект</string>
-	<key>Project files</key>
-	<string>Файлы проекта</string>
-	<key>Projects</key>
-	<string>Проекты</string>
-	<key>Reference chat history</key>
-	<string>Учитывать историю чатов</string>
-	<key>Remove</key>
-	<string>Убрать</string>
-	<key>Remove access</key>
-	<string>Отозвать доступ</string>
-	<key>Remove connection</key>
-	<string>Удалить подключение</string>
-	<key>Remove from project</key>
-	<string>Убрать из проекта</string>
-	<key>Rename</key>
-	<string>Переименовать</string>
-	<key>Rename chat</key>
-	<string>Переименовать чат</string>
-	<key>Report</key>
-	<string>Пожаловаться</string>
-	<key>Retry</key>
-	<string>Повторить</string>
-	<key>Return</key>
-	<string>Вернуть</string>
-	<key>Save</key>
-	<string>Сохранить</string>
-	<key>Save profile</key>
-	<string>Сохранить профиль</string>
-	<key>Saved memories</key>
-	<string>Сохранённые воспоминания</string>
-	<key>Search</key>
-	<string>Поиск</string>
-	<key>Search chats</key>
-	<string>Поиск чатов</string>
-	<key>Search projects</key>
-	<string>Поиск проектов</string>
-	<key>Searching…</key>
-	<string>Поиск…</string>
-	<key>Select all</key>
-	<string>Выбрать всё</string>
-	<key>Send</key>
-	<string>Отправить</string>
-	<key>Sending…</key>
-	<string>Отправка…</string>
-	<key>Share</key>
-	<string>Поделиться</string>
-	<key>Share link</key>
-	<string>Поделиться ссылкой</string>
-	<key>Share text</key>
-	<string>Поделиться текстом</string>
-	<key>Shared with you</key>
-	<string>Доступно вам</string>
-	<key>Show</key>
-	<string>Показать</string>
-	<key>Show more</key>
-	<string>Показать ещё</string>
-	<key>Sign in</key>
-	<string>Войти</string>
-	<key>Source</key>
-	<string>Источник</string>
-	<key>Sources</key>
-	<string>Источники</string>
-	<key>Spreadsheet</key>
-	<string>Таблица</string>
-	<key>Status</key>
-	<string>Статус</string>
-	<key>Stop</key>
-	<string>Остановить</string>
-	<key>Stop generating</key>
-	<string>Остановить ответ</string>
-	<key>Target language</key>
-	<string>Язык перевода</string>
-	<key>Temporary chat</key>
-	<string>Временный чат</string>
-	<key>Text</key>
-	<string>Текст</string>
-	<key>Thinking</key>
-	<string>Размышление</string>
-	<key>Thinking…</key>
-	<string>Размышляю…</string>
-	<key>Time zone</key>
-	<string>Часовой пояс</string>
-	<key>Title</key>
-	<string>Название</string>
-	<key>To</key>
-	<string>Кому</string>
-	<key>Today</key>
-	<string>Сегодня</string>
-	<key>Tools</key>
-	<string>Инструменты</string>
-	<key>Try again</key>
-	<string>Повторить попытку</string>
-	<key>Unknown</key>
-	<string>Неизвестно</string>
-	<key>Unpin</key>
-	<string>Открепить</string>
-	<key>Untitled</key>
-	<string>Без названия</string>
-	<key>Verify age</key>
-	<string>Подтвердить возраст</string>
-	<key>Video</key>
-	<string>Видео</string>
-	<key>Voice</key>
-	<string>Голос</string>
-	<key>Voice mode</key>
-	<string>Голосовой режим</string>
-	<key>Voice unavailable</key>
-	<string>Голос недоступен</string>
-	<key>Web</key>
-	<string>Интернет</string>
-	<key>Work</key>
-	<string>Работа</string>
-	<key>Workspace</key>
-	<string>Рабочее пространство</string>
-	<key>Yes</key>
-	<string>Да</string>
-	<key>Yesterday</key>
-	<string>Вчера</string>
-	<key>You</key>
-	<string>Вы</string>
-	<key>Unofficial app. Not affiliated with OpenAI.</key>
-	<string>Неофициальное приложение. Не связано с OpenAI.</string>
-	<key>About</key>
-	<string>О приложении</string>
-	<key>Source code on GitHub</key>
-	<string>Исходный код на GitHub</string>
-	<key>ChatGPT X %@ (build %@). Unofficial app, not affiliated with OpenAI.</key>
-	<string>ChatGPT X %@ (сборка %@). Неофициальное приложение, не связано с OpenAI.</string>
-	<key>OpenSSH is needed</key>
-	<string>Нужен OpenSSH</string>
-	<key>Pairing needs OpenSSH from Cydia. Its ssh-agent keeps this iPhone's device key so that the app cannot read it. You can also connect over SSH.</key>
-	<string>Для привязки нужен OpenSSH из Cydia. Его ssh-agent хранит ключ этого iPhone так, что само приложение не может его прочитать. Можно подключиться и по SSH.</string>
-	<key>Install OpenSSH in Cydia</key>
-	<string>Установить OpenSSH в Cydia</string>
-	<key>The device key was lost, probably after a restart. Forget local setup and pair again.</key>
-	<string>Ключ устройства пропал, вероятно после перезагрузки. Забудьте локальную настройку и привяжите компьютер заново.</string>
-	<key>This iPhone's device key is kept by OpenSSH's ssh-agent, not by the app. It is lost when the iPhone restarts; then pair again.</key>
-	<string>Ключ этого iPhone хранит ssh-agent из OpenSSH, а не приложение. После перезагрузки iPhone ключ пропадает, и привязку нужно пройти заново.</string>
-	<key>OpenSSH is not installed. Install it in Cydia to pair a computer.</key>
-	<string>OpenSSH не установлен. Установите его в Cydia, чтобы привязать компьютер.</string>
-	<key>The device key is unavailable. If the iPhone restarted, forget local setup and pair again.</key>
-	<string>Ключ устройства недоступен. Если iPhone перезагружался, забудьте локальную настройку и привяжите компьютер заново.</string>
+	<key>… and %lu earlier</key>
+	<string>… и ещё %lu ранее</string>
+	<key>Add file to project</key>
+	<string>Добавить файл в проект</string>
+	<key>Source added.</key>
+	<string>Источник добавлен.</string>
+	<key>Upload a file in a chat first. You can add it here once it is ready.</key>
+	<string>Загрузите файл в чате. Когда загрузка завершится, его можно будет добавить в проект.</string>
 </dict>
 </plist>

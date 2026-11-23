@@ -7,21 +7,45 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <limits.h>
+#ifdef OR6_PERF_PROBE
+// Development probe only (docs/performance.md): launch milestones and time per step.
+#include <mach/mach_time.h>
+void OR6PerfProbeMark(NSString *name);
+static double PerfNow(void){static mach_timebase_info_data_t tb;if(!tb.denom)mach_timebase_info(&tb);return (double)mach_absolute_time()*tb.numer/tb.denom/1e6;}
+static NSMutableDictionary *PerfTimes;
+static void PerfAdd(NSString *key,double ms){if(!PerfTimes)PerfTimes=[NSMutableDictionary new];PerfTimes[key]=@([PerfTimes[key]doubleValue]+ms);}
+#define PERF_MARK(name) OR6PerfProbeMark(name)
+#else
+#define PERF_MARK(name)
+#endif
 
 static NSMutableDictionary *State;
 static BOOL Decided;
 static NSString *Payload,*PrivateRoot;
 static NSString *Canonical(NSString *path){char output[PATH_MAX];return path&&realpath(path.fileSystemRepresentation,output)?[NSString stringWithUTF8String:output]:nil;}
 static NSString *Digest(NSString *path){
+#ifdef OR6_PERF_PROBE
+    double t0=PerfNow();
+#endif
     FILE *f=path?fopen(path.fileSystemRepresentation,"rb"):NULL;if(!f)return nil;
     CC_SHA256_CTX c;CC_SHA256_Init(&c);unsigned char bytes[32768],digest[CC_SHA256_DIGEST_LENGTH];size_t n;
     while((n=fread(bytes,1,sizeof(bytes),f)))CC_SHA256_Update(&c,bytes,(CC_LONG)n);
-    BOOL ok=!ferror(f);fclose(f);if(!ok)return nil;CC_SHA256_Final(digest,&c);NSMutableString *s=[NSMutableString string];for(unsigned i=0;i<sizeof(digest);i++)[s appendFormat:@"%02x",digest[i]];return s;
+    BOOL ok=!ferror(f);fclose(f);if(!ok)return nil;CC_SHA256_Final(digest,&c);NSMutableString *s=[NSMutableString string];for(unsigned i=0;i<sizeof(digest);i++)[s appendFormat:@"%02x",digest[i]];
+#ifdef OR6_PERF_PROBE
+    PerfAdd(@"digestMs",PerfNow()-t0);PerfAdd(@"digestFiles",1);PerfAdd([@"digest:" stringByAppendingString:path.lastPathComponent],PerfNow()-t0);
+#endif
+    return s;
 }
 static void Checkpoint(NSString *phase){
+#ifdef OR6_PERF_PROBE
+    double t0=PerfNow();if(PerfTimes)State[@"perf"]=PerfTimes;
+#endif
     State[@"phase"]=phase;
     NSString *p=[NSHomeDirectory()stringByAppendingPathComponent:@"Library/ChatGPTXWebPortBootstrap.json"];
     NSData *data=[NSJSONSerialization dataWithJSONObject:State options:0 error:NULL];[data writeToFile:p atomically:YES];chmod(p.fileSystemRepresentation,0600);
+#ifdef OR6_PERF_PROBE
+    PerfAdd(@"checkpointMs",PerfNow()-t0);PerfAdd(@"checkpoints",1);
+#endif
 }
 static BOOL Fail(NSString *issue){State[@"ready"]=@NO;State[@"issue"]=issue;Checkpoint(@"failed");return NO;}
 static NSArray *Images(void){
@@ -62,17 +86,79 @@ static BOOL PrepareContext(void){
     if(!Link(@"UserFiles",home))return NO;
     return chdir(PrivateRoot.fileSystemRepresentation)==0;
 }
-static BOOL VerifyNative(NSDictionary *manifest,NSString *prefix,BOOL system){
-    NSDictionary *files=manifest[@"files"];if(![files isKindOfClass:NSDictionary.class]||files.count>5000)return NO;
-    NSUInteger verified=0;
+// Engine integrity. A full pass SHA-256-checks every engine Mach-O against the
+// manifest (bundled copies) or the expected originals (system copies). Its result
+// is remembered per install in Library/ChatGPTXWebPortVerified.json (0600), keyed
+// by the build number, the payload path and the stat() identity of the manifest
+// and the app executable. Each file is remembered by device, inode, size, mtime,
+// ctime and birth time, taken before and after hashing. A later launch skips the
+// hashing only while every one of them is unchanged; any rewrite, replacement,
+// reinstall or engine package update changes ctime and forces a full pass. Silent
+// media corruption that leaves metadata intact is not detected until then. The
+// cache sits in the app's own container, beside the equally unpinned manifest, so
+// it adds no capability an attacker who can write there lacks (docs/performance.md).
+static NSMutableDictionary *Cache;
+static NSString *CachePath(void){return [NSHomeDirectory()stringByAppendingPathComponent:@"Library/ChatGPTXWebPortVerified.json"];}
+static NSString *Fingerprint(NSString *path){
+    struct stat st;if(!path||stat(path.fileSystemRepresentation,&st)||!S_ISREG(st.st_mode))return nil;
+    return [NSString stringWithFormat:@"%lld:%llu:%lld:%ld.%09ld:%ld.%09ld:%ld.%09ld",(long long)st.st_dev,(unsigned long long)st.st_ino,(long long)st.st_size,(long)st.st_mtimespec.tv_sec,(long)st.st_mtimespec.tv_nsec,(long)st.st_ctimespec.tv_sec,(long)st.st_ctimespec.tv_nsec,(long)st.st_birthtimespec.tv_sec,(long)st.st_birthtimespec.tv_nsec];
+}
+static NSDictionary *CacheKey(BOOL requireBundled){
+    NSString *build=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"],*manifest=Fingerprint([Payload stringByAppendingPathComponent:@"Manifest.json"]),*executable=Fingerprint(NSBundle.mainBundle.executablePath);
+    if(![build isKindOfClass:NSString.class]||!manifest||!executable)return nil;
+    return @{@"schema":@1,@"build":build,@"payload":Payload,@"manifest":manifest,@"executable":executable,@"requireBundled":@(requireBundled)};
+}
+static void LoadCache(BOOL requireBundled){
+    NSDictionary *key=CacheKey(requireBundled);if(!key)return;
+    Cache=[[NSMutableDictionary alloc]initWithObjectsAndKeys:key,@"key",[NSMutableDictionary dictionary],@"verified",[NSMutableDictionary dictionary],@"rejected",nil];
+    NSData *data=[NSData dataWithContentsOfFile:CachePath()];
+    NSDictionary *old=data.length&&data.length<256*1024?[NSJSONSerialization JSONObjectWithData:data options:0 error:NULL]:nil;
+    if(![old isKindOfClass:NSDictionary.class]||![old[@"key"]isEqual:key])return;
+    for(NSString *kind in @[@"verified",@"rejected"]){NSDictionary *entries=old[kind];if(![entries isKindOfClass:NSDictionary.class])continue;
+        for(NSString *prefix in @[@"system",@"bundled"]){NSDictionary *files=entries[prefix];if([files isKindOfClass:NSDictionary.class]&&files.count<=5000)Cache[kind][prefix]=files;}}
+}
+static void SaveCache(void){
+    if(!Cache)return;NSData *data=[NSJSONSerialization dataWithJSONObject:Cache options:0 error:NULL];
+    if(data&&[data writeToFile:CachePath()atomically:YES])chmod(CachePath().fileSystemRepresentation,0600);
+}
+// YES only when every remembered file still has the identity it had when it was hashed.
+static BOOL Unchanged(NSDictionary *files,NSUInteger minimum){
+    if(![files isKindOfClass:NSDictionary.class]||files.count<minimum)return NO;
+    for(NSString *path in files){NSString *fp=files[path];if(![path isKindOfClass:NSString.class]||![fp isKindOfClass:NSString.class])return NO;
+        NSString *now=Fingerprint(path);if(now?![now isEqual:fp]:![fp isEqual:@"absent"])return NO;}
+    return YES;
+}
+static NSDictionary *Manifest(void){
+    static NSDictionary *manifest;if(manifest)return manifest;
+    NSData *data=[NSData dataWithContentsOfFile:[Payload stringByAppendingPathComponent:@"Manifest.json"]];
+    NSDictionary *m=data.length&&data.length<4*1024*1024?[NSJSONSerialization JSONObjectWithData:data options:0 error:NULL]:nil;
+    if(![m isKindOfClass:NSDictionary.class]||![m[@"schema"]isEqual:@1])return nil;
+    return manifest=[m retain];
+}
+static BOOL VerifyNative(NSString *prefix,BOOL system){
+    if(Unchanged(Cache[@"verified"][prefix],14)){State[@"integrity"]=@"unchanged-since-sha256";return YES;}
+    if(Unchanged(Cache[@"rejected"][prefix],1))return NO;
+    NSDictionary *files=Manifest()[@"files"];if(![files isKindOfClass:NSDictionary.class]||files.count>5000)return NO;
+    NSUInteger verified=0;BOOL stable=YES;NSMutableDictionary *seen=[NSMutableDictionary dictionary];
     for(NSString *relative in files){NSDictionary *record=files[relative];if(![record[@"macho"]boolValue])continue;
         if([relative hasPrefix:@"Loaders/"]&&![relative hasPrefix:[@"Loaders/"stringByAppendingString:prefix]])continue;
         NSString *path=[Payload stringByAppendingPathComponent:relative],*wanted=record[@"sha256"];
         if(system&&![relative hasPrefix:@"Loaders/"]){path=record[@"systemPath"];wanted=record[@"originalSHA256"];}
-        if(![path isKindOfClass:NSString.class]||![wanted isKindOfClass:NSString.class]||![Digest(path)isEqual:wanted])return NO;
-        verified++;
+        if(![path isKindOfClass:NSString.class]||![wanted isKindOfClass:NSString.class])return NO;
+        NSString *before=Fingerprint(path);BOOL match=[Digest(path)isEqual:wanted];NSString *after=Fingerprint(path);
+        if(!before||![before isEqual:after])stable=NO;
+        if(!match){
+            // Remember the missing or different file, so a mismatched system engine is not re-hashed
+            // on every launch. A rejection only ever selects the fully checked bundled engine or fails.
+            if(Cache&&(before?[before isEqual:after]:!after)){Cache[@"rejected"][prefix]=@{path:after?:@"absent"};[Cache[@"verified"]removeObjectForKey:prefix];SaveCache();}
+            return NO;
+        }
+        if(after)seen[path]=after;verified++;
     }
-    return verified>=14;
+    if(verified<14)return NO;
+    State[@"integrity"]=@"sha256";
+    if(Cache&&stable){Cache[@"verified"][prefix]=seen;[Cache[@"rejected"]removeObjectForKey:prefix];SaveCache();}
+    return YES;
 }
 static BOOL ProbeJSC(NSString *path){
     void *h=dlopen(path.fileSystemRepresentation,RTLD_NOW|RTLD_NOLOAD);if(!h)return NO;
@@ -101,24 +187,26 @@ static BOOL VerifyLoaded(BOOL system){
     BOOL js=ProbeJSC(jsc);State[@"modernSyntax"]=@(js);return js;
 }
 BOOL OR6WebPortBootstrap(BOOL requireBundled){
-    if(Decided)return [State[@"ready"]boolValue];Decided=YES;
+    if(Decided)return [State[@"ready"]boolValue];Decided=YES;PERF_MARK(@"webportStart");
     State=[@{@"schema":@1,@"ready":@NO,@"source":@"none",@"accountRequests":@0,@"requireBundled":@(requireBundled),@"initialImages":Images()}mutableCopy];
     Checkpoint(@"preflight");
     Payload=[Canonical([NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"WebPort"])copy];if(!Payload)return Fail(@"missing_payload");
-    NSData *data=[NSData dataWithContentsOfFile:[Payload stringByAppendingPathComponent:@"Manifest.json"]];
-    NSDictionary *manifest=data.length&&data.length<4*1024*1024?[NSJSONSerialization JSONObjectWithData:data options:0 error:NULL]:nil;
-    if(![manifest isKindOfClass:NSDictionary.class]||![manifest[@"schema"]isEqual:@1])return Fail(@"invalid_manifest");
+    LoadCache(requireBundled);
+    // The manifest is parsed only when a full pass is needed; an unchanged cache key implies an unchanged manifest.
+    if(!Unchanged(Cache[@"verified"][requireBundled?@"bundled":@"system"],14)&&!Unchanged(Cache[@"verified"][@"bundled"],14)&&!Manifest())return Fail(@"invalid_manifest");
     NSArray *before=Images();BOOL hasEngine=NO;
     for(NSDictionary *image in before)if([@[@"JavaScriptCore",@"WebCore",@"WebKitLegacy"]containsObject:image[@"name"]])hasEngine=YES;
     if(hasEngine){
         if(requireBundled)return Fail(@"system_engine_preloaded");
-        if(!VerifyNative(manifest,@"system",YES)||!VerifyLoaded(YES))return Fail(@"incompatible_preloaded_system_engine");
+        if(!VerifyNative(@"system",YES)||!VerifyLoaded(YES))return Fail(@"incompatible_preloaded_system_engine");
         State[@"source"]=@"system-active";State[@"ready"]=@YES;Checkpoint(@"ready");return YES;
     }
     if(before.count)return Fail(@"partial_or_inactive_runtime_preloaded");
-    BOOL system=!requireBundled&&VerifyNative(manifest,@"system",YES);
-    if(!system&&!VerifyNative(manifest,@"bundled",NO))return Fail(@"bundle_integrity");
-    if(!PrepareContext())return Fail(@"private_paths");
+    PERF_MARK(@"webportManifest");
+    BOOL system=!requireBundled&&VerifyNative(@"system",YES);PERF_MARK(@"webportSystemChecked");
+    if(!system&&!VerifyNative(@"bundled",NO))return Fail(@"bundle_integrity");
+    PERF_MARK(@"webportVerified");
+    if(!PrepareContext())return Fail(@"private_paths");PERF_MARK(@"webportContext");
     State[@"source"]=system?@"system":@"bundled";State[@"runtimeRoot"]=PrivateRoot;Checkpoint(@"loading_tls");
     // MobileSubstrate is the existing jailbreak's hooking API, not WebPort.
     void *substrate=dlopen("/usr/lib/libsubstrate.dylib",RTLD_NOW|RTLD_GLOBAL);
@@ -126,13 +214,13 @@ BOOL OR6WebPortBootstrap(BOOL requireBundled){
     NSString *prefix=[@"Loaders/"stringByAppendingString:system?@"system":@"bundled"];
     NSString *bridge=[[Payload stringByAppendingPathComponent:prefix]stringByAppendingPathComponent:@"STBridge.dylib"];
     if(!dlopen(bridge.fileSystemRepresentation,RTLD_NOW|RTLD_GLOBAL)){const char *why=dlerror();if(why)State[@"loaderError"]=[NSString stringWithUTF8String:why];return Fail(@"tls_loader");}
-    Checkpoint(@"loading_engine");NSString *loader=[[Payload stringByAppendingPathComponent:prefix]stringByAppendingPathComponent:@"WK26.dylib"];
+    PERF_MARK(@"webportTLS");Checkpoint(@"loading_engine");NSString *loader=[[Payload stringByAppendingPathComponent:prefix]stringByAppendingPathComponent:@"WK26.dylib"];
     if(!system&&!OR6WebPortInstallNamespaceAdapter(loader.fileSystemRepresentation,[[Payload stringByAppendingPathComponent:@"WebKit"]UTF8String]))return Fail(@"namespace_adapter_setup");
     if(!dlopen(loader.fileSystemRepresentation,RTLD_NOW|RTLD_GLOBAL)){const char *why=dlerror();if(why)State[@"loaderError"]=[NSString stringWithUTF8String:why];return Fail(@"engine_loader");}
-    State[@"namespaceAdapterPatches"]=@(OR6WebPortNamespacePatchCount());
+    PERF_MARK(@"webportEngine");State[@"namespaceAdapterPatches"]=@(OR6WebPortNamespacePatchCount());
     if(!system&&!OR6WebPortNamespacePatchCount())return Fail(@"namespace_adapter_not_applied");
     Checkpoint(@"verifying_engine");if(!VerifyLoaded(system))return Fail(@"engine_origin_or_syntax");
-    State[@"ready"]=@YES;Checkpoint(@"ready");return YES;
+    PERF_MARK(@"webportEngineVerified");State[@"ready"]=@YES;Checkpoint(@"ready");PERF_MARK(@"webportReady");return YES;
 }
 NSDictionary *OR6WebPortDiagnostics(void){return [[State copy]autorelease]?:@{@"ready":@NO,@"issue":@"not_initialized"};}
 

@@ -144,13 +144,22 @@ static UILabel *RCMDLabel(NSAttributedString *s) {
 
 #pragma mark - Block views
 
-@interface RCMDBlock : UIView { @public RCMDKind _kind; CGFloat _top, _bottom; NSMutableArray *_labels; NSArray *_rows; BOOL _ordered; }
+// Text blocks (paragraphs, headings, lists, code) are plain containers with no
+// drawing of their own: a view that implements -drawRect: gets a full-size bitmap
+// even when it draws nothing, which doubled the memory of every answer and made
+// the GPU blend an extra transparent layer under each label. Only rules, quotes
+// and tables draw (RCMDDrawnBlock). Heights are cached per width: measuring and
+// laying out the same block used to run the text system twice per pass.
+@interface RCMDBlock : UIView { @public RCMDKind _kind; CGFloat _top, _bottom; NSMutableArray *_labels; NSArray *_rows; BOOL _ordered; CGFloat _cachedWidth, _cachedHeight; }
 - (CGFloat)heightForWidth:(CGFloat)w;
+@end
+@interface RCMDDrawnBlock : RCMDBlock
 @end
 
 @implementation RCMDBlock
-- (id)initWithKind:(RCMDKind)k { if ((self = [super initWithFrame:CGRectZero])) { _kind = k; _labels = [[NSMutableArray alloc] init]; self.backgroundColor = [UIColor clearColor]; self.contentMode = UIViewContentModeRedraw; } return self; }
+- (id)initWithKind:(RCMDKind)k { if ((self = [super initWithFrame:CGRectZero])) { _kind = k; _labels = [[NSMutableArray alloc] init]; _cachedWidth = -1; self.backgroundColor = [UIColor clearColor]; } return self; }
 - (void)dealloc { [_labels release]; [_rows release]; [super dealloc]; }
+- (void)invalidateHeight { _cachedWidth = -1; }
 
 - (CGFloat)layout:(CGFloat)w apply:(BOOL)apply {
     if (_kind == RCMDRule) return 9;
@@ -199,9 +208,15 @@ static UILabel *RCMDLabel(NSAttributedString *s) {
     if (apply) l.frame = CGRectMake(0, 0, w, h);
     return h;
 }
-- (CGFloat)heightForWidth:(CGFloat)w { return [self layout:w apply:NO]; }
+- (CGFloat)heightForWidth:(CGFloat)w {
+    if (w != _cachedWidth) { _cachedHeight = [self layout:w apply:NO]; _cachedWidth = w; }
+    return _cachedHeight;
+}
 - (void)layoutSubviews { [super layoutSubviews]; [self layout:self.bounds.size.width apply:YES]; }
+@end
 
+@implementation RCMDDrawnBlock
+- (id)initWithKind:(RCMDKind)k { if ((self = [super initWithKind:k])) { self.opaque = NO; self.contentMode = UIViewContentModeRedraw; } return self; }
 - (void)drawRect:(CGRect)rect {
     CGContextRef ctx = UIGraphicsGetCurrentContext();
     BOOL dark = [RCTheme isDark];
@@ -239,7 +254,7 @@ static UILabel *RCMDLabel(NSAttributedString *s) {
 
 #pragma mark - View
 
-@interface RCMarkdownView () <UIActionSheetDelegate> { NSString *_markdown; NSMutableArray *_blocks; UILabel *_cursorLabel; NSAttributedString *_cursorBase; NSArray *_choice; UITapGestureRecognizer *_tap; BOOL _dying; }
+@interface RCMarkdownView () <UIActionSheetDelegate> { NSString *_markdown; NSMutableArray *_blocks; UILabel *_cursorLabel; NSAttributedString *_cursorBase; NSArray *_choice; UITapGestureRecognizer *_tap; BOOL _dying; CGFloat _cachedWidth, _cachedHeight; }
 @end
 
 @implementation RCMarkdownView
@@ -317,7 +332,8 @@ static UILabel *RCMDLabel(NSAttributedString *s) {
 + (NSString *)readableTextFromMarkdown:(NSString *)md { return RCMarkdownReadableText(md); }
 
 - (RCMDBlock *)addBlock:(RCMDKind)kind top:(CGFloat)top bottom:(CGFloat)bottom {
-    RCMDBlock *b = [[[RCMDBlock alloc] initWithKind:kind] autorelease];
+    BOOL draws = kind == RCMDRule || kind == RCMDQuote || kind == RCMDTable;
+    RCMDBlock *b = [[[(draws ? [RCMDDrawnBlock class] : [RCMDBlock class]) alloc] initWithKind:kind] autorelease];
     b->_top = top; b->_bottom = bottom;
     [self addSubview:b];
     [_blocks addObject:b];
@@ -330,6 +346,7 @@ static UILabel *RCMDLabel(NSAttributedString *s) {
 - (void)rebuild {
     for (UIView *v in _blocks) [v removeFromSuperview];
     [_blocks removeAllObjects];
+    _cachedWidth = -1;
     _cursorLabel = nil;
     [_cursorBase release]; _cursorBase = nil;
     UIFont *body = [RCTheme bodyFont];
@@ -457,6 +474,8 @@ static UILabel *RCMDLabel(NSAttributedString *s) {
     NSDictionary *a = RCMDBase([RCTheme bodyFont], (_cursorOn ? RCHex(0x2fae6c) : [UIColor clearColor]), [RCTheme bodyLineHeight:YES]);
     [s appendAttributedString:[[[NSAttributedString alloc] initWithString:@"▌" attributes:a] autorelease]];
     _cursorLabel.attributedText = s;
+    for (RCMDBlock *b in _blocks) if ([b->_labels containsObject:_cursorLabel]) [b invalidateHeight];
+    _cachedWidth = -1;
 }
 
 - (CGFloat)layout:(CGFloat)w apply:(BOOL)apply {
@@ -474,12 +493,15 @@ static UILabel *RCMDLabel(NSAttributedString *s) {
         }
         if (i > 0 || b->_kind == RCMDHeading3) y += (i == 0 ? 0 : b->_top);
         CGFloat h = [b heightForWidth:w];
-        if (apply) { b.frame = CGRectMake(0, y, w, h); [b setNeedsLayout]; [b setNeedsDisplay]; }
+        if (apply) { CGRect f = CGRectMake(0, y, w, h); if (!CGRectEqualToRect(b.frame, f)) b.frame = f; [b setNeedsLayout]; }
         y += h + (last ? 0 : b->_bottom);
     }
     return y;
 }
-- (CGFloat)heightForWidth:(CGFloat)width { return [self layout:width apply:NO]; }
+- (CGFloat)heightForWidth:(CGFloat)width {
+    if (width != _cachedWidth) { _cachedHeight = [self layout:width apply:NO]; _cachedWidth = width; }
+    return _cachedHeight;
+}
 - (CGSize)sizeThatFits:(CGSize)size { return CGSizeMake(size.width, [self heightForWidth:size.width]); }
 - (void)layoutSubviews { [super layoutSubviews]; if (_dying) return; [self layout:self.bounds.size.width apply:YES]; }
 @end

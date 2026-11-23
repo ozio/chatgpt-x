@@ -300,6 +300,34 @@
         "type": "object"
       }
     },
+    "fs/readFile": {
+      "params": {
+        "properties": {
+          "path": {
+            "allOf": [
+              {
+                "$ref": "#/definitions/AbsolutePathBuf"
+              }
+            ]
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "type": "object"
+      },
+      "result": {
+        "properties": {
+          "dataBase64": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "dataBase64"
+        ],
+        "type": "object"
+      }
+    },
     "initialize": {
       "params": {
         "properties": {
@@ -507,6 +535,66 @@
           "data": {
             "items": {
               "$ref": "#/definitions/Model"
+            },
+            "type": "array"
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "type": "object"
+      }
+    },
+    "project/list": {
+      "params": {
+        "properties": {
+          "cursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "limit": {
+            "minimum": 0.0,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "sortDirection": {
+            "anyOf": [
+              {
+                "$ref": "#/definitions/SortDirection"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sortKey": {
+            "anyOf": [
+              {
+                "$ref": "#/definitions/ProjectSortKey"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "result": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/definitions/Project"
             },
             "type": "array"
           },
@@ -6174,6 +6262,71 @@
         "edu_plus",
         "edu_pro",
         "unknown"
+      ],
+      "type": "string"
+    },
+    "Project": {
+      "properties": {
+        "createdAt": {
+          "type": "integer"
+        },
+        "id": {
+          "type": "string"
+        },
+        "metadata": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "name": {
+          "type": "string"
+        },
+        "position": {
+          "type": "integer"
+        },
+        "recencyAt": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "roots": {
+          "items": {
+            "$ref": "#/definitions/ProjectRoot"
+          },
+          "type": "array"
+        },
+        "updatedAt": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "createdAt",
+        "id",
+        "metadata",
+        "name",
+        "position",
+        "roots",
+        "updatedAt"
+      ],
+      "type": "object"
+    },
+    "ProjectRoot": {
+      "properties": {
+        "path": {
+          "$ref": "#/definitions/AbsolutePathBuf"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "type": "object"
+    },
+    "ProjectSortKey": {
+      "enum": [
+        "position",
+        "recencyAt"
       ],
       "type": "string"
     },

@@ -50,3 +50,7 @@ typedef BOOL (^OR6APIHTTPDuplexWrite)(NSData *bytes,NSError **error);
 typedef BOOL (^OR6APIHTTPDuplexPump)(OR6APIHTTPDuplexRead read,OR6APIHTTPDuplexWrite write,NSError **error);
 NSDictionary *OR6APIHTTPDuplex(NSURLRequest *request,NSString *CAFile,NSSet *allowedHosts,
     BOOL (^cancelled)(void),OR6APIHTTPDuplexPump pump,NSError **error);
+// Same, for a long-lived stream: the whole connection may last `overall` seconds and carry
+// `streamBytes` each way (OR6APIHTTPDuplex: 90 s, 8 MB). The idle timeout still applies.
+NSDictionary *OR6APIHTTPDuplexLimits(NSURLRequest *request,NSString *CAFile,NSSet *allowedHosts,
+    BOOL (^cancelled)(void),OR6APIHTTPDuplexPump pump,NSTimeInterval overall,NSUInteger streamBytes,NSError **error);

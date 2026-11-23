@@ -45,3 +45,56 @@ Setup Assistant for pairing.
 | `RCSetupStepsView` | Numbered / busy / done / failed steps |
 | `RCDeviceHeaderView` | Large tile, name and status line for a device |
 | `RCFormRow.detailButton`, `.leadingCheck` | Wi-Fi style detail button and left check in forms |
+
+## In the app (18 November 2026)
+
+The section now opens on the new screens (`ios/chat/codex/OR6ChatCodexSection.m`):
+tasks (Mail inbox: «Ждут вас / Выполняются / Сегодня / Ранее» from the thread status and
+`activeFlags`, archive scope, search, sort, pull to refresh, «Ещё»), where to run
+(Wi-Fi style; choosing a computer connects at once and is remembered), computer details
+(name from the service's environment list — `display_name`/`name`, online, OS, arch,
+Codex version, last contact — with a local name kept only on the iPhone,
+`codex.pair.rename-host`), adding a computer (steps, scanner, code boxes, OpenSSH, SSH →
+the existing pairing form) and the new task (Mail compose: where, project, text). The
+task history keeps its screen with a two-line title and state lamp. Secondary pages
+(folders, worktrees, MCP, recovery, SSH form, cloud environments) stay as forms.
+
+Not in the app because the protocol has no operation for it: renaming and archiving a
+task (the archive is read-only), task diff scopes beyond the existing ones.
+
+Relay fixes found while wiring (live, iPhone 5): messages of another stream are skipped;
+chunks up to 150 KB and messages up to 4 MB; history items over 64 KB are trimmed instead
+of failing; `warning`/`error` notifications no longer drop the session; the WebSocket
+lives up to 6 h (idle 45 s) instead of 80–90 s.
+
+Task history presentation (live tasks, build 65): the `/bin/zsh -lc "…"` wrapper is
+removed from commands; consecutive commands that only read, search or list files
+(`commandActions`) are one `RCTaskPartView` «Codex изучил проект» with a row per action;
+reasoning with an empty (encrypted) summary is hidden and a summary goes into the
+reasoning row of the next answer; only the last answer of a running turn shows the
+cursor, and «Codex работает…» (`RCTimelineNoteActivity`) closes a running turn when
+nothing else shows activity; `contextCompaction` is the capsule «Codex сжал контекст
+задачи». A history item the phone cannot draw becomes the placeholder, not a crash.
+
+Projects and automations (build 77). The root is `OR6CodexHome`, Mail's mailboxes in the
+`RCFormViewController` look: «Ждут вас» / «Выполняются» (only when not empty), the
+computer's **Codex projects** (`project/list`: name, roots, the user's order) that have
+tasks among the latest 100 — teal folder tile, newest task, count, lamp — then «Все
+проекты», «Автоматизации», «Без проекта», «Все задачи», «Архив». A task belongs to the
+project whose root holds its folder (deepest root; fewer roots win a tie); a task in its
+own worktree (`~/.codex/worktrees/<id>/<repo>`, automation runs) to the project of the
+repository folder with that name. Lists (`OR6CodexTasks`) filter the latest 100 tasks
+on the phone; inside a project rows show the branch or «Автоматизация».
+
+Automations are local to the computer: ChatGPT.app (Codex) keeps them in
+`$CODEX_HOME/automations/<id>/automation.toml` and its own `codex.db`, runs them
+itself, and the app-server has no automation methods (found with REA in
+`ChatGPT.app/Contents/Resources/app.asar`, main process `early-bootstrap-*.js`; the
+backend `/automations` API only lists automations mirrored with an `installation_id`,
+which local ones are not). The phone reads the TOML files over the relay
+(`fs/readDirectory` + `fs/readFile`, `codexHome` from `initialize`) and parses them
+(`OR6CodexAutomations.m`). `cron` runs start a new task named after the automation
+(preview header «Automation: … Automation ID: …»; `threadSource` is null in
+`thread/list`); `heartbeat` runs continue `target_thread_id`. The list (Включены / На
+паузе) and the card (schedule in words from the RRULE, project, working copy, model,
+instructions, recent runs or the task) are read only: they are changed on the computer.

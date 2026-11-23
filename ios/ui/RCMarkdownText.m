@@ -90,6 +90,9 @@ NSString *RCMarkdownReadableText(NSString *md) {
     NSRegularExpression *link = [NSRegularExpression regularExpressionWithPattern:@"\\[([^\\]]+)\\]\\(([^)]*)\\)" options:0 error:NULL];
     NSRegularExpression *sep = [NSRegularExpression regularExpressionWithPattern:@"^\\s*\\|[-| :]+\\|\\s*$" options:0 error:NULL];
     NSArray *inlineRules = [NSArray arrayWithObjects:@"\\*\\*([^*]+)\\*\\*", @"$1", @"(^|[^*])\\*([^*\\s][^*\\n]*)\\*", @"$1$2", @"`([^`]+)`", @"$1", nil];
+    NSMutableArray *inlinePatterns = [NSMutableArray arrayWithCapacity:inlineRules.count / 2];
+    for (NSUInteger i = 0; i + 1 < inlineRules.count; i += 2)
+        [inlinePatterns addObject:[NSRegularExpression regularExpressionWithPattern:inlineRules[i] options:0 error:NULL]];
     BOOL code = NO;
     for (NSString *raw in lines) {
         if ([raw hasPrefix:@"```"]) { code = !code; continue; }
@@ -108,9 +111,9 @@ NSString *RCMarkdownReadableText(NSString *md) {
         }
         [m appendString:[l substringFromIndex:at]];
         l = m;
-        for (NSUInteger i = 0; i + 1 < inlineRules.count; i += 2) {
-            NSRegularExpression *re = [NSRegularExpression regularExpressionWithPattern:[inlineRules objectAtIndex:i] options:0 error:NULL];
-            l = [re stringByReplacingMatchesInString:l options:0 range:NSMakeRange(0, l.length) withTemplate:[inlineRules objectAtIndex:i + 1]];
+        for (NSUInteger i = 0; i < inlinePatterns.count; i++) {
+            NSRegularExpression *re = inlinePatterns[i];
+            l = [re stringByReplacingMatchesInString:l options:0 range:NSMakeRange(0, l.length) withTemplate:inlineRules[2 * i + 1]];
         }
         if ([l hasPrefix:@"### "]) l = [l substringFromIndex:4];
         else if ([l hasPrefix:@"## "]) l = [l substringFromIndex:3];

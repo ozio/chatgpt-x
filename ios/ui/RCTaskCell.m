@@ -91,7 +91,8 @@ static UIFont *RCTaskLineFont(void) { return [UIFont systemFontOfSize:14]; }
     _countsL.frame = CGRectMake(w - 6 - cw, y, cw, lh);
     _projectL.frame = CGRectMake(26, y, w - 26 - 6 - cw - (cw ? 6 : 0), lh);
     y += lh + 1;
-    CGFloat sw = w - 26 - 6, sh = _summaryL.text.length ? MIN(lh * 2, RCMeasureText(_summaryL.text, _summaryL.font, sw).height) : 0;
+    // The same width as +heightForSummary:width: so the row height and the wrap agree.
+    CGFloat sw = MIN(w - 26 - 6, [RCTaskCell summaryWidth:self.bounds.size.width]), sh = _summaryL.text.length ? MIN(lh * 2, RCMeasureText(_summaryL.text, _summaryL.font, sw).height) : 0;
     _summaryL.frame = CGRectMake(26, y, sw, sh);
 }
 @end

@@ -544,11 +544,12 @@ the queue); parts in the window but off screen are probed again every 0.5 s (geo
 re-render or cell reuse of the same image replaces its probe (one entry); an image already
 loading on another screen of the same Core is watched, not repeated. Failed, unknown and
 unavailable images are never queued; a start refused at pump time is left to an explicit tap.
-Background, owner change and teardown (`-invalidate`) empty the queue. The bytes come from the
-coordinator's trusted in-process resolver (`OR6Chat7SetImagePreviewResolver` →
-`-[OR6API7AllComposition imagePreviewDataForAsset:]`) and a bounded ImageIO thumbnail (≤720 px,
-PNG/JPEG, ≤8 MB / 24 Mpx header check) decoded off the main thread; six thumbnails stay in memory
-and an evicted one is decoded again from its revalidated asset, never downloaded again. Сохранить /
+Background, owner change and teardown (`-invalidate`) empty the queue. The coordinator resolves the
+current asset binding on the main thread and supplies a reader via `OR6Chat7SetImagePreviewResolver`.
+On a serial worker, the vault reads and verifies the blob in one pass and ImageIO decodes a bounded
+thumbnail (≤720 px, PNG/JPEG, ≤8 MB / 24 Mpx header check). The current screen and credential
+generation must still match before the preview is published. Six thumbnails stay in memory. An
+evicted thumbnail is decoded again from its revalidated asset. Сохранить /
 Отправить reuse that asset (`exportAsset`), and without one they start the same single download
 first. A download is a read: one cancelled by background, owner change or teardown
 (`-invalidate`) is offered again and the next display fetches it (still bounded by the
@@ -876,7 +877,7 @@ their own scale and do not follow the chat stages 10…6; every part below is ti
 |---|---|---|
 | `RCFileChange`, `RCFileChangesPartView` | `.cx-files` | Files the agent changed: header «Изменено файлов: N» with the +/− total, rows with a glossy A/M/D badge, dim directory + bold name, own counts; a row tap reports the change. Shared helpers `RCChangeCountsText`, `RCFileChangeBadge`, `RCFileChangeKindName`, `RCChangeCountsAccessibilityText` |
 | `RCChangesStripView` | `.cx-strip` | One-line «Изменения · файлов: N  +a −d ›» control above the history |
-| `RCTerminalPartView` | `.cx-term` | A command: the code-block panel with «ТЕРМИНАЛ», running (amber pulse, «выполняется», red «Стоп» when the app can stop it) or finished («код N · 1,6 с», green for 0, red otherwise, «остановлено»). Tail of 4 lines with «… ещё N стр.», tap expands to the last 200; text wraps in an `RCTextStackView` |
+| `RCTerminalPartView` | `.cx-term` | A command: the code-block panel with «ТЕРМИНАЛ», running (amber pulse, «выполняется», red «Стоп» when the app can stop it) or finished («код N · 1,6 с», green for 0, red otherwise, «остановлено»). Collapsed it is one line «$ команда…» cut to the panel width (status in the header); a tap shows the whole command and the last 200 output lines; text wraps in an `RCTextStackView` |
 | `RCApprovalPartView` | `.cx-approve` | Permission request: blue-lamp header and ring while pending, optional bold target with a tile (network domain), reason · place, the exact command, «Отклонить» / «Разрешить» (44 pt). `busy` shows a spinner after the decision is sent; the app sets `state` when the service confirms. Resolved: «Codex запрашивал разрешение» + «Разрешено» / «Отклонено». `allowTitle` lets tier 2 say «Разрешить…» |
 | `RCTimelineNoteView` | `.cx-gap`, `.cx-working` | Capsule with a lamp («Связь восстановлена · загружено событий: 3») and the activity line «Codex работает…» |
 | `RCDiffHunk`, `RCDiffViewController` | `.cx-diff` | Unified diff of one file: header with badge, path and counts, grey hunk bars, rows with old/new numbers, +/−, char-wrapped monospaced text, green/red tints (dark variants). One table row per line; heights are arithmetic from the monospaced advance |
@@ -1060,3 +1061,30 @@ on the task list, toolbars leaking between screens, row heights, the strips pinn
 over the history, the chart outside its answer card. Not verified: real touches
 (swipe to archive, code typing, sheets), VoiceOver, XL text, the app using these
 screens (no API wiring yet).
+
+`RCFormViewController` (18 November 2026): a two-line Value row reserves only its value's
+real width (up to 130 pt) and the lamp's 14 pt when measuring the second line, so short
+counts no longer squeeze it into three lines; a row with `disclosure` keeps a drawn iOS 6
+chevron after its lamp/value accessory (the stock one is replaced by the accessory view).
+
+## Long-chat navigation and rendering cost — 18 November 2026
+
+Two kit extensions (the prototype has no equivalent), designed in the jade-glass language:
+
+| Class | What it is | States / variants |
+|---|---|---|
+| `RCScrollToBottomButton` | 36-pt glass disc with a jade down arrow in a 44 × 44 target, floating bottom right over a long chat | hidden / shown (fade and grow, 0.18 s), pressed, `hasNewContent` (jade dot: something arrived below); light/dark; VoiceOver "Scroll to the latest message", value "New messages below" |
+| `RCBottomRefreshView` | pull up past the end of a list to refresh; the bottom counterpart of `RCRefreshControl` | idle "Pull up to refresh" (arrow up) → armed after 60 pt "Release to refresh" (arrow turns) → refreshing (spinner, "Refreshing…", 52 pt kept below the content) → `endRefreshing`; `enabled = NO` never arms; engraved text, text-size and light/dark aware; a VoiceOver button that starts the refresh |
+
+Both draw from shared cached images (no layer shadow or mask), so they add no offscreen
+rendering to a scrolling list. The owner forwards two scroll-view delegate calls and does the read;
+the kit does no I/O. Gallery: Chat → Long chat navigation (`chatgptxkit://page/Scroll`;
+`open=1` button up with the dot, `open=3` refreshing), checked on the iPhone in light and dark.
+The conversation screen uses both (`chat.scroll.bottom`, `chat.refresh.bottom`).
+
+Rendering-cost changes to existing components (no visual change; measurements in
+`docs/performance.md`): `RCMarkdownView` text blocks have no `-drawRect:` and cache heights per
+width; `RCCodeBlockView` uses rounded stretchable images instead of `cornerRadius` + `clipsToBounds`;
+`RCActionBar`, `RCUserMessageView` bubbles and `RCDrawerController` rows and headers draw from shared
+cached images and skip unchanged setters; `RCAnswerCardView -discardRenderedText` drops an off-screen
+card's text bitmaps; `RCRevealController` hides the drawer and its shadow while it is closed.

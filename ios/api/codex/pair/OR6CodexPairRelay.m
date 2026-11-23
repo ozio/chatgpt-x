@@ -29,38 +29,45 @@ invalid:if(error)*error=OR6CodexError(@"size_limit",NO);return nil;
 }
 - (NSDictionary *)heartbeat {if(!_stream||_outSequence>=9007199254740991ULL)return nil;return @{@"type":@"ping",@"client_id":_client,@"env_id":_environment,@"stream_id":_stream,@"seq_id":@(++_outSequence),@"state":@"foreground",@"skip_history":@YES,@"cursor":_cursor?:(id)NSNull.null};}
 - (NSArray *)incoming:(NSDictionary *)raw error:(NSError **)error {
-    NSDictionary *e=OR6APIJSONSnapshot(raw,180224);if(!e||!_stream||![e[@"client_id"]isEqual:_client])goto invalid;
-    if(![e[@"env_id"]isEqual:_environment]||![e[@"stream_id"]isEqual:_stream])goto invalid;
+    int why=0;NSDictionary *e=nil;
+    // A task history (thread/turns/list) can be large: up to 4 MB per message, sent whole
+    // or in chunks of up to 150 KB (the reference client's limit per envelope).
+    e=OR6APIJSONSnapshot(raw,4194304+65536);if(!e){OR6CodexPairDebugLog(@"relay envelope too large");{why=1;goto invalid;}}
+    if(!_stream||![e[@"client_id"]isEqual:_client]){OR6CodexPairDebugLog(@"relay envelope for another client");{why=2;goto invalid;}}
+    // Messages of another stream (an earlier connection that resumed the same task) are
+    // not ours: skip them, as the reference client does; they do not count in our sequence.
+    if(![e[@"env_id"]isEqual:_environment]||![e[@"stream_id"]isEqual:_stream])return @[];
     NSString *type=e[@"type"];
-    if([type isEqual:@"ack"]){if(!Integer(e[@"seq_id"],0,9007199254740991ULL)||[e[@"seq_id"]unsignedLongLongValue]>_outSequence)goto invalid;return @[];}
-    if(![@[@"server_message",@"server_message_chunk",@"pong"]containsObject:type]||!Integer(e[@"seq_id"],0,9007199254740991ULL))goto invalid;
+    if([type isEqual:@"ack"]){if(!Integer(e[@"seq_id"],0,9007199254740991ULL)||[e[@"seq_id"]unsignedLongLongValue]>_outSequence){why=4;goto invalid;}return @[];}
+    if(![@[@"server_message",@"server_message_chunk",@"pong"]containsObject:type]||!Integer(e[@"seq_id"],0,9007199254740991ULL)){why=5;goto invalid;}
     uint64_t seq=[e[@"seq_id"]unsignedLongLongValue];
-    if([type isEqual:@"pong"]){if([e[@"status"]isEqual:@"unknown"])goto gap;if(![e[@"status"]isEqual:@"active"])goto invalid;}
+    if([type isEqual:@"pong"]){if([e[@"status"]isEqual:@"unknown"])goto gap;if(![e[@"status"]isEqual:@"active"]){why=6;goto invalid;}}
     if(_hasSequence&&seq<=_lastSequence)return @[];
-    if(_hasSequence&&seq!=_lastSequence+1)goto gap;
+    if(_hasSequence&&seq!=_lastSequence+1){OR6CodexPairDebugLog([NSString stringWithFormat:@"relay sequence gap: %llu after %llu",(unsigned long long)seq,(unsigned long long)_lastSequence]);goto gap;}
     if([type isEqual:@"pong"]){if(_assembly)goto gap;_lastSequence=seq;_hasSequence=YES;return @[];}
     NSDictionary *message=e[@"message"];
     if([type isEqual:@"server_message_chunk"]){
-        if(!Integer(e[@"segment_id"],0,127)||!Integer(e[@"segment_count"],2,128)||!Integer(e[@"message_size_bytes"],1,1048576))goto invalid;
-        NSUInteger index=[e[@"segment_id"]unsignedIntegerValue],count=[e[@"segment_count"]unsignedIntegerValue];if(index>=count)goto invalid;
-        NSData *part=OR6CodexPairDecode64(e[@"message_chunk_base64"]);if(!part.length||part.length>114688)goto invalid;
+        if(!Integer(e[@"segment_id"],0,127)||!Integer(e[@"segment_count"],2,128)||!Integer(e[@"message_size_bytes"],1,4194304)){why=7;goto invalid;}
+        NSUInteger index=[e[@"segment_id"]unsignedIntegerValue],count=[e[@"segment_count"]unsignedIntegerValue];if(index>=count){why=8;goto invalid;}
+        NSData *part=OR6CodexPairDecode64(e[@"message_chunk_base64"]);if(!part.length||part.length>153600){why=9;goto invalid;}
         if(!_assembly){if(index)goto gap;_assembly=[NSMutableData new];_segment=[e copy];_nextSegment=0;}
-        if(![e[@"seq_id"]isEqual:_segment[@"seq_id"]]||![e[@"segment_count"]isEqual:_segment[@"segment_count"]]||![e[@"message_size_bytes"]isEqual:_segment[@"message_size_bytes"]])goto invalid;
+        if(![e[@"seq_id"]isEqual:_segment[@"seq_id"]]||![e[@"segment_count"]isEqual:_segment[@"segment_count"]]||![e[@"message_size_bytes"]isEqual:_segment[@"message_size_bytes"]]){why=10;goto invalid;}
         if(index<_nextSegment)return @[];if(index!=_nextSegment)goto gap;
-        if(_assembly.length+part.length>[e[@"message_size_bytes"]unsignedIntegerValue])goto invalid;
+        if(_assembly.length+part.length>[e[@"message_size_bytes"]unsignedIntegerValue]){why=11;goto invalid;}
         [_assembly appendData:part];_nextSegment++;
         if(_nextSegment<count)return @[];
-        if(_assembly.length!=[e[@"message_size_bytes"]unsignedIntegerValue])goto invalid;
+        if(_assembly.length!=[e[@"message_size_bytes"]unsignedIntegerValue]){why=12;goto invalid;}
         id v=[NSJSONSerialization JSONObjectWithData:_assembly options:0 error:NULL];
-        message=[v isKindOfClass:NSDictionary.class]?OR6APIJSONSnapshot(v,1048576):nil;
+        message=[v isKindOfClass:NSDictionary.class]?OR6APIJSONSnapshot(v,4194304):nil;
         [_assembly release];_assembly=nil;[_segment release];_segment=nil;_nextSegment=0;
     }else if(_assembly)goto gap;
-    if(![message isKindOfClass:NSDictionary.class]||(!message[@"method"]&&!message[@"result"]&&!message[@"error"]))goto invalid;
-    if(e[@"cursor"]&&e[@"cursor"]!=NSNull.null&&!OR6CodexText(e[@"cursor"],8192,NO))goto invalid;
+    if(![message isKindOfClass:NSDictionary.class]||(!message[@"method"]&&!message[@"result"]&&!message[@"error"])){why=13;goto invalid;}
+    if(e[@"cursor"]&&e[@"cursor"]!=NSNull.null&&!OR6CodexText(e[@"cursor"],8192,NO)){why=14;goto invalid;}
     _lastSequence=seq;_hasSequence=YES;if([e[@"cursor"]isKindOfClass:NSString.class]){[_cursor release];_cursor=[e[@"cursor"]copy];}
     return @[message];
 gap:if(error)*error=OR6CodexError(@"uncertain_outcome",YES);return nil;
-invalid:if(error)*error=OR6CodexError(@"schema_mismatch",YES);return nil;
+invalid:OR6CodexPairDebugLog([NSString stringWithFormat:@"relay envelope invalid: check %d, type=%@, keys=%@, message keys=%@, cursor length=%lu",why,[e[@"type"]isKindOfClass:NSString.class]?e[@"type"]:@"?",[[e.allKeys sortedArrayUsingSelector:@selector(compare:)]componentsJoinedByString:@","],[e[@"message"]isKindOfClass:NSDictionary.class]?[[[e[@"message"]allKeys]sortedArrayUsingSelector:@selector(compare:)]componentsJoinedByString:@","]:NSStringFromClass([e[@"message"]class]),(unsigned long)([e[@"cursor"]isKindOfClass:NSString.class]?[e[@"cursor"]length]:0)]);
+    if(error)*error=OR6CodexError(@"schema_mismatch",YES);return nil;
 }
 - (void)dealloc {[_client release];[_environment release];[_stream release];[_cursor release];[_assembly release];[_segment release];[super dealloc];}
 @end

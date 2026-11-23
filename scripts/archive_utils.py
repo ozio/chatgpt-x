@@ -117,11 +117,11 @@ def _entries(entries):
 
 
 def deterministic_zip(entries, epoch):
-    """Return a canonical stored ZIP of FILES (name, bytes, mode) triples.
+    """Return a canonical deflated ZIP of FILES (name, bytes, mode) triples.
 
-    Stored ZIP avoids deflate variability for IPA packaging. Executability is
-    preserved; all other permission bits become 0644/0755. Parent directories
-    are implicit. Input order and host environment do not affect the output.
+    Executability is preserved; all other permission bits become 0644/0755.
+    Parent directories are implicit. For a fixed Python/zlib version, archive
+    bytes are independent of input order.
     """
     epoch = _epoch(epoch)
     files, _ = _entries(entries)
@@ -130,7 +130,7 @@ def deterministic_zip(entries, epoch):
     date_time = (stamp.year, stamp.month, stamp.day, stamp.hour, stamp.minute,
                  stamp.second // 2 * 2)
     target = io.BytesIO()
-    with zipfile.ZipFile(target, "w", compression=zipfile.ZIP_STORED, allowZip64=False) as archive:
+    with zipfile.ZipFile(target, "w", allowZip64=False) as archive:
         for name in sorted(files):
             data, mode = files[name]
             info = zipfile.ZipInfo(name, date_time)
@@ -138,8 +138,8 @@ def deterministic_zip(entries, epoch):
             info.create_version = 20
             info.extract_version = 20
             info.external_attr = (stat.S_IFREG | mode) << 16
-            info.compress_type = zipfile.ZIP_STORED
-            archive.writestr(info, data)
+            archive.writestr(info, data, compress_type=zipfile.ZIP_DEFLATED,
+                             compresslevel=6)
     return _raw(target.getvalue())
 
 

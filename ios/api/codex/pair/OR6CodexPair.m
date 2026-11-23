@@ -29,6 +29,17 @@ static NSNumber *Expiry(id string) {
 - (void)claim:(NSString *)code manual:(BOOL)manual operation:(NSString *)identifier call:(OR6CodexOperation *)call;
 - (void)request:(NSString *)endpoint parameters:(NSDictionary *)parameters call:(OR6CodexOperation *)call done:(OR6APIReply)done;
 @end
+// One paired computer as the environment list reports it (openai remote-control
+// environments: name, online, busy, os, arch, app_server_version, last_seen_at,
+// client_type, installation_id). Only well-typed public fields are kept; the local
+// name and server id of an already known entry survive a refresh.
+static NSDictionary *OR6CodexPairHost(NSDictionary *item,NSString *name,NSArray *known){
+    NSMutableDictionary *h=[NSMutableDictionary dictionaryWithDictionary:@{@"env_id":item[@"env_id"],@"name":name}];
+    for(NSString *k in @[@"os",@"arch",@"app_server_version",@"last_seen_at",@"client_type",@"installation_id",@"kind"])if(OR6CodexText(item[k],256,NO))h[k]=item[k];
+    for(NSString *k in @[@"online",@"busy"])if(OR6APISchemaCheck(item[k],@{@"type":@"boolean"},@{}))h[k]=item[k];
+    for(NSDictionary *old in known)if([old isKindOfClass:NSDictionary.class]&&[old[@"env_id"]isEqual:item[@"env_id"]]){if(OR6CodexText(old[@"alias"],64,NO))h[@"alias"]=old[@"alias"];if(OR6CodexID(old[@"server_id"]))h[@"server_id"]=old[@"server_id"];}
+    return h;
+}
 @implementation OR6CodexPair
 - (id)initWithCredentials:(OR6CodexPairCredentials)source IO:(id<OR6CodexPairIO>)IO vault:(id<OR6CodexPairVault>)vault roots:(NSString *)roots contracts:(NSDictionary *)contracts directory:(NSString *)directory error:(NSError **)error {
     if(!(self=[super init]))return nil;
@@ -151,11 +162,20 @@ corrupt:if(error)*error=OR6CodexError(@"storage_failure",NO);[self release];retu
                 if(![item isKindOfClass:NSDictionary.class]||!OR6CodexID(item[@"env_id"])){[c finish:nil error:OR6CodexError(@"schema_mismatch",NO)];return;}
                 NSString *name=OR6CodexText(item[@"display_name"],256,NO)?item[@"display_name"]:OR6CodexText(item[@"name"],256,NO)?item[@"name"]:item[@"env_id"];
                 BOOL duplicate=NO;for(NSDictionary *host in a)if([host[@"env_id"]isEqual:item[@"env_id"]])duplicate=YES;
-                if(!duplicate&&a.count<16&&![_record[@"forgotten"]containsObject:item[@"env_id"]])[a addObject:@{@"env_id":item[@"env_id"],@"name":name}];
+                if(!duplicate&&a.count<16&&![_record[@"forgotten"]containsObject:item[@"env_id"]])[a addObject:OR6CodexPairHost(item,name,_record[@"environments"])];
             }
             _record[@"environments"]=a;NSError *storage=nil;if(![self save:&storage]){[c finish:nil error:storage];return;}
             [c finish:@{@"data":a,@"nextCursor":r[@"cursor"]?:NSNull.null,@"previousClaimConfirmed":@NO}error:nil];
         }];return c;
+    }
+    if([op isEqual:@"codex.pair.rename-host"]) {
+        // A name shown only on this iPhone; an empty name returns to the computer's own.
+        if(!OR6CodexKeys(p,@[@"environmentId",@"name"],@[])||!OR6CodexID(p[@"environmentId"])||![p[@"name"]isKindOfClass:NSString.class]||[p[@"name"]length]>64)goto invalid;
+        NSString *name=[p[@"name"]stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+        NSMutableArray *a=[NSMutableArray array];BOOL found=NO;
+        for(NSDictionary *host in _record[@"environments"]){if(![host[@"env_id"]isEqual:p[@"environmentId"]]){[a addObject:host];continue;}found=YES;NSMutableDictionary *h=[[host mutableCopy]autorelease];if(name.length)h[@"alias"]=name;else[h removeObjectForKey:@"alias"];[a addObject:h];}
+        if(!found){[c finish:nil error:OR6CodexError(@"not_found",NO)];return c;}
+        _record[@"environments"]=a;NSError *e=nil;BOOL saved=[self save:&e];[c finish:saved?@{}:nil error:e];return c;
     }
     if([op isEqual:@"codex.pair.forget-host"]) {
         if(!OR6CodexKeys(p,@[@"environmentId"],@[])||!OR6CodexID(p[@"environmentId"]))goto invalid;
@@ -228,7 +248,11 @@ invalid:[c finish:nil error:[op isEqual:@"codex.pair.callback"]?OR6CodexPairOAut
     [self request:@"pair"parameters:@{manual?@"manual_pairing_code":@"pairing_code":code,@"client_id":_record[@"clientId"]}call:c done:^(NSDictionary *r,NSError *e){
         if(e){[c finish:nil error:e];return;}
         if(![r[@"client_id"]isEqual:_record[@"clientId"]]||!OR6CodexID(r[@"server_id"])||!OR6CodexID(r[@"environment_id"])){[c finish:nil error:OR6CodexError(@"schema_mismatch",YES)];return;}
-        NSDictionary *host=@{@"env_id":r[@"environment_id"],@"name":r[@"environment_id"],@"server_id":r[@"server_id"]};
+        // Keep what the environment list already told about this computer (its name,
+        // the local name); a new one is named by the list refreshed after pairing.
+        NSMutableDictionary *host=[NSMutableDictionary dictionaryWithDictionary:@{@"env_id":r[@"environment_id"],@"name":r[@"environment_id"]}];
+        for(NSDictionary *known in _record[@"environments"])if([known[@"env_id"]isEqual:r[@"environment_id"]])[host addEntriesFromDictionary:known];
+        host[@"server_id"]=r[@"server_id"];
         if([_record[@"forgotten"]containsObject:host[@"env_id"]]){NSMutableArray *forgotten=[[_record[@"forgotten"]mutableCopy]autorelease];[forgotten removeObject:host[@"env_id"]];_record[@"forgotten"]=forgotten;}
         NSMutableArray *a=[[(_record[@"environments"]?:@[])mutableCopy]autorelease];for(NSInteger index=(NSInteger)a.count-1;index>=0;index--)if([a[(NSUInteger)index][@"env_id"]isEqual:host[@"env_id"]])[a removeObjectAtIndex:(NSUInteger)index];
         if(a.count>=16)[a removeObjectAtIndex:0];[a addObject:host];_record[@"environments"]=a;

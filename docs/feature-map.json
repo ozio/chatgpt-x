@@ -1051,7 +1051,7 @@
    "id": "projects.move_chat",
    "group": "projects",
    "title": "Move a chat to a project",
-   "scenario": "Add an existing conversation to a project or remove it from one.",
+   "scenario": "Choose a destination from the project catalog or remove the chat from its project.",
    "status": "partial",
    "statusLabel": "Partial"
   },
@@ -1067,7 +1067,7 @@
    "id": "projects.files",
    "group": "projects",
    "title": "Project sources",
-   "scenario": "View, add or remove files used by all of a project's chats.",
+   "scenario": "View all source pages, add an already uploaded file, or remove a source.",
    "status": "partial",
    "statusLabel": "Partial"
   },
@@ -1723,9 +1723,9 @@
    "id": "media.file_upload",
    "group": "media",
    "title": "Upload files",
-   "scenario": "Attach a file; track upload and processing, and see an error or limit.",
-   "status": "partial",
-   "statusLabel": "Partial"
+   "scenario": "Attach a file, follow upload and processing, and send it. The TXT path was verified on iPhone 5.",
+   "status": "done",
+   "statusLabel": "Native"
   },
   {
    "id": "media.attachment_remove_replace",

@@ -29,23 +29,29 @@ static UIColor *RCDrawerDim(CGFloat a) { return RCHexA(0xe6f2ec, a); }
 
 typedef enum { RCRowBgNormal, RCRowBgPressed, RCRowBgCurrent } RCRowBg;
 
-@interface RCDrawerRowBackground : UIView { @public RCRowBg _kind; }
+// Row backgrounds are three shared stretchable images (normal, pressed, current)
+// in image views: a drawn background kept a bitmap per cell and was redrawn every
+// time a reused cell showed another chat.
+@interface RCDrawerRowBackground : UIImageView { @public RCRowBg _kind; }
+- (void)setKind:(RCRowBg)kind;
 @end
 @implementation RCDrawerRowBackground
-- (id)initWithKind:(RCRowBg)k { if ((self = [super initWithFrame:CGRectMake(0, 0, 270, 44)])) { _kind = k; self.opaque = NO; self.backgroundColor = [UIColor clearColor]; self.contentMode = UIViewContentModeRedraw; } return self; }
-- (void)drawRect:(CGRect)rect {
-    CGContextRef ctx = UIGraphicsGetCurrentContext();
-    CGRect b = self.bounds;
-    if (_kind == RCRowBgPressed) RCDrawVerticalGradient(ctx, b, [NSArray arrayWithObjects:RCHex(0x3a8a63), RCHex(0x1d6a45), nil], nil);
-    if (_kind == RCRowBgCurrent) {
-        CGContextSetFillColorWithColor(ctx, RCHexA(0, .25).CGColor); CGContextFillRect(ctx, b);
-        RCDrawVerticalGradient(ctx, CGRectMake(0, 0, b.size.width, 4), [NSArray arrayWithObjects:RCHexA(0, .35), RCHexA(0, 0), nil], nil);
-    }
-    CGContextSetFillColorWithColor(ctx, RCHexA(0xffffff, _kind == RCRowBgPressed ? .2 : .07).CGColor);
-    CGContextFillRect(ctx, CGRectMake(0, 0, b.size.width, 1));
-    CGContextSetFillColorWithColor(ctx, RCHexA(0, .35).CGColor);
-    CGContextFillRect(ctx, CGRectMake(0, b.size.height - 1, b.size.width, 1));
++ (UIImage *)imageForKind:(RCRowBg)kind {
+    NSString *key = [NSString stringWithFormat:@"drawer-row-%d", kind];
+    return [RCTheme imageForKey:key size:CGSizeMake(4, 44) capInsets:UIEdgeInsetsMake(5, 1, 2, 1) drawing:^(CGContextRef ctx, CGRect b) {
+        if (kind == RCRowBgPressed) RCDrawVerticalGradient(ctx, b, [NSArray arrayWithObjects:RCHex(0x3a8a63), RCHex(0x1d6a45), nil], nil);
+        if (kind == RCRowBgCurrent) {
+            CGContextSetFillColorWithColor(ctx, RCHexA(0, .25).CGColor); CGContextFillRect(ctx, b);
+            RCDrawVerticalGradient(ctx, CGRectMake(0, 0, b.size.width, 4), [NSArray arrayWithObjects:RCHexA(0, .35), RCHexA(0, 0), nil], nil);
+        }
+        CGContextSetFillColorWithColor(ctx, RCHexA(0xffffff, kind == RCRowBgPressed ? .2 : .07).CGColor);
+        CGContextFillRect(ctx, CGRectMake(0, 0, b.size.width, 1));
+        CGContextSetFillColorWithColor(ctx, RCHexA(0, .35).CGColor);
+        CGContextFillRect(ctx, CGRectMake(0, b.size.height - 1, b.size.width, 1));
+    }];
 }
+- (id)initWithKind:(RCRowBg)k { if ((self = [super initWithImage:[RCDrawerRowBackground imageForKind:k]])) { _kind = k; self.frame = CGRectMake(0, 0, 270, 44); } return self; }
+- (void)setKind:(RCRowBg)kind { if (kind == _kind) return; _kind = kind; self.image = [RCDrawerRowBackground imageForKind:kind]; }
 @end
 
 @interface RCDrawerCell : UITableViewCell { @public UILabel *_count; UIImageView *_glyph; UIView *_dot; UIActivityIndicatorView *_spin; RCDrawerItem *_item; }
@@ -93,8 +99,7 @@ typedef enum { RCRowBgNormal, RCRowBgPressed, RCRowBgCurrent } RCRowBg;
     _dot.backgroundColor = item.dotColor;
     if (item.busy) [_spin startAnimating]; else [_spin stopAnimating];
     _spin.hidden = !item.busy;
-    ((RCDrawerRowBackground *)self.backgroundView)->_kind = item.current ? RCRowBgCurrent : RCRowBgNormal;
-    [self.backgroundView setNeedsDisplay];
+    [(RCDrawerRowBackground *)self.backgroundView setKind:item.current ? RCRowBgCurrent : RCRowBgNormal];
     self.accessibilityLabel = item.count.length ? [NSString stringWithFormat:@"%@, %@", item.title, item.count] : item.title;
     self.accessibilityIdentifier = item.accessibilityIdentifier;
     self.accessibilityTraits = item.current ? (UIAccessibilityTraitButton | UIAccessibilityTraitSelected) : UIAccessibilityTraitButton;
@@ -121,13 +126,13 @@ typedef enum { RCRowBgNormal, RCRowBgPressed, RCRowBgCurrent } RCRowBg;
 
 #pragma mark - Headers and footer
 
-@interface RCDrawerHeader : UIView { @public UILabel *_label; }
+@interface RCDrawerHeader : UIImageView { @public UILabel *_label; }
 @end
 @implementation RCDrawerHeader
 - (id)initWithTitle:(NSString *)title {
-    if ((self = [super initWithFrame:CGRectMake(0, 0, 270, 24)])) {
-        self.contentMode = UIViewContentModeRedraw;
-        self.backgroundColor = [UIColor clearColor];
+    if ((self = [super initWithImage:[RCDrawerHeader backgroundImage]])) {
+        self.frame = CGRectMake(0, 0, 270, 24);
+        self.userInteractionEnabled = YES;
         _label = [[UILabel alloc] initWithFrame:CGRectMake(14, 0, 242, 24)];
         _label.backgroundColor = [UIColor clearColor];
         NSDictionary *a = [NSDictionary dictionaryWithObjectsAndKeys:[UIFont boldSystemFontOfSize:11], NSFontAttributeName, RCDrawerDim(.65), NSForegroundColorAttributeName, [NSNumber numberWithFloat:1], NSKernAttributeName, nil];
@@ -142,13 +147,14 @@ typedef enum { RCRowBgNormal, RCRowBgPressed, RCRowBgCurrent } RCRowBg;
     return self;
 }
 - (void)dealloc { [_label release]; [super dealloc]; }
-- (void)drawRect:(CGRect)rect {
-    CGContextRef ctx = UIGraphicsGetCurrentContext();
-    CGRect b = self.bounds;
-    CGContextSetFillColorWithColor(ctx, [RCTheme linenDarkColor].CGColor); CGContextFillRect(ctx, b);
-    RCDrawVerticalGradient(ctx, b, [NSArray arrayWithObjects:RCHexA(0, .18), RCHexA(0, .32), nil], nil);
-    CGContextSetFillColorWithColor(ctx, RCHexA(0xffffff, .06).CGColor); CGContextFillRect(ctx, CGRectMake(0, 0, b.size.width, 1));
-    CGContextSetFillColorWithColor(ctx, RCHexA(0, .45).CGColor); CGContextFillRect(ctx, CGRectMake(0, b.size.height - 1, b.size.width, 1));
+// Dark linen under a translucent gradient, as a 24-pt strip that stretches sideways.
++ (UIImage *)backgroundImage {
+    return [RCTheme imageForKey:@"drawer-header" size:CGSizeMake(270, 24) capInsets:UIEdgeInsetsMake(0, 1, 0, 1) drawing:^(CGContextRef ctx, CGRect b) {
+        CGContextSetFillColorWithColor(ctx, [RCTheme linenDarkColor].CGColor); CGContextFillRect(ctx, b);
+        RCDrawVerticalGradient(ctx, b, [NSArray arrayWithObjects:RCHexA(0, .18), RCHexA(0, .32), nil], nil);
+        CGContextSetFillColorWithColor(ctx, RCHexA(0xffffff, .06).CGColor); CGContextFillRect(ctx, CGRectMake(0, 0, b.size.width, 1));
+        CGContextSetFillColorWithColor(ctx, RCHexA(0, .45).CGColor); CGContextFillRect(ctx, CGRectMake(0, b.size.height - 1, b.size.width, 1));
+    }];
 }
 @end
 
@@ -214,6 +220,7 @@ typedef enum { RCRowBgNormal, RCRowBgPressed, RCRowBgCurrent } RCRowBg;
     RCDrawerFooter *_footer;
     NSArray *_sections;
     NSString *_searchPlaceholder, *_accountName, *_accountEmail, *_accountInitials;
+    NSMutableDictionary *_headers; // section index and title → header view: plain tables ask again for every header that scrolls in
 }
 @end
 
@@ -231,7 +238,7 @@ typedef enum { RCRowBgNormal, RCRowBgPressed, RCRowBgCurrent } RCRowBg;
 - (void)dealloc {
     _search.delegate = nil; _table.delegate = nil; _table.dataSource = nil;
     [_search release]; [_table release]; [_footer release];
-    [_sections release]; [_searchPlaceholder release]; [_accountName release]; [_accountEmail release]; [_accountInitials release];
+    [_sections release]; [_headers release]; [_searchPlaceholder release]; [_accountName release]; [_accountEmail release]; [_accountInitials release];
     [super dealloc];
 }
 
@@ -272,7 +279,7 @@ typedef enum { RCRowBgNormal, RCRowBgPressed, RCRowBgCurrent } RCRowBg;
 }
 
 - (NSArray *)sections { return _sections; }
-- (void)setSections:(NSArray *)s { [_sections release]; _sections = [s copy]; [_table reloadData]; }
+- (void)setSections:(NSArray *)s { [_sections release]; _sections = [s copy]; if (_headers.count > 24) [_headers removeAllObjects]; [_table reloadData]; }
 - (void)setShowsSearch:(BOOL)v { _showsSearch = v; [self applySearch]; [self.view setNeedsLayout]; }
 - (NSString *)searchPlaceholder { return _searchPlaceholder; }
 - (void)setSearchPlaceholder:(NSString *)p { [_searchPlaceholder release]; _searchPlaceholder = [p copy]; [self applySearch]; }
@@ -302,7 +309,12 @@ RC_ACCOUNT(accountInitials, setAccountInitials, _accountInitials)
 - (CGFloat)tableView:(UITableView *)tv heightForHeaderInSection:(NSInteger)s { return [self sectionAt:s].title.length ? 24 : 0; }
 - (UIView *)tableView:(UITableView *)tv viewForHeaderInSection:(NSInteger)s {
     NSString *t = [self sectionAt:s].title;
-    return t.length ? [[[RCDrawerHeader alloc] initWithTitle:t] autorelease] : nil;
+    if (!t.length) return nil;
+    if (!_headers) _headers = [[NSMutableDictionary alloc] init];
+    NSString *key = [NSString stringWithFormat:@"%ld|%@", (long)s, t];
+    RCDrawerHeader *h = [_headers objectForKey:key];
+    if (!h) { h = [[[RCDrawerHeader alloc] initWithTitle:t] autorelease]; [_headers setObject:h forKey:key]; }
+    return h;
 }
 - (CGFloat)tableView:(UITableView *)tv heightForRowAtIndexPath:(NSIndexPath *)ip {
     RCDrawerSection *sec = [self sectionAt:ip.section];

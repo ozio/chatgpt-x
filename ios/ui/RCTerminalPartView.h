@@ -4,7 +4,8 @@
 // right: running (amber pulsing lamp, «running», red «Stop» capsule when the app can
 // stop it), finished (green lamp for exit 0, red otherwise, «exit N · 1.6 s»,
 // «stopped» when the user stopped it). The body is «$ command» and the output tail:
-// the last 4 lines collapsed with «… N more lines», up to the last 200 expanded.
+// collapsed, one line «$ command…» cut to the width (the status stays in the header);
+// expanded, the whole command and the last 200 output lines.
 // Tapping the body toggles expansion (the delegate relayouts). Text wraps; long
 // output is a label stack (RCTextStackView), never one layer above 2048 pt.
 #import <UIKit/UIKit.h>

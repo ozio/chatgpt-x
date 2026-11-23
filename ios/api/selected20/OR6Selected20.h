@@ -1,6 +1,7 @@
 #import "../priority6all/OR6API6AllCore.h"
 #import "../priority7/OR6API7Network.h"
-@class OR6APIWebAdapter, OR6Files;
+#import "../../OR6Files.h"
+@class OR6APIWebAdapter;
 @protocol OR6API7GPlatform;
 // Selected additions only; all existing API6/7/8/9 contracts stay in the chain.
 NSDictionary *OR6Selected20Registry(NSDictionary *base, NSDictionary *suggestions, NSDictionary *autocomplete, NSError **error);
@@ -22,6 +23,7 @@ BOOL OR6Selected20AllowedRequest(NSURLRequest *request);
 - (void)setImagePreviewResolver:(NSData *(^)(NSString *assetId))resolver;
 // Also resolves a previously opened Library ID to its unchanged current-node cached asset.
 - (NSData *)imagePreviewDataForAsset:(NSString *)assetId;
+- (OR6AssetDataReader)imagePreviewReaderForAsset:(NSString *)assetId;
 - (void)deactivate;
 - (NSDictionary *)diagnostics;
 @end

@@ -49,7 +49,6 @@ static UILabel *RCLabel(UIFont *font, UIColor *color) {
     if ((self = [super initWithFrame:frame])) {
         self.opaque = NO;
         self.backgroundColor = [UIColor clearColor];
-        self.contentMode = UIViewContentModeRedraw;
         _copyMenuEnabled = YES;
         _assistantName = [@"ChatGPT" copy];
         _cutNoteText = [RCL(@"The answer is incomplete") copy];
@@ -227,9 +226,7 @@ RC_COPY_SETTER(ReasoningSteps, _reasoningSteps)
         }
     }
     [self updateTimers];
-    [self setNeedsLayout];
-    [self setNeedsDisplay];
-    [_bar setNeedsDisplay];
+    [self setNeedsLayout]; // no -drawRect: here or in the bar; nothing to redraw
 }
 
 - (void)didMoveToWindow { [super didMoveToWindow]; [self updateTimers]; }
@@ -402,5 +399,10 @@ static CGFloat RCViewHeight(UIView *v, CGFloat width) {
     [m setTargetRect:CGRectMake(pt.x, pt.y, 1, 1) inView:self];
     [m setMenuVisible:YES animated:YES];
 }
+static void RCDiscardLabelBitmaps(UIView *v) {
+    if ([v isKindOfClass:[UILabel class]]) { if (v.layer.contents) { v.layer.contents = nil; [v setNeedsDisplay]; } return; }
+    for (UIView *s in v.subviews) RCDiscardLabelBitmaps(s);
+}
+- (void)discardRenderedText { if (!self.window) RCDiscardLabelBitmaps(self); }
 - (void)menuWillHide:(NSNotification *)n { if (_held) { _held = NO; [self updateCardBackground]; } }
 @end

@@ -4,7 +4,6 @@
 #import "../../OR6Files.h"
 #import <CoreFoundation/CoreFoundation.h>
 #import <dispatch/dispatch.h>
-#import <CommonCrypto/CommonDigest.h>
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <unistd.h>
@@ -80,15 +79,11 @@ NSDictionary*OR6API7GRegistry(NSDictionary*base,NSDictionary*ext,NSError**error)
 - (NSDictionary*)boundAsset:(NSString*)identifier context:(NSDictionary*)ctx error:(NSError**)error{
  NSDictionary*a=[_context isEqual:ctx]?_assetBindings[identifier]:nil;if(!a){if(error)*error=OR6APIError(@"not_found",@"none");return nil;}NSDictionary*actual=[_vault assetForID:identifier error:error];if(![actual isEqual:a]){if(error&&!*error)*error=OR6APIError(@"conflict",@"none");return nil;}return actual;
 }
-- (NSData*)imagePreviewDataForAsset:(NSString*)identifier context:(NSDictionary*)ctx{
+- (OR6AssetDataReader)imagePreviewReaderForAsset:(NSString*)identifier context:(NSDictionary*)ctx{
  if(!NSThread.isMainThread||!OR6API7UUID(identifier)||![_context isEqual:ctx])return nil;
- NSDictionary*a=[self boundAsset:identifier context:ctx error:NULL];
+ NSDictionary*a=_assetBindings[identifier];
  if(!a||![@[@"image/png",@"image/jpeg"]containsObject:a[@"mediaType"]]||[a[@"bytes"]unsignedLongLongValue]>8*1024*1024)return nil;
- NSURL*u=[_vault URLForAssetID:identifier error:NULL];NSData*d=u?[NSData dataWithContentsOfURL:u]:nil;
- if(!d.length||d.length!=[a[@"bytes"]unsignedLongLongValue])return nil;
- unsigned char digest[CC_SHA256_DIGEST_LENGTH];CC_SHA256(d.bytes,(CC_LONG)d.length,digest);char hex[65];
- for(NSUInteger i=0;i<sizeof(digest);i++)snprintf(hex+2*i,3,"%02x",digest[i]);
- return [[NSString stringWithUTF8String:hex]isEqual:a[@"sha256"]]?d:nil;
+ return [_vault verifiedDataReaderForAsset:identifier matching:a];
 }
 - (NSArray*)takeExportURLs:(NSString*)token context:(NSDictionary*)ctx{if(!NSThread.isMainThread||![_context isEqual:ctx])return nil;NSDictionary*r=[[_exports[token]retain]autorelease];[_exports removeObjectForKey:token];NSTimeInterval age=NSProcessInfo.processInfo.systemUptime-[r[@"time"]doubleValue];if(!r||age<0||age>300)return nil;NSMutableArray*URLs=[NSMutableArray array];for(NSString*identifier in r[@"assetIds"]){if(![self boundAsset:identifier context:ctx error:NULL])return nil;NSURL*u=[_vault URLForAssetID:identifier error:NULL];if(!u)return nil;[URLs addObject:u];}return URLs;}
 - (id<OR6APITask>)execute:(NSString*)op parameters:(NSDictionary*)p context:(NSDictionary*)ctx event:(OR6APIEvent)event completion:(OR6APIReply)reply{

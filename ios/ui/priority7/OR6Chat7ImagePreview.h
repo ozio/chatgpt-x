@@ -18,6 +18,7 @@
 #import <Foundation/Foundation.h>
 #import <CoreGraphics/CoreGraphics.h>
 #import "OR6Chat7Models.h"
+#import "../../OR6Files.h"
 
 // Automatic display probe of one rendered image part: < 0 gone (the part left its window),
 // 0 not on screen now, > 0 on screen. Runs on the main thread only while the image is queued.
@@ -28,7 +29,9 @@ extern "C" {
 #endif
 // Trusted composition host only (coordinator): exact current asset binding → bounded PNG/JPEG
 // bytes, or nil. nil clears it (teardown).
-void OR6Chat7SetImagePreviewResolver(NSData *(^resolver)(NSString *assetId));
+// Resolve the current binding on the main thread. The returned reader owns
+// that immutable binding, so it can verify and read on a worker.
+void OR6Chat7SetImagePreviewResolver(OR6AssetDataReader (^resolver)(NSString *assetId));
 BOOL OR6Chat7ImagePreviewAvailable(void);
 // Trusted app-only bytes for a currently bound vault image; never a Core DTO.
 NSData *OR6Chat7LoadedImageData(NSString *assetId);

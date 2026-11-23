@@ -1,6 +1,6 @@
 #import "../OR6APICore.h"
 #import "OR6API8Network.h"
-@class OR6Files;
+#import "../../OR6Files.h"
 // Trusted remote attachment source. Handles are owner/draft-bound; this source
 // never supplies bytes, file paths or credentials. The Media host outlives it.
 @protocol OR6API8RemoteAssets <NSObject>
@@ -22,6 +22,7 @@
 - (id<OR6APITask>)resumeProcessingAsset:(NSString*)asset operation:(NSString*)operation context:(NSDictionary*)context completion:(OR6APIReply)reply;
 // Trusted host only: current-owner local PNG/JPEG bytes, with length/hash checks.
 - (NSData*)imagePreviewDataForAsset:(NSString*)identifier context:(NSDictionary*)context;
+- (OR6AssetDataReader)imagePreviewReaderForAsset:(NSString*)identifier context:(NSDictionary*)context;
 // Trusted native import only: validate the exact vault descriptor and bytes,
 // then register a local asset for this already-current owner/generation. This
 // does not upload or attach it. Public parameters cannot invoke this binding.

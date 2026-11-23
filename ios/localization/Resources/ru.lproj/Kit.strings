@@ -1038,6 +1038,8 @@ Thanks, Anna</key>
 	<string>Изображения</string>
 	<key>Images and GPTs are stage 6; library is stage 7 (folders, favorites, and grid are stage 6).</key>
 	<string>Изображения и GPT — этап 6, библиотека — этап 7 (папки, избранное и сетка — 6).</string>
+	<key>In a long chat</key>
+	<string>В длинном чате</string>
 	<key>In detail</key>
 	<string>Подробно</string>
 	<key>In project</key>
@@ -1162,6 +1164,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Выход: переворот к входу</string>
 	<key>Long agentic work</key>
 	<string>Долгая самостоятельная работа</string>
+	<key>Long chat navigation</key>
+	<string>Навигация по длинному чату</string>
 	<key>Long text</key>
 	<string>Длинный текст</string>
 	<key>Low</key>
@@ -1216,6 +1220,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>В задачу</string>
 	<key>Message</key>
 	<string>Сообщение</string>
+	<key>Message %ld</key>
+	<string>Сообщение %ld</string>
 	<key>Message body</key>
 	<string>Текст письма</string>
 	<key>Mic off</key>
@@ -1274,6 +1280,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Новый PIN</string>
 	<key>New Task</key>
 	<string>Новая задача</string>
+	<key>New below</key>
+	<string>Новое ниже</string>
 	<key>New branch in a separate worktree</key>
 	<string>Новая ветка в отдельном worktree</string>
 	<key>New chat</key>
@@ -1282,6 +1290,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Новый чат (переключатель — этап 8)</string>
 	<key>New chat in project “Vacation”. Its files and instructions are included.</key>
 	<string>Новый чат в проекте «Отпуск». Учитываются его файлы и инструкции.</string>
+	<key>New messages below</key>
+	<string>Ниже есть новые сообщения</string>
 	<key>New project</key>
 	<string>Новый проект</string>
 	<key>New task</key>
@@ -1532,6 +1542,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Подготовка отправки… %d с</string>
 	<key>Preparing…</key>
 	<string>Подготовка…</string>
+	<key>Pressed</key>
+	<string>Нажата</string>
 	<key>Preview unavailable</key>
 	<string>Предпросмотр недоступен</string>
 	<key>Preview: tap → download → shown</key>
@@ -1558,6 +1570,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Открыт pull request #42</string>
 	<key>Pull to refresh</key>
 	<string>Потяните, чтобы обновить</string>
+	<key>Pull up to refresh</key>
+	<string>Потяните вверх, чтобы обновить</string>
 	<key>Putting together a two-day plan</key>
 	<string>Собираю план на два дня</string>
 	<key>Python: reading CSV</key>
@@ -1646,6 +1660,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Запись %@</string>
 	<key>Recording 0:07</key>
 	<string>Запись 0:07</string>
+	<key>Refresh</key>
+	<string>Обновить</string>
 	<key>Refreshes this conversation and its title</key>
 	<string>Обновляет этот чат и его название</string>
 	<key>Refreshing…</key>
@@ -1654,6 +1670,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Другой вариант</string>
 	<key>Release notes for 1.0.1</key>
 	<string>Заметки к выпуску 1.0.1</string>
+	<key>Release to refresh</key>
+	<string>Отпустите, чтобы обновить</string>
 	<key>Remind me about the meeting</key>
 	<string>Напомни про встречу</string>
 	<key>Remove %@</key>
@@ -1784,6 +1802,12 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Экран, собранный из компонентов</string>
 	<key>Screens</key>
 	<string>Экраны</string>
+	<key>Scroll to the latest message</key>
+	<string>К последнему сообщению</string>
+	<key>Scroll up: the button appears most of a screen above the newest message; a jade dot means something new arrived below. Pull up past the end to refresh.</key>
+	<string>Прокрутите вверх: кнопка появляется почти за экран от последнего сообщения, зелёная точка значит, что ниже появилось новое. Потяните вверх за концом списка, чтобы обновить.</string>
+	<key>Scroll-to-bottom button</key>
+	<string>Кнопка «вниз»</string>
 	<key>Search</key>
 	<string>Поиск</string>
 	<key>Search GPTs</key>
@@ -1870,6 +1894,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Покажите QR-код</string>
 	<key>Showcase</key>
 	<string>Витрина</string>
+	<key>Shown</key>
+	<string>Показана</string>
 	<key>Shown (real image)</key>
 	<string>Показано (настоящее изображение)</string>
 	<key>Shown for reference. You can change this in the web version.</key>

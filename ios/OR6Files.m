@@ -133,7 +133,7 @@ static NSString *OR6MediaType(const unsigned char *p, size_t n, BOOL text) {
     // HTML remains an inert file; callers must never render any vault file in a web view.
     return text ? @"text/plain" : @"application/octet-stream";
 }
-static NSDictionary *OR6Stream(int source, int destination, unsigned long long maximum, NSError **error) {
+static NSDictionary *OR6Stream(int source, int destination, unsigned char *capture, unsigned long long maximum, NSError **error) {
     CC_SHA256_CTX hash;CC_SHA256_Init(&hash);
     unsigned char buffer[32768],prefix[64];size_t prefixLength=0;unsigned long long total=0;
     OR6TextState text={0,0,0,YES};
@@ -143,8 +143,9 @@ static NSDictionary *OR6Stream(int source, int destination, unsigned long long m
         if ((unsigned long long)n>maximum-total) {OR6Fail(error,5,@"files.file_limit");return nil;}
         total+=(unsigned long long)n;
         if (prefixLength<sizeof(prefix)) {size_t take=MIN((size_t)n,sizeof(prefix)-prefixLength);memcpy(prefix+prefixLength,buffer,take);prefixLength+=take;}
-        for (ssize_t i=0;i<n;i++) OR6TextByte(&text,buffer[i]);
+        for (ssize_t i=0;text.valid && i<n;i++) OR6TextByte(&text,buffer[i]);
         CC_SHA256_Update(&hash,buffer,(CC_LONG)n);
+        if (capture) memcpy(capture+total-n,buffer,(size_t)n);
         if (destination>=0 && !OR6WriteAll(destination,buffer,(size_t)n)) {OR6Fail(error,3,@"files.write");return nil;}
     }
     unsigned char digest[CC_SHA256_DIGEST_LENGTH];CC_SHA256_Final(digest,&hash);
@@ -363,7 +364,7 @@ static NSDictionary *OR6Stream(int source, int destination, unsigned long long m
     if ((unsigned long long)before.st_size>_fileBytes) {close(source);OR6Fail(error,5,@"files.file_limit");return nil;}
     NSArray *rows=[self records:error];if (!rows) {close(source);return nil;}
     if (cache) { // the same bytes already cached: that asset is reused (and counts as used now), no second copy
-        NSDictionary *hash=OR6Stream(source,-1,_fileBytes,error);
+        NSDictionary *hash=OR6Stream(source,-1,NULL,_fileBytes,error);
         if (!hash || lseek(source,0,SEEK_SET)!=0) {close(source);if (!error || !*error) OR6Fail(error,3,@"files.read");return nil;}
         for (NSDictionary *row in rows) if ([row[@"sha256"] isEqual:hash[@"sha256"]] && [row[@"bytes"] isEqual:hash[@"bytes"]] && [self isCache:row[@"id"]]) {close(source);[self touch:row[@"id"]];return row;}
     }
@@ -383,7 +384,7 @@ static NSDictionary *OR6Stream(int source, int destination, unsigned long long m
     NSString *txn=[self transaction:identifier],*partial=[self path:identifier suffix:@".partial"],*blob=[self path:identifier suffix:@".blob"],*metaPartial=[self path:identifier suffix:@".metadata-partial"],*meta=[self path:identifier suffix:@".plist"];
     if (![self prepareTransaction:identifier operation:@"import" error:error]) {close(source);return nil;}
     int output=open(partial.fileSystemRepresentation,O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW,0600);
-    NSDictionary *stream=output>=0 ? OR6Stream(source,output,MIN(_fileBytes,_totalBytes-total),error) : nil;
+    NSDictionary *stream=output>=0 ? OR6Stream(source,output,NULL,MIN(_fileBytes,_totalBytes-total),error) : nil;
     struct stat after,sourcePath,currentRoot;
     BOOL unchanged=!fstat(source,&after) && OR6SameStat(before,after)
         && !lstat([root stringByAppendingPathComponent:name].fileSystemRepresentation,&sourcePath) && OR6SameStat(before,sourcePath)
@@ -433,23 +434,57 @@ static NSDictionary *OR6Stream(int source, int destination, unsigned long long m
         NSDictionary *result=[self recover:error] ? [self descriptor:identifier error:error] : nil;[self end];return result;
     }
 }
+- (BOOL)verifyBlob:(NSString *)identifier descriptor:(NSDictionary *)row capture:(unsigned char *)capture error:(NSError **)error {
+    NSString *path=[self path:identifier suffix:@".blob"];
+    struct stat before,after,pathState;
+    int fd=OR6OpenRegular(path,&before);
+    unsigned long long maximum=capture ? [row[@"bytes"] unsignedLongLongValue] : _fileBytes;
+    NSDictionary *stream=fd>=0 ? OR6Stream(fd,-1,capture,maximum,error) : nil;
+    BOOL valid=stream && !fstat(fd,&after) && OR6SameStat(before,after) && !lstat(path.fileSystemRepresentation,&pathState)
+        && OR6SameStat(before,pathState) && [stream[@"bytes"] isEqual:row[@"bytes"]] && [stream[@"sha256"] isEqual:row[@"sha256"]]
+        && [stream[@"mediaType"] isEqual:row[@"mediaType"]] && [self roots:error];
+    if (fd>=0 && close(fd)) valid=NO;
+    if (valid) [self touch:identifier]; // a read is a use: cache eviction is least recently used
+    else if (!error || !*error) OR6Fail(error,4,@"files.integrity");
+    return valid;
+}
 - (NSURL *)URLForAssetID:(NSString *)identifier error:(NSError **)error {
     if (error) *error=nil;
     @synchronized(OR6Files.class) {
         if (!OR6ID(identifier)) {OR6Fail(error,1,@"files.id");return nil;}if (![self begin:error]) return nil;
         NSDictionary *row=[self recover:error] ? [self descriptor:identifier error:error] : nil;NSURL *result=nil;
-        if (row) {
-            NSString *path=[self path:identifier suffix:@".blob"];struct stat before,after,pathState;int fd=OR6OpenRegular(path,&before);
-            NSDictionary *stream=fd>=0 ? OR6Stream(fd,-1,_fileBytes,error) : nil;
-            BOOL valid=stream && !fstat(fd,&after) && OR6SameStat(before,after) && !lstat(path.fileSystemRepresentation,&pathState)
-                && OR6SameStat(before,pathState) && [stream[@"bytes"] isEqual:row[@"bytes"]] && [stream[@"sha256"] isEqual:row[@"sha256"]]
-                && [stream[@"mediaType"] isEqual:row[@"mediaType"]] && [self roots:error];
-            if (fd>=0 && close(fd)) valid=NO;
-            if (valid) {result=[NSURL fileURLWithPath:path];[self touch:identifier];} // a read is a use: cache eviction is least recently used
-            else if (!error || !*error) OR6Fail(error,4,@"files.integrity");
+        if (row && [self verifyBlob:identifier descriptor:row capture:NULL error:error])
+            result=[NSURL fileURLWithPath:[self path:identifier suffix:@".blob"]];
+        [self end];return result;
+    }
+}
+- (NSData *)readVerifiedAsset:(NSString *)identifier matching:(NSDictionary *)expected {
+    @synchronized(OR6Files.class) {
+        if (![self begin:NULL]) return nil;
+        NSData *result=nil;
+        NSDictionary *row=[self recover:NULL] ? [self descriptor:identifier error:NULL] : nil;
+        BOOL match=row!=nil;
+        for (NSString *key in expected) {
+            if (![row[key] isEqual:expected[key]]) {match=NO;break;}
+        }
+        NSUInteger length=[row[@"bytes"] unsignedIntegerValue];
+        if (match && length && length<=_fileBytes) {
+            unsigned char *bytes=malloc(length);
+            if (bytes && [self verifyBlob:identifier descriptor:row capture:bytes error:NULL])
+                result=[NSData dataWithBytesNoCopy:bytes length:length freeWhenDone:YES];
+            else free(bytes);
         }
         [self end];return result;
     }
+}
+- (OR6AssetDataReader)verifiedDataReaderForAsset:(NSString *)identifier matching:(NSDictionary *)descriptor {
+    if (!OR6ID(identifier) || ![descriptor isKindOfClass:NSDictionary.class] ||
+        ![descriptor[@"sha256"] isKindOfClass:NSString.class] ||
+        ![descriptor[@"bytes"] isKindOfClass:NSNumber.class] ||
+        ![descriptor[@"mediaType"] isKindOfClass:NSString.class]) return nil;
+    NSString *assetID=[[identifier copy] autorelease];
+    NSDictionary *expected=[[descriptor copy] autorelease];
+    return [[^{return [self readVerifiedAsset:assetID matching:expected];} copy] autorelease];
 }
 - (BOOL)markCacheAssetID:(NSString *)identifier error:(NSError **)error {
     if (error) *error=nil;

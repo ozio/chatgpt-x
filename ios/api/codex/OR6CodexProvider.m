@@ -20,6 +20,7 @@ static NSDictionary*Input(NSString*text){return@{@"type":@"text",@"text":text,@"
  NSDictionary*p=OR6APIJSONSnapshot(raw,[op isEqual:@"codex.attachments.prepare"]?2*1024*1024:65536);if(_deactivated||![ctx isEqual:_context]){cb(nil,OR6CodexError(@"stale_context",NO));return nil;}if(!p||!OR6CodexText(op,128,NO)){cb(nil,OR6CodexError(@"invalid_request",NO));return nil;}
  if([self handles7:op])return[self execute7:op parameters:p completion:cb];
  if([self handles8:op])return[self execute8:op parameters:p completion:cb];
+ if([self handles9:op])return[self execute9:op parameters:p completion:cb];
  OR6CodexOperation*call=[[[OR6CodexOperation alloc]init]autorelease];[_active addObject:call];call->reply=[^(NSDictionary*r,NSError*e){[_active removeObject:call];cb(r,e);}copy];OR6APIReply finish=^(NSDictionary*r,NSError*e){[call finish:r error:e];};
  NSString*method=nil;NSMutableDictionary*params=[[p mutableCopy]autorelease];NSString*identifier=p[@"operationID"];[params removeObjectForKey:@"operationID"];
  if([op isEqual:@"codex.home.get"]||[op isEqual:@"codex.secure-setup.status"]){if(p.count)goto invalid;finish([_session status],nil);return call;}

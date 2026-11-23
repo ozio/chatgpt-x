@@ -24,8 +24,8 @@ what a feature does, update both files in the same commit.
 
 | Status | Features |
 |---|---:|
-| ✅ Native | 172 |
-| 🟡 Partial | 20 |
+| ✅ Native | 173 |
+| 🟡 Partial | 19 |
 | 🌐 Opens the website | 14 |
 | ⚪ Written, not exposed | 6 |
 | 🔧 Client API only | 157 |
@@ -219,9 +219,9 @@ what a feature does, update both files in the same commit.
 | ✅ | Delete a project | Delete a project with its contents, after warning about losing chats and files. | `projects.delete` |
 | ✅ | Project instructions | Set the style and topical context for all of a project's conversations. | `projects.instructions` |
 | ✅ | New chat in a project | Start a conversation with the selected project's context. | `projects.chat` |
-| 🟡 | Move a chat to a project | Add an existing conversation to a project or remove it from one. | `projects.move_chat` |
+| 🟡 | Move a chat to a project | Choose a destination from the project catalog or remove the chat from its project. | `projects.move_chat` |
 | 🟡 | Project memory | Choose default or isolated project memory, if the server allows. | `projects.memory` |
-| 🟡 | Project sources | View, add or remove files used by all of a project's chats. | `projects.files` |
+| 🟡 | Project sources | View all source pages, add an already uploaded file, or remove a source. | `projects.files` |
 | 🔧 | Linked project sources | Add materials from Library, a Space or connected apps. | `projects.source_links` |
 | 🔧 | Create a text source | Create text material directly as a project source. | `projects.text_source` |
 | 🔧 | Share a project | Share a project and manage participant access. | `projects.share` |
@@ -328,7 +328,7 @@ what a feature does, update both files in the same commit.
 | 🔧 | Preview and save video | Play a video, scrub through it and save it to Photos. | `media.preview_video` |
 | 🔧 | Audio attachment from a recording | Record an audio attachment in the input field; it differs from dictation to text. | `media.record_audio_attachment` |
 | 🔧 | Play an audio attachment | Listen to recorded or received audio and remove the attachment before sending. | `media.audio_attachment_playback` |
-| 🟡 | Upload files | Attach a file; track upload and processing, and see an error or limit. | `media.file_upload` |
+| ✅ | Upload files | Attach a file, follow upload and processing, and send it. The TXT path was verified on iPhone 5. | `media.file_upload` |
 | 🟡 | Remove or replace an attachment | Remove a selected item or confirm replacing the current attachment. | `media.attachment_remove_replace` |
 | ✅ | Attachment limits | Show that the current model blocks uploads, attachments are used up, or the daily quota is reached. | `media.attachment_constraints` |
 | ✅ | Unavailable or expired file | Explain that availability has expired and offer to upload the file again. | `media.file_expiry` |

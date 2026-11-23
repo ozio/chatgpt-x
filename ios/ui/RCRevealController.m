@@ -64,6 +64,16 @@ NSString *const RCRevealControllerWillOpenDrawerNotification = @"RCRevealControl
     _catcher.accessibilityLabel = RCL(@"Close menu");
     _catcher.accessibilityTraits = UIAccessibilityTraitButton;
     [self installFront:_front];
+    [self setUnderlayVisible:NO];
+}
+
+// While the drawer is closed the front screen covers it completely: the drawer is
+// hidden and the front's shadow switched off, so scrolling a chat does not make
+// Core Animation composite the drawer's list and blur a full-height shadow on
+// every frame. Both come back as soon as the drawer starts to open.
+- (void)setUnderlayVisible:(BOOL)visible {
+    _drawer.view.hidden = !visible;
+    _frontContainer.layer.shadowOpacity = visible ? .55 : 0;
 }
 
 - (void)viewDidLayoutSubviews {
@@ -110,8 +120,9 @@ NSString *const RCRevealControllerWillOpenDrawerNotification = @"RCRevealControl
     _front.view.accessibilityElementsHidden = open;
     _drawer.view.accessibilityElementsHidden = !open;
     void (^move)(void) = ^{ [self placeFront:open ? _drawerWidth : 0]; };
-    if (animated) [UIView animateWithDuration:.3 delay:0 options:UIViewAnimationOptionCurveEaseOut | UIViewAnimationOptionBeginFromCurrentState animations:move completion:nil];
-    else move();
+    if (open) [self setUnderlayVisible:YES];
+    if (animated) [UIView animateWithDuration:.3 delay:0 options:UIViewAnimationOptionCurveEaseOut | UIViewAnimationOptionBeginFromCurrentState animations:move completion:^(BOOL done) { (void)done; if (!_open && _frontContainer.frame.origin.x == 0) [self setUnderlayVisible:NO]; }];
+    else { move(); if (!open) [self setUnderlayVisible:NO]; }
     if (open) [_front.view endEditing:YES];
     UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, nil);
 }
@@ -124,6 +135,7 @@ NSString *const RCRevealControllerWillOpenDrawerNotification = @"RCRevealControl
     switch (g.state) {
         case UIGestureRecognizerStateBegan:
             _panStart = _frontContainer.frame.origin.x;
+            [self setUnderlayVisible:YES];
             if (!_open) { [_front.view endEditing:YES]; [[NSNotificationCenter defaultCenter] postNotificationName:RCRevealControllerWillOpenDrawerNotification object:self]; }
             break;
         case UIGestureRecognizerStateChanged: [self placeFront:MIN(_drawerWidth, MAX(0, _panStart + tx))]; break;

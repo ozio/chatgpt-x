@@ -20,6 +20,9 @@
 #import "../api/revisit67content/OR6Rev67Content.h"
 #import "../api/revisit67account/OR6Rev67Account.h"
 #import "OR6ChatPreparationFactory.h"
+#ifdef OR6_ENGINE_COMPARISON
+#import "../yozora/OR6EngineComparison.h"
+#endif
 #import "OR6ChatCoordinator.h"
 #import "OR6ChatNativeProvider.h"
 #import "../api/OR6APIWebAdapter.h"
@@ -93,6 +96,10 @@
 @end
 @implementation OR6ChatCoordinator
 @synthesize root=_root;
+static OR6AssetDataReader PreviewReaderWithFallback(OR6AssetDataReader first, OR6AssetDataReader fallback) {
+ if(!first||!fallback)return first?:fallback;
+ return [[^{return first()?:fallback();} copy] autorelease];
+}
 - (id)initWithWindow:(UIWindow*)window error:(NSError**)error{
  if(!(self=[super init]))return nil;_active=YES;
  NSString*roots=[NSBundle.mainBundle pathForResource:@"roots"ofType:@"pem"];NSString*registryPath=[NSBundle.mainBundle pathForResource:@"contracts"ofType:@"json"];NSData*data=[NSData dataWithContentsOfFile:registryPath];NSDictionary*registry=data?[NSJSONSerialization JSONObjectWithData:data options:0 error:NULL]:nil;
@@ -176,9 +183,17 @@
  OR6API7AllComposition*composition=_api7;OR6Chat7SetExportResolver(composition?^NSArray*(NSString*token){return[composition exportURLsForToken:token];}:nil);
  // Trusted host only: an asset of the exact current binding → bounded PNG/JPEG bytes for the in-app preview (never through Core JSON).
  OR6API8Media*previewMedia=_media8;__block OR6APICore*previewCore=_core;OR6APIWebAdapter*previewReads=_reads;
- NSData*(^priorPreview)(NSString*)=composition?^NSData*(NSString*assetId){NSData*d=[composition imagePreviewDataForAsset:assetId];if(d)return d;NSString*key=previewReads.contextKey;return key?[previewMedia imagePreviewDataForAsset:assetId context:@{@"key":key,@"generation":previewCore.diagnostics[@"generation"]}]:nil;}:nil;
+ OR6AssetDataReader (^priorReader)(NSString*)=composition?^OR6AssetDataReader(NSString*assetId){
+  OR6AssetDataReader bound=[composition imagePreviewReaderForAsset:assetId];
+  NSString*key=previewReads.contextKey;
+  OR6AssetDataReader media=key?[previewMedia imagePreviewReaderForAsset:assetId context:@{@"key":key,@"generation":previewCore.diagnostics[@"generation"]}]:nil;
+  return PreviewReaderWithFallback(bound,media);
+ }:nil;
+ NSData*(^priorPreview)(NSString*)=priorReader?^NSData*(NSString*assetId){OR6AssetDataReader read=priorReader(assetId);return read?read():nil;}:nil;
  [_selected20 setImagePreviewResolver:priorPreview];[_rev67Content setImagePreviewResolver:priorPreview];OR6Selected20Provider*selectedPreview=_selected20;
- OR6Chat7SetImagePreviewResolver(composition?^NSData*(NSString*assetId){NSData*d=[selectedPreview imagePreviewDataForAsset:assetId];return d?:priorPreview(assetId);}:nil);
+ OR6Chat7SetImagePreviewResolver(priorReader?^OR6AssetDataReader(NSString*assetId){
+  return PreviewReaderWithFallback([selectedPreview imagePreviewReaderForAsset:assetId],priorReader(assetId));
+ }:nil);
  if([_core isKindOfClass:OR6Rev5AllCore.class]){OR6Rev5Host*liveHost=_rev5Host;[(OR6Rev5AllCore*)_core setLiveContextSource:^NSDictionary*{return liveHost.liveContext;}];}
  if(!_core||!_auth||!_reads||!_web){[self release];return nil;}
  __block OR6ChatCoordinator*owner=self;_binding8=[[OR6API8Binding alloc]initWithCore:_core adapter:_reads session:_session invalidate:^{[owner invalidateProviders];}changed:nil];
@@ -295,8 +310,10 @@
  if(_api6)for(NSString*k in @[@"6a",@"6b",@"6c",@"6d",@"6e",@"6f"]){id p=[_api6 providerForModule:k];if([p respondsToSelector:@selector(diagnostics)]){NSDictionary*v=[p diagnostics];if([v isKindOfClass:NSDictionary.class])d[k]=v;}}
  return d; // provider diagnostics contain counts/flags only, no identity or credential values
 }
-- (NSDictionary*)summary{
- NSDictionary*d=_session.diagnostics;BOOL busy=[d[@"busy"]boolValue]||[_session.phase isEqual:@"signing_in"];NSString*state=busy?@"validating":_session.authenticated?@"authenticated":[_session.phase isEqual:@"signed_out"]?@"signed_out":[_session.phase isEqual:@"reauthentication_required"]?@"login_required":@"recovery_required";
+- (NSDictionary*)summary{return[self summaryFromDiagnostics:_session.diagnostics];}
+// The session's diagnostics are not cheap (cookie records are checked): a receipt pass reads them once.
+- (NSDictionary*)summaryFromDiagnostics:(NSDictionary*)d{
+ BOOL busy=[d[@"busy"]boolValue]||[_session.phase isEqual:@"signing_in"];NSString*state=busy?@"validating":_session.authenticated?@"authenticated":[_session.phase isEqual:@"signed_out"]?@"signed_out":[_session.phase isEqual:@"reauthentication_required"]?@"login_required":@"recovery_required";
  return @{@"state":state,@"authenticated":@(_session.authenticated),@"revision":d[@"revision"],@"renewable":@(_session.renewable),@"expiresAt":NSNull.null,@"cleanupPending":d[@"legacyCleanupPending"]};
 }
 - (BOOL)chatCodexAvailable{return _codex.available;}
@@ -328,7 +345,15 @@
 - (void)chatSignOut{if(_login)return;[_pendingConversation release];_pendingConversation=nil;[_interactionId release];_interactionId=nil;[_web clearRecoveryForCurrentAccount];_recoveryChecked=YES;[self runAuth:@"auth.logout"];if(!_session.authenticated)[NSUserDefaults.standardUserDefaults removeObjectForKey:@"ChatGPTXUI9RecordingID"];}
 - (NSDictionary*)chatRecoveryForConversation:(NSString*)identifier{return _session.authenticated&&![_session.diagnostics[@"busy"]boolValue]?[_web recoverySnapshotForConversation:identifier]:nil;}
 - (void)chatSignIn{[self chatSignInWithProvider:@"google"];}
-- (void)chatSignInWithProvider:(NSString*)provider{if(_login)return;if(![@[@"google",@"email"]containsObject:provider]||![OR6AuthEngine()[@"webPortAvailable"]boolValue]){[_root showSessionError:OR6APIError(@"capability_unavailable",@"none")];return;}[_core perform:@"auth.begin"parameters:@{@"provider":provider}event:nil completion:^(NSDictionary*r,NSError*e){[_interactionId release];_interactionId=[r[@"interactionId"]copy];if(e)[_root showSessionError:e];[self requestSync];}];}
+- (void)chatSignInWithProvider:(NSString*)provider{
+#ifdef OR6_ENGINE_COMPARISON
+ (void)provider;OR6EngineComparisonPreviewLogin();
+#elif defined(OR6_ENGINE_APP)
+ [self presentProvider:provider generation:0 completion:nil];
+#else
+ if(_login)return;if(![@[@"google",@"email"]containsObject:provider]||![OR6AuthEngine()[@"webPortAvailable"]boolValue]){[_root showSessionError:OR6APIError(@"capability_unavailable",@"none")];return;}[_core perform:@"auth.begin"parameters:@{@"provider":provider}event:nil completion:^(NSDictionary*r,NSError*e){[_interactionId release];_interactionId=[r[@"interactionId"]copy];if(e)[_root showSessionError:e];[self requestSync];}];
+#endif
+}
 - (id<OR6APITask>)presentProvider:(NSString*)provider generation:(NSUInteger)generation completion:(void(^)(NSString*))completion{
  if(![@[@"google",@"email"]containsObject:provider]||_login||_root.presentedViewController)return nil;
  [_loginCompletion release];_loginCompletion=[completion copy];_login=[[OR6WebLoginController alloc]initWithSession:_session generation:generation];_login.delegate=self;
@@ -358,8 +383,11 @@
 // UI6 auxiliary reads and form calls need not emit transport notifications.
 // Sample only local diagnostics while foreground; no account polling. Write only
 // changed snapshots, so an idle screen causes no repeated flash writes.
-- (void)observeReceipt{if(!_active||!_started||_receiptTimer)return;_receiptTimer=[[NSTimer timerWithTimeInterval:1 target:self selector:@selector(receiptTick:)userInfo:nil repeats:YES]retain];[[NSRunLoop mainRunLoop]addTimer:_receiptTimer forMode:NSRunLoopCommonModes];}
+// The receipt (Documents/ChatUIState.json, read by the install tooling) gathers every module's
+// diagnostics on the main thread. Default run-loop mode only: it waits while a finger scrolls or a list
+// decelerates (UITrackingRunLoopMode) instead of costing a frame once a second in the middle of it.
+- (void)observeReceipt{if(!_active||!_started||_receiptTimer)return;_receiptTimer=[[NSTimer timerWithTimeInterval:1 target:self selector:@selector(receiptTick:)userInfo:nil repeats:YES]retain];[[NSRunLoop mainRunLoop]addTimer:_receiptTimer forMode:NSDefaultRunLoopMode];}
 - (void)receiptTick:(NSTimer*)timer{(void)timer;[self writeReceipt];}
-- (void)writeReceipt{if(!_root)return;NSDictionary*r=@{@"schema":@1,@"bundleID":@"io.ozio.chatgptx",@"pid":@((int)getpid()),@"session":[self summary],@"sessionDiagnostics":_session.diagnostics,@"engine":OR6AuthEngine(),@"core":_core.diagnostics,@"priority9":_priority9.diagnostics,@"priority7":_api7?_api7.diagnostics:@{@"issue":_api7Issue?:@"absent"},@"priority6":_api6?_api6.diagnostics:@{@"issue":_api6Issue?:@"absent"},@"priority6Runtime":[self api6RuntimeDiagnostics],@"priority5":_api5.diagnostics?:@{},@"api5Host":_rev5Host.diagnostics?:@{},@"api5FamilyPolicy":_rev5Family.diagnostics?:@{},@"revisit5":@{@"asr":_rev5ASR.diagnostics?:@{},@"local":_rev5Local.diagnostics?:@{},@"content":_rev5Content.diagnostics?:@{},@"system":_rev5System.diagnostics?:@{}},@"selected20":_selected20.diagnostics?:@{},@"voiceRealtime":_voice8.diagnostics?:@{},@"revisit67":@{@"local":_rev67Local.diagnostics?:@{},@"content":_rev67Content.diagnostics?:@{},@"account":_rev67Account.diagnostics?:@{},@"personalPolicy":_rev67Personal.diagnostics?:@{}},@"codex":_codex.diagnostics?:@{},@"codexQR":OR6ChatCodexPairQRDiagnostics(),@"ui":_root.diagnostics,@"web":_web.diagnostics,@"restores":@(_restores),@"renews":@(_renews),@"changes":@(_changes),@"requiresMacBridge":@NO,@"credentialValuesExported":@NO};if([_receiptSnapshot isEqual:r])return;NSString*dir=NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES)[0];NSData*encoded=[NSJSONSerialization dataWithJSONObject:r options:0 error:NULL];if(encoded&&[encoded writeToFile:[dir stringByAppendingPathComponent:@"ChatUIState.json"]atomically:YES]){[_receiptSnapshot release];_receiptSnapshot=[[NSJSONSerialization JSONObjectWithData:encoded options:0 error:NULL]retain];}}
+- (void)writeReceipt{if(!_root)return;NSDictionary*sessionDiagnostics=_session.diagnostics;NSDictionary*r=@{@"schema":@1,@"bundleID":NSBundle.mainBundle.bundleIdentifier,@"pid":@((int)getpid()),@"session":[self summaryFromDiagnostics:sessionDiagnostics],@"sessionDiagnostics":sessionDiagnostics,@"engine":OR6AuthEngine(),@"core":_core.diagnostics,@"priority9":_priority9.diagnostics,@"priority7":_api7?_api7.diagnostics:@{@"issue":_api7Issue?:@"absent"},@"priority6":_api6?_api6.diagnostics:@{@"issue":_api6Issue?:@"absent"},@"priority6Runtime":[self api6RuntimeDiagnostics],@"priority5":_api5.diagnostics?:@{},@"api5Host":_rev5Host.diagnostics?:@{},@"api5FamilyPolicy":_rev5Family.diagnostics?:@{},@"revisit5":@{@"asr":_rev5ASR.diagnostics?:@{},@"local":_rev5Local.diagnostics?:@{},@"content":_rev5Content.diagnostics?:@{},@"system":_rev5System.diagnostics?:@{}},@"selected20":_selected20.diagnostics?:@{},@"voiceRealtime":_voice8.diagnostics?:@{},@"revisit67":@{@"local":_rev67Local.diagnostics?:@{},@"content":_rev67Content.diagnostics?:@{},@"account":_rev67Account.diagnostics?:@{},@"personalPolicy":_rev67Personal.diagnostics?:@{}},@"codex":_codex.diagnostics?:@{},@"codexQR":OR6ChatCodexPairQRDiagnostics(),@"ui":_root.diagnostics,@"web":_web.diagnostics,@"restores":@(_restores),@"renews":@(_renews),@"changes":@(_changes),@"requiresMacBridge":@NO,@"credentialValuesExported":@NO};if([_receiptSnapshot isEqual:r])return;NSString*dir=NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES)[0];NSData*encoded=[NSJSONSerialization dataWithJSONObject:r options:0 error:NULL];if(encoded&&[encoded writeToFile:[dir stringByAppendingPathComponent:@"ChatUIState.json"]atomically:YES]){[_receiptSnapshot release];_receiptSnapshot=[[NSJSONSerialization JSONObjectWithData:encoded options:0 error:NULL]retain];}}
 - (void)dealloc{[_voice8 deactivate];_voice8.core=nil;[_voice8 release];_voice8=nil;[_rev5Observer setWorkspaceChanged:nil];[_rev5Observer setWorkspaceAllowed:nil];[_rev5Workspace setWorkspaceAllowed:nil];[_rev5Workspace setContextChanged:nil];[_rev5Device setPresenter:nil];[_rev67Content setMailPresenter:nil];[_rev67Local deactivate];OR6Chat6SetTrustedHost(nil);OR6Chat7SetExportResolver(nil);OR6Chat7SetImagePreviewResolver(nil);[NSNotificationCenter.defaultCenter removeObserver:self];if(_authHost)((OR6ChatAuthHost*)_authHost)->owner=nil;_auth.observer=nil;[_binding8 stop];[self deactivate];[_login stop];[_login release];[_loginCompletion release];[_interactionId release];[_binding8 release];[_root release];[_codex release];[_core release];[_selected20 release];[_rev5ASR release];[_rev5Local release];[_rev5Device release];[_rev5Content release];[_rev5System release];[_api5 release];[_api5Tiers release];[_api5Adapter release];[_rev5Observer release];[_rev5Workspace release];[_rev5Host release];[_rev5Family release];[_rev67Local release];[_rev67Content release];[_rev67Account release];[_rev67Personal release];[_playbackDevice release];[_api6 release];[_api6Issue release];[_api6Tiers release];[_api7 release];[_api7Issue release];[_priority9 release];[_priority8 release];[_media8 release];[_auth release];[_web release];[_reads release];[_session release];[_webHost removeFromSuperview];[_webHost release];[_authHost release];[_pendingConversation release];[_receiptSnapshot release];[super dealloc];}
 @end

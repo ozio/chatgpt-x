@@ -31,11 +31,13 @@ RCKIT_SOURCES += RCPlanPartView.m
 RCKIT_SOURCES += RCGoalStripView.m RCRatingRowView.m RCStatsRowView.m
 # Codex section screens (docs/codex-ui.md): task list, empty state, compose fields, pairing.
 RCKIT_SOURCES += RCTaskCell.m RCListHeaderView.m RCEmptyStateView.m RCComposeFieldView.m RCCodeEntryView.m RCSetupStepsView.m RCDeviceHeaderView.m
+# Long-chat navigation: scroll-to-bottom button and pull-up refresh (docs/performance.md).
+RCKIT_SOURCES += RCScrollToBottomButton.m RCBottomRefreshView.m
 RCKIT_FILES := $(addprefix $(RCKIT_DIR)/,$(RCKIT_SOURCES))
 RCKIT_CFLAGS := -fno-objc-arc -fblocks -I$(THEOS_PROJECT_DIR)/$(RCKIT_DIR)
 RCKIT_FRAMEWORKS := UIKit Foundation CoreGraphics CoreText
 RCKIT_RESOURCE_DIRS := $(RCKIT_DIR)/Resources
 ifeq ($(OR6_UI_GALLERY),1)
-RCKIT_FILES += $(addprefix $(RCKIT_DIR)/gallery/,RCGalleryViewController.m RCGalleryDemos.m RCGalleryDemos2.m RCGalleryDemos3.m RCGalleryDemos8.m RCGalleryDemos7.m RCGalleryDemos9.m RCGalleryDemos10.m)
+RCKIT_FILES += $(addprefix $(RCKIT_DIR)/gallery/,RCGalleryViewController.m RCGalleryDemos.m RCGalleryDemos2.m RCGalleryDemos3.m RCGalleryDemos8.m RCGalleryDemos7.m RCGalleryDemos9.m RCGalleryDemos10.m RCGalleryDemos11.m)
 RCKIT_CFLAGS += -DOR6_UI_GALLERY=1 -I$(THEOS_PROJECT_DIR)/$(RCKIT_DIR)/gallery
 endif

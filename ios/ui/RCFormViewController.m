@@ -29,6 +29,16 @@
 static UIFont *RCFormTitleFont(void) { return [UIFont boldSystemFontOfSize:[RCTheme bodyFont].pointSize + 1]; }
 static UIFont *RCFormSmallFont(void) { return [UIFont systemFontOfSize:[RCTheme bodyFont].pointSize - 2]; }
 static UIFont *RCFormFieldFont(void) { return [UIFont systemFontOfSize:[RCTheme bodyFont].pointSize]; }
+// The iOS 6 disclosure chevron, drawn: used when a row's own accessory (lamp, count)
+// would otherwise hide the stock one.
+static UIImage *RCFormChevron(void) {
+    BOOL dark = [RCTheme isDark];
+    return [RCTheme imageForKey:(dark ? @"form-chevron-d" : @"form-chevron") size:CGSizeMake(10, 14) capInsets:UIEdgeInsetsZero drawing:^(CGContextRef ctx, CGRect r) {
+        CGContextSetLineWidth(ctx, 3); CGContextSetLineCap(ctx, kCGLineCapSquare); CGContextSetLineJoin(ctx, kCGLineJoinMiter);
+        CGContextSetStrokeColorWithColor(ctx, RCHex(dark ? 0x6b7f75 : 0x878787).CGColor);
+        CGContextMoveToPoint(ctx, 2.5, 2.5); CGContextAddLineToPoint(ctx, 7, 7); CGContextAddLineToPoint(ctx, 2.5, 11.5); CGContextStrokePath(ctx);
+    }];
+}
 static const char kRCFormRowKey = 0;
 // Wi-Fi style check in the left gutter; an empty image of the same size keeps rows aligned.
 static UIImage *RCFormLeadingCheck(BOOL on) {
@@ -142,7 +152,9 @@ static UIImage *RCFormLeadingCheck(BOOL on) {
     CGFloat w = (t.bounds.size.width ? t.bounds.size.width : 320) - 20 - 20; // grouped inset + cell padding
     if (row.leadingCheck) w -= 20 + 10; else if (row.glyph.length) w -= 29 + 10;
     if (row.detailButton) w -= 34;
-    if (row.kind == RCFormRowValue && row.value.length) w -= 130;
+    // The value takes what it needs (a count is narrow), up to 130 pt, and the lamp 14.
+    if (row.kind == RCFormRowValue && row.value.length) w -= MIN(130, ceil([row.value sizeWithFont:(row.subtitle.length ? RCFormSmallFont() : RCFormFieldFont())].width) + 12);
+    if (row.kind == RCFormRowValue && row.showsLamp) w -= 14;
     if (row.kind == RCFormRowSwitch) w -= 79 + 8;
     if (row.kind == RCFormRowCheck || row.disclosure) w -= 24;
     return MAX(80, w);
@@ -205,6 +217,7 @@ static UIImage *RCFormLeadingCheck(BOOL on) {
                 UIView *box = [[[UIView alloc] initWithFrame:CGRectZero] autorelease]; CGFloat x = 0;
                 if (row.showsLamp) { RCLampView *l = [[[RCLampView alloc] initWithDiameter:9] autorelease]; l.state = row.lamp; l.center = CGPointMake(5, 11); [box addSubview:l]; x = 14; }
                 if (twoLines && row.value.length) { UILabel *v = [[[UILabel alloc] initWithFrame:CGRectZero] autorelease]; v.backgroundColor = [UIColor clearColor]; v.font = RCFormSmallFont(); v.textColor = [RCTheme linkColor]; v.text = row.value; [v sizeToFit]; v.frame = CGRectMake(x, 0, MIN(v.frame.size.width, 120), 22); [box addSubview:v]; x += v.frame.size.width; }
+                if (row.disclosure) { UIImageView *chev = [[[UIImageView alloc] initWithImage:RCFormChevron()] autorelease]; chev.frame = CGRectMake(x + 9, 4, 10, 14); [box addSubview:chev]; x += 19; }
                 box.frame = CGRectMake(0, 0, MAX(x, 10), 22); c.accessoryView = box;
             }
             if (row.detailButton && !row.busy) {

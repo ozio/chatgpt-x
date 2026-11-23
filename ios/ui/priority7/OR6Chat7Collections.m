@@ -21,7 +21,7 @@ void OR6Chat7RememberProject(NSDictionary *p) {
     if (![p[@"projectId"] isKindOfClass:NSString.class] || ![p[@"name"] isKindOfClass:NSString.class]) return;
     if (!gProjects) gProjects = [NSMutableArray new];
     for (NSDictionary *o in [[gProjects copy] autorelease]) if ([o[@"projectId"] isEqual:p[@"projectId"]]) [gProjects removeObject:o];
-    [gProjects insertObject:@{@"projectId": p[@"projectId"], @"name": p[@"name"]} atIndex:0];
+    [gProjects insertObject:@{@"projectId": p[@"projectId"], @"name": p[@"name"], @"canWrite": @([p[@"canWrite"] isEqual:@YES])} atIndex:0];
     while (gProjects.count > 12) [gProjects removeLastObject];
 }
 NSArray *OR6Chat7RecentProjects(void) { return gProjects ? [[gProjects copy] autorelease] : @[]; }
@@ -376,14 +376,31 @@ static NSString *ProjectRoute(NSString *text) {
 - (void)dealloc { [_queryTimer invalidate]; _list.delegate = nil; [_list cancel]; [_list release]; [_listItems release]; [_listNext release]; [_query release]; [super dealloc]; }
 @end
 
-@interface OR6Chat7ProjectScreen : OR6Chat7ListForm { NSString *_projectId; OR6Chat7Call *_chats, *_files, *_memory; NSMutableArray *_chatItems; NSString *_chatsNext; }
+@interface OR6Chat7ProjectSourcePicker : RCFormViewController <RCFormDelegate> {
+@public void (^chosen)(RCFormViewController *, NSDictionary *);
+}
+@end
+@implementation OR6Chat7ProjectSourcePicker
+- (void)viewDidLoad { [super viewDidLoad]; self.delegate = self; }
+- (void)form:(RCFormViewController *)form didSelectRow:(RCFormRow *)row {
+    if (chosen) chosen(form, row.userInfo);
+}
+- (void)dealloc { self.delegate = nil; [chosen release]; [super dealloc]; }
+@end
+
+@interface OR6Chat7ProjectScreen : OR6Chat7ListForm {
+    NSString *_projectId; OR6Chat7Call *_chats, *_files, *_memory, *_uploads;
+    NSMutableArray *_chatItems, *_fileItems; NSString *_chatsNext, *_filesNext;
+}
+- (void)showUploadedSources;
 - (id)initWithCore:(OR6APICore *)core navigator:(id<OR6Chat7Navigator>)nav project:(NSString *)projectId;
 @end
 @implementation OR6Chat7ProjectScreen
 - (id)initWithCore:(OR6APICore *)core navigator:(id<OR6Chat7Navigator>)nav project:(NSString *)projectId {
     if ((self = [super initWithCore:core navigator:nav title:OR6L(@"Project")])) {
-        _projectId = [projectId copy]; _chatItems = [NSMutableArray new];
+        _projectId = [projectId copy]; _chatItems = [NSMutableArray new]; _fileItems = [NSMutableArray new];
         _chats = [[OR6Chat7Call alloc] initWithCore:core]; _chats.delegate = self; _files = [[OR6Chat7Call alloc] initWithCore:core]; _files.delegate = self; _memory = [[OR6Chat7Call alloc] initWithCore:core]; _memory.delegate = self;
+        _uploads = [[OR6Chat7Call alloc] initWithCore:core]; _uploads.delegate = self;
     }
     return self;
 }
@@ -391,7 +408,11 @@ static NSString *ProjectRoute(NSString *text) {
     [_read perform:@"projects.get" parameters:@{@"projectId": _projectId}];
     [_chatItems removeAllObjects]; [_chatsNext release]; _chatsNext = nil;
     if (OR6Chat7On(_core, @"projects.conversations")) [_chats perform:@"projects.conversations" parameters:@{@"projectId": _projectId, @"pageToken": NSNull.null, @"limit": @20}];
-    if (OR6Chat7On(_core, @"projects.filesList")) [_files perform:@"projects.filesList" parameters:@{@"projectId": _projectId, @"pageToken": NSNull.null, @"limit": @20}];
+    [_fileItems removeAllObjects]; [_filesNext release]; _filesNext = nil;
+    if (OR6Chat7On(_core, @"projects.filesList")) [self readFiles];
+}
+- (void)readFiles {
+    [_files perform:@"projects.filesList" parameters:@{@"projectId": _projectId, @"pageToken": _filesNext ?: (id)NSNull.null, @"limit": @20}];
 }
 - (NSDictionary *)project { NSDictionary *p = _memory.result[@"projectId"] ? _memory.result : _read.result; return [p[@"projectId"] isEqual:_projectId] ? p : nil; }
 // Stage 6 (API6C): «⋯» with rename/appearance, instructions and delete, each only when granted.
@@ -415,7 +436,45 @@ static NSString *ProjectRoute(NSString *text) {
     if (m == _read && !_read.busy && [self project]) { OR6Chat7RememberProject([self project]); self.title = [self project][@"name"]; }
     if (m == _read && !_read.busy) [self renderActions];
     if (m == _chats && !_chats.busy && !_chats.error && [_chats.result[@"items"] isKindOfClass:NSArray.class]) { [_chatItems addObjectsFromArray:_chats.result[@"items"]]; [_chatsNext release]; _chatsNext = [_chats.result[@"nextPageToken"] isKindOfClass:NSString.class] ? [_chats.result[@"nextPageToken"] copy] : nil; }
+    if (m == _files && !_files.busy && !_files.error && _files.result) {
+        [_fileItems addObjectsFromArray:_files.result[@"items"]];
+        [_filesNext release]; _filesNext = [_files.result[@"nextPageToken"] isKindOfClass:NSString.class] ? [_files.result[@"nextPageToken"] copy] : nil;
+    }
+    if (m == _uploads && !_uploads.busy && _uploads.result) [self showUploadedSources];
     [super chat8ModelChanged:m];
+}
+- (void)showUploadedSources {
+    UINavigationController *navigation = self.navigationController;
+    if (navigation.topViewController != self || !self.view.window) return;
+    NSArray *files = _uploads.result[@"items"];
+    if (!files.count) {
+        [RCHUD showText:OR6L(@"Upload a file in a chat first. You can add it here once it is ready.") kind:RCHUDTextOnly inView:self.view.window seconds:2.7];
+        return;
+    }
+    NSMutableArray *rows = [NSMutableArray array];
+    for (NSDictionary *file in files) {
+        RCFormRow *row = [RCFormRow rowWithKind:RCFormRowValue title:file[@"name"]];
+        row.value = OR6Chat8Bytes([file[@"bytes"] unsignedLongLongValue]); row.glyph = @"file"; row.tile = RCTileBlue;
+        row.disclosure = YES; row.userInfo = file;
+        [rows addObject:row];
+    }
+    OR6Chat7ProjectSourcePicker *picker = [[[OR6Chat7ProjectSourcePicker alloc] init] autorelease];
+    picker.title = OR6L(@"Add file to project");
+    picker.sections = @[[RCFormSection sectionWithTitle:OR6L(@"Files") rows:rows]];
+    NSUInteger generation = OR6Chat7Generation(_core);
+    picker->chosen = [^(RCFormViewController *form, NSDictionary *file) {
+        if (generation != OR6Chat7Generation(_core)) return;
+        OR6Chat8ShowSheet(form.view.window, file[@"name"], @[OR6L(@"Add file to project")], nil, ^(NSInteger index, NSString *title) {
+            (void)title;
+            if (index != 0 || generation != OR6Chat7Generation(_core) || form.navigationController.topViewController != form) return;
+            [form.navigationController popViewControllerAnimated:YES];
+            NSString *intent = [NSString stringWithFormat:@"project-file-add:%@:%@", _projectId, file[@"fileId"]];
+            OR6Chat7RunWrite(self.view.window, _core, @"projects.filesAdd", @{@"projectId": _projectId, @"files": @[file]}, intent, @"projects.reconcile", OR6L(@"Source added."), ^(NSDictionary *receipt) {
+                (void)receipt; [self load];
+            });
+        });
+    } copy];
+    [navigation pushViewController:picker animated:YES];
 }
 - (void)render {
     NSDictionary *p = [self project]; NSMutableArray *sections = [NSMutableArray array];
@@ -437,13 +496,22 @@ static NSString *ProjectRoute(NSString *text) {
     if (_chats.busy) [chats addObject:[self note:OR6L(@"Loading…")]]; else if (_chats.error) [chats addObject:[self note:OR6Chat7ErrorText(_chats.error)]]; else if (_chatsNext) [chats addObject:[self button:OR6L(@"Show more") info:@"chats-more" identifier:@"chat.project.chats_more"]]; else if (!chats.count && OR6Chat7On(_core, @"projects.conversations")) [chats addObject:[self note:OR6L(@"No chats in this project.")]];
     if (chats.count) [sections addObject:[RCFormSection sectionWithTitle:OR6L(@"Chats") rows:chats]];
     NSMutableArray *files = [NSMutableArray array];
-    for (NSDictionary *f in ([_files.result[@"items"] isKindOfClass:NSArray.class] ? _files.result[@"items"] : @[])) {
+    for (NSDictionary *f in _fileItems) {
         RCFormRow *r = [RCFormRow rowWithKind:RCFormRowValue title:f[@"name"]]; r.value = [f[@"bytes"] isKindOfClass:NSNumber.class] ? OR6Chat8Bytes([f[@"bytes"] unsignedLongLongValue]) : nil; r.glyph = @"file"; r.tile = RCTileBlue;
         if (write && OR6Chat7On(_core, @"projects.filesRemove")) { r.disclosure = YES; r.userInfo = @{@"file": f}; }
         [files addObject:r];
     }
-    if (_files.busy) [files addObject:[self note:OR6L(@"Loading…")]]; else if (_files.error) [files addObject:[self note:OR6Chat7ErrorText(_files.error)]];
-    if (files.count) { RCFormSection *fs = [RCFormSection sectionWithTitle:OR6L(@"Sources") rows:files]; fs.footer = OR6L(@"Adding sources needs files uploaded in this session; removing a source does not delete the file from your Library."); [sections addObject:fs]; }
+    if (_files.busy) [files addObject:[self note:OR6L(@"Loading…")]];
+    else if (_files.error) {
+        [files addObject:[self note:OR6Chat7ErrorText(_files.error)]];
+        if (OR6Chat7Retryable(_files.error)) [files addObject:[self button:OR6L(@"Read again") info:@"files-more" identifier:@"chat.project.files_retry"]];
+    } else if (_filesNext) [files addObject:[self button:OR6L(@"Show more") info:@"files-more" identifier:@"chat.project.files_more"]];
+    if (write && OR6Chat7AllOn(_core, @[@"projects.uploads.list", @"projects.filesAdd", @"projects.reconcile"])) {
+        RCFormRow *add = [self button:OR6L(@"Add file to project") info:@"add-file" identifier:@"chat.project.files_add"];
+        add.busy = _uploads.busy; [files addObject:add];
+        if (_uploads.error) [files addObject:[self note:OR6Chat7ErrorText(_uploads.error)]];
+    }
+    if (files.count) { RCFormSection *fs = [RCFormSection sectionWithTitle:OR6L(@"Sources") rows:files]; [sections addObject:fs]; }
     self.sections = sections;
 }
 - (void)form:(RCFormViewController *)f didSelectRow:(RCFormRow *)row {
@@ -451,6 +519,8 @@ static NSString *ProjectRoute(NSString *text) {
     if ([i isEqual:@"reload"]) { if (OR6Chat7Retryable(_read.error)) [self load]; }
     else if ([i isEqual:@"memory"]) [_memory perform:@"projects.memoryGet" parameters:@{@"projectId": _projectId}];
     else if ([i isEqual:@"chats-more"]) [_chats perform:@"projects.conversations" parameters:@{@"projectId": _projectId, @"pageToken": _chatsNext, @"limit": @20}];
+    else if ([i isEqual:@"files-more"] && !_files.busy) [self readFiles];
+    else if ([i isEqual:@"add-file"] && !_uploads.busy && [p[@"canWrite"] isEqual:@YES]) [_uploads perform:@"projects.uploads.list" parameters:@{}];
     else if ([i isEqual:@"new"] && p) [_nav chat7NewChatInProject:p];
     else if ([i isEqual:@"memory-update"]) {
         [OR6Chat7Runner runWithCore:_core op:@"projects.memoryUpdate" params:@{@"projectId": _projectId, @"memoryScope": @"project-only"} intent:[@"project-memory:" stringByAppendingString:_projectId] reconcile:@"projects.reconcile" view:self.view.window done:OR6L(@"Project memory changed.") finished:^(NSDictionary *r) { (void)r; [self load]; }];
@@ -465,7 +535,11 @@ static NSString *ProjectRoute(NSString *text) {
     NSDictionary *f = [[_sheetItem retain] autorelease]; if (n != s.destructiveButtonIndex || !f) return;
     [OR6Chat7Runner runWithCore:_core op:@"projects.filesRemove" params:@{@"projectId": _projectId, @"fileId": f[@"fileId"]} intent:[NSString stringWithFormat:@"project-file:%@:%@", _projectId, f[@"fileId"]] reconcile:@"projects.reconcile" view:self.view.window done:OR6L(@"Source removed.") finished:^(NSDictionary *r) { (void)r; [self load]; }];
 }
-- (void)dealloc { for (OR6Chat7Call *c in @[_chats, _files, _memory]) { c.delegate = nil; [c cancel]; } [_chats release]; [_files release]; [_memory release]; [_chatItems release]; [_chatsNext release]; [_projectId release]; [super dealloc]; }
+- (void)dealloc {
+    for (OR6Chat7Call *c in @[_chats, _files, _memory, _uploads]) { c.delegate = nil; [c cancel]; }
+    [_chats release]; [_files release]; [_memory release]; [_uploads release];
+    [_chatItems release]; [_fileItems release]; [_chatsNext release]; [_filesNext release]; [_projectId release]; [super dealloc];
+}
 @end
 
 #pragma mark - Shared snapshot (shares.get, read only)
@@ -578,6 +652,40 @@ NSArray *OR6Chat7ConversationActions(OR6APICore *c, NSDictionary *v) {
 @end
 static OR6Chat7Prompt *Prompt(void (^b)(NSInteger, NSString *)) { OR6Chat7Prompt *p = [[OR6Chat7Prompt alloc] init]; p->block = [b copy]; return p; } // released after the choice
 
+static void ChooseMoveProject(UIViewController *host, OR6APICore *core, NSString *token, void (^chosen)(id)) {
+    UIView *view = host.view.window;
+    if (!view) return;
+    NSUInteger generation = OR6Chat7Generation(core);
+    void (^show)(NSArray *, NSString *) = ^(NSArray *projects, NSString *next) {
+        if (generation != OR6Chat7Generation(core) || host.view.window != view || host.presentedViewController) return;
+        NSMutableArray *destinations = [NSMutableArray array];
+        NSMutableArray *titles = [NSMutableArray array];
+        for (NSDictionary *project in projects) {
+            if (![project[@"canWrite"] isEqual:@YES]) continue;
+            [destinations addObject:project[@"projectId"]];
+            [titles addObject:project[@"name"]];
+        }
+        [titles addObject:OR6L(@"Remove from project")];
+        if (next) [titles addObject:OR6L(@"Show more")];
+        OR6Chat8ShowSheet(view, OR6L(@"Move to project"), titles, nil, ^(NSInteger index, NSString *title) {
+            (void)title;
+            if (index < 0 || generation != OR6Chat7Generation(core) || host.view.window != view) return;
+            if ((NSUInteger)index < destinations.count) chosen(destinations[(NSUInteger)index]);
+            else if ((NSUInteger)index == destinations.count) chosen(NSNull.null);
+            else if (next && (NSUInteger)index == destinations.count + 1) ChooseMoveProject(host, core, next, chosen);
+        });
+    };
+    if (!OR6Chat6On(core, @"projects.list")) { show(OR6Chat7RecentProjects(), nil); return; }
+    RCHUD *busy = [RCHUD showText:OR6L(@"Loading…") kind:RCHUDBusy inView:view seconds:0];
+    [core perform:@"projects.list" parameters:@{@"pageToken": token ?: (id)NSNull.null, @"query": @""} event:nil completion:^(NSDictionary *response, NSError *error) {
+        [busy hide];
+        if (generation != OR6Chat7Generation(core) || host.view.window != view) return;
+        if (error) { [RCHUD showText:OR6Chat7ErrorText(error) kind:RCHUDTextOnly inView:view seconds:2.2]; return; }
+        NSString *next = [response[@"nextPageToken"] isKindOfClass:NSString.class] ? response[@"nextPageToken"] : nil;
+        show(response[@"items"], next);
+    }];
+}
+
 void OR6Chat7RunConversationAction(UIViewController *host, OR6APICore *core, NSString *action, NSDictionary *v, id<OR6Chat7Navigator> nav) {
     NSString *cid = v[@"id"]; UIView *view = host.view.window ?: host.view; if (![cid isKindOfClass:NSString.class]) return;
     void (^run)(NSString *, NSDictionary *, NSString *, NSString *, NSString *) = ^(NSString *op, NSDictionary *p, NSString *intent, NSString *done, NSString *change) {
@@ -624,16 +732,10 @@ void OR6Chat7RunConversationAction(UIViewController *host, OR6APICore *core, NSS
         }];
         [c prepare];
     } else if ([action isEqual:@"move"]) {
-        NSArray *projects = OR6Chat7RecentProjects();
-        UIActionSheet *s = [[[UIActionSheet alloc] initWithTitle:OR6L(@"Move to project") delegate:Prompt(^(NSInteger i, NSString *t) {
-            NSInteger k = i; id dest = (k >= 0 && (NSUInteger)k < projects.count) ? projects[(NSUInteger)k][@"projectId"] : NSNull.null;
-            if (dest == NSNull.null && ![t isEqual:OR6L(@"Remove from project")]) return;
-            run(@"projects.moveConversation", @{@"projectId": dest, @"conversationId": cid}, [@"move:" stringByAppendingString:cid], dest == NSNull.null ? OR6L(@"Removed from the project.") : OR6L(@"Moved to the project."), @"moved");
-        }) cancelButtonTitle:nil destructiveButtonTitle:nil otherButtonTitles:nil] autorelease];
-        for (NSDictionary *p in projects) [s addButtonWithTitle:p[@"name"]];
-        [s addButtonWithTitle:OR6L(@"Remove from project")];
-        s.cancelButtonIndex = [s addButtonWithTitle:OR6L(@"Cancel")];
-        [s showInView:view];
+        if (!OR6Chat7ConversationUUID(cid) || !OR6Chat7On(core, @"projects.moveConversation")) return;
+        ChooseMoveProject(host, core, nil, ^(id destination) {
+            run(@"projects.moveConversation", @{@"projectId": destination, @"conversationId": cid}, [@"move:" stringByAppendingString:cid], destination == NSNull.null ? OR6L(@"Removed from the project.") : OR6L(@"Moved to the project."), @"moved");
+        });
     } else if ([action isEqual:@"files"]) {
         [host.navigationController pushViewController:OR6Chat7CreateConversationFiles(core, cid, nav) animated:YES];
     }

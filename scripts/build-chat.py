@@ -4,7 +4,21 @@ import argparse, hashlib, importlib.util, json, os, plistlib, shutil, subprocess
 from pathlib import Path
 from archive_utils import deterministic_zip
 R=Path(__file__).resolve().parents[1]
-p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--acceptance',action='store_true');p.add_argument('--webport-probe-bundled',action='store_true',help='temporary physical bundled-engine acceptance; final build uses system priority');p.add_argument('--webport-runtime',type=Path,default=R/'.artifacts/webport-bundle-20261114/runtime-v2');p.add_argument('--build-number',type=int,default=11);a=p.parse_args();O=a.output.resolve();assert not O.exists();O.mkdir(parents=True)
+p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--acceptance',action='store_true');p.add_argument('--webport-probe-bundled',action='store_true',help='temporary physical bundled-engine acceptance; final build uses system priority');p.add_argument('--webport-runtime',type=Path,default=R/'.artifacts/webport-bundle-20261114/runtime-v2');p.add_argument('--build-number',type=int,default=11);engines=p.add_mutually_exclusive_group();engines.add_argument('--engine-comparison',choices=['webport','yozora'],help='private, separately identified comparison build');engines.add_argument('--engine-app',choices=['webport','yozora'],help='full signed-out app for manual inspection of the login page');p.add_argument('--yozora-root',type=Path);p.add_argument('--yozora-link',type=Path,help='optional comparison-only Yozora archive link file');a=p.parse_args();O=a.output.resolve();assert not O.exists();O.mkdir(parents=True)
+comparison=a.engine_comparison
+engine=a.engine_app or comparison
+yozora=engine=='yozora'
+assert not (engine and (a.acceptance or a.webport_probe_bundled))
+assert not (a.engine_app=='yozora' and not a.yozora_link), 'manual login requires the Yozora HTTP diagnostics archive'
+assert bool(a.yozora_root)==yozora and (not a.yozora_link or yozora)
+bundle='io.ozio.chatgptx'
+if comparison:bundle+='.compare.'+comparison
+if a.engine_app:bundle+='.engine.'+a.engine_app
+engineRoot=a.yozora_root.resolve() if yozora else None
+if yozora:
+ assert subprocess.check_output(['git','-C',engineRoot,'rev-parse','HEAD'],text=True).strip()=='187552e019610d05d4bc2e9eca18f2f4920d50e3'
+ engineLink=a.yozora_link.resolve() if a.yozora_link else engineRoot/'build/armv7/link.rsp'
+ assert engineLink.is_file()
 sha=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
 resources=O/'sentinel-resources'
 subprocess.run(['node',str(R/'support/sentinel-minimal/extract.mjs'),str(resources)],cwd=R,check=True)
@@ -17,6 +31,7 @@ sources += [*sorted((R/'ios/api/voice8').glob('*.[hm]'))]
 sources += [*sorted((R/'ios/api/selected20').glob('*.[hm]')),*sorted((R/'ios/ui/selected20').glob('*.[hm]')),*[R/p for p in ['ios/api/priority5a/OR6API5APolicy.h','ios/api/priority5a/OR6API5APolicy.m','ios/api/priority4b/OR6API4BPolicy.h','ios/api/priority4b/OR6API4BPolicy.m','support/priority5a/contracts.json','support/priority4b/contracts.json']]]
 sources += [R/'scripts/build-stock-preparation.mjs',*sorted((R/'support/stock-compat').glob('*'))]
 sources += [*sorted((R/'ios/api/codex').glob('*.[hm]')),*sorted((R/'ios/api/codex/pair').glob('*.[hm]')),R/'ios/auth/OR6OAuthCrypto.h',R/'ios/auth/OR6OAuthCrypto.m',R/'support/codex/contracts.json']
+sources += [*sorted((R/'ios/yozora').glob('*.[hm]'))]
 sources += [*sorted((R/'ios/webport').glob('*.[chm]')),R/'scripts/webport-bundle.py',R/'support/webport-bundle/inputs.json',R/'support/webport-bundle/runtime.json']
 sources += [p for k in ['all','local','content','account'] for p in (R/('ios/api/revisit67'+k)).glob('*') if p.suffix in ['.h','.m','.inc']]
 sources += [R/'ios/api/codex/OR6CodexHost.inc',*sorted((R/'support/codex7').glob('*')),R/'support/codex/build-contracts.py']
@@ -45,6 +60,13 @@ ssh=json.loads((R/'.artifacts/codex8-api-20261113/ssh-build.json').read_text());
 env=dict(os.environ,OR6_CODEX_SSH_SOURCE=str(R/'.artifacts/codex8-api-20261113/libssh2-1.11.1'),OR6_CODEX_SSH_ARCHIVE=str(ssh_archive),THEOS=os.environ.get('THEOS',str(Path.home()/'theos')),OR6_API_MBED_SOURCE=str(mbed),OR6_API_MBED_ARCHIVE=str(archive),OR6_CHAT_ACCEPTANCE='1'if a.acceptance else'0')
 env.update(OR6_REALTIME_ARCHIVE=str(O/'source-snapshot'/rtcArchive.relative_to(R)))
 env.update(OR6_ASR_ARCHIVE=str(O/'source-snapshot'/asrArchive.relative_to(R)),OR6_ASR_INCLUDE_FLAGS=' '.join('-I'+str(O/'source-snapshot'/Path(flag[2:]).relative_to(R))for flag in asr['includeFlags']['armv7']))
+env.update(OR6_ENGINE_COMPARISON='1' if comparison else '0',
+           OR6_ENGINE_APP='1' if a.engine_app else '0',OR6_USE_YOZORA='1' if yozora else '0')
+if a.engine_app:env['OR6_PERF_PROBE']='0'
+if yozora:
+ vendor=O/'source-snapshot/ios/yozora/vendor';vendor.mkdir()
+ for name in ('YZSceneView.h','YZSceneView.m'):shutil.copyfile(engineRoot/'app'/name,vendor/name)
+ env.update(OR6_USE_YOZORA='1',OR6_YOZORA_INCLUDE=str(engineRoot),OR6_YOZORA_LINK=str(engineLink))
 with(O/'build.log').open('w')as log:
  result=subprocess.run(['gmake','clean','package','messages=yes'],cwd=project,env=env,stdout=log,stderr=subprocess.STDOUT)
 (O/'build.exit').write_text(str(result.returncode)+'\n');assert result.returncode==0,'see '+str(O/'build.log')
@@ -52,8 +74,20 @@ runtime=a.webport_runtime.resolve();pin=json.loads((O/'source-snapshot/support/w
 for name,record in manifest['files'].items():assert sha(runtime/name)==record['sha256'],name
 app=project/'.theos/_/Applications/ChatGPTX.app';info=plistlib.loads((app/'Info.plist').read_bytes());info['CFBundleVersion']=str(a.build_number);
 if a.webport_probe_bundled:info['OR6WebPortProbeRequireBundled']=True
-(app/'Info.plist').write_bytes(plistlib.dumps(info));assert info['CFBundleIdentifier']=='io.ozio.chatgptx'
-shutil.copytree(runtime,app/'WebPort',symlinks=True)
+if comparison:
+ info.update(CFBundleIdentifier=bundle,CFBundleDisplayName=('X Yozora' if yozora else 'X WebPort'),
+             CFBundleURLTypes=[{'CFBundleURLName':bundle,'CFBundleURLSchemes':['cgx-'+comparison]}])
+if a.engine_app:
+ info.update(CFBundleIdentifier=bundle,CFBundleDisplayName=('CGX Yozora' if yozora else 'CGX WebPort'),
+             CFBundleURLTypes=[{'CFBundleURLName':bundle,'CFBundleURLSchemes':['cgx-app-'+engine]}])
+ info.pop('CFBundleDocumentTypes',None)
+(app/'Info.plist').write_bytes(plistlib.dumps(info));assert info['CFBundleIdentifier']==bundle
+if yozora:
+ fonts=app/'YozoraFonts';fonts.mkdir()
+ for name in ('Roboto-Regular.ttf','Roboto-Bold.ttf'):
+  shutil.copyfile(engineRoot/'app/fonts'/name,fonts/name)
+ shutil.copyfile(engineRoot/'app/ca-bundle.crt',app/'yozora-roots.pem')
+else:shutil.copytree(runtime,app/'WebPort',symlinks=True)
 for source,name in [(roots,'roots.pem'),(R/'support/native-api/contracts.json','contracts.json'),(R/'ios/chat/Resources/chat-web.js','chat-web.js'),(R/'ios/standalone/web-session-app/Resources/web-session-probe.js','web-session-probe.js'),(R/'ios/chat/Resources/Default.png','Default.png'),(R/'ios/chat/Resources/Default@2x.png','Default@2x.png'),(R/'ios/chat/Resources/Default-568h@2x.png','Default-568h@2x.png')]:shutil.copyfile(source,app/name)
 shutil.copyfile(resources/'MinimalSentinelCore.js',app/'MinimalSentinelCore.js')
 subprocess.run(['node',str(R/'scripts/build-stock-preparation.mjs'),str(resources/'MinimalSentinelCore.js'),str(app/'StockPreparation'),str(roots)],cwd=R,check=True)
@@ -68,7 +102,10 @@ shutil.copyfile(S/'ios/api/priority6all/admission.json',app/'priority6-admission
 shutil.copyfile(R/'ios/chat/Resources/sentinel-bridge.js',app/'sentinel-bridge.js')
 for language in ['en','ru']:
  shutil.copytree(R/'ios/localization/Resources'/(language+'.lproj'),app/(language+'.lproj'),dirs_exist_ok=True)
-(app/'Licenses').mkdir(exist_ok=True);shutil.copyfile(R/'LICENSE',app/'Licenses/Application.txt');shutil.copyfile(mbed/'LICENSE',app/'Licenses/MbedTLS.txt');shutil.copyfile(R/'.artifacts/voice-runtime-20261110/THIRD_PARTY_NOTICES.txt',app/'Licenses/Realtime-Third-Party.txt');shutil.copyfile(S/'ios/chat/codex/qr/LICENSE',app/'Licenses/Quirc.txt');shutil.copyfile(R/'.artifacts/codex8-api-20261113/libssh2-1.11.1/COPYING',app/'Licenses/LibSSH2.txt');ent=O/'Entitlements.plist';ent.write_bytes(plistlib.dumps({'application-identifier':'io.ozio.chatgptx'}));subprocess.run(['ldid','-Hsha1','-S'+str(ent),app/'ChatGPTX'],check=True)
+(app/'Licenses').mkdir(exist_ok=True);shutil.copyfile(R/'LICENSE',app/'Licenses/Application.txt');shutil.copyfile(mbed/'LICENSE',app/'Licenses/MbedTLS.txt');shutil.copyfile(R/'.artifacts/voice-runtime-20261110/THIRD_PARTY_NOTICES.txt',app/'Licenses/Realtime-Third-Party.txt');shutil.copyfile(S/'ios/chat/codex/qr/LICENSE',app/'Licenses/Quirc.txt');shutil.copyfile(R/'.artifacts/codex8-api-20261113/libssh2-1.11.1/COPYING',app/'Licenses/LibSSH2.txt');ent=O/'Entitlements.plist';ent.write_bytes(plistlib.dumps({'application-identifier':bundle}));subprocess.run(['ldid','-Hsha1','-S'+str(ent),app/'ChatGPTX'],check=True)
+if yozora:
+ shutil.copyfile(engineRoot/'LICENSE',app/'Licenses/Yozora.txt')
+ shutil.copyfile(engineRoot/'app/LICENSE-Roboto.txt',app/'Licenses/Yozora-Roboto.txt')
 # Prebuilt archives keep absolute build paths in assert messages. Replace each local checkout
 # prefix with a neutral path of the same length, then re-sign exactly as Theos does.
 import re
@@ -80,8 +117,8 @@ binary.write_bytes(data);subprocess.run(['ldid','-S'+str(entfile),'-Hsha1',str(b
 assert str(Path.home()).encode() not in binary.read_bytes(),'local path left in binary'
 assert subprocess.run(['ldid','-e',str(binary)],check=True,capture_output=True).stdout==ents,'entitlements changed by re-sign'
 spec=importlib.util.spec_from_file_location('macho',R/'scripts/macho_verify.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);data=(app/'ChatGPTX').read_bytes();mach=m.macho(data);assert mach['architecture']=='armv7'and mach['minimum_ios']=='6.0'and mach['sdk']=='6.1'
-public={'/System/Library/Frameworks/'+x+'.framework/'+x for x in ['EventKit','AssetsLibrary','CoreLocation','MessageUI','UIKit','Foundation','CoreFoundation','CoreGraphics','CoreText','Security','CFNetwork','AVFoundation','AudioToolbox','ImageIO','MediaPlayer','CoreVideo','CoreMedia']}|{'/usr/lib/libobjc.A.dylib','/usr/lib/libz.1.dylib','/usr/lib/libSystem.B.dylib'};assert set(mach['libraries'])<=public
+public={'/System/Library/Frameworks/'+x+'.framework/'+x for x in ['EventKit','AssetsLibrary','CoreLocation','MessageUI','UIKit','Foundation','CoreFoundation','CoreGraphics','CoreText','Security','CFNetwork','AVFoundation','AudioToolbox','ImageIO','MediaPlayer','CoreVideo','CoreMedia']}|{'/usr/lib/libobjc.A.dylib','/usr/lib/libz.1.dylib','/usr/lib/libSystem.B.dylib'};assert set(mach['libraries'])<=public|({'/System/Library/Frameworks/QuartzCore.framework/QuartzCore'} if yozora else set())
 for marker in [b'/PrivateFrameworks/',b'127.0.0.1:28447']:assert marker not in data
 assert a.acceptance or all(m not in data for m in [b'OR6CodexLegacyECProbe',b'codex-pair-qr-fixtures',b'OR6CodexFixture',b'CodexFixtureBackend',b'ChatUIAcceptanceKey',b'ChatGPTXUI7Fixture',b'UI7FBackend',b'ui7_fixture_open',b'UI7ReadShapeCapture',b'UI7ReadShapes.json',b'live7_begin',b'ChatServerAcceptance.json',b'StockProductionCycle.json',b'OR6StockCycle'])
 epoch=int(subprocess.check_output(['git','show','-s','--format=%ct','HEAD'],cwd=R,text=True).strip());files=[('Payload/ChatGPTX.app/'+f.relative_to(app).as_posix(),f.read_bytes(),0o755 if f.name=='ChatGPTX' or f.suffix=='.dylib' else 0o644)for f in sorted(app.rglob('*'))if f.is_file()];ipa=O/'ChatGPTX.ipa';ipa.write_bytes(deterministic_zip(files,epoch));assert all(sha(R/k)==v for k,v in before.items())
-report={'schema':1,'bundleID':info['CFBundleIdentifier'],'bundleVersion':info['CFBundleVersion'],'acceptance':a.acceptance,'ipaSHA256':sha(ipa),'ipaBytes':ipa.stat().st_size,'appMacho':mach,'sourceFiles':before,'realtimeArchiveSHA256':sha(rtcArchive),'offlineASR':{'engine':'pocketsphinx-5.0.4','language':'en-US','resourceSHA256':asrResources,'archiveSHA256':sha(asrArchive),'commit':asr['commit'],'patches':asr['patches']},'codexSSHArchiveSHA256':sha(ssh_archive),'archiveSHA256':sha(archive),'rootsSHA256':sha(roots),'requiresMacBridge':False,'networkDuringBuild':False,'sentinelCoreSHA256':provenance['sourceSHA256'],'sentinelProvenance':provenance,'nativeSendSSE':True,'noAppleSystemComponentsBundled':True,'bundledThirdPartyEngine':'WebPort','webportRuntimeManifestSHA256':sha(runtime/'Manifest.json'),'webportRequireBundled':a.webport_probe_bundled,'webportRuntime':str(runtime)};(O/'build.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps({k:report[k]for k in ['bundleVersion','acceptance','ipaSHA256','ipaBytes']}))
+report={'schema':1,'bundleID':info['CFBundleIdentifier'],'bundleVersion':info['CFBundleVersion'],'acceptance':a.acceptance,'ipaSHA256':sha(ipa),'ipaBytes':ipa.stat().st_size,'appMacho':mach,'sourceFiles':before,'realtimeArchiveSHA256':sha(rtcArchive),'offlineASR':{'engine':'pocketsphinx-5.0.4','language':'en-US','resourceSHA256':asrResources,'archiveSHA256':sha(asrArchive),'commit':asr['commit'],'patches':asr['patches']},'codexSSHArchiveSHA256':sha(ssh_archive),'archiveSHA256':sha(archive),'rootsSHA256':sha(roots),'requiresMacBridge':False,'networkDuringBuild':False,'sentinelCoreSHA256':provenance['sourceSHA256'],'sentinelProvenance':provenance,'nativeSendSSE':True,'noAppleSystemComponentsBundled':True,'bundledThirdPartyEngine':'Yozora' if yozora else 'WebPort','webportRuntimeManifestSHA256':None if yozora else sha(runtime/'Manifest.json'),'webportRequireBundled':a.webport_probe_bundled,'webportRuntime':None if yozora else str(runtime),'engineComparison':comparison,'engineApp':a.engine_app,'yozoraLinkSHA256':sha(engineLink) if yozora else None};(O/'build.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps({k:report[k]for k in ['bundleVersion','acceptance','ipaSHA256','ipaBytes']}))

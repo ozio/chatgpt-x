@@ -22,6 +22,7 @@
  NSMutableDictionary *_models,*_settings;
  NSMutableSet *_modes;
  NSMutableDictionary *_mcpServers;
+ NSString *_codexHome;
 }
 - (id)initWithTransport:(id<OR6CodexTransport>)transport contracts:(NSDictionary*)contracts context:(NSDictionary*)context directory:(NSString*)directory error:(NSError**)error;
 - (void)connect:(OR6APIReply)completion;
@@ -36,6 +37,8 @@
 - (NSDictionary*)settings:(NSString*)thread;
 - (NSDictionary*)journal;
 - (NSDictionary*)transcript:(NSString*)thread;
+// The computer's $CODEX_HOME from initialize (automations live in its automations/ folder).
+- (NSString*)codexHome;
 - (void)disconnect;
 - (void)deactivate;
 // Protected admission hooks. The hosted subclass uses its trusted session owner,

@@ -33,12 +33,19 @@ inputs. [docs/device.md](docs/device.md) describes the install tooling.
 
 ## Device
 
-The device workflow is `make phone` (see [docs/device.md](docs/device.md)). When an
-app change is ready, install it on the connected phone and check it there, unless
-the user says otherwise. Keep the current unsent draft and the existing session.
-Resolve the current USB UDID and identity before each install, and leave other
-apps alone. Report offline checks, live checks on a modern host and checks on the
-phone separately.
+Build with Theos on the current Mac and use [docs/device.md](docs/device.md) for
+the iPhone connected directly over USB. Run `make phone-build` for a build only,
+`make phone` to build, install and verify with `appinst` over USB SSH, and
+`make phone-screen` for native screenshots. Use `scripts/phone.py` for touch
+input from a fresh screenshot. If the direct route fails, diagnose it with
+`make phone-doctor`. The OpenRevive `legacy-mac` route via BlackLion, remote
+Xcode, VNC or Legacy iOS Kit is retired for ChatGPT X.
+
+When an app change is ready, install it on the connected phone and check it
+there, unless the user says otherwise. Keep the current unsent draft and the
+existing session. Resolve the current USB UDID and identity before each install,
+and leave other apps alone. Report offline checks, live checks on a modern host
+and checks on the phone separately.
 
 ## HTTP response headers
 

@@ -7,10 +7,25 @@ static NSString*Key(NSString*t,NSString*u,NSString*i){return[NSString stringWith
 - (void)invalidate{[_hydrated removeAllObjects];_revision++;}
 - (void)reset{[_items removeAllObjects];[_turns removeAllObjects];[_diffs removeAllObjects];[_plans removeAllObjects];[_order removeAllObjects];[_complete removeAllObjects];[_hydrated removeAllObjects];[_gaps removeAllObjects];_revision++;}
 - (void)trim{while(_order.count>64){NSString*k=[[_order[0]retain]autorelease];[_items removeObjectForKey:k];[_complete removeObject:k];[_order removeObjectAtIndex:0];}if(_turns.count>32)[_turns removeObjectForKey:_turns.allKeys[0]];while(_gaps.count>64)[_gaps removeObjectForKey:_gaps.allKeys[0]];while(_hydrated.count>64)[_hydrated removeObject:_hydrated.anyObject];if(_plans.count>8)[_plans removeObjectForKey:_plans.allKeys[0]];if(_diffs.count>8)[_diffs removeObjectForKey:_diffs.allKeys[0]];}
+// An item larger than 64 KB (a long answer, command output or diff) is kept with its
+// long strings cut to 16 000 characters and marked reviveOutputTruncated, instead of
+// failing the whole history; an item that is still too large keeps only id and type.
+static NSDictionary*Trimmed(NSDictionary*i){
+ if(![i isKindOfClass:NSDictionary.class])return nil;NSMutableDictionary*c=[NSMutableDictionary dictionary];
+ for(NSString*k in i){id v=i[k];if([v isKindOfClass:NSString.class]&&[v length]>16000)v=[k isEqual:@"aggregatedOutput"]||[k isEqual:@"output"]?[v substringFromIndex:[v length]-16000]:[v substringToIndex:16000];c[k]=v;}
+ c[@"reviveOutputTruncated"]=@YES;
+ if(OR6APIJSONSnapshot(c,65536))return c;
+ // Then the large nested values (a tool result, file changes) go, and the short fields
+ // that name the item (server, tool, command, status) stay.
+ for(NSString*k in[[c.allKeys copy]autorelease]){id v=c[k];if(([v isKindOfClass:NSDictionary.class]||[v isKindOfClass:NSArray.class])&&!OR6APIJSONSnapshot(v,8192))[c removeObjectForKey:k];}
+ if(OR6APIJSONSnapshot(c,65536))return c;
+ if(!OR6CodexID(i[@"id"])||![i[@"type"]isKindOfClass:NSString.class])return nil;
+ return @{@"id":i[@"id"],@"type":i[@"type"],@"reviveOutputTruncated":@YES};
+}
 - (BOOL)put:(NSDictionary*)i thread:(NSString*)t turn:(NSString*)u complete:(BOOL)done{
  if(!OR6CodexID(t)||!OR6CodexID(u)||!OR6CodexID(i[@"id"]))return NO;
  if([i[@"type"]isEqual:@"userMessage"]){if(!OR6APIJSONSnapshot(i,262144))return NO;NSMutableArray*content=[NSMutableArray array];for(NSDictionary*c in i[@"content"]){NSString*url=[c[@"url"]isKindOfClass:NSString.class]?c[@"url"]:nil;if([c[@"type"]isEqual:@"image"]&&[url hasPrefix:@"data:image/"]&&url.length>32768){NSMutableDictionary*image=[[c mutableCopy]autorelease];image[@"url"]=@"";image[@"reviveInlineImageOmitted"]=@YES;image[@"reviveInlineImageSHA256"]=OR6CodexDigest(url);[content addObject:image];}else[content addObject:c];}NSMutableDictionary*bounded=[[i mutableCopy]autorelease];bounded[@"content"]=content;i=bounded;}
- if(!OR6APIJSONSnapshot(i,65536))return NO;NSString*k=Key(t,u,i[@"id"]);if(![_order containsObject:k])[_order addObject:k];_items[k]=@{@"threadId":t,@"turnId":u,@"item":i,@"revision":@(_revision+1)};if(done)[_complete addObject:k];[self trim];_revision++;return YES;
+ if(!OR6APIJSONSnapshot(i,65536))i=Trimmed(i);if(!i)return NO;NSString*k=Key(t,u,i[@"id"]);if(![_order containsObject:k])[_order addObject:k];_items[k]=@{@"threadId":t,@"turnId":u,@"item":i,@"revision":@(_revision+1)};if(done)[_complete addObject:k];[self trim];_revision++;return YES;
 }
 - (BOOL)mergeItems:(NSArray*)a thread:(NSString*)t beforeRevision:(NSUInteger)revision{
  if(![a isKindOfClass:NSArray.class]||a.count>100)return NO;
@@ -29,8 +44,11 @@ static NSString*Key(NSString*t,NSString*u,NSString*i){return[NSString stringWith
  if([m isEqual:@"turn/diff/updated"]){if(!OR6CodexText(p[@"diff"],131072,YES)||[p[@"diff"]lengthOfBytesUsingEncoding:NSUTF8StringEncoding]>131072)return NO;_diffs[Key(t,u,@"")]=@{@"threadId":t,@"turnId":u,@"diff":p[@"diff"]};[self trim];_revision++;return YES;}
  if([m isEqual:@"turn/plan/updated"]){if(!OR6APIJSONSnapshot(p,16384))return NO;_plans[Key(t,u,@"")]=p;[self trim];_revision++;return YES;}
  NSString*field=nil;if([m isEqual:@"item/agentMessage/delta"]||[m isEqual:@"item/plan/delta"])field=@"text";else if([m isEqual:@"item/commandExecution/outputDelta"]||[m isEqual:@"item/fileChange/outputDelta"])field=@"aggregatedOutput";
- if(field){NSString*k=Key(t,u,p[@"itemId"]);NSDictionary*row=_items[k];if([_complete containsObject:k])return YES;if(!row){_gaps[t]=@(++_revision);[self trim];return YES;}NSMutableDictionary*i=[[row[@"item"]mutableCopy]autorelease];NSString*text=i[field];if(![text isKindOfClass:NSString.class])text=@"";NSString*delta=p[@"delta"];if(!OR6CodexText(delta,65536,YES))return NO;NSString*joined=[text stringByAppendingString:delta];BOOL truncated=joined.length>8192;if(truncated){NSUInteger start=joined.length-8192;NSRange cluster=[joined rangeOfComposedCharacterSequenceAtIndex:start];if(cluster.location<start)start=NSMaxRange(cluster);joined=[joined substringFromIndex:start];}i[field]=joined;if(truncated)i[@"reviveOutputTruncated"]=@YES;return[self put:i thread:t turn:u complete:NO];}
- if([m isEqual:@"item/fileChange/patchUpdated"]){NSString*k=Key(t,u,p[@"itemId"]);NSDictionary*r=_items[k];if(r&&![_complete containsObject:k]){NSMutableDictionary*i=[[r[@"item"]mutableCopy]autorelease];i[@"changes"]=p[@"changes"];return[self put:i thread:t turn:u complete:NO];}_gaps[t]=@(++_revision);}
+ // A delta for an item that started before the history was read (a running command or
+ // answer is not in thread/items/list yet) is not a lost event: item/completed carries
+ // the whole item. Lost relay events are caught by the relay sequence check instead.
+ if(field){NSString*k=Key(t,u,p[@"itemId"]);NSDictionary*row=_items[k];if([_complete containsObject:k])return YES;if(!row)return YES;NSMutableDictionary*i=[[row[@"item"]mutableCopy]autorelease];NSString*text=i[field];if(![text isKindOfClass:NSString.class])text=@"";NSString*delta=p[@"delta"];if(!OR6CodexText(delta,65536,YES))return NO;NSString*joined=[text stringByAppendingString:delta];BOOL truncated=joined.length>8192;if(truncated){NSUInteger start=joined.length-8192;NSRange cluster=[joined rangeOfComposedCharacterSequenceAtIndex:start];if(cluster.location<start)start=NSMaxRange(cluster);joined=[joined substringFromIndex:start];}i[field]=joined;if(truncated)i[@"reviveOutputTruncated"]=@YES;return[self put:i thread:t turn:u complete:NO];}
+ if([m isEqual:@"item/fileChange/patchUpdated"]){NSString*k=Key(t,u,p[@"itemId"]);NSDictionary*r=_items[k];if(r&&![_complete containsObject:k]){NSMutableDictionary*i=[[r[@"item"]mutableCopy]autorelease];i[@"changes"]=p[@"changes"];return[self put:i thread:t turn:u complete:NO];}}
  return YES;
 }
 - (NSDictionary*)snapshot:(NSString*)t{NSMutableArray*items=[NSMutableArray array],*turns=[NSMutableArray array],*diffs=[NSMutableArray array],*plans=[NSMutableArray array];for(NSString*k in _order)if([_items[k][@"threadId"]isEqual:t])[items addObject:_items[k]];for(NSDictionary*r in _turns.allValues)if([r[@"threadId"]isEqual:t])[turns addObject:r[@"turn"]];for(NSDictionary*r in _diffs.allValues)if([r[@"threadId"]isEqual:t])[diffs addObject:r];for(NSDictionary*r in _plans.allValues)if([r[@"threadId"]isEqual:t])[plans addObject:r];return OR6APIJSONSnapshot(@{@"plans":plans,@"items":items,@"turns":turns,@"diffs":diffs,@"needsReadback":@(![_hydrated containsObject:t]||_gaps[t]!=nil),@"revision":@(_revision)},6*1024*1024);}

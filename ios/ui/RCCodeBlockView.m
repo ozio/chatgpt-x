@@ -3,7 +3,7 @@
 #import "RCTheme.h"
 #import <QuartzCore/QuartzCore.h> // headers only (layer messages), no QuartzCore link
 
-@interface RCCodeBlockView () { NSString *_code; UILabel *_lang; RCTextStackView *_text; UIImageView *_head; UIButton *_copy; UIScrollView *_scroll; CGSize _textSize; BOOL _dying; }
+@interface RCCodeBlockView () { NSString *_code; UILabel *_lang; RCTextStackView *_text; UIImageView *_head, *_box; UIButton *_copy; UIScrollView *_scroll; CGSize _textSize; BOOL _dying; }
 @end
 
 @implementation RCCodeBlockView
@@ -35,12 +35,17 @@ static NSAttributedString *RCHighlight(NSString *code) {
 - (id)initWithCode:(NSString *)code language:(NSString *)language {
     if ((self = [super initWithFrame:CGRectMake(0, 0, 280, 60)])) {
         _code = [code copy]; _blockIndex = -1;
-        self.backgroundColor = RCHex(0x1b2b24);
-        self.contentMode = UIViewContentModeRedraw;
-        self.layer.cornerRadius = 7;
-        self.layer.borderWidth = 1;
-        self.layer.borderColor = RCHex(0x10241b).CGColor;
-        self.clipsToBounds = YES;
+        // Rounded box as stretchable images, not cornerRadius + clipsToBounds: a
+        // masked layer is rendered offscreen on every frame while the chat scrolls.
+        self.backgroundColor = [UIColor clearColor];
+        self.opaque = NO;
+        _box = [[UIImageView alloc] initWithImage:[RCTheme imageForKey:@"code-box" size:CGSizeMake(17, 17) capInsets:UIEdgeInsetsMake(8, 8, 8, 8) drawing:^(CGContextRef ctx, CGRect r) {
+            CGPathRef p = RCCreateRoundedRectPath(CGRectInset(r, .5, .5), 6.5);
+            CGContextAddPath(ctx, p); CGContextSetFillColorWithColor(ctx, RCHex(0x1b2b24).CGColor); CGContextFillPath(ctx);
+            CGContextAddPath(ctx, p); CGContextSetStrokeColorWithColor(ctx, RCHex(0x10241b).CGColor); CGContextSetLineWidth(ctx, 1); CGContextStrokePath(ctx);
+            CGPathRelease(p);
+        }]];
+        [self addSubview:_box];
         _lang = [[UILabel alloc] initWithFrame:CGRectZero];
         _lang.backgroundColor = [UIColor clearColor];
         NSDictionary *la = [NSDictionary dictionaryWithObjectsAndKeys:[UIFont boldSystemFontOfSize:11], NSFontAttributeName, RCHex(0xa9c4b6), NSForegroundColorAttributeName, [NSNumber numberWithFloat:.5], NSKernAttributeName, nil];
@@ -74,19 +79,26 @@ static NSAttributedString *RCHighlight(NSString *code) {
         for (NSAttributedString *chunk in [RCTextStackView chunksOfAttributedString:_text.attributedText]) tw = MAX(tw, [chunk boundingRectWithSize:CGSizeMake(1800, 100000) options:NSStringDrawingUsesLineFragmentOrigin context:nil].size.width);
         tw = MIN(1800, ceil(tw));
         _textSize = CGSizeMake(tw, [_text heightForWidth:tw]);
-        _head = [[UIImageView alloc] initWithImage:[RCTheme imageForKey:@"code-head" size:CGSizeMake(4, 27) capInsets:UIEdgeInsetsMake(0, 1, 0, 1) drawing:^(CGContextRef ctx, CGRect r) {
+        // Header strip with the box's rounded top corners and its border on top.
+        _head = [[UIImageView alloc] initWithImage:[RCTheme imageForKey:@"code-head-rounded" size:CGSizeMake(17, 27) capInsets:UIEdgeInsetsMake(0, 8, 0, 8) drawing:^(CGContextRef ctx, CGRect r) {
+            CGPathRef outline = RCCreateRoundedRectPath(CGRectMake(.5, .5, r.size.width - 1, r.size.height + 10), 6.5);
+            CGContextSaveGState(ctx);
+            CGContextAddPath(ctx, outline); CGContextClip(ctx);
             RCDrawVerticalGradient(ctx, CGRectMake(0, 0, r.size.width, 26), [NSArray arrayWithObjects:RCHex(0x3a5045), RCHex(0x26392f), nil], nil);
             CGContextSetFillColorWithColor(ctx, RCHex(0x0c1a13).CGColor);
             CGContextFillRect(ctx, CGRectMake(0, 26, r.size.width, 1));
             CGContextSetFillColorWithColor(ctx, RCHexA(0xffffff, .08).CGColor);
-            CGContextFillRect(ctx, CGRectMake(0, 0, r.size.width, 1));
+            CGContextFillRect(ctx, CGRectMake(0, 1, r.size.width, 1));
+            CGContextRestoreGState(ctx);
+            CGContextAddPath(ctx, outline); CGContextSetStrokeColorWithColor(ctx, RCHex(0x10241b).CGColor); CGContextSetLineWidth(ctx, 1); CGContextStrokePath(ctx);
+            CGPathRelease(outline);
         }]];
-        [self insertSubview:_head atIndex:0];
+        [self insertSubview:_head aboveSubview:_box];
     }
     return self;
 }
 
-- (void)dealloc { _dying = YES; [_code release]; [_lang release]; [_text release]; [_head release]; [_copy release]; [_scroll release]; [super dealloc]; }
+- (void)dealloc { _dying = YES; [_code release]; [_lang release]; [_text release]; [_head release]; [_box release]; [_copy release]; [_scroll release]; [super dealloc]; }
 
 - (void)setCopyEnabled:(BOOL)v { _copyEnabled = v; _copy.hidden = !v; }
 - (CGFloat)heightForWidth:(CGFloat)width { return 26 + 8 + _textSize.height + 8 + 1; }
@@ -96,12 +108,13 @@ static NSAttributedString *RCHighlight(NSString *code) {
     [super layoutSubviews];
     if (_dying) return;
     CGFloat w = self.bounds.size.width;
+    _box.frame = self.bounds;
     _head.frame = CGRectMake(0, 0, w, 27);
     _lang.frame = CGRectMake(8, 0, w - 100, 26);
     _copy.frame = CGRectMake(w - 84, 0, 84, 26);
-    _scroll.frame = CGRectMake(0, 27, w, self.bounds.size.height - 27);
-    _text.frame = CGRectMake(10, 8, _textSize.width, _textSize.height);
-    _scroll.contentSize = CGSizeMake(_textSize.width + 20, _scroll.bounds.size.height);
+    _scroll.frame = CGRectMake(1, 27, MAX(0, w - 2), MAX(0, self.bounds.size.height - 28)); // inside the 1-pt border
+    _text.frame = CGRectMake(9, 8, _textSize.width, _textSize.height);
+    _scroll.contentSize = CGSizeMake(_textSize.width + 18, _scroll.bounds.size.height);
 }
 
 - (void)copyCode {

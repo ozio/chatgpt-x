@@ -60,6 +60,9 @@ into a snapshot, compiles that snapshot with Theos and adds the resources (web
 engine, models, licences, localizations). Then it verifies the Mach-O (armv7,
 iOS 6.0 minimum, SDK 6.1, public frameworks only) and writes a deterministic
 `ChatGPTX.ipa` to `.artifacts/phone-theos-20261110/ordinary<N>/`.
+The IPA uses ZIP Deflate at level 6 and preserves the signed executable and
+resource bytes. Archive bytes are reproducible with the same Python and zlib
+versions.
 
 Each build gets the next build number (`CFBundleVersion`). Build numbers never go
 down, and the installer refuses to downgrade.

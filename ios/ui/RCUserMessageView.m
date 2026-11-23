@@ -7,7 +7,7 @@
 
 #pragma mark - Bubble
 
-@interface RCBubbleView : UIView { @public RCBubbleTint _tint; BOOL _held; RCTextStackView *_label; UIImageView *_tall; BOOL _dying; }
+@interface RCBubbleView : UIView { @public RCBubbleTint _tint; BOOL _held; RCTextStackView *_label; UIImageView *_tall; BOOL _dying; NSString *_imageKey; }
 @end
 
 @implementation RCBubbleView
@@ -15,16 +15,14 @@
     if ((self = [super initWithFrame:frame])) {
         self.opaque = NO;
         self.backgroundColor = [UIColor clearColor];
-        self.contentMode = UIViewContentModeRedraw;
         _tall = [[UIImageView alloc] initWithFrame:CGRectZero]; // created here, never inside -layoutSubviews
-        _tall.hidden = YES;
         [self addSubview:_tall];
         _label = [[RCTextStackView alloc] initWithFrame:CGRectZero];
         [self addSubview:_label];
     }
     return self;
 }
-- (void)dealloc { _dying = YES; [_label release]; [_tall release]; [super dealloc]; }
+- (void)dealloc { _dying = YES; [_label release]; [_tall release]; [_imageKey release]; [super dealloc]; }
 
 // One outline for body and tail ("swoosh"): rounded body whose flat bottom runs
 // straight into a sharp tip at the bottom right, with a concave right side above
@@ -85,23 +83,31 @@ static void RCDrawBubble(CGContextRef ctx, CGSize size, RCBubbleTint tint, BOOL 
     }
     CGPathRelease(o);
 }
-// A layer taller than the GPU texture limit is not drawn on the iPhone 5: very
-// tall bubbles (long pasted text) use a stretchable rendering instead.
-- (BOOL)isTall { return self.bounds.size.height > 1800; }
+// Every bubble is a shared cached image in an image view, never -drawRect: a
+// drawn bubble kept its own bitmap and was redrawn on each cell reuse, and a
+// layer taller than the GPU texture limit (2048 pt) is not drawn at all.
+// Nothing in the outline depends on the height, so a bubble from 64 pt up is the
+// 64-pt rendering stretched in its straight middle. A shorter bubble is drawn at
+// its exact height and stretched only sideways; one narrower than the caps is
+// drawn at its exact size (a few cached sizes in a whole chat).
+- (void)updateImage {
+    CGSize size = self.bounds.size;
+    if (size.width < 1 || size.height < 1) { _tall.image = nil; [_imageKey release]; _imageKey = nil; return; }
+    BOOL narrow = size.width < 48, tall = size.height >= 64;
+    CGSize art = CGSizeMake(narrow ? ceil(size.width) : 64, tall ? 64 : ceil(size.height * 2) / 2);
+    UIEdgeInsets caps = narrow ? UIEdgeInsetsZero : tall ? UIEdgeInsetsMake(24, 20, 24, 26) : UIEdgeInsetsMake(0, 20, 0, 26);
+    NSString *key = [NSString stringWithFormat:@"bubble-%d-%d-%gx%g", _tint, _held, art.width, art.height];
+    if (![key isEqualToString:_imageKey]) {
+        RCBubbleTint tint = _tint; BOOL held = _held;
+        _tall.image = [RCTheme imageForKey:key size:art capInsets:caps drawing:^(CGContextRef ctx, CGRect r) { RCDrawBubble(ctx, r.size, tint, held); }];
+        [_imageKey release]; _imageKey = [key copy];
+    }
+    _tall.frame = self.bounds;
+}
 - (void)layoutSubviews {
     [super layoutSubviews];
     if (_dying) return;
-    if ([self isTall]) {
-        NSString *key = [NSString stringWithFormat:@"bubble-tall-c-%d-%d", _tint, _held];
-        RCBubbleTint tint = _tint; BOOL held = _held;
-        _tall.image = [RCTheme imageForKey:key size:CGSizeMake(64, 64) capInsets:UIEdgeInsetsMake(24, 20, 24, 26) drawing:^(CGContextRef ctx, CGRect r) { RCDrawBubble(ctx, r.size, tint, held); }];
-        _tall.frame = self.bounds;
-        _tall.hidden = NO;
-    } else _tall.hidden = YES;
-}
-- (void)drawRect:(CGRect)rect {
-    if ([self isTall]) return;
-    RCDrawBubble(UIGraphicsGetCurrentContext(), self.bounds.size, _tint, _held);
+    [self updateImage];
 }
 @end
 
@@ -175,11 +181,12 @@ static void RCDrawBubble(CGContextRef ctx, CGSize size, RCBubbleTint tint, BOOL 
 }
 
 - (NSString *)text { return _text; }
-- (void)setText:(NSString *)text { [_text release]; _text = [text copy]; [self setNeedsLayout]; }
+// Reused cells set every property on each configure: lay out again only on a change.
+- (void)setText:(NSString *)text { if (text == _text || [text isEqualToString:_text]) return; [_text release]; _text = [text copy]; [self setNeedsLayout]; }
 - (NSString *)metaText { return _metaText; }
-- (void)setMetaText:(NSString *)t { [_metaText release]; _metaText = [t copy]; RCLabelSetText(_meta, t); _meta.textAlignment = NSTextAlignmentRight; [self setNeedsLayout]; }
-- (void)setTint:(RCBubbleTint)tint { _tint = tint; _bubble->_tint = tint; [_bubble setNeedsDisplay]; [_bubble setNeedsLayout]; }
-- (void)setDelivery:(RCDeliveryState)d { _delivery = d; [self applyDelivery]; [self setNeedsLayout]; }
+- (void)setMetaText:(NSString *)t { if (t == _metaText || [t isEqualToString:_metaText]) return; [_metaText release]; _metaText = [t copy]; RCLabelSetText(_meta, t); _meta.textAlignment = NSTextAlignmentRight; [self setNeedsLayout]; }
+- (void)setTint:(RCBubbleTint)tint { if (tint == _tint && _bubble->_tint == tint) return; _tint = tint; _bubble->_tint = tint; [_bubble setNeedsLayout]; }
+- (void)setDelivery:(RCDeliveryState)d { if (d == _delivery) return; _delivery = d; [self applyDelivery]; [self setNeedsLayout]; }
 
 // "!" / "?" centred by their ink box, not by the line box UIButton uses (that
 // leaves cap-height marks high). The ink box is measured once from an alpha-only
@@ -328,7 +335,7 @@ static void RCDrawBadgeMark(CGContextRef ctx, BOOL uncertain, CGPoint center) {
     _bubble.frame = bf;
     _bubble->_label.attributedText = at;
     _bubble->_label.frame = CGRectMake(13, 8, MAX(0, bf.size.width - 26 - 6), MAX(0, bf.size.height - 17 - 1));
-    [_bubble setNeedsDisplay]; [_bubble setNeedsLayout];
+    [_bubble setNeedsLayout];
     _badge.frame = CGRectMake(bf.origin.x - 6 - 26, CGRectGetMaxY(bf) - 4 - 27 + 1, 26, 27);
     CGFloat y = CGRectGetMaxY(bf);
     _pager.hidden = _pagerCount < 2;
@@ -356,7 +363,7 @@ static void RCDrawBadgeMark(CGContextRef ctx, BOOL uncertain, CGPoint center) {
 }
 
 - (NSArray *)attachments { return _attachments; }
-- (void)setAttachments:(NSArray *)a { [_attachments release]; _attachments = [a copy]; [self rebuildThumbs]; }
+- (void)setAttachments:(NSArray *)a { if (a == _attachments || (!a.count && !_attachments.count)) return; [_attachments release]; _attachments = [a copy]; [self rebuildThumbs]; }
 - (void)setPagerIndex:(NSUInteger)i { _pagerIndex = i; [self updatePager]; }
 - (void)setPagerCount:(NSUInteger)n { _pagerCount = n; [self updatePager]; }
 - (void)updatePager {
@@ -389,7 +396,7 @@ static void RCDrawBadgeMark(CGContextRef ctx, BOOL uncertain, CGPoint center) {
 - (void)longPress:(UILongPressGestureRecognizer *)g {
     if (g.state != UIGestureRecognizerStateBegan || !_copyMenuEnabled) return;
     [self becomeFirstResponder];
-    _bubble->_held = YES; [_bubble setNeedsDisplay]; [_bubble setNeedsLayout];
+    _bubble->_held = YES; [_bubble setNeedsLayout];
     UIMenuController *m = [UIMenuController sharedMenuController];
     m.menuItems = _editMenuEnabled ? [NSArray arrayWithObject:[[[UIMenuItem alloc] initWithTitle:RCL(@"Edit") action:@selector(rc_edit:)] autorelease]] : nil;
     [m setTargetRect:_bubble.frame inView:self];
@@ -397,7 +404,7 @@ static void RCDrawBadgeMark(CGContextRef ctx, BOOL uncertain, CGPoint center) {
 }
 - (void)menuWillHide:(NSNotification *)n {
     if (!_bubble->_held) return;
-    _bubble->_held = NO; [_bubble setNeedsDisplay]; [_bubble setNeedsLayout];
+    _bubble->_held = NO; [_bubble setNeedsLayout];
 }
 
 - (void)badgeTapped { if ([_delegate respondsToSelector:@selector(userMessageViewDidTapBadge:)]) [_delegate userMessageViewDidTapBadge:self]; }

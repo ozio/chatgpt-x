@@ -12,3 +12,8 @@
 - (BOOL)handles7:(NSString*)operation;
 - (id<OR6APITask>)execute7:(NSString*)operation parameters:(NSDictionary*)parameters completion:(OR6APIReply)completion;
 @end
+
+@interface OR6CodexProvider(Nine)
+- (BOOL)handles9:(NSString*)operation;
+- (id<OR6APITask>)execute9:(NSString*)operation parameters:(NSDictionary*)parameters completion:(OR6APIReply)completion;
+@end

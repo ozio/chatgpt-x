@@ -255,10 +255,11 @@ NSString *OR6ContentResolveCitations(NSString *source, NSArray *sources) {
         if ([body hasPrefix:@"cite\uE202"] || [body hasPrefix:@"cite\uE201"] || [body isEqual:@"cite"]) {
             NSArray *ids = [body componentsSeparatedByString:@"\uE202"];
             for (NSDictionary *s in sources) {
-                NSString *url = OR6ContentSafeURL(s[@"url"],NO);
                 BOOL match=[s[@"matched_text"]isEqual:marker]||([s[@"id"]isKindOfClass:NSString.class]&&[ids containsObject:s[@"id"]]);
                 for(NSString*alias in s[@"aliases"])if([alias isEqual:marker]||[ids containsObject:alias])match=YES;
-                if(!url||!match)continue;
+                if(!match)continue;
+                NSString *url = OR6ContentSafeURL(s[@"url"],NO);
+                if(!url)continue;
                 url = [[url stringByReplacingOccurrencesOfString:@"(" withString:@"%28"] stringByReplacingOccurrencesOfString:@")" withString:@"%29"];
                 NSString *host = [[[NSURL URLWithString:url] host] lowercaseString]; if ([host hasPrefix:@"www."]) host = [host substringFromIndex:4];
                 if (!host.length) continue;
