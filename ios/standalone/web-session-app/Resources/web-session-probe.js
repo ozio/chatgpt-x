@@ -3,10 +3,10 @@
 (function(nonce){
   if(window!==window.top||location.protocol!=='https:'||location.hostname!=='chatgpt.com'||(location.port&&location.port!=='443'))return 'wrong_origin';
   if(typeof nonce!=='string'||!/^[a-f0-9]{32}$/.test(nonce))return 'bad_nonce';
-  if(window.__OR6NativeAuth&&window.__OR6NativeAuth.nonce===nonce)return 'pending';
-  var result={nonce:nonce,state:'pending',status:0};window.__OR6NativeAuth=result;
+  if(window.__CGXNativeAuth&&window.__CGXNativeAuth.nonce===nonce)return 'pending';
+  var result={nonce:nonce,state:'pending',status:0};window.__CGXNativeAuth=result;
   var controller=typeof AbortController==='function'?new AbortController():null;
-  window.__OR6SessionAbort=controller;
+  window.__CGXSessionAbort=controller;
   var timer=setTimeout(function(){if(controller)controller.abort();result.state='network_error';},15000);
   (async function(){
     try{

@@ -2193,6 +2193,17 @@
       }
     }
   },
+  "collaborationFeatures": {
+    "codex.cloud": 8,
+    "codex.connections": 8,
+    "codex.mcp": 8,
+    "codex.model": 8,
+    "codex.network-approval": 8,
+    "codex.pair": 8,
+    "codex.plan": 8,
+    "codex.review": 8,
+    "codex.ssh": 8
+  },
   "definitions": {
     "AbsolutePathBuf": {
       "type": "string"
@@ -10070,25 +10081,6 @@
     "codex.transcript": 10,
     "codex.workspace": 9
   },
-  "features7": {
-    "codex.approval-policy": 7,
-    "codex.attachments": 7,
-    "codex.files": 7,
-    "codex.goals": 7,
-    "codex.subagents": 7,
-    "codex.worktree": 7
-  },
-  "features8": {
-    "codex.cloud": 8,
-    "codex.connections": 8,
-    "codex.mcp": 8,
-    "codex.model": 8,
-    "codex.network-approval": 8,
-    "codex.pair": 8,
-    "codex.plan": 8,
-    "codex.review": 8,
-    "codex.ssh": 8
-  },
   "notifications": {
     "error": {
       "properties": {
@@ -11113,5 +11105,13 @@
         "type": "object"
       }
     }
+  },
+  "workspaceFeatures": {
+    "codex.approval-policy": 7,
+    "codex.attachments": 7,
+    "codex.files": 7,
+    "codex.goals": 7,
+    "codex.subagents": 7,
+    "codex.worktree": 7
   }
 }

@@ -1,5 +1,5 @@
 /* Chat screen: messages, streaming, composer. Every optional control asks
-   M.on('<feature id>') so a stage shows exactly its functions. */
+   M.on('<feature id>') so a preset shows exactly its functions. */
 (function () {
   'use strict';
   var S = window.S = window.S || {};
@@ -63,7 +63,7 @@
     flush();
     return out;
   };
-  /* Stage 10 has no renderer: show the text with Markdown markers removed. */
+  /* Without chat.rich_text there is no renderer: show the text with Markdown markers removed. */
   S.plain = function (src) {
     return K.esc(src.replace(/```[a-z]*\n?/g, '').replace(/\*\*/g, '').replace(/`/g, '').replace(/^#{2,3} /gm, '').replace(/^- /gm, '• ').replace(/^> /gm, '').replace(/^\|[-| ]+\|$/gm, '').replace(/\|/g, '  '));
   };
@@ -563,7 +563,7 @@
   S.part = function (p, m, scr) {
     var ph = PH[p.type];
     if (ph && !on(ph[3])) {
-      /* graceful fallback: the account's history may hold content this stage cannot show yet */
+      /* graceful fallback: the account's history may hold content this preset cannot show yet */
       return K.h('div', 'part ph', K.tile(ph[0], ph[1], 29) + '<b>' + ph[2] + '</b>Этот элемент ответа пока не показывается на iPhone — он сохранён в разговоре.');
     }
     var w = K.h('div', 'part');

@@ -49,26 +49,26 @@ and checks on the phone separately.
 
 ## HTTP response headers
 
-`OR6APIHTTPPerform` returns response header names in canonical form
+`CGXAPIHTTPPerform` returns response header names in canonical form
 (`Content-Type`, `X-Request-Id`), not lowercase. Plain dictionary lookups are
 case-sensitive, so `r[@"headers"][@"content-type"]` is always nil and a valid
 response gets rejected as `invalid_response`. This has broken features more
 than once: Codex pairing and pronunciation audio.
 
-- Read response headers only through `OR6APIHTTPHeaderValue(headers, @"Content-Type")`
-  from `ios/api/OR6APIHTTP.h`, which ignores case. Never index the headers
+- Read response headers only through `CGXAPIHTTPHeaderValue(headers, @"Content-Type")`
+  from `ios/api/CGXAPIHTTP.h`, which ignores case. Never index the headers
   dictionary directly, in either case.
-- Test fixtures that stand in for `OR6APIHTTPPerform` must return canonical
+- Test fixtures that stand in for `CGXAPIHTTPPerform` must return canonical
   names, as the real client does. A lowercase-only fixture hides this bug.
-- Exception: the WebSocket handshake parsers (`OR6CodexTransport.m`,
-  `OR6API7HWire.m`) lowercase the headers they parse themselves; that is fine.
+- Exception: the WebSocket handshake parsers (`CGXCodexTransport.m`,
+  `CGXDictationWire.m`) lowercase the headers they parse themselves; that is fine.
 
 
 Every screen, control and visual element is built only from the kit in `ios/ui`
-(`RC*`, `RCTheme`, `RCGlyph`, `RCStage`). Before choosing how to present a feature,
+(`CGX*`, `CGXTheme`, `CGXGlyph`). Before choosing how to present a feature,
 read [docs/ui-kit-brief.md](docs/ui-kit-brief.md) and [docs/ui-kit.md](docs/ui-kit.md),
 then find the example for that exact scenario in the kit gallery and in the
-prototype `design/uxui/`, and reuse it. A missing native `RC*` class does not mean
+prototype `design/uxui/`, and reuse it. A missing native kit class does not mean
 the design is missing: port the prototype example into the kit.
 
 Any agent may fix small UI bugs, make small layout or platform adaptations, wire
@@ -79,7 +79,7 @@ or behaviour), screen redesigns and substantial interaction design are delegated
 to Claude:
 
 - **If you are Claude**, implement the design in the kit itself. Follow the brief:
-  gallery page, `RCL()` English keys with Russian in `ru.lproj/Kit.strings`,
+  gallery page, `CGXKitL()` English keys with Russian in `ru.lproj/Kit.strings`,
   light and dark themes, stages, VoiceOver and iOS 6 checks. Update
   `docs/ui-kit.md`, then use the component.
 - **If you are not Claude**, hand the design task to Claude through any available

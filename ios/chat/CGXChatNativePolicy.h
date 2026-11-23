@@ -1,0 +1,13 @@
+#import <Foundation/Foundation.h>
+BOOL CGXNativeUUIDIsValid(id value);
+BOOL CGXCNSameUUID(id a,id b);
+NSString *CGXCNHash(NSString *value);
+NSDictionary *CGXCNHeaders(id value);
+NSDictionary *CGXCNBody(NSString *text,NSString *user,NSString *parent,NSString *conversation,NSString *model);
+NSString *CGXCNReadback(NSDictionary *conversation,NSString *cid,NSString *uid,NSString *aid,NSString *hash);
+// Identity-bound recovery snapshot; may still be in progress.
+NSDictionary *CGXCNRecoveryMessage(NSDictionary *conversation,NSString *cid,NSString *uid,NSString *aid,NSString *hash);
+NSTimeInterval CGXCNRecoveryDelay(NSUInteger completedReads);
+
+// Canonical visible final answer of a planned turn, bound to the original user/hash.
+NSString *CGXCNPlanReadback(NSDictionary *conversation, NSString *conversationID, NSString *userID, NSString *textHash);

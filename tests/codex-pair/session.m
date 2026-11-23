@@ -2,12 +2,12 @@
 // computer's app-server must be signed in to the same ChatGPT account (email
 // digest) and workspace (when it reports routing; null routing is allowed), and a
 // rate-limit notification must not drop the session.
-#import "../../ios/api/codex/OR6CodexSession.h"
-#import "../../ios/api/codex/OR6CodexPolicy8.h"
-#import "../../ios/api/codex/OR6CodexAutomations.h"
+#import "../../ios/api/codex/CGXCodexSession.h"
+#import "../../ios/api/codex/CGXCodexRequestPolicy.h"
+#import "../../ios/api/codex/CGXCodexAutomations.h"
 static NSUInteger checks;
 #define A(...) do{checks++;if(!(__VA_ARGS__)){fprintf(stderr,"SESSION_ASSERT %d %s\n",__LINE__,#__VA_ARGS__);exit(5);}}while(0)
-@interface Fake:NSObject<OR6CodexTransport>{@public void(^_receive)(NSDictionary*);NSDictionary *_account;NSMutableArray *_sent;BOOL _closed;}
+@interface Fake:NSObject<CGXCodexTransport>{@public void(^_receive)(NSDictionary*);NSDictionary *_account;NSMutableArray *_sent;BOOL _closed;}
 @end
 @implementation Fake
 - (id)init{if((self=[super init]))_sent=[NSMutableArray new];return self;}
@@ -28,7 +28,7 @@ static NSDictionary *contracts;static NSString *base;
 static NSDictionary *Run2(NSDictionary *account,NSDictionary *context,NSArray *notes,NSDictionary *later,BOOL *closed){
     Fake *t=[[Fake new]autorelease];t->_account=[account retain];NSError *e=nil;
     NSString *dir=[base stringByAppendingPathComponent:NSProcessInfo.processInfo.globallyUniqueString];[NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:NO attributes:@{NSFilePosixPermissions:@0700}error:NULL];
-    OR6CodexSession *s=[[[OR6CodexSession alloc]initWithTransport:t contracts:contracts context:context directory:dir error:&e]autorelease];if(!s)fprintf(stderr,"init: %s\n",[[e description]UTF8String]);A(s&&!e);
+    CGXCodexSession *s=[[[CGXCodexSession alloc]initWithTransport:t contracts:contracts context:context directory:dir error:&e]autorelease];if(!s)fprintf(stderr,"init: %s\n",[[e description]UTF8String]);A(s&&!e);
     __block NSDictionary *out=nil;__block BOOL done=NO;__block NSString *disconnected=nil;
     [s setEventHandler:^(NSDictionary *ev){if([ev[@"kind"]isEqual:@"disconnected"])disconnected=[ev[@"code"]copy];}];
     [s connect:^(NSDictionary *r,NSError *err){out=[(err?@{@"error":err.userInfo[@"code"]?:@"?"}:@{@"ok":@YES})retain];done=YES;}];
@@ -42,7 +42,7 @@ static NSDictionary *Run(NSDictionary *account,NSDictionary *context,NSArray *no
 int main(int argc,char **argv){NSAutoreleasePool *pool=[NSAutoreleasePool new];A(argc==2);
     contracts=[[NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:@(argv[1])]options:0 error:NULL]retain];A(contracts!=nil);
     char tmpl[]="/private/tmp/cxsession.XXXXXX";A(mkdtemp(tmpl));base=[@(tmpl) retain];
-    NSDictionary *relay=@{@"owner":@"user-fixture",@"workspace":@"workspace-1",@"connection":@"codex-relay:env_fixture",@"credentialGeneration":@1,@"accountEmailDigest":OR6CodexDigest(@"me@example.com")};
+    NSDictionary *relay=@{@"owner":@"user-fixture",@"workspace":@"workspace-1",@"connection":@"codex-relay:env_fixture",@"credentialGeneration":@1,@"accountEmailDigest":CGXCodexDigest(@"me@example.com")};
     NSDictionary *mine=@{@"type":@"chatgpt",@"email":@"Me@Example.com",@"planType":@"plus"};
     BOOL closed=NO;
     // Same account, routing null (as a personal computer reports it): admitted.
@@ -66,7 +66,7 @@ int main(int argc,char **argv){NSAutoreleasePool *pool=[NSAutoreleasePool new];A
     A([Run(@{@"account":mine,@"requiresOpenaiAuth":@YES,@"workspaceRouting":NSNull.null},ssh,nil,&closed)[@"error"]isEqual:@"owner_mismatch"]);
     // An item already running when the history is read streams deltas the phone has no
     // start for; that is not a gap, and item/completed brings the whole item.
-    {OR6CodexTranscript *x=[[OR6CodexTranscript new]autorelease];
+    {CGXCodexTranscript *x=[[CGXCodexTranscript new]autorelease];
      A([x mergeTurns:@[@{@"id":@"turn-1",@"status":@"inProgress",@"items":@[]}] thread:@"thread-1" beforeRevision:0]);
      A([x mergeItems:@[] thread:@"thread-1" beforeRevision:[x revision]]);
      A([[x snapshot:@"thread-1"][@"needsReadback"]isEqual:@NO]);
@@ -82,14 +82,14 @@ int main(int argc,char **argv){NSAutoreleasePool *pool=[NSAutoreleasePool new];A
      A([tool[@"server"]isEqual:@"github"]&&[tool[@"tool"]isEqual:@"search"]&&!tool[@"result"]&&[tool[@"reviveOutputTruncated"]isEqual:@YES]);}
     // automation.toml as ChatGPT.app writes it: a cron run in a project, a heartbeat on a task.
     {NSString *cron=@"version = 1\nid = \"weekly-review\"\nkind = \"cron\"\nname = \"Weekly \\\"review\\\" — сводка\"\nprompt = \"Line one\\nLine two \\u00e9\"\nstatus = \"ACTIVE\"\nrrule = \"RRULE:FREQ=WEEKLY;BYHOUR=10;BYMINUTE=0;BYDAY=SA\"\nmodel = \"gpt-6.1-sol\"\nexecution_environment = \"worktree\"\ntarget = { type = \"project\", project_id = \"local-e33\" }\ncwds = [\"/Users/me/Projects/serbia\", \"relative\"]\ncreated_at = 1776347254425\n";
-     NSDictionary *t=OR6CodexParseTOML(cron),*r=OR6CodexAutomationRecord(t,@"weekly-review");
+     NSDictionary *t=CGXCodexParseTOML(cron),*r=CGXCodexAutomationRecord(t,@"weekly-review");
      A([t[@"version"]isEqual:@1]&&[t[@"target"][@"project_id"]isEqual:@"local-e33"]&&[t[@"cwds"]count]==2);
      A([r[@"name"]isEqual:@"Weekly \"review\" — сводка"]&&[r[@"prompt"]isEqual:@"Line one\nLine two \u00e9"]&&[r[@"cwds"]isEqual:@[@"/Users/me/Projects/serbia"]]&&[r[@"execution_environment"]isEqual:@"worktree"]&&[r[@"target_type"]isEqual:@"project"]&&[r[@"created_at"]isEqual:@1776347254425LL]);
-     NSDictionary *heart=OR6CodexAutomationRecord(OR6CodexParseTOML(@"id = 'nudge'\nkind = \"heartbeat\"\nname = \"\"\"Nudge\nthe task\"\"\"\nprompt = '''raw \\n text'''\nstatus = \"DISABLED\" # old\nrrule = \"FREQ=YEARLY;BYMONTH=11;BYMONTHDAY=14;BYHOUR=11;BYMINUTE=0;COUNT=1\"\ntarget_thread_id = \"01a1d52d\"\n"),@"nudge");
+     NSDictionary *heart=CGXCodexAutomationRecord(CGXCodexParseTOML(@"id = 'nudge'\nkind = \"heartbeat\"\nname = \"\"\"Nudge\nthe task\"\"\"\nprompt = '''raw \\n text'''\nstatus = \"DISABLED\" # old\nrrule = \"FREQ=YEARLY;BYMONTH=11;BYMONTHDAY=14;BYHOUR=11;BYMINUTE=0;COUNT=1\"\ntarget_thread_id = \"01a1d52d\"\n"),@"nudge");
      A([heart[@"status"]isEqual:@"PAUSED"]&&[heart[@"name"]isEqual:@"Nudge\nthe task"]&&[heart[@"prompt"]isEqual:@"raw \\n text"]&&[heart[@"target_thread_id"]isEqual:@"01a1d52d"]);
-     A(!OR6CodexParseTOML(@"name = \"unterminated\n")&&!OR6CodexAutomationRecord(OR6CodexParseTOML(@"id = \"x\"\n"),@"x"));
-     NSDictionary *rr=OR6CodexParseRRule(@"RRULE:FREQ=WEEKLY;BYHOUR=10;BYMINUTE=0;BYDAY=SA,su;INTERVAL=2");
-     A([rr[@"FREQ"]isEqual:@"WEEKLY"]&&[rr[@"BYDAY"]isEqual:@[@"SA",@"SU"]]&&[rr[@"BYHOUR"]isEqual:@[@10]]&&[rr[@"INTERVAL"]isEqual:@2]&&!OR6CodexParseRRule(@"BYHOUR=1"));}
+     A(!CGXCodexParseTOML(@"name = \"unterminated\n")&&!CGXCodexAutomationRecord(CGXCodexParseTOML(@"id = \"x\"\n"),@"x"));
+     NSDictionary *rr=CGXCodexParseRRule(@"RRULE:FREQ=WEEKLY;BYHOUR=10;BYMINUTE=0;BYDAY=SA,su;INTERVAL=2");
+     A([rr[@"FREQ"]isEqual:@"WEEKLY"]&&[rr[@"BYDAY"]isEqual:@[@"SA",@"SU"]]&&[rr[@"BYHOUR"]isEqual:@[@10]]&&[rr[@"INTERVAL"]isEqual:@2]&&!CGXCodexParseRRule(@"BYHOUR=1"));}
     [NSFileManager.defaultManager removeItemAtPath:base error:NULL];
     printf("CODEX_SESSION_OK assertions=%lu\n",(unsigned long)checks);[pool drain];return 0;
 }

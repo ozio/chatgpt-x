@@ -1,7 +1,7 @@
 (function(global){'use strict';
  if(global!==global.top||location.href!=='https://chatgpt.com/robots.txt'||document.contentType!=='text/plain'||!document.body||!document.body.textContent.includes('User-agent'))return 'wrong_document';
- if(!global.__OR6SentinelCore||typeof Promise!=='function'||typeof Map!=='function'||typeof TextEncoder!=='function'||!crypto.getRandomValues)return 'engine_unavailable';
- let state=null,serial=0;const core=global.__OR6SentinelCore;
+ if(!global.__CGXSentinelCore||typeof Promise!=='function'||typeof Map!=='function'||typeof TextEncoder!=='function'||!crypto.getRandomValues)return 'engine_unavailable';
+ let state=null,serial=0;const core=global.__CGXSentinelCore;
  function token(v){return typeof v==='string'&&v.length>0&&v.length<=32768&&!/[\r\n]/.test(v);}
  function fail(s,code){if(state!==s||s.closed)return;s.phase='failed';s.issue=code;s.key=null;s.headers=null;s.resolve=null;s.reject=null;}
  function resources(){let all=[];try{all=performance.getEntriesByType('resource');}catch{}return{resourceCount:all.length,chatBootstrapResources:all.filter(x=>typeof x.name==='string'&&x.name.includes('/cdn/assets/')).length};}
@@ -29,5 +29,5 @@
  },
  cancel(nonce){const s=state;if(!s||s.nonce!==nonce)return 'stale';s.closed=true;s.key=null;s.headers=null;const reject=s.reject;s.resolve=null;s.reject=null;if(reject)reject(Error('cancelled'));return 'cancelled';}
  };
- global.__OR6MinimalSentinel=bridge;return 'installed';
+ global.__CGXMinimalSentinel=bridge;return 'installed';
 })(window);

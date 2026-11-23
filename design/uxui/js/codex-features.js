@@ -1,9 +1,8 @@
-/* Codex section: 38 functions from docs/support/function-implementation-groups/codex.md,
-   placed on three graceful tiers by in-Codex usefulness.
-   Tier 1 — 9–10/10, tier 2 — 8/10, tier 3 — 1–7/10. Each tier is a complete section. */
+/* Codex section: 38 functions from docs/support/function-implementation-groups/codex.md
+   with their in-Codex usefulness (u). Which preset shows a function is listed
+   explicitly in js/presets.js (PRESETS.codex); every preset is a complete section. */
 window.CODEX_FEATURES = {
   source: 'docs/support/function-implementation-groups/codex.md (12 ноября 2026), польза внутри Codex',
-  tiers: { 1: 'Ядро · польза 9–10', 2: 'Польза 8', 3: 'Польза 1–7' },
   list: [
     { id: 'codex.home', t: 'Раздел Codex', u: 9, p: 'Боковое меню → «Codex» со счётчиком задач, которые ждут вас' },
     { id: 'codex.secure-setup', t: 'Проверка устройства', u: 9, p: 'Первый вход в Codex: «Проверить iPhone» — ключ в связке ключей, подпись запроса аккаунта' },
@@ -47,4 +46,3 @@ window.CODEX_FEATURES = {
     { id: 'codex.profile', t: 'Профиль и статистика Codex', u: 2, p: 'Шапка настроек Codex: задачи и строки за неделю' }
   ]
 };
-window.CODEX_FEATURES.list.forEach(function (f) { f.tier = f.u >= 9 ? 1 : (f.u === 8 ? 2 : 3); });

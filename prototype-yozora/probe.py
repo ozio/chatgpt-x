@@ -38,10 +38,10 @@ CHECKS = [
     "cancel_rejects_stale_attempt", "reuse_after_cancel", "fresh_document", "reopened_result",
 ]
 SOURCES = [
-    HERE / "main.m", HERE / "OR6YozoraPreparation.m",
-    ROOT / "ios/chat/OR6ChatPreparation.m", ROOT / "ios/chat/OR6ChatNativePolicy.m",
+    HERE / "main.m", HERE / "CGXYozoraPreparation.m",
+    ROOT / "ios/chat/CGXChatPreparation.m", ROOT / "ios/chat/CGXChatNativePolicy.m",
     *(ROOT / "ios/ui" / name for name in
-      ["OR6FormViewController.m", "OR6Theme.m", "OR6Glyph.m", "OR6LampView.m"]),
+      ["CGXFormViewController.m", "CGXTheme.m", "CGXGlyph.m", "CGXLampView.m"]),
 ]
 
 

@@ -1,0 +1,62 @@
+// CGXAnswerCardView — an assistant answer (app.css .msg.asst .card): white card
+// with the app-icon header, optional expandable reasoning row, body text,
+// part views (e.g. CGXPartPlaceholderView), cut-off note or "Продолжить ответ",
+// and an CGXActionBar. Long press: system Copy (+ "Выделить" when enabled).
+#import <UIKit/UIKit.h>
+#import "CGXActionBar.h"
+#import "CGXMarkdownView.h"
+
+typedef enum {
+    CGXAnswerDone = 0,   // finished: action bar, long-press menu
+    CGXAnswerThinking,   // reasoning running (busy lamp) or waiting dots
+    CGXAnswerStreaming,  // text arriving, blinking cursor
+    CGXAnswerCut         // interrupted: note, or Continue pill when available
+} CGXAnswerState;
+
+typedef enum {
+    CGXAnswerTextRaw = 0,  // text shown as is (default)
+    CGXAnswerTextPlain,    // Markdown markers removed
+    CGXAnswerTextMarkdown  // CGXMarkdownView (lists, code, tables…)
+} CGXAnswerTextMode;
+
+@class CGXAnswerCardView;
+@protocol CGXAnswerCardViewDelegate <NSObject>
+@optional
+- (void)answerCard:(CGXAnswerCardView *)card didSelectAction:(CGXAnswerAction)action;
+- (void)answerCardDidToggleReasoning:(CGXAnswerCardView *)card; // height changed: relayout
+- (void)answerCardDidTapContinue:(CGXAnswerCardView *)card;
+- (void)answerCardDidRequestSelect:(CGXAnswerCardView *)card;
+// Long-press Copy. Implement to route the copy yourself (e.g. through the app's
+// content.copy); otherwise the card puts -readableText on the pasteboard.
+- (void)answerCardDidRequestCopy:(CGXAnswerCardView *)card;
+// A link in the Markdown body was tapped. Validate before opening.
+- (void)answerCard:(CGXAnswerCardView *)card didSelectLinkURL:(NSURL *)url title:(NSString *)title;
+@end
+
+@interface CGXAnswerCardView : UIView
+@property (nonatomic, assign) CGXAnswerState state;
+@property (nonatomic, copy) NSString *text;
+@property (nonatomic, assign) CGXAnswerTextMode textMode;
+@property (nonatomic, assign) BOOL copyCodeEnabled;      // "Копировать" on code blocks
+@property (nonatomic, assign) id<CGXCodeBlockViewDelegate> codeDelegate;
+@property (nonatomic, copy) NSString *assistantName;    // "ChatGPT"
+@property (nonatomic, assign) BOOL showsReasoning;      // reasoning status row
+@property (nonatomic, copy) NSString *reasoningTitle;   // "Думаю" / "Думал 4 с · искал в интернете"
+@property (nonatomic, copy) NSArray *reasoningSteps;    // NSString list, shown when expanded
+@property (nonatomic, assign) BOOL reasoningExpanded;
+@property (nonatomic, copy) NSArray *partViews;         // views with -heightForWidth: or sizeThatFits:
+@property (nonatomic, assign) BOOL continueAvailable;   // Cut: pill instead of the note
+@property (nonatomic, copy) NSString *cutNoteText;      // "Ответ не завершён"
+@property (nonatomic, assign) BOOL copyMenuEnabled;     // long-press callout, default YES
+@property (nonatomic, assign) BOOL selectMenuEnabled;   // adds "Выделить"
+@property (nonatomic, copy) NSSet *citationURLs;
+@property (nonatomic, readonly) CGXActionBar *actionBar; // configure actions/sources/pager on it
+@property (nonatomic, assign) id<CGXAnswerCardViewDelegate> delegate;
+// What Copy copies: the answer without Markdown markers (code kept verbatim,
+// links as "title (url)"); the raw text in CGXAnswerTextRaw mode.
+- (NSString *)readableText;
+- (CGFloat)heightForWidth:(CGFloat)width; // full row incl. 12 pt gap below
+// Memory: drops the text bitmaps of a card that is off screen (they are drawn
+// again when it comes back). The app calls it for cards kept for scrolling back.
+- (void)discardRenderedText;
+@end

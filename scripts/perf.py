@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Drive the development performance probe on the connected phone.
 
-Needs a build made with OR6_PERF_PROBE=1 installed (docs/performance.md). Each
+Needs a build made with CGX_PERF_PROBE=1 installed (docs/performance.md). Each
 command is a probe link without the prefix, run in order in one USB/SSH session:
 
   python3 scripts/perf.py --output /tmp/p 'scroll?target=chat&tag=chat1' 'mem?tag=m1'

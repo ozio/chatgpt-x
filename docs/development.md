@@ -66,9 +66,9 @@ passwords or codes; ask the user to sign in.
 | To add… | Put it in |
 |---|---|
 | A request to the service | An operation in `ios/api/…` (provider and policy) and its JSON schema in `support/<module>/contracts.json` |
-| A screen | `ios/ui/priority*/` or `ios/chat/`, built only from kit `RC*` components |
-| A new control or visual state | The kit, `ios/ui/RC*.h/m`, plus a gallery page in `ios/ui/gallery/` and an entry in `docs/ui-kit.md` |
-| Text | `OR6L(@"English")` → `ios/localization/Resources/{en,ru}.lproj/Client.strings`; kit text `RCL()` → `Kit.strings` |
+| A screen | Its feature directory in `ios/ui/` or `ios/chat/`, built only from kit components |
+| A new control or visual state | The kit, `ios/ui/CGX*.h/m`, plus a gallery page in `ios/ui/gallery/` and an entry in `docs/ui-kit.md` |
+| Text | `CGXL(@"English")` → `ios/localization/Resources/{en,ru}.lproj/Client.strings`; kit text `CGXKitL()` → `Kit.strings` |
 | A feature status change | `docs/feature-map.md` and `docs/feature-map.json` |
 
 Keys are English sentences. A translation may be shorter than its key; change the
@@ -76,8 +76,8 @@ value in both languages instead of editing the key in code.
 
 ## 5. The kit gallery (ChatGPTXKit)
 
-A separate offline app (`io.ozio.chatgptx.kit`) shows every kit component in
-every state, at stages 6–10, in light and dark themes and at all five text sizes.
+A separate offline app (`io.ozio.chatgptx.kit`) shows kit components in named
+scenarios, in light and dark themes and at all five text sizes.
 It never contacts the network.
 
 ```bash
@@ -93,10 +93,13 @@ the Russian text. Install it with `appinst` over SSH, then open a page:
 
 ```bash
 ssh iphone-usb "appinst /var/tmp/ChatGPTXKit.ipa"
-ssh iphone-usb "su mobile -c \"uiopen 'chatgptxkit://page/Form?stage=7&dark=1'\""
+ssh iphone-usb "su mobile -c \"uiopen 'chatgptxkit://page/Form?scenario=tools&dark=1'\""
 ```
 
-Routes: `chatgptxkit://page/<Name>[?stage=6…10][&size=0…4][&open=N][&dark=0|1]`.
+Use `chatgptxkit://page/<Name>?scenario=<id>&size=0…4&open=N&dark=0|1`
+and omit any optional parameters you do not need. Scenario IDs are
+`core`, `text`, `media`, `tools` and `full`. A valid legacy `stage`
+is recognised when a named scenario is absent. [Gallery routes](ui-kit.md)
 `phone.py`'s `Phone` class (`copy`, `remote`, `capture`) can drive these steps
 from Python. A Home Screen screenshot after `uiopen` means the gallery crashed:
 read `/var/mobile/Library/Logs/CrashReporter/LatestCrash-ChatGPTXKit.plist`.
@@ -113,7 +116,7 @@ Report three levels separately:
 3. **On the phone:** installed with `make phone` and checked with screenshots.
 
 For scrolling, memory or launch work, measure on the phone with the development
-probe (`OR6_PERF_PROBE=1` builds and `scripts/perf.py`, see
+probe (`CGX_PERF_PROBE=1` builds and `scripts/perf.py`, see
 [performance.md](performance.md)) before and after the change.
 
 Then commit following [CONTRIBUTING.md](../CONTRIBUTING.md#commits).

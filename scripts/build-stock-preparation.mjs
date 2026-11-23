@@ -14,7 +14,7 @@ function walk(n,fn){if(!n?.type)return;fn(n);for(const[k,v]of Object.entries(n))
 walk(tree,n=>{if(n.type==='ObjectProperty'&&n.key.value==='sXNb'){if(factory)throw Error('ambiguous RNG module');factory=n.value;}});if(!factory)throw Error('RNG module absent');
 walk(factory,n=>{if(n.type==='ReturnStatement'&&n.argument?.type==='CallExpression'&&n.argument.callee.name==='r'&&n.argument.arguments.length===1&&n.argument.arguments[0].name==='_a4'){if(ret)throw Error('ambiguous RNG call');ret=n;}});
 if(!ret||code.slice(ret.start,ret.end)!=='return r(_a4);'||!code.slice(factory.start,factory.end).includes('r = crypto.getRandomValues.bind(crypto)'))throw Error('RNG caller drift');
-code=code.slice(0,ret.start)+'var _or6NativeRNGResult = r(_a4);\n          return _or6NativeRNGResult === undefined ? _a4 : _or6NativeRNGResult;'+code.slice(ret.end);assertStockGrammar(code);
+code=code.slice(0,ret.start)+'var _cgxNativeRNGResult = r(_a4);\n          return _cgxNativeRNGResult === undefined ? _a4 : _cgxNativeRNGResult;'+code.slice(ret.end);assertStockGrammar(code);
 execFileSync(process.execPath,[path.join(root,'support/stock-compat/build-resources.mjs'),'--output',out],{cwd:root,stdio:'pipe'});
 fs.writeFileSync(path.join(out,'SentinelCore.js'),code);
 const bridge=fs.readFileSync(path.join(root,'ios/chat/Resources/sentinel-bridge.js'),'utf8');fs.writeFileSync(path.join(out,'SentinelBridge.js'),lower(bridge));

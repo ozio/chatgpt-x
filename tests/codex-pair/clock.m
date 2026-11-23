@@ -1,4 +1,4 @@
-// Harness-only mbedtls clock. The app gets it from OR6WebTransport.m; never add
+// Harness-only mbedtls clock. The app gets it from CGXWebTransport.m; never add
 // this file to the app target.
 #include <mach/mach_time.h>
 #include <mbedtls/platform_time.h>

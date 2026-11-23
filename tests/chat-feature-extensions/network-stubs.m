@@ -1,0 +1,5 @@
+#import "../../ios/api/CGXAPIWebAdapter.h"
+#import "../../ios/api/CGXAPIHTTP.h"
+// Fake primitive below the real CGXChatFeatureHTTPClient boundary. No sockets/account.
+NSUInteger ChatFeatureExtensionsNativeHTTPCalls=0,ChatFeatureStatusMode=0;
+NSDictionary *CGXAPIHTTPPerform(NSURLRequest*r,NSString*roots,NSSet*hosts,NSDictionary*limits,BOOL(^cancel)(void),CGXAPIHTTPHeaders headers,CGXAPIHTTPBytes chunk,NSError**error){(void)roots;(void)headers;(void)chunk;(void)error;@synchronized(NSFileManager.class){ChatFeatureExtensionsNativeHTTPCalls++;}if(cancel&&cancel())return nil;if(![hosts containsObject:r.URL.host]||![limits[@"maxDecodedBytes"]isKindOfClass:NSNumber.class])abort();if(ChatFeatureStatusMode)return @{@"status":@(ChatFeatureStatusMode==5?200:204),@"certificateVerified":@YES,@"data":ChatFeatureStatusMode==5?[@"acknowledged"dataUsingEncoding:NSUTF8StringEncoding]:[NSData data],@"setCookies":@[],@"requestBytesSent":@1};NSData*d=[NSJSONSerialization dataWithJSONObject:@{@"settings":@{@"training_allowed":@NO}}options:0 error:NULL];return@{@"status":@200,@"certificateVerified":@YES,@"data":d,@"setCookies":@[],@"requestBytesSent":@1};}

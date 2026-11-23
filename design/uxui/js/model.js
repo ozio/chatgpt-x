@@ -1,26 +1,27 @@
-/* Prototype model: stage gating, scenarios, mock account data and a simulated
+/* Prototype model: named feature presets, scenarios, mock account data and a simulated
    send/stream pipeline. Nothing here talks to a network. */
 (function () {
   'use strict';
   var M = window.M = {};
 
-  /* ---------- Stage gating ---------- */
-  var FEAT = {};
+  /* ---------- Feature presets (js/presets.js) ---------- */
+  var FEAT = {}, P = window.PRESETS;
   window.FEATURES.included.forEach(function (f) { FEAT[f.id] = f; });
   M.feat = FEAT;
-  M.STAGES = [10, 9, 8, 7, 6];
-  M.stage = 10;
+  M.PRESETS = P.chat.order;
+  M.preset = null;
   try {
-    var q = /[?&]stage=(\d+)/.exec(location.search);
-    var saved = parseInt(localStorage.getItem('rc-stage'), 10);
-    if (q) M.stage = parseInt(q[1], 10); else if (saved) M.stage = saved;
+    /* named ?preset= and rc-preset first; the old ?stage=N and rc-stage are read here only */
+    var q = /[?&]preset=([a-z]+)/.exec(location.search), qs = /[?&]stage=(\d+)/.exec(location.search);
+    M.preset = P.parse('chat', q && q[1]) || P.parse('chat', qs && qs[1]) ||
+      P.parse('chat', localStorage.getItem('rc-preset')) || P.parse('chat', localStorage.getItem('rc-stage'));
   } catch (e) {}
-  if (M.STAGES.indexOf(M.stage) < 0) M.stage = 10;
-  /* M.on('chat.copy_text') — is this function available at the current stage? */
+  if (!M.preset) M.preset = P.chat.def;
+  M.presetInfo = function (id) { return P.chat.list[id || M.preset]; };
+  /* M.on('chat.copy_text') — is this function in the current preset? */
   M.on = function (id) {
-    var f = FEAT[id];
-    if (!f) { if (window.console) console.warn('unknown feature', id); return false; }
-    return f.u >= M.stage;
+    if (!FEAT[id]) { if (window.console) console.warn('unknown feature', id); return false; }
+    return P.has('chat', M.preset, id);
   };
   M.any = function () { for (var i = 0; i < arguments.length; i++) if (M.on(arguments[i])) return true; return false; };
 
@@ -175,7 +176,7 @@
 
   M.chat = function (id) { for (var i = 0; i < M.chats.length; i++) if (M.chats[i].id === id) return M.chats[i]; return null; };
   M.project = function (id) { for (var i = 0; i < M.projects.length; i++) if (M.projects[i].id === id) return M.projects[i]; return null; };
-  /* Chats visible in the main history list at the current stage. */
+  /* Chats visible in the main history list with the current preset. */
   M.history = function () {
     return M.chats.filter(function (c) {
       if (c.temp) return false;

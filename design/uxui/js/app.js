@@ -111,7 +111,7 @@
       if (on('images.library')) row('images', 'Изображения', function () { S.openRoot('images'); }, curRoot === 'images' ? 'cur' : '');
       if (on('gpts.explore')) row('gpt', 'GPT', function () { S.openRoot('gpts'); }, curRoot === 'gpts' ? 'cur' : '');
       if (on('tasks.list')) row('clock', 'Задачи', function () { S.openRoot('tasks'); }, curRoot === 'tasks' ? 'cur' : '', M.tasks.filter(function (t) { return t.active; }).length);
-      if (window.C && C.tier > 0) row('terminal', 'Codex', function () { S.codexEnter(function () { S.openRoot('codex'); }); }, curRoot === 'codex' ? 'cur' : '', C.verified ? (C.waiting() || null) : null);
+      if (window.C && C.enabled()) row('terminal', 'Codex', function () { S.codexEnter(function () { S.openRoot('codex'); }); }, curRoot === 'codex' ? 'cur' : '', C.verified ? (C.waiting() || null) : null);
       if (on('chat.locked_list')) row('lock', 'Закрытые чаты', function () { S.openRoot('locked'); }, curRoot === 'locked' ? 'cur' : '');
       if (on('projects.chat')) {
         head('Проекты');
@@ -229,7 +229,7 @@
     if (!M.signedIn) { S.welcome(); }
     else {
       front.push(S.chatScreen(null), false);
-      if (/[?&]open=codex/.test(location.search) && window.C && C.tier > 0) S.openRoot('codex');
+      if (/[?&]open=codex/.test(location.search) && window.C && C.enabled()) S.openRoot('codex');
       launch();
     }
     document.addEventListener('touchmove', function (e) {
@@ -238,12 +238,12 @@
 
     window.addEventListener('message', function (e) {
       var d = e.data || {};
-      if (d.type === 'stage') { try { localStorage.setItem('rc-stage', d.value); } catch (x) {} location.replace(location.pathname + '?stage=' + d.value); }
+      if (d.type === 'preset') S.setPreset(d.value, true);
       if (d.type === 'scenario') M.setScenario(d.key, d.value);
-      if (d.type === 'codex' && window.C) C.setTier(d.value);
+      if (d.type === 'codex' && window.C) C.setPreset(d.value);
       if (d.type === 'cmd') S.command(d.name);
     }, false);
-    if (window.parent !== window) { try { window.parent.postMessage({ type: 'ready', stage: M.stage, scenario: M.scenario, codex: window.C ? C.tier : 0 }, '*'); } catch (x) {} }
+    if (window.parent !== window) { try { window.parent.postMessage({ type: 'ready', preset: M.preset, scenario: M.scenario, codex: window.C ? C.preset : 'off' }, '*'); } catch (x) {} }
   }
   S.command = function (name) {
     if (name === 'signout') { try { localStorage.setItem('rc-signedout', '1'); } catch (x) {} location.reload(); }
@@ -253,12 +253,13 @@
     if (name === 'drawer') S.toggleDrawer(true);
     if (name === 'voice' && on('voice.conversation')) S.voice(front.top());
     if (name === 'account') S.account();
-    if (name === 'codex' && window.C && C.tier > 0) S.codexEnter(function () { S.openRoot('codex'); });
+    if (name === 'codex' && window.C && C.enabled()) S.codexEnter(function () { S.openRoot('codex'); });
   };
-  S.setStage = function (v) {
-    try { localStorage.setItem('rc-stage', v); } catch (x) {}
-    if (window.parent !== window) { try { window.parent.postMessage({ type: 'stage', value: v }, '*'); } catch (x) {} }
-    location.replace(location.pathname + '?stage=' + v);
+  S.setPreset = function (v, fromParent) {
+    v = window.PRESETS.parse('chat', v); if (!v) return;
+    try { localStorage.setItem('rc-preset', v); } catch (x) {}
+    if (!fromParent && window.parent !== window) { try { window.parent.postMessage({ type: 'preset', value: v }, '*'); } catch (x) {} }
+    location.replace(location.pathname + '?preset=' + v);
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, false);

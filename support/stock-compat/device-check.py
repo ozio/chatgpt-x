@@ -24,7 +24,12 @@ def app():
  return x
 def mark(stage):
  p.save(stage);phone.private_json(pending,{'stage':stage,'checkpoint':str(O/'deployment.json'),'package':str(K),'probeBundle':B})
-def original_hashes(x):return {n:p.helper('hash',x['Path']+'/'+n)['sha256']for n in ['ChatGPTX','Info.plist','contracts.json','priority7-admission.json']}
+def original_hashes(x):
+ root=x['Path']
+ admission='conversation-services-admission.json'
+ if not exists(root+'/'+admission):admission='priority7-admission.json'
+ return {name:p.helper('hash',root+'/'+name)['sha256']
+         for name in ('ChatGPTX','Info.plist','contracts.json',admission)}
 with p.connection():
  before=p.apps();assert B not in before
  ordinary=p.own();s=p.app_state(ordinary);u=s['ui']['conversation']

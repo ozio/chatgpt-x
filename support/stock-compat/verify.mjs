@@ -3,9 +3,16 @@ import fs from 'node:fs';import path from 'node:path';import vm from 'node:vm';i
 import {TextEncoder} from 'node:util';import {performance} from 'node:perf_hooks';import {createRequire} from 'node:module';
 import {assertStockGrammar} from './syntax-check.mjs';
 const root=path.resolve(import.meta.dirname,'../..'),req=createRequire(path.join(root,'tools/package.json')),acorn=req('acorn');
-const args=process.argv.slice(2);if(args.length!==2||args[0]!=='--output')throw Error('usage: --output DIR');
+const args=process.argv.slice(2);
+if(![2,4].includes(args.length)||args[0]!=='--output'||(args.length===4&&args[2]!=='--resources'))
+ throw Error('usage: --output DIR [--resources DIR]');
 const out=path.resolve(args[1]);fs.mkdirSync(out,{recursive:true});
-const resource=path.join(root,'.artifacts/stock-compat-20261111/resources'),compat=fs.readFileSync(path.join(resource,'StockCompatibility.js'),'utf8'),fixture=fs.readFileSync(path.join(resource,'compat-fixtures.js'),'utf8'),core=fs.readFileSync(path.join(root,'.artifacts/webport-native-stage1-20261111/core/MinimalSentinelCore.es5.js'),'utf8');
+const resource=args[3]?path.resolve(args[3]):path.join(root,'.artifacts/stock-compat-20261111/resources');
+const corePath=args[3]?path.join(resource,'SentinelCore.js'):
+ path.join(root,'.artifacts/webport-native-stage1-20261111/core/MinimalSentinelCore.es5.js');
+const compat=fs.readFileSync(path.join(resource,'StockCompatibility.js'),'utf8');
+const fixture=fs.readFileSync(path.join(resource,'compat-fixtures.js'),'utf8');
+const core=fs.readFileSync(corePath,'utf8');
 const digest=s=>crypto.createHash('sha256').update(s).digest('hex');let assertions=0;
 function check(v){assert.ok(v);assertions++;}
 assertStockGrammar(compat);assertStockGrammar(fixture);assertions+=2;
@@ -20,9 +27,9 @@ function realm(stripped=true){
 }
 const run=(c,s)=>vm.runInContext(s,c,{timeout:1500});
 async function fixtures(c){
- assert.equal(run(c,fixture),'installed');assert.equal(run(c,'__OR6CompatFixtures.start()'),'started');
+ assert.equal(run(c,fixture),'installed');assert.equal(run(c,'__CGXCompatFixtures.start()'),'started');
  const end=Date.now()+10500;let value;
- while(Date.now()<end){value=JSON.parse(run(c,'__OR6CompatFixtures.take()'));if(value.phase==='complete')return value;await new Promise(r=>setTimeout(r,5));}
+ while(Date.now()<end){value=JSON.parse(run(c,'__CGXCompatFixtures.take()'));if(value.phase==='complete')return value;await new Promise(r=>setTimeout(r,5));}
  throw Error('fixture deadline: '+JSON.stringify(value));
 }
 const good=realm();const originalSource=run(good,'Function.prototype.toString');check(run(good,compat)==='installed');check(run(good,'Function.prototype.toString')===originalSource);check(!run(good,"Function.prototype.toString.call(Map).indexOf('[native code]')>=0"));run(good,core);
@@ -30,7 +37,7 @@ const positive=await fixtures(good);check(positive.failures===0&&positive.asyncS
 const preserved=realm(false);const nativeEncoder=preserved.TextEncoder,nativeClock=preserved.performance.now;
 check(run(preserved,compat)==='installed');check(preserved.TextEncoder===nativeEncoder&&preserved.performance.now===nativeClock);
 run(preserved,core);const nativeControl=await fixtures(preserved);check(nativeControl.failures===0);
-check(run(good,compat)==='installed');check(run(good,'__OR6Compatibility.installed.coarseClock')===true);
+check(run(good,compat)==='installed');check(run(good,'__CGXCompatibility.installed.coarseClock')===true);
 // Differential UTF8 oracle over deterministic UTF16 strings, including lone
 // surrogates and small destination buffers. No account or browser stand-ins.
 const encode=run(good,'(function(s){return Array.prototype.slice.call(new TextEncoder().encode(s));})');

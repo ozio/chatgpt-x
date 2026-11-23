@@ -1,10 +1,10 @@
 // Standard functional shims only. No browser identity, DOM, RNG or transport edits.
 (function (g, internalState) {
   'use strict';
-  if (g.__OR6Compatibility && g.__OR6Compatibility.version === 'stock-compat-1') return 'installed';
+  if (g.__CGXCompatibility && g.__CGXCompatibility.version === 'stock-compat-1') return 'installed';
   var installed = { textEncoder: false, performanceNow: false, coarseClock: false };
   if (typeof g.TextEncoder !== 'function') {
-    var getState = internalState.getterFor('OR6TextEncoder');
+    var getState = internalState.getterFor('CGXTextEncoder');
     var text = function (value, optional) {
       if (optional && value === undefined) return '';
       if (typeof value === 'symbol' || (typeof g.Symbol === 'function' && value instanceof g.Symbol)) throw new TypeError('Symbol cannot be encoded');
@@ -40,7 +40,7 @@
       }
       return { read: i, written: j };
     };
-    var Encoder = function Encoder() { if (!(this instanceof Encoder)) throw new TypeError('TextEncoder requires new'); internalState.set(this, { type: 'OR6TextEncoder' }); };
+    var Encoder = function Encoder() { if (!(this instanceof Encoder)) throw new TypeError('TextEncoder requires new'); internalState.set(this, { type: 'CGXTextEncoder' }); };
     Object.defineProperty(Encoder.prototype, 'encoding', { configurable: true, enumerable: true, get: function () {
       getState(this); return 'utf-8';
     } });
@@ -65,6 +65,6 @@
     installed.performanceNow = true;
   }
   // Diagnostic metadata is about this real implementation, not a device profile.
-  g.__OR6Compatibility = { schema: 1, version: 'stock-compat-1', installed: installed };
+  g.__CGXCompatibility = { schema: 1, version: 'stock-compat-1', installed: installed };
   return 'installed';
-})(window, __or6State);
+})(window, __cgxState);

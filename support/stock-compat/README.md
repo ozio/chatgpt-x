@@ -1,6 +1,6 @@
 # Stock UIWebView compatibility resources
 
-Research only. Production keeps OR6ChatWebPreparation and the existing web
+Research only. Production keeps CGXChatWebPreparation and the existing web
 session/history/native transport. No account, service, collector, proof search
 or challenge VM is used by this layer's fixtures.
 
@@ -40,7 +40,7 @@ reported separately from native-Symbol availability. Old-iOS Promise uses
 core-js's supported scheduler fallback; native microtask equivalence for every
 timing scenario is not asserted.
 
-compat-fixtures.js exports __OR6CompatFixtures.start() ("started"/"conflict")
+compat-fixtures.js exports __CGXCompatFixtures.start() ("started"/"conflict")
 and take() (JSON: phase, checks, failures, firstFailure, asyncSettled, coreReady).
 Known failure enums are identity, map, set, iterator, url, utf8, clock, core,
 promise and promise_timeout, plus the empty string. It tests actual standard

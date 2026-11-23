@@ -1,0 +1,56 @@
+{
+  "features": {
+    "codex.pair": 8,
+    "codex.ssh": 8,
+    "codex.connections": 8,
+    "codex.cloud": 8,
+    "codex.model": 8,
+    "codex.plan": 8,
+    "codex.network-approval": 8,
+    "codex.review": 8,
+    "codex.mcp": 8
+  },
+  "methods": {
+    "model/list": [
+      "ModelListParams",
+      "ModelListResponse"
+    ],
+    "collaborationMode/list": [
+      "CollaborationModeListParams",
+      "CollaborationModeListResponse"
+    ],
+    "thread/settings/update": [
+      "ThreadSettingsUpdateParams",
+      "ThreadSettingsUpdateResponse"
+    ],
+    "review/start": [
+      "ReviewStartParams",
+      "ReviewStartResponse"
+    ],
+    "mcpServerStatus/list": [
+      "ListMcpServerStatusParams",
+      "ListMcpServerStatusResponse"
+    ],
+    "mcpServer/resource/read": [
+      "McpResourceReadParams",
+      "McpResourceReadResponse"
+    ]
+  },
+  "requests": {
+    "mcpServer/elicitation/request": [
+      "McpServerElicitationRequestParams",
+      "McpServerElicitationRequestResponse"
+    ],
+    "item/permissions/requestApproval": [
+      "PermissionsRequestApprovalParams",
+      "PermissionsRequestApprovalResponse"
+    ]
+  },
+  "notifications": [
+    "thread/settings/updated",
+    "turn/plan/updated",
+    "item/plan/delta",
+    "item/mcpToolCall/progress",
+    "mcpServer/startupStatus/updated"
+  ]
+}

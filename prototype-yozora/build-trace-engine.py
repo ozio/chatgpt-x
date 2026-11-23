@@ -19,17 +19,17 @@ def insert(source, anchor, text):
 
 def network_hook(source):
     source = insert(source, "namespace WebCore {", """// Optional comparison telemetry. The original loader always owns the request.
-extern "C" void OR6ComparisonYozoraNetwork(const char*, const char*, const char*, int, const char*) __attribute__((weak_import));
+extern "C" void CGXComparisonYozoraNetwork(const char*, const char*, const char*, int, const char*) __attribute__((weak_import));
 
 namespace WebCore {
 static void comparisonEvent(const char* kind, const URL& url, const URL& target, int code, const String& domain)
 {
-    if (!OR6ComparisonYozoraNetwork)
+    if (!CGXComparisonYozoraNetwork)
         return;
     auto from = url.string().utf8();
     auto to = target.string().utf8();
     auto errorDomain = domain.utf8();
-    OR6ComparisonYozoraNetwork(kind, from.data(), to.data(), code, errorDomain.data());
+    CGXComparisonYozoraNetwork(kind, from.data(), to.data(), code, errorDomain.data());
 }""")
     source = insert(source, '        if (std::getenv("YOZORA_LOG_REQUESTS") && !error.isCancellation()) {',
         '''        if (!error.isCancellation())
@@ -48,14 +48,14 @@ def js_hook(source):
     signature = "    void addMessageToConsole(JSC::MessageSource, JSC::MessageLevel level, const String& message, unsigned line, unsigned, const String& source) final"
     source = insert(source, signature + "\n    {", """    void addMessageToConsole(JSC::MessageSource kind, JSC::MessageLevel level, const String& message, unsigned line, unsigned column, const String& source) final
     {
-        if (OR6ComparisonYozoraJavaScript && kind == JSC::MessageSource::JS && level == JSC::MessageLevel::Error) {
+        if (CGXComparisonYozoraJavaScript && kind == JSC::MessageSource::JS && level == JSC::MessageLevel::Error) {
             auto url = source.utf8();
-            OR6ComparisonYozoraJavaScript(url.data(), line, column);
+            CGXComparisonYozoraJavaScript(url.data(), line, column);
         }""")
     return insert(source, '#include "config.h"',
         '''#include "config.h"
 
-extern "C" void OR6ComparisonYozoraJavaScript(const char*, unsigned, unsigned) __attribute__((weak_import));''')
+extern "C" void CGXComparisonYozoraJavaScript(const char*, unsigned, unsigned) __attribute__((weak_import));''')
 
 
 def result(*args, **kwargs):

@@ -88,6 +88,10 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>%@ привязан</string>
 	<key>%@ s</key>
 	<string>%@ с</string>
+	<key>%@ — not in this scenario</key>
+	<string>%@ — нет в этом сценарии</string>
+	<key>%@ → placeholder</key>
+	<string>%@ → заглушка</string>
 	<key>%@, details</key>
 	<string>%@, подробнее</string>
 	<key>%@, remove mode</key>
@@ -136,8 +140,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>4 цифры. Восстановить PIN нельзя — только сбросить вместе с закрытыми чатами.</string>
 	<key>40 pt tiles</key>
 	<string>Плитки 40 pt</string>
-	<key>44 pt buttons (RCButton)</key>
-	<string>Кнопки 44 pt (RCButton)</string>
+	<key>44 pt buttons (CGXButton)</key>
+	<string>Кнопки 44 pt (CGXButton)</string>
 	<key>5 tasks</key>
 	<string>Задач: 5</string>
 	<key>50–100K RUB</key>
@@ -162,8 +166,6 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Запрос доступа от инструмента — та же карточка разрешения с плиткой сервера.</string>
 	<key>A warm jacket and waterproof shoes.</key>
 	<string>Тёплую куртку и непромокаемую обувь.</string>
-	<key>API 7 settings screens appear from stage 7.</key>
-	<string>Экраны настроек API 7 появляются с этапа 7.</string>
 	<key>AS</key>
 	<string>АС</string>
 	<key>Above the history</key>
@@ -176,12 +178,10 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Аккаунт и настройки, %@</string>
 	<key>Account header</key>
 	<string>Шапка аккаунта</string>
-	<key>Account header (plan — stage 7)</key>
-	<string>Шапка аккаунта (план — этап 7)</string>
+	<key>Account header with plan</key>
+	<string>Шапка аккаунта с планом</string>
 	<key>Action</key>
 	<string>Действие</string>
-	<key>Action → placeholder before stage 7</key>
-	<string>Действие → заглушка до этапа 7</string>
 	<key>Actions</key>
 	<string>Действия</string>
 	<key>Active</key>
@@ -216,6 +216,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Алексей Смирнов</string>
 	<key>All</key>
 	<string>Все</string>
+	<key>All features</key>
+	<string>Все функции</string>
 	<key>All projects</key>
 	<string>Все проекты</string>
 	<key>Allow</key>
@@ -266,10 +268,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Любой, у кого есть ссылка, сможет прочитать этот разговор. Новые сообщения после создания ссылки в неё не попадут.</string>
 	<key>App action</key>
 	<string>Действие приложения</string>
-	<key>App action (stage 7)</key>
-	<string>Действие приложения (этап 7)</string>
-	<key>Appearance (stage 7+)</key>
-	<string>Оформление (этап 7+)</string>
+	<key>Appearance</key>
+	<string>Оформление</string>
 	<key>Archive</key>
 	<string>Архивировать</string>
 	<key>Archive (action)</key>
@@ -292,16 +292,12 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Просит Codex исправить это замечание в задаче</string>
 	<key>Asks to run: tests/codex-pair/run.sh</key>
 	<string>Просит запустить: tests/codex-pair/run.sh</string>
-	<key>At stage 10 Markdown is not rendered: formatting symbols are stripped and text reads as plain.</key>
-	<string>На этапе 10 Markdown не рисуется: служебные символы убраны, текст читается как обычный.</string>
-	<key>At this stage chat deletion is not available yet: rows do not respond to swiping.</key>
-	<string>На этом этапе удаления чатов ещё нет: строки не реагируют на свайп.</string>
 	<key>Attach Logs</key>
 	<string>Приложить журналы</string>
-	<key>Attachments and dictation use the chat's «+» sheet and RCDictationView in the task composer.</key>
-	<string>Вложения и диктовка — тот же «+» и RCDictationView, что в чате, в поле сообщения задачи.</string>
-	<key>Attachments and versions (stage 8+)</key>
-	<string>Вложения и версии (этап 8+)</string>
+	<key>Attachments and dictation use the chat's «+» sheet and CGXDictationView in the task composer.</key>
+	<string>Вложения и диктовка — тот же «+» и CGXDictationView, что в чате, в поле сообщения задачи.</string>
+	<key>Attachments and versions</key>
+	<string>Вложения и версии</string>
 	<key>Audio</key>
 	<string>Аудио</string>
 	<key>Auto</key>
@@ -350,8 +346,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Камера</string>
 	<key>Cancel</key>
 	<string>Отмена</string>
-	<key>Cancel, failure, attachments (API 8)</key>
-	<string>Отмена, сбой, вложения (API 8)</string>
+	<key>Cancel, failure, attachments</key>
+	<string>Отмена, сбой, вложения</string>
 	<key>Capture at least one page</key>
 	<string>Снимите хотя бы одну страницу</string>
 	<key>Capture page</key>
@@ -370,18 +366,12 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Изменения</string>
 	<key>Chart</key>
 	<string>График</string>
-	<key>Chart (stage 7)</key>
-	<string>График (этап 7)</string>
-	<key>Chart → placeholder before stage 7</key>
-	<string>График → заглушка до этапа 7</string>
 	<key>Chart. %@</key>
 	<string>График. %@</string>
 	<key>Chat</key>
 	<string>Чат</string>
 	<key>Chat link</key>
 	<string>Ссылка на чат</string>
-	<key>Chat link — from stage 7</key>
-	<string>Ссылка на чат — с этапа 7</string>
 	<key>Chat “Trip plan”</key>
 	<string>Чат «План поездки»</string>
 	<key>ChatGPT sign-in confirmed</key>
@@ -436,8 +426,6 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Выбираю…</string>
 	<key>Clarifying questions</key>
 	<string>Уточняющие вопросы</string>
-	<key>Clarifying questions (stage 7)</key>
-	<string>Уточняющие вопросы (этап 7)</string>
 	<key>Clarifying questions: per-question answers</key>
 	<string>Уточняющие вопросы: ответы по вопросам</string>
 	<key>Clear temporary files</key>
@@ -506,16 +494,12 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Codex работает там, где его запустил ваш аккаунт. iPhone показывает ход работы и останавливает задачу только там, где нужно ваше решение.</string>
 	<key>Codex · review</key>
 	<string>Codex · ревью</string>
-	<key>Codex, tier 2</key>
-	<string>Codex, уровень 2</string>
-	<key>Codex, tier 3</key>
-	<string>Codex, уровень 3</string>
+	<key>Codex: goals and settings</key>
+	<string>Codex: цели и настройки</string>
+	<key>Codex: plan and review</key>
+	<string>Codex: план и ревью</string>
 	<key>Codex: task history</key>
 	<string>Codex: история задачи</string>
-	<key>Codex: tier 2</key>
-	<string>Codex: уровень 2</string>
-	<key>Codex: tier 3</key>
-	<string>Codex: уровень 3</string>
 	<key>Collapsed</key>
 	<string>Свёрнуто</string>
 	<key>Collect the OpenRevive release picture</key>
@@ -594,6 +578,10 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Скопировать ссылку</string>
 	<key>Copy public key</key>
 	<string>Скопировать открытый ключ</string>
+	<key>Core</key>
+	<string>Ядро</string>
+	<key>Core chat</key>
+	<string>Основной чат</string>
 	<key>Could not check chat</key>
 	<string>Не удалось проверить чат</string>
 	<key>Could not check the chat</key>
@@ -696,22 +684,18 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Проверка устройства</string>
 	<key>Dictation</key>
 	<string>Диктовка</string>
-	<key>Dictation (stage 9+)</key>
-	<string>Диктовка (этап 9+)</string>
 	<key>Diff of one file</key>
 	<string>Diff одного файла</string>
 	<key>Diff with review notes</key>
 	<string>Diff с заметками ревью</string>
 	<key>Disabled (alpha .5)</key>
 	<string>Недоступно (alpha .5)</string>
-	<key>Document scanner (stage 6)</key>
-	<string>Сканер документов (этап 6)</string>
+	<key>Document scanner</key>
+	<string>Сканер документов</string>
 	<key>Documents</key>
 	<string>Документы</string>
 	<key>Done</key>
 	<string>Готово</string>
-	<key>Done (PDF — stage 6)</key>
-	<string>Готово (PDF — этап 6)</string>
 	<key>Done · 12 min · 3 sources · 9 pp.</key>
 	<string>Готово · 12 мин · 3 источника · 9 стр.</string>
 	<key>Done · 3 files changed</key>
@@ -724,14 +708,16 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Готово · README обновлён</string>
 	<key>Done · report in RELEASE.md</key>
 	<string>Готово · отчёт в RELEASE.md</string>
+	<key>Done, with PDF</key>
+	<string>Готово, с PDF</string>
 	<key>Done. Pairing and the relay connect; the task list of the computer is shown. Tests pass on this Mac.</key>
 	<string>Готово. Привязка и ретранслятор подключаются, список задач компьютера показывается. Тесты на этом Mac проходят.</string>
 	<key>Double-tap and hold for chat actions</key>
 	<string>Двойное касание и удержание — действия с чатом</string>
 	<key>Double-tap to type the code shown on the computer.</key>
 	<string>Дважды коснитесь, чтобы ввести код с компьютера.</string>
-	<key>Double-tap zooms in, single-tap hides the bars. “Edit” is stage 6.</key>
-	<string>Двойное касание увеличивает, одиночное прячет панели. «Изменить» — этап 6.</string>
+	<key>Double-tap zooms in, single-tap hides the bars. “Edit” comes with image tools.</key>
+	<string>Двойное касание увеличивает, одиночное прячет панели. «Изменить» — вместе с инструментами изображений.</string>
 	<key>Download</key>
 	<string>Скачать</string>
 	<key>Download result unknown</key>
@@ -760,14 +746,10 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Редактор писем</string>
 	<key>Email draft</key>
 	<string>Черновик письма</string>
-	<key>Email draft (send — stage 6)</key>
-	<string>Черновик письма (отправка — этап 6)</string>
-	<key>Email draft (stage 7)</key>
-	<string>Черновик письма (этап 7)</string>
+	<key>Email draft with sending</key>
+	<string>Черновик письма с отправкой</string>
 	<key>Email to landlord</key>
 	<string>Письмо арендодателю</string>
-	<key>Email → placeholder before stage 7</key>
-	<string>Письмо → заглушка до этапа 7</string>
 	<key>Emerald</key>
 	<string>Изумруд</string>
 	<key>Empty chat</key>
@@ -840,14 +822,12 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Фев</string>
 	<key>File</key>
 	<string>Файл</string>
-	<key>File (stage 8): Download → progress → Open</key>
-	<string>Файл (этап 8): Скачать → прогресс → Открыть</string>
-	<key>File icons (RCFileIcon): a concrete file, not the attach action</key>
-	<string>Иконки файлов (RCFileIcon): конкретный файл, а не действие «прикрепить»</string>
+	<key>File icons (CGXFileIcon): a concrete file, not the attach action</key>
+	<string>Иконки файлов (CGXFileIcon): конкретный файл, а не действие «прикрепить»</string>
 	<key>File mentioned</key>
 	<string>Файл упомянут</string>
-	<key>File → placeholder before stage 8</key>
-	<string>Файл → заглушка до этапа 8</string>
+	<key>File: Download → progress → Open</key>
+	<string>Файл: Скачать → прогресс → Открыть</string>
 	<key>Files</key>
 	<string>Файлы</string>
 	<key>Files you send in chats will appear here.</key>
@@ -862,8 +842,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Заканчивает фразу и отправляет её</string>
 	<key>First connection to this computer. Compare the fingerprint with ssh-keygen -lf on the computer.</key>
 	<string>Первое подключение к этому компьютеру. Сверьте отпечаток с выводом ssh-keygen -lf на компьютере.</string>
-	<key>First launch and logging out. The logo is the white embossed mark without a tile (RCBrandMarkEmbossedWhite).</key>
-	<string>Первый запуск и выход из аккаунта. Логотип — белый выпуклый знак без плитки (RCBrandMarkEmbossedWhite).</string>
+	<key>First launch and logging out. The logo is the white embossed mark without a tile (CGXBrandMarkEmbossedWhite).</key>
+	<string>Первый запуск и выход из аккаунта. Логотип — белый выпуклый знак без плитки (CGXBrandMarkEmbossedWhite).</string>
 	<key>First the app reads the chat (read-only), then offers “Create link”. Retrying after an error is read-only again.</key>
 	<string>Сначала приложение читает чат (только чтение), потом предлагает «Создать ссылку». Повтор после ошибки — снова только чтение.</string>
 	<key>Fix</key>
@@ -952,10 +932,10 @@ Budget: from 35,000 ₽ and up.</key>
 	<string>Сетки</string>
 	<key>HUD and progress</key>
 	<string>HUD и прогресс</string>
-	<key>Headings, lists, quote, table, links, and code. “Copy” on code appears at stage 7.</key>
-	<string>Заголовки, списки, цитата, таблица, ссылки и код. «Копировать» у кода появится на этапе 7.</string>
-	<key>Headings, lists, quote, table, links, and code. “Copy” on code is stage 7.</key>
-	<string>Заголовки, списки, цитата, таблица, ссылки и код. «Копировать» у кода — этап 7.</string>
+	<key>Headings, lists, quote, table, links, and code with “Copy”.</key>
+	<string>Заголовки, списки, цитата, таблица, ссылки и код с «Копировать».</string>
+	<key>Headings, lists, quote, table, links, and code. “Copy” on code is not in this scenario.</key>
+	<string>Заголовки, списки, цитата, таблица, ссылки и код. «Копировать» у кода нет в этом сценарии.</string>
 	<key>Held by ssh-agent</key>
 	<string>Хранится в ssh-agent</string>
 	<key>Hello!
@@ -986,10 +966,10 @@ Thanks, Anna</key>
 	<string>Высокая</string>
 	<key>History notes</key>
 	<string>Отметки в истории</string>
-	<key>Hold a bubble: “Copy” (stage 9+), “Edit” (stage 8+). “!” means retry is safe; “?” means connection dropped after tap, check history only.</key>
-	<string>Удержание пузыря: «Скопировать» (этап 9+), «Изменить» (этап 8+). «!» — повтор безопасен; «?» — связь оборвалась после нажатия, только проверка истории.</string>
-	<key>Hold a card: “Copy | Select Text” (stage 9+). Action bar: copy and regenerate (8), speak and share (7), “More” (6).</key>
-	<string>Удержание карточки: «Скопировать | Выделить» (этап 9+). Панель действий: копировать и другой вариант (8), озвучить и поделиться (7), «Ещё» (6).</string>
+	<key>Hold a bubble: “Copy”, and “Edit” where editing is on. “!” means retry is safe; “?” means connection dropped after tap, check history only.</key>
+	<string>Удержание пузыря: «Скопировать», а если есть правка — «Изменить». «!» — повтор безопасен; «?» — связь оборвалась после нажатия, только проверка истории.</string>
+	<key>Hold a card: “Copy | Select Text”. Action bar, as the scenario allows: copy and regenerate, speak and share, “More”.</key>
+	<string>Удержание карточки: «Скопировать | Выделить». Панель действий — сколько позволяет сценарий: копировать и другой вариант, озвучить и поделиться, «Ещё».</string>
 	<key>Hold an answer → “Select Text”. Plain text without markup, matching the chat size and appearance; “Copy” copies the selection or all text.</key>
 	<string>Удержание ответа → «Выделить». Текст без разметки, по размеру и оформлению чата; «Копировать» берёт выделенный фрагмент или весь текст.</string>
 	<key>Hooks</key>
@@ -1022,22 +1002,16 @@ Thanks, Anna</key>
 	<string>Изображение</string>
 	<key>Image %d</key>
 	<string>Изображение %d</string>
-	<key>Image (stage 7)</key>
-	<string>Изображение (этап 7)</string>
 	<key>Image from chat history:</key>
 	<string>Изображение из истории чата:</string>
-	<key>Image viewer (stage 7)</key>
-	<string>Просмотр изображения (этап 7)</string>
+	<key>Image viewer</key>
+	<string>Просмотр изображения</string>
 	<key>Image viewer and scanner</key>
 	<string>Изображение и сканер</string>
-	<key>Image viewer — from stage 7</key>
-	<string>Просмотр изображения — с этапа 7</string>
-	<key>Image → placeholder before stage 7</key>
-	<string>Изображение → заглушка до этапа 7</string>
 	<key>Images</key>
 	<string>Изображения</string>
-	<key>Images and GPTs are stage 6; library is stage 7 (folders, favorites, and grid are stage 6).</key>
-	<string>Изображения и GPT — этап 6, библиотека — этап 7 (папки, избранное и сетка — 6).</string>
+	<key>Images and GPTs, the library, and its folders, favorites, and grid appear when the scenario includes them.</key>
+	<string>Изображения и GPT, библиотека, её папки, избранное и сетка появляются, если они есть в сценарии.</string>
 	<key>In a long chat</key>
 	<string>В длинном чате</string>
 	<key>In detail</key>
@@ -1078,8 +1052,6 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Ключ этого iPhone создан</string>
 	<key>Keychain of this app</key>
 	<string>Связка ключей приложения</string>
-	<key>Language selection and “Copy / Share” are stage 7. At stage 8 the pair is fixed: “Detect → English”.</key>
-	<string>Выбор языков и «Копировать / Поделиться» — этап 7. На этапе 8 пара фиксирована: «Определить → English».</string>
 	<key>Large</key>
 	<string>Крупный</string>
 	<key>Larger</key>
@@ -1104,6 +1076,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Codex выполнит это действие</string>
 	<key>Library</key>
 	<string>Библиотека</string>
+	<key>Library and tools</key>
+	<string>Библиотека и инструменты</string>
 	<key>Library grid</key>
 	<string>Библиотека сеткой</string>
 	<key>Light</key>
@@ -1136,12 +1110,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Загрузить ранние события</string>
 	<key>Locked chats</key>
 	<string>Закрытые чаты</string>
-	<key>Locked chats (stage 6)</key>
-	<string>Закрытые чаты (этап 6)</string>
 	<key>Locked chats PIN</key>
 	<string>PIN закрытых чатов</string>
-	<key>Locked chats — stage 6</key>
-	<string>Закрытые чаты — этап 6</string>
 	<key>Locked for 5 min</key>
 	<string>Блокировка на 5 мин</string>
 	<key>Log In</key>
@@ -1202,16 +1172,18 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Собрать функции Codex с пользой от 3</string>
 	<key>Mar</key>
 	<string>Мар</string>
-	<key>Mark without a tile (RCBrandMark)</key>
-	<string>Знак без плитки (RCBrandMark)</string>
-	<key>Markdown (stage 9+)</key>
-	<string>Markdown (этап 9+)</string>
+	<key>Mark without a tile (CGXBrandMark)</key>
+	<string>Знак без плитки (CGXBrandMark)</string>
+	<key>Markdown</key>
+	<string>Markdown</string>
 	<key>Markdown and code</key>
 	<string>Markdown и код</string>
 	<key>Materials</key>
 	<string>Материалы</string>
 	<key>Math Tutor</key>
 	<string>Репетитор по математике</string>
+	<key>Media</key>
+	<string>Медиа</string>
 	<key>Medium</key>
 	<string>Средняя</string>
 	<key>Meeting with Anna</key>
@@ -1234,16 +1206,18 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Пн</string>
 	<key>Mode</key>
 	<string>Режим</string>
-	<key>Mode, attachments, limit (stage 8+)</key>
-	<string>Режим, вложения, лимит (этап 8+)</string>
+	<key>Mode, attachments, limit</key>
+	<string>Режим, вложения, лимит</string>
 	<key>Model</key>
 	<string>Модель</string>
 	<key>Model choice</key>
 	<string>Выбор модели</string>
-	<key>Model choice appears from stage 8.</key>
-	<string>Выбор модели появляется с этапа 8.</string>
+	<key>Model choice is not in this scenario.</key>
+	<string>Выбора модели нет в этом сценарии.</string>
 	<key>Model family</key>
 	<string>Семейство</string>
+	<key>Model, attachments, voice</key>
+	<string>Модель, вложения, голос</string>
 	<key>Model:</key>
 	<string>Модель:</string>
 	<key>Modified</key>
@@ -1286,8 +1260,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Новая ветка в отдельном worktree</string>
 	<key>New chat</key>
 	<string>Новый чат</string>
-	<key>New chat (toggle — stage 8)</key>
-	<string>Новый чат (переключатель — этап 8)</string>
+	<key>New chat (temporary chat toggle)</key>
+	<string>Новый чат (переключатель временного чата)</string>
 	<key>New chat in project “Vacation”. Its files and instructions are included.</key>
 	<string>Новый чат в проекте «Отпуск». Учитываются его файлы и инструкции.</string>
 	<key>New messages below</key>
@@ -1352,8 +1326,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>iMac в офисе</string>
 	<key>Offline</key>
 	<string>Не в сети</string>
-	<key>Offline showcase: no network, account or session. Build: OR6_UI_GALLERY=1.</key>
-	<string>Офлайн-витрина: без сети, аккаунта и сессии. Сборка: OR6_UI_GALLERY=1.</string>
+	<key>Offline showcase: no network, account or session. Build: CGX_UI_GALLERY=1.</key>
+	<string>Офлайн-витрина: без сети, аккаунта и сессии. Сборка: CGX_UI_GALLERY=1.</string>
 	<key>Offline · seen yesterday at 19:12</key>
 	<string>Не в сети · был вчера в 19:12</string>
 	<key>Offline · seen yesterday at 19:40</key>
@@ -1404,8 +1378,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Открыть «Перевод»</string>
 	<key>OpenSSH is needed</key>
 	<string>Нужен OpenSSH</string>
-	<key>Opens from the research card: “Open report”. “Save PDF” is stage 6.</key>
-	<string>Открывается из карточки исследования: «Открыть отчёт». «Сохранить PDF» — этап 6.</string>
+	<key>Opens from the research card: “Open report”. “Save PDF” comes with PDF export.</key>
+	<string>Открывается из карточки исследования: «Открыть отчёт». «Сохранить PDF» — вместе с экспортом в PDF.</string>
 	<key>Opens the ChatGPT login page</key>
 	<string>Открывает страницу входа ChatGPT</string>
 	<key>Opens the answer text selection screen.</key>
@@ -1426,8 +1400,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Обычный чат</string>
 	<key>Other Computer…</key>
 	<string>Другой компьютер…</string>
-	<key>P1 · OR6CodexPairRelay.m:14 — the stream id changes on every initialize</key>
-	<string>P1 · OR6CodexPairRelay.m:14 — id потока меняется при каждом initialize</string>
+	<key>P1 · CGXCodexPairRelay.m:14 — the stream id changes on every initialize</key>
+	<string>P1 · CGXCodexPairRelay.m:14 — id потока меняется при каждом initialize</string>
 	<key>P2 · session.m:41 — the test leaves a temporary folder</key>
 	<string>P2 · session.m:41 — тест оставляет временную папку</string>
 	<key>PDF ready</key>
@@ -1460,10 +1434,10 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Привязка работает на iPhone 5</string>
 	<key>Palette</key>
 	<string>Палитра</string>
-	<key>Part not shown at this stage</key>
-	<string>Часть, которую этап не показывает</string>
-	<key>Parts not available at the current stage are shown with a “saved in conversation” placeholder. Dark card colors are a kit extension.</key>
-	<string>Части, которых нет на текущем этапе, показываются заглушкой «сохранено в разговоре». Тёмные цвета карточек — расширение кита.</string>
+	<key>Part not shown in this scenario</key>
+	<string>Часть, которую сценарий не показывает</string>
+	<key>Parts not in the current scenario are shown with a “saved in conversation” placeholder. Dark card colors are a kit extension.</key>
+	<string>Части, которых нет в текущем сценарии, показываются заглушкой «сохранено в разговоре». Тёмные цвета карточек — расширение кита.</string>
 	<key>Passcode lock</key>
 	<string>Блокировка паролем</string>
 	<key>Passport scan.jpg</key>
@@ -1492,6 +1466,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Закреплённые</string>
 	<key>Pinned chat</key>
 	<string>Закреплённый чат</string>
+	<key>Plain text without markup</key>
+	<string>Текст без разметки</string>
 	<key>Plan</key>
 	<string>План</string>
 	<key>Plan </key>
@@ -1502,12 +1478,12 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>План готов: 6 шагов. Выполнить?</string>
 	<key>Plan: write what to change</key>
 	<string>План: напишите, что изменить</string>
-	<key>Playback (RCPlaybackView)</key>
-	<string>Воспроизведение (RCPlaybackView)</string>
+	<key>Playback (CGXPlaybackView)</key>
+	<string>Воспроизведение (CGXPlaybackView)</string>
 	<key>Playback speed</key>
 	<string>Скорость воспроизведения</string>
-	<key>Player, questions, link (API 7)</key>
-	<string>Плеер, вопросы, ссылка (API 7)</string>
+	<key>Player, questions, link</key>
+	<string>Плеер, вопросы, ссылка</string>
 	<key>Playing</key>
 	<string>Играет</string>
 	<key>Plays the file saved on this iPhone</key>
@@ -1580,26 +1556,24 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>QR, код, шаги привязки, SSH</string>
 	<key>Quarterly report.pdf</key>
 	<string>Отчёт за квартал.pdf</string>
-	<key>Questions → placeholder before stage 7</key>
-	<string>Вопросы → заглушка до этапа 7</string>
-	<key>RCChecklistViewController: family, mode, effort</key>
-	<string>RCChecklistViewController: семейство, режим, глубина</string>
-	<key>RCDictationView, RCComposerView: new properties</key>
-	<string>RCDictationView, RCComposerView: новые свойства</string>
-	<key>RCFormViewController: values, input, choice</key>
-	<string>RCFormViewController: значения, ввод, выбор</string>
-	<key>RCGlyph from the prototype</key>
-	<string>RCGlyph из прототипа</string>
-	<key>RCGridViewController: images, GPTs, library</key>
-	<string>RCGridViewController: изображения, GPT, библиотека</string>
-	<key>RCLaunchView matches the launch image (Default*.png): only the white mark in the centre, no text or spinner. It leaves once the app knows what to show: fades into the chat or raises the mark to its place on the welcome screen.</key>
-	<string>RCLaunchView повторяет картинку запуска (Default*.png): только белый знак по центру, без текста и индикатора. Уходит, когда известно, что показать: растворяется в чат или поднимает знак на место приветствия.</string>
-	<key>RCPlaybackView, RCClarifyPartView, RCShareLinkSheet</key>
-	<string>RCPlaybackView, RCClarifyPartView, RCShareLinkSheet</string>
-	<key>RCUserMessageView: bubble, attachments, versions</key>
-	<string>RCUserMessageView: пузырь, вложения, версии</string>
-	<key>RCVoiceViewController: orb</key>
-	<string>RCVoiceViewController: шар</string>
+	<key>CGXChecklistViewController: family, mode, effort</key>
+	<string>CGXChecklistViewController: семейство, режим, глубина</string>
+	<key>CGXDictationView, CGXComposerView: new properties</key>
+	<string>CGXDictationView, CGXComposerView: новые свойства</string>
+	<key>CGXFormViewController: values, input, choice</key>
+	<string>CGXFormViewController: значения, ввод, выбор</string>
+	<key>CGXGlyph from the prototype</key>
+	<string>CGXGlyph из прототипа</string>
+	<key>CGXGridViewController: images, GPTs, library</key>
+	<string>CGXGridViewController: изображения, GPT, библиотека</string>
+	<key>CGXLaunchView matches the launch image (Default*.png): only the white mark in the centre, no text or spinner. It leaves once the app knows what to show: fades into the chat or raises the mark to its place on the welcome screen.</key>
+	<string>CGXLaunchView повторяет картинку запуска (Default*.png): только белый знак по центру, без текста и индикатора. Уходит, когда известно, что показать: растворяется в чат или поднимает знак на место приветствия.</string>
+	<key>CGXPlaybackView, CGXClarifyPartView, CGXShareLinkSheet</key>
+	<string>CGXPlaybackView, CGXClarifyPartView, CGXShareLinkSheet</string>
+	<key>CGXUserMessageView: bubble, attachments, versions</key>
+	<string>CGXUserMessageView: пузырь, вложения, версии</string>
+	<key>CGXVoiceViewController: orb</key>
+	<string>CGXVoiceViewController: шар</string>
 	<key>RUB</key>
 	<string>руб.</string>
 	<key>Range</key>
@@ -1622,22 +1596,22 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Читаю вслух</string>
 	<key>Reading the latest version of the chat. Nothing is published.</key>
 	<string>Читаю последнюю версию чата. Ничего не публикуется.</string>
-	<key>Reading the relay code: **OR6CodexPairRelay.m** and the session in **OR6CodexSession.m**.</key>
-	<string>Читаю код ретранслятора: **OR6CodexPairRelay.m** и сессию в **OR6CodexSession.m**.</string>
+	<key>Reading the relay code: **CGXCodexPairRelay.m** and the session in **CGXCodexSession.m**.</key>
+	<string>Читаю код ретранслятора: **CGXCodexPairRelay.m** и сессию в **CGXCodexSession.m**.</string>
 	<key>Reading, edits and commands in the project folder go without questions. Network and anything outside the project ask first.</key>
 	<string>Чтение, правки и команды в папке проекта — без вопросов. Сеть и всё за пределами проекта — с разрешения.</string>
 	<key>Reads the chat again. No link is created</key>
 	<string>Ещё раз читает чат. Ссылка не создаётся</string>
-	<key>Ready (stages 10–9)</key>
-	<string>Готов (этапы 10–9)</string>
 	<key>Ready to play</key>
 	<string>Готово к прослушиванию</string>
 	<key>Ready to send</key>
 	<string>Готов к отправке</string>
 	<key>Ready to send · 820 KB</key>
 	<string>Готов к отправке · 820 КБ</string>
-	<key>Ready: model picker (stage 8+)</key>
-	<string>Готов: выбор модели (этап 8+)</string>
+	<key>Ready, without model choice</key>
+	<string>Готов, без выбора модели</string>
+	<key>Ready: model picker</key>
+	<string>Готов: выбор модели</string>
 	<key>Reasoning</key>
 	<string>Глубина рассуждения</string>
 	<key>Reasoning depth</key>
@@ -1654,8 +1628,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Переподключаюсь… Ваша последняя фраза сохранена и будет отправлена один раз.</string>
 	<key>Record → answer → read aloud.</key>
 	<string>Запись → ответ → озвучивание.</string>
-	<key>Record → answer → read aloud. Tap the orb to finish your phrase; tap during the answer to interrupt. Transcript and limits are stage 6.</key>
-	<string>Запись → ответ → озвучивание. Коснитесь шара, чтобы закончить фразу; во время ответа — чтобы перебить. Текст разговора и лимиты — этап 6.</string>
+	<key>Record → answer → read aloud. Tap the orb to finish your phrase; tap during the answer to interrupt. The transcript and limits appear when the scenario includes them.</key>
+	<string>Запись → ответ → озвучивание. Коснитесь шара, чтобы закончить фразу; во время ответа — чтобы перебить. Текст разговора и лимиты появляются, если они есть в сценарии.</string>
 	<key>Recording %@</key>
 	<string>Запись %@</string>
 	<key>Recording 0:07</key>
@@ -1672,6 +1646,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Заметки к выпуску 1.0.1</string>
 	<key>Release to refresh</key>
 	<string>Отпустите, чтобы обновить</string>
+	<key>Reliable text</key>
+	<string>Надёжный текст</string>
 	<key>Remind me about the meeting</key>
 	<string>Напомни про встречу</string>
 	<key>Remove %@</key>
@@ -1700,20 +1676,14 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Сообщить о проблеме…</string>
 	<key>Report a problem</key>
 	<string>Сообщить о проблеме</string>
-	<key>Report — from stage 7</key>
-	<string>Отчёт — с этапа 7</string>
 	<key>Report.pdf</key>
 	<string>Отчёт.pdf</string>
-	<key>Research in progress (stage 7)</key>
-	<string>Исследование идёт (этап 7)</string>
+	<key>Research in progress</key>
+	<string>Исследование идёт</string>
 	<key>Research in progress — you can close the app, the report will appear in this chat</key>
 	<string>Исследование идёт — можно закрыть приложение, отчёт появится в этом чате</string>
 	<key>Research report</key>
 	<string>Отчёт исследования</string>
-	<key>Research report (stage 7)</key>
-	<string>Отчёт исследования (этап 7)</string>
-	<key>Research → placeholder before stage 7</key>
-	<string>Исследование → заглушка до этапа 7</string>
 	<key>Restore</key>
 	<string>Вернуть</string>
 	<key>Restored</key>
@@ -1796,8 +1766,12 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Сканировать QR-код</string>
 	<key>Scan.png</key>
 	<string>Скан.png</string>
-	<key>Scanner — stage 6</key>
-	<string>Сканер — этап 6</string>
+	<key>Scanner</key>
+	<string>Сканер</string>
+	<key>Scenario</key>
+	<string>Сценарий</string>
+	<key>Scenario · %@</key>
+	<string>Сценарий · %@</string>
 	<key>Screen assembled from components</key>
 	<string>Экран, собранный из компонентов</string>
 	<key>Screens</key>
@@ -1822,6 +1796,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Поиск в библиотеке</string>
 	<key>Search tasks</key>
 	<string>Поиск задач</string>
+	<key>Search, projects and library, images, GPTs, tasks, locked chats, and “Search everywhere” appear when the scenario includes them.</key>
+	<string>Поиск, проекты и библиотека, изображения, GPT, задачи, закрытые чаты и «Поиск везде» появляются, если они есть в сценарии.</string>
 	<key>Searching for sights in Kazan</key>
 	<string>Ищу достопримечательности Казани</string>
 	<key>Searching the web</key>
@@ -1862,8 +1838,10 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Сессия истекла. Черновик и чаты на месте.</string>
 	<key>Settings</key>
 	<string>Настройки</string>
-	<key>Settings form (API 7)</key>
-	<string>Форма настроек (API 7)</string>
+	<key>Settings form</key>
+	<string>Форма настроек</string>
+	<key>Settings screens are not in this scenario.</key>
+	<string>Экранов настроек нет в этом сценарии.</string>
 	<key>Settings › Remote control</key>
 	<string>Настройки › Удалённое управление</string>
 	<key>Share</key>
@@ -1956,30 +1934,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Скорость</string>
 	<key>Speed up the CSS build</key>
 	<string>Ускорить сборку CSS</string>
-	<key>Stage (feature usefulness)</key>
-	<string>Этап (польза функций)</string>
-	<key>Stage 10 · core</key>
-	<string>Этап 10 · ядро</string>
-	<key>Stage 10: hold menu and retry are not present yet; unsent text returns to the input field.</key>
-	<string>Этап 10: меню по удержанию и повтор ещё не появились; неотправленный текст возвращается в поле ввода.</string>
-	<key>Stage 10: plain text without markup</key>
-	<string>Этап 10: текст без разметки</string>
-	<key>Stage 6 · everything</key>
-	<string>Этап 6 · всё</string>
-	<key>Stage 7 · library and tools</key>
-	<string>Этап 7 · библиотека и инструменты</string>
-	<key>Stage 8 adds search; stage 7 adds projects and library; stage 6 adds images, GPTs, tasks, locked chats, and “Search everywhere”.</key>
-	<string>С этапа 8 есть поиск; с 7 — проекты и библиотека; с 6 — изображения, GPT, задачи, закрытые чаты и «Поиск везде».</string>
-	<key>Stage 8 · model, attachments, voice</key>
-	<string>Этап 8 · модель, вложения, голос</string>
-	<key>Stage 9 · reliability and text</key>
-	<string>Этап 9 · надёжность и текст</string>
 	<key>Staged</key>
 	<string>Индекс</string>
-	<key>Stages 10–9</key>
-	<string>Этапы 10–9</string>
-	<key>Stages 10–9: “New chat” and history by date, without search.</key>
-	<string>Этапы 10–9: «Новый чат» и история по датам, без поиска.</string>
 	<key>Standard</key>
 	<string>Обычная</string>
 	<key>Start</key>
@@ -2000,8 +1956,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Поток с курсором</string>
 	<key>Streaming answer: send disabled</key>
 	<string>Идёт ответ: отправка недоступна</string>
-	<key>Streaming answer: “Stop” (stage 9+)</key>
-	<string>Идёт ответ: «Стоп» (этап 9+)</string>
+	<key>Streaming answer: “Stop”</key>
+	<string>Идёт ответ: «Стоп»</string>
 	<key>Study</key>
 	<string>Учёба</string>
 	<key>Su</key>
@@ -2018,10 +1974,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Поменять языки местами</string>
 	<key>Swipe a task left to archive it; hold it for the menu.</key>
 	<string>Смахните задачу влево, чтобы убрать в архив; удержите — меню.</string>
-	<key>Swipe to delete (stage 7)</key>
-	<string>Удаление свайпом (этап 7)</string>
-	<key>Swipe to delete — from stage 7</key>
-	<string>Удаление свайпом — с этапа 7</string>
+	<key>Swipe to delete</key>
+	<string>Удаление свайпом</string>
 	<key>System</key>
 	<string>Система</string>
 	<key>System + manual choice</key>
@@ -2080,10 +2034,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Временный</string>
 	<key>Temporary chat</key>
 	<string>Временный чат</string>
-	<key>Temporary chat (stage 8+)</key>
-	<string>Временный чат (этап 8+)</string>
-	<key>Temporary chat: graphite (stage 8+)</key>
-	<string>Временный чат: графит (этап 8+)</string>
+	<key>Temporary chat: graphite</key>
+	<string>Временный чат: графит</string>
 	<key>Terminal</key>
 	<string>Терминал</string>
 	<key>Test time, s</key>
@@ -2098,8 +2050,6 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Только текст</string>
 	<key>Text size</key>
 	<string>Размер текста</string>
-	<key>Text size (stage 8)</key>
-	<string>Размер текста (этап 8)</string>
 	<key>Text to select</key>
 	<string>Текст для выделения</string>
 	<key>Text to translate</key>
@@ -2136,8 +2086,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Код показан в Codex на компьютере: Настройки › Мобильное устройство.</string>
 	<key>The download is not repeated</key>
 	<string>Загрузка не повторяется</string>
-	<key>The field grows up to 118 pt; “⤢” appears on a tall field from stage 7. All fields are interactive: “+”, microphone, send.</key>
-	<string>Поле растёт до 118 pt; «⤢» появляется у высокого поля с этапа 7. Все поля живые: «+», микрофон, отправка.</string>
+	<key>The field grows up to 118 pt; “⤢” appears on a tall field when expanding is on. All fields are interactive: “+”, microphone, send.</key>
+	<string>Поле растёт до 118 pt; «⤢» появляется у высокого поля, если есть разворот. Все поля живые: «+», микрофон, отправка.</string>
 	<key>The file is no longer on this iPhone.</key>
 	<string>Файл больше не найден на iPhone.</string>
 	<key>The iPhone controls Codex running on your Mac or PC.</key>
@@ -2180,16 +2130,16 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Результат загрузки неизвестен. Автоматического повтора нет.</string>
 	<key>Theme and buttons</key>
 	<string>Тема и кнопки</string>
-	<key>These elements appear from stage 7.</key>
-	<string>Эти элементы появляются с этапа 7.</string>
-	<key>These states appear from stage 8 (dictation cancel/retry, attachments).</key>
-	<string>Эти состояния появляются с этапа 8 (отмена/повтор диктовки, вложения).</string>
+	<key>These elements are not in this scenario.</key>
+	<string>Этих элементов нет в этом сценарии.</string>
+	<key>These states are not in this scenario (dictation cancel/retry, attachments).</key>
+	<string>Этих состояний нет в этом сценарии (отмена/повтор диктовки, вложения).</string>
 	<key>Thinking</key>
 	<string>Думаю</string>
 	<key>Thinking effort</key>
 	<string>Глубина размышления</string>
-	<key>Thinking: reasoning steps (stage 8+)</key>
-	<string>Думает: ход рассуждения (этап 8+)</string>
+	<key>Thinking: reasoning steps</key>
+	<string>Думает: ход рассуждения</string>
 	<key>Thinking…</key>
 	<string>Думаю…</string>
 	<key>This chat won’t be saved to history or memory. A copy may be kept on servers for up to 30 days.</key>
@@ -2200,16 +2150,14 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Так будут выглядеть ответы ChatGPT и ваши сообщения.</string>
 	<key>This part of the answer cannot be shown on the iPhone yet — it is saved in the conversation.</key>
 	<string>Этот элемент ответа пока не показывается на iPhone — он сохранён в разговоре.</string>
+	<key>This scenario has no chat deletion: rows do not respond to swiping.</key>
+	<string>В этом сценарии удаления чатов нет: строки не реагируют на свайп.</string>
 	<key>This task item is not shown on iPhone yet — it is saved in the task.</key>
 	<string>Этот элемент задачи пока не показывается на iPhone — он сохранён в задаче.</string>
 	<key>This won’t be saved in history.</key>
 	<string>Это не попадёт в историю.</string>
 	<key>Thought for 4 s · searched the web</key>
 	<string>Думал 4 с · искал в интернете</string>
-	<key>Tier 1 shows a plan as a placeholder saved in the task.</key>
-	<string>На уровне 1 план — заглушка «сохранён в задаче».</string>
-	<key>Tier 1 shows network access as an ordinary permission; tier 2 adds «Only now» / «Always for the domain».</key>
-	<string>На уровне 1 доступ в сеть — обычное разрешение; уровень 2 добавляет «Только сейчас» / «Всегда для домена».</string>
 	<key>Title and lamp</key>
 	<string>Заголовок и лампа</string>
 	<key>To pick a bike, let me clarify:</key>
@@ -2232,10 +2180,10 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Слишком много попыток. Повторите через %d с</string>
 	<key>Too slow</key>
 	<string>Слишком медленно</string>
+	<key>Tools</key>
+	<string>Сервисы</string>
 	<key>Translate</key>
 	<string>Перевод</string>
-	<key>Translate (stage 8)</key>
-	<string>Перевод (этап 8)</string>
 	<key>Translate from</key>
 	<string>С какого языка</string>
 	<key>Translate to</key>
@@ -2244,8 +2192,6 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Переведи на английский</string>
 	<key>Translate to English, but keep it short</key>
 	<string>Переведи на английский, но коротко</string>
-	<key>Translate — from stage 8</key>
-	<string>Перевод — с этапа 8</string>
 	<key>Translating</key>
 	<string>Перевожу</string>
 	<key>Translations are not saved in the chat history.</key>
@@ -2266,8 +2212,6 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Включите микрофон, чтобы продолжить</string>
 	<key>Turn-by-turn voice</key>
 	<string>Голос по очереди</string>
-	<key>Turn-by-turn voice (stage 8)</key>
-	<string>Голос по очереди (этап 8)</string>
 	<key>Turned off on this computer</key>
 	<string>Выключено на этом компьютере</string>
 	<key>Type or paste text</key>
@@ -2336,8 +2280,6 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Настройки голоса</string>
 	<key>Voice unavailable offline</key>
 	<string>Голос недоступен без сети</string>
-	<key>Voice — from stage 8</key>
-	<string>Голос — с этапа 8</string>
 	<key>Voice: %@</key>
 	<string>Голос: %@</string>
 	<key>Waiting first</key>
@@ -2414,10 +2356,24 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>С готовым переводом</string>
 	<key>With title</key>
 	<string>С заголовком</string>
+	<key>Without Markdown, formatting symbols are stripped and text reads as plain.</key>
+	<string>Без Markdown служебные символы убраны, текст читается как обычный.</string>
 	<key>Without failureText: the kit's standard line and an active “Retry”.</key>
 	<string>Без failureText — стандартная строка кита и активный «Повторить».</string>
+	<key>Without language selection and “Copy / Share”, the pair is fixed: “Detect → English”.</key>
+	<string>Без выбора языков и «Копировать / Поделиться» пара фиксирована: «Определить → English».</string>
+	<key>Without network approvals, network access is an ordinary permission; with them, «Only now» / «Always for the domain».</key>
+	<string>Без разрешений сети доступ в сеть — обычное разрешение; с ними — «Только сейчас» / «Всегда для домена».</string>
+	<key>Without plan mode, a plan is a placeholder saved in the task.</key>
+	<string>Без режима плана план — заглушка «сохранён в задаче».</string>
+	<key>Without search: “New chat” and history by date.</key>
+	<string>Без поиска: «Новый чат» и история по датам.</string>
+	<key>Without the hold menu and retry, unsent text returns to the input field.</key>
+	<string>Без меню по удержанию и повтора неотправленный текст возвращается в поле ввода.</string>
 	<key>Without voice, “Send” is simply disabled when the field is empty.</key>
 	<string>Без голоса «Отпр.» просто неактивна при пустом поле.</string>
+	<key>Without “+”</key>
+	<string>Без «+»</string>
 	<key>Work</key>
 	<string>Работа</string>
 	<key>Work plan</key>
@@ -2474,8 +2430,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>бюджет исчерпан</string>
 	<key>code</key>
 	<string>код</string>
-	<key>colors, linen, RCButton</key>
-	<string>цвета, лён, RCButton</string>
+	<key>colors, linen, CGXButton</key>
+	<string>цвета, лён, CGXButton</string>
 	<key>comments: %lu</key>
 	<string>замечаний: %lu</string>
 	<key>computers and cloud, Wi-Fi style</key>
@@ -2586,8 +2542,8 @@ plt.title("Выручка, млн ₽")</string>
 	<string>задач</string>
 	<key>tasks this week</key>
 	<string>задач за неделю</string>
-	<key>terminal, files, permission, diff (Codex tier 1)</key>
-	<string>терминал, файлы, разрешение, diff (Codex, уровень 1)</string>
+	<key>terminal, files, permission, diff</key>
+	<string>терминал, файлы, разрешение, diff</string>
 	<key>text size, segments, account, swipe</key>
 	<string>размер текста, сегменты, аккаунт, свайп</string>
 	<key>title: «Reset the CSS cache when browserslist changes»</key>
@@ -2604,12 +2560,12 @@ plt.title("Выручка, млн ₽")</string>
 	<string>warn: сессия истекла</string>
 	<key>«Mention» adds the file to the task's next message.</key>
 	<string>«В задачу» добавляет файл в следующее сообщение задачи.</string>
-	<key>“+” appears from stage 8 (camera, photos, files, web search). At stages 10–9 there is nothing to the left of the input field.</key>
-	<string>«+» появляется с этапа 8 (камера, фото, файлы, поиск в интернете). На этапах 10–9 слева от поля ввода ничего нет.</string>
+	<key>“+” comes with attachments (camera, photos, files, web search). Without them there is nothing to the left of the input field.</key>
+	<string>«+» появляется вместе с вложениями (камера, фото, файлы, поиск в интернете). Без них слева от поля ввода ничего нет.</string>
 	<key>“+” menu</key>
 	<string>Меню «+»</string>
-	<key>“+” menu for the current stage</key>
-	<string>Меню «+» для текущего этапа</string>
+	<key>“+” menu for the current scenario</key>
+	<string>Меню «+» для текущего сценария</string>
 	<key>“Calendar” wants to create an event</key>
 	<string>«Календарь» хочет создать событие</string>
 	<key>“Cancel” stops the app's recognition and deletes the recording; “Done” is hidden until the result.</key>
@@ -2620,16 +2576,10 @@ plt.title("Выручка, млн ₽")</string>
 	<string>«По умолчанию» — модель по умолчанию для аккаунта и стандартная глубина размышления сервиса.</string>
 	<key>“Select Text”</key>
 	<string>«Выделить»</string>
-	<key>“Select Text” (stage 9)</key>
-	<string>«Выделить» (этап 9)</string>
-	<key>“Select Text” — from stage 9</key>
-	<string>«Выделить» — с этапа 9</string>
-	<key>“Share link” (stage 7)</key>
-	<string>«Поделиться ссылкой» (этап 7)</string>
-	<key>“Sources” (stage 8)</key>
-	<string>«Источники» (этап 8)</string>
-	<key>“Sources” — from stage 8</key>
-	<string>«Источники» — с этапа 8</string>
+	<key>“Share link”</key>
+	<string>«Поделиться ссылкой»</string>
+	<key>“Sources”</key>
+	<string>«Источники»</string>
 	<key>… %lu earlier lines</key>
 	<string>… ещё %lu строк выше</string>
 	<key>… %lu more lines</key>

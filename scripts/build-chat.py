@@ -25,20 +25,36 @@ subprocess.run(['node',str(R/'support/sentinel-minimal/extract.mjs'),str(resourc
 provenance=json.loads((resources/'provenance.json').read_text())
 assert sha(resources/'MinimalSentinelCore.js')==provenance['sourceSHA256']
 project=R/'ios/standalone/chat-app';t=json.loads((R/'.artifacts/native-api-20261109/transport/build.json').read_text());mbed=R/'.artifacts/standalone-20261107/mbedtls/mbedtls-3.6.7';archive=Path(t['armv7Archive']['path']);roots=R/'.artifacts/standalone-20261107/system-public-roots.pem';assert sha(archive)==t['armv7Archive']['sha256'];assert sha(Path(t['config']))==t['configSHA256']
-sources=[Path(__file__).resolve(),R/'scripts/archive_utils.py',R/'support/sentinel-minimal/extract.mjs',*sorted((R/'ios/chat').rglob('*')),*sorted((R/'ios/localization').rglob('*')),*sorted((R/'ios/api').glob('*.[hm]')),*sorted((R/'ios/api/priority9').glob('*.[hm]')),*sorted((R/'ios/api/priority8').glob('*.[hm]')),*sorted((R/'ios/ui/priority9').glob('*.[hm]')),*sorted((R/'ios/ui/priority8').glob('*.[hm]')),*sorted(f for d in ['priority7','priority7b','priority7c','priority7d','priority7e','priority7f','priority7g','priority7h','priority7all'] for f in (R/'ios/api'/d).glob('*.[hm]')),R/'ios/api/priority7all/admission.json',*[R/('support/priority%s/contracts.json'%k) for k in ['7','7b','7c','7d','7e','7f','7g']],*sorted((R/'ios/ui/priority7').glob('*.[hm]')),*sorted(f for d in ['priority6a','priority6b','priority6c','priority6d','priority6e','priority6f','priority6all'] for f in (R/'ios/api'/d).glob('*.[hm]')),*[R/('support/priority%s/contracts.json'%k) for k in ['6a','6b','6c','6d','6e','6f']],R/'ios/api/priority6all/admission.json',*sorted((R/'ios/ui/priority6').glob('*.[hm]')),*sorted((R/'ios/ui').glob('*.[hm]')),R/'ios/ui/RCGlyphData.inc',R/'ios/ui/RCKit.mk',*sorted((R/'ios/ui/Resources').glob('*.png')),R/'ios/OR6Audio.h',R/'ios/OR6Audio.m',R/'ios/OR6Files.h',R/'ios/OR6Files.m',R/'tests/chat-ui9/PhoneFixture.m',*sorted((R/'ios/auth').glob('OR6Web*')),R/'ios/auth/OR6AuthEngine.h',R/'ios/OR6Content.h',R/'ios/OR6Content.m',R/'prototype-login/ORLHTTP.m',R/'prototype-login/ORLHTTP.h',R/'support/native-api/contracts.json',Path(t['config']),R/'ios/standalone/web-session-app/Resources/web-session-probe.js',*[f for f in project.glob('*')if f.is_file() and f.name!='.stamp'],*sorted((project/'Resources').rglob('*'))];sources += [R/p for p in ['tests/chat-ui8-physical/PhoneFixture.m','tests/api/priority8/main.m','tests/api/priority9/main.m','tests/web-session/CoreFixture.m','tests/chat-ui7-live/Policy.h','tests/chat-ui7-live/Policy.m','tests/chat-ui7-live/PhoneProbe.m','tests/chat-ui7-physical/Backend.h','tests/chat-ui7-physical/Backend.m','tests/chat-ui7-physical/PhoneFixture.m']] if a.acceptance else []
-sources += [R/'tests/stock-production/PhoneCycle.m',R/'tests/codex-ui/PhoneFixture.m',R/'tests/codex-pair/key-phone.m',R/'tests/codex-pair/phone-qr-fixtures.json'] if a.acceptance else []
-sources += [*sorted((R/'ios/api/voice8').glob('*.[hm]'))]
-sources += [*sorted((R/'ios/api/selected20').glob('*.[hm]')),*sorted((R/'ios/ui/selected20').glob('*.[hm]')),*[R/p for p in ['ios/api/priority5a/OR6API5APolicy.h','ios/api/priority5a/OR6API5APolicy.m','ios/api/priority4b/OR6API4BPolicy.h','ios/api/priority4b/OR6API4BPolicy.m','support/priority5a/contracts.json','support/priority4b/contracts.json']]]
+account_modules=('conversation-access', 'workspace-integrations', 'workspace-collections', 'account-controls', 'account-sessions', 'conversation-configuration')
+sources=[Path(__file__).resolve(),R/'scripts/archive_utils.py',R/'support/sentinel-minimal/extract.mjs',*sorted((R/'ios/chat').rglob('*')),*sorted((R/'ios/localization').rglob('*')),*sorted((R/'ios/api').glob('*.[hm]')),*sorted((R/'ios/api/content').glob('*.[hm]')),*sorted((R/'ios/api/session').glob('*.[hm]')),*sorted((R/'ios/ui/generation').glob('*.[hm]')),*sorted((R/'ios/ui/messages').glob('*.[hm]')),*sorted(path for module in ('common', 'conversation-catalog', 'account', 'models', 'translation', 'settings', 'personalization') for path in (R/'ios/ui'/module).glob('*.[hm]')),*sorted((R/'ios/api/conversation-services').glob('*.[hm]')),R/'support/conversation-services/admission.json',*sorted((R/'ios/ui/conversation-interactions').glob('*.[hm]')),*sorted(f for d in ['conversation-access','workspace-integrations','work-handoff','workspace-collections','account-controls','account-sessions','conversation-configuration','account-features','voice-settings'] for f in (R/'ios/api'/d).glob('*.[hm]')),*[R/'support'/module/'contracts.json' for module in account_modules],R/'support/account-features/admission.json',*sorted(path for module in ('workspace-integrations','voice-settings','library','projects','tasks') for path in (R/'ios/ui'/module).glob('*.[hm]')),*sorted((R/'ios/ui/conversation-access').glob('*.[hm]')),*sorted((R/'ios/ui/account-sessions').glob('*.[hm]')),*sorted((R/'ios/ui/gpts').glob('*.[hm]')),*sorted((R/'ios/ui/account-privacy').glob('*.[hm]')),*sorted((R/'ios/ui').glob('*.[hm]')),R/'ios/ui/CGXGlyphData.inc',R/'ios/ui/CGXKit.mk',*sorted((R/'ios/ui/Resources').glob('*.png')),R/'ios/CGXAudio.h',R/'ios/CGXAudio.m',R/'ios/CGXFiles.h',R/'ios/CGXFiles.m',*sorted((R/'ios/auth').glob('CGXWeb*')),R/'ios/auth/CGXAuthEngine.h',R/'ios/CGXContent.h',R/'ios/CGXContent.m',R/'prototype-login/ORLHTTP.m',R/'prototype-login/ORLHTTP.h',R/'support/native-api/contracts.json',Path(t['config']),R/'ios/standalone/web-session-app/Resources/web-session-probe.js',*[f for f in project.glob('*')if f.is_file() and f.name!='.stamp'],*sorted((project/'Resources').rglob('*'))];sources += [R/p for p in ['tests/chat-models-device/PhoneFixture.m','tests/api/planned-generation/replay.m','tests/api/operation-controls/replay.m','tests/web-session/CoreFixture.m','tests/conversation-services-live/Policy.h','tests/conversation-services-live/Policy.m','tests/conversation-services-live/PhoneProbe.m','tests/conversation-media-device/Backend.h','tests/conversation-media-device/Backend.m','tests/conversation-media-device/PhoneFixture.m']] if a.acceptance else []
+sources += [R/'tests/operation-controls-device/PhoneFixture.m',R/'tests/stock-production/PhoneCycle.m',R/'tests/voice-realtime-device/PhoneFixture.m',R/'tests/codex-ui/PhoneFixture.m',R/'tests/codex-pair/key-phone.m',R/'tests/codex-pair/phone-qr-fixtures.json'] if a.acceptance else []
+sources += [*sorted((R/'ios/api/conversation-catalog').glob('*.[hm]')),R/'support/conversation-catalog/contracts.json',
+            *sorted((R/'ios/api/personalization').glob('*.[hm]')),R/'support/personalization/contracts.json',
+            *sorted((R/'ios/api/account-privacy').glob('*.[hm]')),R/'support/account-privacy/contracts.json',
+            *sorted((R/'ios/api/conversation-tools').glob('*.[hm]')),R/'support/conversation-tools/contracts.json',
+            *sorted((R/'ios/api/local-conversation').glob('*.[hm]')),R/'support/local-conversation/contracts.json',
+            *sorted((R/'ios/api/media').glob('*.[hm]'))]
+sources += [*sorted((R/'ios/api/projects').glob('*.[hm]')),R/'support/projects/conversation-contracts.json',
+            *sorted((R/'ios/api/library').glob('*.[hm]')),R/'support/library/remote-file-contracts.json']
+sources += [*sorted(path for module in ('images','composer','conversation-sharing') for path in (R/'ios/ui'/module).glob('*.[hm]'))]
+sources += [*sorted((R/'ios/ui/attachments').glob('*.[hm]')),*sorted((R/'ios/api/attachments').glob('*.[hm]')),*sorted((R/'ios/api/generation').glob('*.[hm]')),*sorted((R/'ios/api/models').glob('*.[hm]'))]
+sources += [*sorted((R/'ios/api/transport').glob('*.[hm]')),*sorted((R/'ios/api/dictation').glob('*.[hm]')),*sorted((R/'ios/ui/dictation').glob('*.[hm]'))]
+sources += [*sorted(path for module in ('chat-feature-extensions','composer','skills','images','read-aloud') for path in (R/'ios/api'/module).glob('*.[hm]')),*sorted(path for module in ('skills','codex') for path in (R/'ios/ui'/module).glob('*.[hm]')),*sorted((R/'ios/api/skill-autocomplete').glob('*.[hm]')),R/'support/skill-autocomplete/contracts.json']
 sources += [R/'scripts/build-stock-preparation.mjs',*sorted((R/'support/stock-compat').glob('*'))]
-sources += [*sorted((R/'ios/api/codex').glob('*.[hm]')),*sorted((R/'ios/api/codex/pair').glob('*.[hm]')),R/'ios/auth/OR6OAuthCrypto.h',R/'ios/auth/OR6OAuthCrypto.m',R/'support/codex/contracts.json']
+sources += [*sorted((R/'ios/api/codex').glob('*.[hm]')),*sorted((R/'ios/api/codex/pair').glob('*.[hm]')),R/'ios/auth/CGXOAuthCrypto.h',R/'ios/auth/CGXOAuthCrypto.m',R/'support/codex/contracts.json']
 sources += [*sorted((R/'ios/yozora').glob('*.[hm]'))]
 sources += [*sorted((R/'ios/webport').glob('*.[chm]')),R/'scripts/webport-bundle.py',R/'support/webport-bundle/inputs.json',R/'support/webport-bundle/runtime.json']
-sources += [p for k in ['all','local','content','account'] for p in (R/('ios/api/revisit67'+k)).glob('*') if p.suffix in ['.h','.m','.inc']]
-sources += [R/'ios/api/codex/OR6CodexHost.inc',*sorted((R/'support/codex7').glob('*')),R/'support/codex/build-contracts.py']
-sources += [p for k in ['priority5a','priority5b','priority5c','priority5d','priority5e','priority5all','revisit5all','revisit5local','revisit5content','revisit5system','revisit5asr'] for p in (R/'ios/api'/k).glob('*') if p.suffix in ['.h','.m','.inc']]
-sources += [R/f'support/priority5{k}/contracts.json'for k in 'abcde']
+sources += [*sorted(p for module in ('conversation-capabilities','device-conversation-media','conversation-content-actions','account-subscription','mail','writing','app-blocks') for p in (R/'ios/api'/module).iterdir() if p.suffix in ('.h','.m','.inc')),
+            R/'support/conversation-content-actions/build-contracts.py']
+sources += [R/'ios/api/codex/CGXCodexWorkspaceHost.inc',*[R/'support/codex'/name for name in ('workspace-host.py','workspace-operations.json','workspace-operation-coverage.json','collaboration-operations.json','project-and-automation-operations.json')],R/'support/codex/build-contracts.py']
+sources += [p for k in ['group-conversations','shared-library','study-tools','account-governance','family-safety','extended-features','native-capabilities','workspace-context','device-integrations','video','content-tools','passkeys','offline-transcription'] for p in (R/'ios/api'/k).glob('*') if p.suffix in ['.h','.m','.inc']]
+extended_feature_modules = ('group-conversations','shared-library','study-tools','account-governance','family-safety')
+sources += [R/'support'/module/'contracts.json' for module in extended_feature_modules]
 # Pinned offline recognizer: package only verified local build inputs, never fetch during app build.
-asr=json.loads((R/'.artifacts/api5-recheck-20261114/asr/build.json').read_text())
+asrBuild=R/'.artifacts/offline-transcription/build.json'
+if not asrBuild.is_file():
+ asrBuild=R/'.artifacts/api5-recheck-20261114/asr/build.json'
+asr=json.loads(asrBuild.read_text())
 assert asr['tag']=='v5.0.4' and asr['commit']=='a9ec4b881de75771d8e6b8ded2823266589cbd5d'
 asrArchive=Path(asr['archives']['armv7']);assert sha(asrArchive)==asr['archiveBinarySHA256']['armv7']
 for path,h in asr['includeHeaderSHA256']['armv7'].items():assert sha(Path(path))==h,path
@@ -47,33 +63,45 @@ for path,h in asr['effectiveSourceSHA256'].items():assert sha(Path(asr['sourceDi
 asrModel=Path(asr['modelDirectory']);asrResources={str(p.relative_to(asrModel)):sha(p)for p in asrModel.rglob('*')if p.is_file()}
 assert json.loads((asrModel/'manifest.json').read_text())['files']==asr['modelSHA256']
 for name,h in asr['modelSHA256'].items():assert asrResources[name]==h,name
-sources += [R/'support/revisit5asr/build.py',R/'.artifacts/api5-recheck-20261114/asr/build.json',R/'.artifacts/api5-recheck-20261114/asr/portable.patch',asrArchive,*map(Path,asr['includeHeaderSHA256']['armv7']),*map(Path,asr['configurationHeaderSHA256']['armv7']),*[Path(asr['sourceDirectory'])/'src'/name for name in asr['librarySources']],*asrModel.rglob('*')]
-rtc=json.loads((R/'.artifacts/voice-realtime-20261117/armv7/build.json').read_text());rtcArchive=Path(rtc['archive']);assert sha(rtcArchive)==rtc['archiveSHA256']
-for path,h in {**rtc['sources'],**rtc.get('headers',{})}.items():assert sha(R/path.replace('research/','support/',1))==h,path
-sources += [*sorted((R/'ios/api/voice-realtime').glob('*.[hm]')),*sorted((R/'ios/voice').glob('*.[hmc]')),R/'support/voice-realtime/build.py',R/'.artifacts/voice-realtime-20261117/armv7/build.json',rtcArchive,R/'.artifacts/voice-runtime-20261110/THIRD_PARTY_NOTICES.txt']
+sources += [R/'support/offline-transcription/build.py',asrBuild,asrBuild.with_name('portable.patch'),asrArchive,*map(Path,asr['includeHeaderSHA256']['armv7']),*map(Path,asr['configurationHeaderSHA256']['armv7']),*[Path(asr['sourceDirectory'])/'src'/name for name in asr['librarySources']],*asrModel.rglob('*')]
+rtcBuild=R/'.artifacts/realtime-voice/armv7/build.json'
+uses_legacy_realtime_abi=not rtcBuild.is_file()
+if uses_legacy_realtime_abi:
+ rtcBuild=R/'.artifacts/voice-realtime-20261117/armv7/build.json'
+rtc=json.loads(rtcBuild.read_text());rtcArchive=Path(rtc['archive']);assert sha(rtcArchive)==rtc['archiveSHA256']
+for path,h in {**rtc['sources'],**rtc.get('headers',{})}.items():
+ source=R/path.replace('research/','support/',1)
+ if uses_legacy_realtime_abi and path.startswith('ios/voice/OR6'):
+  source=source.with_name('CGX'+source.name[3:])
+  original=source.read_bytes().replace(b'CGX',b'OR6').replace(b'cgxrtc_',b'or6rtc_')
+  assert hashlib.sha256(original).hexdigest()==h,source
+ else:
+  assert sha(source)==h,source
+sources += [*sorted((R/'ios/api/voice-realtime').glob('*.[hm]')),*sorted((R/'ios/voice').glob('*.[hmc]')),R/'support/voice-realtime/build.py',rtcBuild,rtcArchive,R/'.artifacts/voice-runtime-20261110/THIRD_PARTY_NOTICES.txt']
 sources=sorted(set(x for x in sources if x.is_file()));before={str(x.relative_to(R)):sha(x)for x in sources}
 for f in sources:
  dest=O/'source-snapshot'/f.relative_to(R);dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(f,dest)
 # Compile exactly the captured inputs in a private build directory.
 project=O/'source-snapshot/ios/standalone/chat-app'
 ssh=json.loads((R/'.artifacts/codex8-api-20261113/ssh-build.json').read_text());ssh_archive=Path(ssh['archives']['armv7']['path']);assert sha(ssh_archive)==ssh['archives']['armv7']['sha256']
-env=dict(os.environ,OR6_CODEX_SSH_SOURCE=str(R/'.artifacts/codex8-api-20261113/libssh2-1.11.1'),OR6_CODEX_SSH_ARCHIVE=str(ssh_archive),THEOS=os.environ.get('THEOS',str(Path.home()/'theos')),OR6_API_MBED_SOURCE=str(mbed),OR6_API_MBED_ARCHIVE=str(archive),OR6_CHAT_ACCEPTANCE='1'if a.acceptance else'0')
-env.update(OR6_REALTIME_ARCHIVE=str(O/'source-snapshot'/rtcArchive.relative_to(R)))
-env.update(OR6_ASR_ARCHIVE=str(O/'source-snapshot'/asrArchive.relative_to(R)),OR6_ASR_INCLUDE_FLAGS=' '.join('-I'+str(O/'source-snapshot'/Path(flag[2:]).relative_to(R))for flag in asr['includeFlags']['armv7']))
-env.update(OR6_ENGINE_COMPARISON='1' if comparison else '0',
-           OR6_ENGINE_APP='1' if a.engine_app else '0',OR6_USE_YOZORA='1' if yozora else '0')
-if a.engine_app:env['OR6_PERF_PROBE']='0'
+env=dict(os.environ,CGX_CODEX_SSH_SOURCE=str(R/'.artifacts/codex8-api-20261113/libssh2-1.11.1'),CGX_CODEX_SSH_ARCHIVE=str(ssh_archive),THEOS=os.environ.get('THEOS',str(Path.home()/'theos')),CGX_API_MBED_SOURCE=str(mbed),CGX_API_MBED_ARCHIVE=str(archive),CGX_CHAT_ACCEPTANCE='1'if a.acceptance else'0')
+env.update(CGX_REALTIME_ARCHIVE=str(O/'source-snapshot'/rtcArchive.relative_to(R)),
+           CGX_LEGACY_REALTIME_ABI='1' if uses_legacy_realtime_abi else '0')
+env.update(CGX_ASR_ARCHIVE=str(O/'source-snapshot'/asrArchive.relative_to(R)),CGX_ASR_INCLUDE_FLAGS=' '.join('-I'+str(O/'source-snapshot'/Path(flag[2:]).relative_to(R))for flag in asr['includeFlags']['armv7']))
+env.update(CGX_ENGINE_COMPARISON='1' if comparison else '0',
+           CGX_ENGINE_APP='1' if a.engine_app else '0',CGX_USE_YOZORA='1' if yozora else '0')
+if a.engine_app:env['CGX_PERF_PROBE']='0'
 if yozora:
  vendor=O/'source-snapshot/ios/yozora/vendor';vendor.mkdir()
  for name in ('YZSceneView.h','YZSceneView.m'):shutil.copyfile(engineRoot/'app'/name,vendor/name)
- env.update(OR6_USE_YOZORA='1',OR6_YOZORA_INCLUDE=str(engineRoot),OR6_YOZORA_LINK=str(engineLink))
+ env.update(CGX_USE_YOZORA='1',CGX_YOZORA_INCLUDE=str(engineRoot),CGX_YOZORA_LINK=str(engineLink))
 with(O/'build.log').open('w')as log:
  result=subprocess.run(['gmake','clean','package','messages=yes'],cwd=project,env=env,stdout=log,stderr=subprocess.STDOUT)
 (O/'build.exit').write_text(str(result.returncode)+'\n');assert result.returncode==0,'see '+str(O/'build.log')
 runtime=a.webport_runtime.resolve();pin=json.loads((O/'source-snapshot/support/webport-bundle/runtime.json').read_text());assert sha(runtime/'Manifest.json')==pin['manifestSHA256'];manifest=json.loads((runtime/'Manifest.json').read_text());assert manifest['schema']==1 and manifest['inputSHA256']==pin['inputSHA256']==sha(O/'source-snapshot/support/webport-bundle/inputs.json')
 for name,record in manifest['files'].items():assert sha(runtime/name)==record['sha256'],name
 app=project/'.theos/_/Applications/ChatGPTX.app';info=plistlib.loads((app/'Info.plist').read_bytes());info['CFBundleVersion']=str(a.build_number);
-if a.webport_probe_bundled:info['OR6WebPortProbeRequireBundled']=True
+if a.webport_probe_bundled:info['CGXWebPortProbeRequireBundled']=True
 if comparison:
  info.update(CFBundleIdentifier=bundle,CFBundleDisplayName=('X Yozora' if yozora else 'X WebPort'),
              CFBundleURLTypes=[{'CFBundleURLName':bundle,'CFBundleURLSchemes':['cgx-'+comparison]}])
@@ -91,14 +119,24 @@ else:shutil.copytree(runtime,app/'WebPort',symlinks=True)
 for source,name in [(roots,'roots.pem'),(R/'support/native-api/contracts.json','contracts.json'),(R/'ios/chat/Resources/chat-web.js','chat-web.js'),(R/'ios/standalone/web-session-app/Resources/web-session-probe.js','web-session-probe.js'),(R/'ios/chat/Resources/Default.png','Default.png'),(R/'ios/chat/Resources/Default@2x.png','Default@2x.png'),(R/'ios/chat/Resources/Default-568h@2x.png','Default-568h@2x.png')]:shutil.copyfile(source,app/name)
 shutil.copyfile(resources/'MinimalSentinelCore.js',app/'MinimalSentinelCore.js')
 subprocess.run(['node',str(R/'scripts/build-stock-preparation.mjs'),str(resources/'MinimalSentinelCore.js'),str(app/'StockPreparation'),str(roots)],cwd=R,check=True)
-# API7 registry extensions and the admission tiers, from the captured snapshot (default-denied writes).
+# Conversation service registry extensions and the admission tiers, from the captured snapshot (default-denied writes).
 S=O/'source-snapshot'
-shutil.copytree(S/asrModel.relative_to(R),app/'Rev5ASRModel')
+shutil.copytree(S/asrModel.relative_to(R),app/'OfflineSpeechModel')
 shutil.copyfile(S/'support/codex/contracts.json',app/'codex-contracts.json')
 if a.acceptance:shutil.copyfile(S/'tests/codex-pair/phone-qr-fixtures.json',app/'codex-pair-qr-fixtures.json')
-for k in ['7','7b','7c','7d','7e','7f','7g','6a','6b','6c','6d','6e','6f','5a','5b','5c','5d','5e','4b']:shutil.copyfile(S/('support/priority%s/contracts.json'%k),app/('contracts-%s.json'%k))
-shutil.copyfile(S/'ios/api/priority7all/admission.json',app/'priority7-admission.json')
-shutil.copyfile(S/'ios/api/priority6all/admission.json',app/'priority6-admission.json')
+for module in account_modules:
+ shutil.copyfile(S/'support'/module/'contracts.json',app/f'contracts-{module}.json')
+for module in (*extended_feature_modules, 'skill-autocomplete'):
+ shutil.copyfile(S/'support'/module/'contracts.json',app/f'contracts-{module}.json')
+shutil.copyfile(S/'support/conversation-catalog/contracts.json',app/'contracts-conversation-catalog.json')
+shutil.copyfile(S/'support/personalization/contracts.json',app/'contracts-personalization.json')
+shutil.copyfile(S/'support/account-privacy/contracts.json',app/'contracts-account-privacy.json')
+shutil.copyfile(S/'support/conversation-tools/contracts.json',app/'contracts-conversation-tools.json')
+shutil.copyfile(S/'support/local-conversation/contracts.json',app/'contracts-local-conversation.json')
+shutil.copyfile(S/'support/projects/conversation-contracts.json',app/'contracts-project-conversations.json')
+shutil.copyfile(S/'support/library/remote-file-contracts.json',app/'contracts-remote-library.json')
+shutil.copyfile(S/'support/conversation-services/admission.json',app/'conversation-services-admission.json')
+shutil.copyfile(S/'support/account-features/admission.json',app/'account-features-admission.json')
 shutil.copyfile(R/'ios/chat/Resources/sentinel-bridge.js',app/'sentinel-bridge.js')
 for language in ['en','ru']:
  shutil.copytree(R/'ios/localization/Resources'/(language+'.lproj'),app/(language+'.lproj'),dirs_exist_ok=True)
@@ -119,6 +157,6 @@ assert subprocess.run(['ldid','-e',str(binary)],check=True,capture_output=True).
 spec=importlib.util.spec_from_file_location('macho',R/'scripts/macho_verify.py');m=importlib.util.module_from_spec(spec);spec.loader.exec_module(m);data=(app/'ChatGPTX').read_bytes();mach=m.macho(data);assert mach['architecture']=='armv7'and mach['minimum_ios']=='6.0'and mach['sdk']=='6.1'
 public={'/System/Library/Frameworks/'+x+'.framework/'+x for x in ['EventKit','AssetsLibrary','CoreLocation','MessageUI','UIKit','Foundation','CoreFoundation','CoreGraphics','CoreText','Security','CFNetwork','AVFoundation','AudioToolbox','ImageIO','MediaPlayer','CoreVideo','CoreMedia']}|{'/usr/lib/libobjc.A.dylib','/usr/lib/libz.1.dylib','/usr/lib/libSystem.B.dylib'};assert set(mach['libraries'])<=public|({'/System/Library/Frameworks/QuartzCore.framework/QuartzCore'} if yozora else set())
 for marker in [b'/PrivateFrameworks/',b'127.0.0.1:28447']:assert marker not in data
-assert a.acceptance or all(m not in data for m in [b'OR6CodexLegacyECProbe',b'codex-pair-qr-fixtures',b'OR6CodexFixture',b'CodexFixtureBackend',b'ChatUIAcceptanceKey',b'ChatGPTXUI7Fixture',b'UI7FBackend',b'ui7_fixture_open',b'UI7ReadShapeCapture',b'UI7ReadShapes.json',b'live7_begin',b'ChatServerAcceptance.json',b'StockProductionCycle.json',b'OR6StockCycle'])
+assert a.acceptance or all(m not in data for m in [b'voice_fixture_open',b'CGXVoiceDeviceFixtureOpen',b'CGXCodexLegacyECProbe',b'codex-pair-qr-fixtures',b'CGXCodexFixture',b'CodexFixtureBackend',b'ChatUIAcceptanceKey',b'ChatGPTXConversationMediaFixture',b'CGXConversationMediaFixtureBackend',b'conversation_media_fixture_open',b'CGXImagePreviewCopyResolverForFixture',b'ConversationReadShapeCapture',b'ConversationReadShapes.json',b'conversation_services_live_begin',b'ChatServerAcceptance.json',b'StockProductionCycle.json',b'CGXStockPreparationFixture'])
 epoch=int(subprocess.check_output(['git','show','-s','--format=%ct','HEAD'],cwd=R,text=True).strip());files=[('Payload/ChatGPTX.app/'+f.relative_to(app).as_posix(),f.read_bytes(),0o755 if f.name=='ChatGPTX' or f.suffix=='.dylib' else 0o644)for f in sorted(app.rglob('*'))if f.is_file()];ipa=O/'ChatGPTX.ipa';ipa.write_bytes(deterministic_zip(files,epoch));assert all(sha(R/k)==v for k,v in before.items())
 report={'schema':1,'bundleID':info['CFBundleIdentifier'],'bundleVersion':info['CFBundleVersion'],'acceptance':a.acceptance,'ipaSHA256':sha(ipa),'ipaBytes':ipa.stat().st_size,'appMacho':mach,'sourceFiles':before,'realtimeArchiveSHA256':sha(rtcArchive),'offlineASR':{'engine':'pocketsphinx-5.0.4','language':'en-US','resourceSHA256':asrResources,'archiveSHA256':sha(asrArchive),'commit':asr['commit'],'patches':asr['patches']},'codexSSHArchiveSHA256':sha(ssh_archive),'archiveSHA256':sha(archive),'rootsSHA256':sha(roots),'requiresMacBridge':False,'networkDuringBuild':False,'sentinelCoreSHA256':provenance['sourceSHA256'],'sentinelProvenance':provenance,'nativeSendSSE':True,'noAppleSystemComponentsBundled':True,'bundledThirdPartyEngine':'Yozora' if yozora else 'WebPort','webportRuntimeManifestSHA256':None if yozora else sha(runtime/'Manifest.json'),'webportRequireBundled':a.webport_probe_bundled,'webportRuntime':None if yozora else str(runtime),'engineComparison':comparison,'engineApp':a.engine_app,'yozoraLinkSHA256':sha(engineLink) if yozora else None};(O/'build.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps({k:report[k]for k in ['bundleVersion','acceptance','ipaSHA256','ipaBytes']}))

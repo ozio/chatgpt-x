@@ -1,0 +1,32 @@
+// CGXActionBar — the strip under a finished answer (app.css .actions): copy,
+// another variant, read aloud, share, more; "Источники N" and a version pager
+// float right. Only the actions the current stage has are present; slots never
+// show disabled "soon" buttons.
+#import <UIKit/UIKit.h>
+
+typedef enum {
+    CGXAnswerActionCopy = 1 << 0,
+    CGXAnswerActionRegenerate = 1 << 1,
+    CGXAnswerActionSpeak = 1 << 2,
+    CGXAnswerActionShare = 1 << 3,
+    CGXAnswerActionMore = 1 << 4,
+    CGXAnswerActionSources = 1 << 5, // tapped "Источники"
+    CGXAnswerActionPager = 1 << 6    // tapped the version pager
+} CGXAnswerAction;
+
+@class CGXActionBar;
+@protocol CGXActionBarDelegate <NSObject>
+- (void)actionBar:(CGXActionBar *)bar didSelectAction:(CGXAnswerAction)action;
+@end
+
+@interface CGXActionBar : UIView
+@property (nonatomic, assign) NSUInteger actions;       // CGXAnswerAction mask (Copy…More)
+@property (nonatomic, copy) NSArray *sourceIcons; // UIImage, up to three site favicons; no networking in the kit
+@property (nonatomic, assign) NSUInteger sourcesCount;  // 0 hides "Источники"
+@property (nonatomic, assign) NSUInteger pagerIndex;    // 0-based
+@property (nonatomic, assign) NSUInteger pagerCount;    // < 2 hides the pager
+@property (nonatomic, assign) BOOL speaking;            // speaker glyph turns jade
+@property (nonatomic, assign) id<CGXActionBarDelegate> delegate;
+@property (nonatomic, readonly) BOOL isEmpty;
++ (CGFloat)height; // 36
+@end

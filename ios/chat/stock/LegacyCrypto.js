@@ -20,7 +20,7 @@
   try { returned = c.getRandomValues(array); } catch (e) { return JSON.stringify({ installed: false, methodReplaced: true }); }
   // This flag describes entry-point identity (the base fixtures ran before this
   // additional interface wrapper); native entropy is reported separately below.
-  if (w.__OR6Compatibility) w.__OR6Compatibility.nativeFacilitiesPreserved = false;
+  if (w.__CGXCompatibility) w.__CGXCompatibility.nativeFacilitiesPreserved = false;
   return JSON.stringify({ installed: returned === array, methodReplaced: true, originalReturnedUndefined: true, cryptoObjectPreserved: w.crypto === c,
     returnsInput: returned === array, nativeEntropy: true, sourceHonest: Function.prototype.toString.call(wrapper).indexOf('[native code]') < 0 });
 })

@@ -5,8 +5,8 @@
       location.hostname === 'chatgpt.com' && (!location.port || location.port === '443');
   }
   if (!own() || typeof nonce !== 'string' || !/^[a-f0-9]{32}$/.test(nonce)) return 'refused';
-  if (window.__OR6ChatBridge) {
-    return typeof window.__OR6ChatBridge.resume === 'function' ? window.__OR6ChatBridge.resume(nonce) : 'already_installed';
+  if (window.__CGXChatBridge) {
+    return typeof window.__CGXChatBridge.resume === 'function' ? window.__CGXChatBridge.resume(nonce) : 'already_installed';
   }
   var original = window.fetch, wrapper, reader = null, active = true, cfg = null;
   var queue = [], queued = 0, bytes = 0, typed = false, sent = false;
@@ -244,9 +244,9 @@
       active = false; queue.length = 0; queued = 0; cfg = null;
       if (window.fetch === wrapper) window.fetch = original;
       if (reader) { try { reader.cancel(); } catch (_) {} }
-      delete state.owner; if (window.__OR6ChatBridge === api) window.__OR6ChatBridge = null;
+      delete state.owner; if (window.__CGXChatBridge === api) window.__CGXChatBridge = null;
       return 'detached';
     }
   };
-  window.__OR6ChatBridge = api; return 'installed';
+  window.__CGXChatBridge = api; return 'installed';
 })

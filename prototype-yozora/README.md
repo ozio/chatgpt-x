@@ -1,7 +1,7 @@
 # Yozora probe for iPhone 5
 
 A separate iOS 6 app (`io.ozio.chatgptx.yozoraprobe`) runs the
-`OR6ChatPreparation` protocol against a loopback HTTPS fixture. The bridge
+`CGXChatPreparation` protocol against a loopback HTTPS fixture. The bridge
 uses a synthetic context, mock requirements, and a same-origin JS fetch.
 The UI is an existing kit form. The build links the engine statically with
 the interpreter selected. The production ChatGPT X app has its own bundle ID.

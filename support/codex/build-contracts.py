@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """Offline extraction from CLI 0.163.0; does not contact or inspect an account."""
-import hashlib,json,pathlib,re,sys
+import argparse,hashlib,json,pathlib
 R=pathlib.Path(__file__).resolve().parents[2]
-S=R/'support/codex/schema'
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--schema', type=pathlib.Path, default=R/'support/codex/schema')
+parser.add_argument('--output', type=pathlib.Path, default=R/'support/codex')
+args=parser.parse_args()
+S=args.schema.resolve()
+args.output.mkdir(parents=True,exist_ok=True)
 methods={
  'initialize':('InitializeParams','InitializeResponse'),
  'thread/start':('ThreadStartParams','ThreadStartResponse'),
@@ -30,7 +35,7 @@ requests={
 notifications=['thread/started','thread/status/changed','thread/name/updated','thread/closed','thread/archived','thread/deleted','turn/started','turn/completed','turn/diff/updated','item/started','item/completed','item/agentMessage/delta','item/reasoning/summaryTextDelta','item/reasoning/textDelta','item/commandExecution/outputDelta','item/commandExecution/terminalInteraction','item/fileChange/outputDelta','item/fileChange/patchUpdated','serverRequest/resolved','error','warning']
 ann={'$schema','description','title','default','deprecated','format'}
 allowed={'type','enum','required','properties','additionalProperties','items','minLength','maxLength','minimum','maximum','minItems','maxItems','$ref','anyOf','allOf','oneOf'}
-sourceHashes={str((S/n).relative_to(R)):hashlib.sha256((S/n).read_bytes()).hexdigest()for n in ['ClientRequest.json','ServerRequest.json']};definitions={}
+sourceHashes={str((S/n).relative_to(S)):hashlib.sha256((S/n).read_bytes()).hexdigest()for n in ['ClientRequest.json','ServerRequest.json']};definitions={}
 def clean(v):
  if isinstance(v,bool):return v
  assert isinstance(v,dict),v
@@ -46,26 +51,40 @@ def clean(v):
 
 def load(name):
  files=list(S.rglob(name+'.json'));assert len(files)==1,(name,files)
- f=files[0];raw=f.read_bytes();sourceHashes[str(f.relative_to(R))]=hashlib.sha256(raw).hexdigest();d=json.loads(raw)
+ f=files[0];raw=f.read_bytes();sourceHashes[str(f.relative_to(S))]=hashlib.sha256(raw).hexdigest();d=json.loads(raw)
  for n,v in d.get('definitions',{}).items():
   v=clean(v);assert n not in definitions or definitions[n]==v,n
   definitions[n]=v
  return clean(d)
 
-extension=json.loads((R/'support/codex8/extension.json').read_text())
-methods.update(extension['methods']);requests.update(extension['requests']);notifications+=extension['notifications']
-seven=json.loads((R/'support/codex7/extension.json').read_text());methods.update(seven['methods']);notifications+=seven['notifications']
+collaboration=json.loads((R/'support/codex/collaboration-operations.json').read_text())
+methods.update(collaboration['methods']);requests.update(collaboration['requests']);notifications+=collaboration['notifications']
+workspace=json.loads((R/'support/codex/workspace-operations.json').read_text())
+methods.update(workspace['methods']);notifications+=workspace['notifications']
 def group(rows):return {m:{'params':load(a) if a else {'type':'null'},'result':load(b)}for m,(a,b)in rows.items()}
 client=group(methods);server=group(requests)
-f=S/'ServerNotification.json';raw=f.read_bytes();sourceHashes[str(f.relative_to(R))]=hashlib.sha256(raw).hexdigest();d=json.loads(raw);byMethod={x['properties']['method']['enum'][0]:x['properties']['params']['$ref'].rsplit('/',1)[1]for x in d['oneOf']}
+f=S/'ServerNotification.json';raw=f.read_bytes();sourceHashes[str(f.relative_to(S))]=hashlib.sha256(raw).hexdigest();d=json.loads(raw);byMethod={x['properties']['method']['enum'][0]:x['properties']['params']['$ref'].rsplit('/',1)[1]for x in d['oneOf']}
 notify={m:load(byMethod[m])for m in notifications}
-features={}
-text=(R/'docs/support/function-implementation-groups/codex.md').read_text().split('## Исходные оценки')[0]
-for line in text.splitlines():
- m=re.match(r'\| \[`(codex\.[^`]+)`.*?\| (9|10)/10 \|',line)
- if m:features[m[1]]=int(m[2])
-assert len(features)==11,features
-out=dict(protocolVersion='0.163.0',features=features,features8=extension['features'],features7=seven['features'],client=client,server=server,notifications=notify,definitions=definitions)
+project_operations=json.loads((R/'support/codex/project-and-automation-operations.json').read_text())
+assert not(client.keys() & project_operations['client'].keys())
+assert not(definitions.keys() & project_operations['definitions'].keys())
+client.update(project_operations['client'])
+definitions.update(project_operations['definitions'])
+features={
+ 'codex.approvals':10,
+ 'codex.collaboration':9,
+ 'codex.commands':9,
+ 'codex.diff':9,
+ 'codex.file-changes':9,
+ 'codex.home':9,
+ 'codex.new-task':10,
+ 'codex.secure-setup':9,
+ 'codex.task-list':9,
+ 'codex.transcript':10,
+ 'codex.workspace':9,
+}
+out=dict(protocolVersion='0.163.0',features=features,collaborationFeatures=collaboration['features'],
+         workspaceFeatures=workspace['features'],client=client,server=server,notifications=notify,definitions=definitions)
 for name,value in [('contracts.json',out),('provenance.json',dict(cliVersion='0.163.0',sourceSHA256=sourceHashes,documentation='https://learn.chatgpt.com/docs/app-server',accountRequests=0))]:
- (R/'support/codex'/name).write_text(json.dumps(value,sort_keys=True,indent=2)+'\n')
+ (args.output/name).write_text(json.dumps(value,sort_keys=True,indent=2)+'\n')
 print('CODEX_CONTRACTS_GENERATED',len(features),len(client),len(server),len(notify))

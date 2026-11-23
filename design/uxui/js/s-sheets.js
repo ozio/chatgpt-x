@@ -454,18 +454,18 @@
   /* ---------- Prototype controls (also reachable by triple-tapping the status bar) ---------- */
   S.prototypeScreen = function (modal) {
     var s = K.screen('Прототип');
-    s.body.appendChild(K.h('div', 'group-head', 'Этап реализации'));
+    s.body.appendChild(K.h('div', 'group-head', 'Набор функций'));
     var w = K.h('div', 'seg-wrap'); w.style.marginTop = '0';
-    w.appendChild(K.seg(M.STAGES.map(function (x) { return x === 10 ? '10' : '≥' + x; }), M.STAGES.indexOf(M.stage), function (i) { S.setStage(M.STAGES[i]); }, true));
+    w.appendChild(K.seg(M.PRESETS.map(function (x) { return M.presetInfo(x).short; }), M.PRESETS.indexOf(M.preset), function (i) { S.setPreset(M.PRESETS[i]); }, true));
     s.body.appendChild(w);
-    var cnt = window.FEATURES.included.filter(function (f) { return f.u >= M.stage; }).length;
-    s.body.appendChild(K.h('div', 'group-foot', 'Функции с пользой ' + M.stage + '/10 и выше: ' + cnt + ' из ' + window.FEATURES.included.length + '.'));
+    var cnt = window.FEATURES.included.filter(function (f) { return M.on(f.id); }).length;
+    s.body.appendChild(K.h('div', 'group-foot', '«' + M.presetInfo().title + '»: ' + cnt + ' из ' + window.FEATURES.included.length + ' функций.'));
     if (window.C) {
       s.body.appendChild(K.h('div', 'group-head', 'Codex'));
       var cw = K.h('div', 'seg-wrap'); cw.style.marginTop = '0';
-      cw.appendChild(K.seg(['Выкл.', '9–10', '≥8', 'Все'], C.tier, function (i) { C.setTier(i); }, true));
+      cw.appendChild(K.seg(C.PRESETS.map(function (x) { return C.presetInfo(x).short; }), C.PRESETS.indexOf(C.preset), function (i) { C.setPreset(C.PRESETS[i]); }, true));
       s.body.appendChild(cw);
-      s.body.appendChild(K.h('div', 'group-foot', 'Функций Codex на уровне: ' + window.CODEX_FEATURES.list.filter(function (f) { return f.tier <= C.tier; }).length * (C.tier ? 1 : 0) + ' из 38.'));
+      s.body.appendChild(K.h('div', 'group-foot', '«' + C.presetInfo().title + '»: ' + window.CODEX_FEATURES.list.filter(function (f) { return C.on(f.id); }).length + ' из ' + window.CODEX_FEATURES.list.length + ' функций Codex.'));
     }
     var sc = K.group(s.body, 'Сценарии');
     [['offline', 'Нет сети'], ['slowPrep', 'Долгая подготовка отправки'], ['uncertain', 'Отправка не подтвердится'], ['cutoff', 'Ответ оборвётся'], ['renewFail', 'Сессия не обновится при запуске'], ['uploadLimit', 'Лимит загрузок'], ['dictationFail', 'Сбой распознавания'], ['voiceNet', 'Плохая связь в голосе'], ['codexDrop', 'Codex: обрыв связи в задаче']].forEach(function (x) {
@@ -474,7 +474,7 @@
     });
     var a = K.group(s.body, 'Действия');
     K.cell(a, { title: 'Открыть ссылку на общий чат', action: function () { if (s.nav.dismiss) s.nav.dismiss(function () { S.sharedLink(); }); else S.sharedLink(); } });
-    if (window.C) K.cell(a, { title: 'Codex: пройти проверку iPhone заново', action: function () { try { localStorage.removeItem('rc-cx-verified'); } catch (e) {} location.replace(location.pathname + '?stage=' + M.stage + '&open=codex'); } });
+    if (window.C) K.cell(a, { title: 'Codex: пройти проверку iPhone заново', action: function () { try { localStorage.removeItem('rc-cx-verified'); } catch (e) {} location.replace(location.pathname + '?preset=' + M.preset + '&open=codex'); } });
     K.cell(a, { title: 'Перезапустить приложение', action: function () { location.reload(); } });
     K.cell(a, { title: M.signedIn ? 'Начать с экрана входа' : 'Войти сразу', action: function () { S.command(M.signedIn ? 'signout' : 'signin'); } });
     if (modal) return S.modalScreen(s, 'Готово');

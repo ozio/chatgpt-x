@@ -1,32 +1,38 @@
-/* Codex section: tasks on the user's computer or in the account's cloud, three graceful tiers.
-   Tier 1 (9–10): the core loop — verify device, pick project, start, watch transcript,
-   approve, answer, read commands and diff. Tier 2 (8): connections, cloud, model, plan,
-   network approval, review, MCP. Tier 3 (1–7): organisation, settings and extras.
+/* Codex section: tasks on the user's computer or in the account's cloud, in named presets.
+   “essentials”: the core loop — verify device, pick project, start, watch transcript,
+   approve, answer, read commands and diff. “connected” adds connections, cloud, model,
+   plan, network approval, review, MCP; “full” adds organisation, settings and extras.
+   Membership is explicit in js/presets.js (PRESETS.codex).
    Everything is simulated; nothing here talks to a network. */
 (function () {
   'use strict';
   var S = window.S, C = window.C = {};
   var now = Date.now(), MIN = 60000, H = 3600000;
 
-  /* ---------- Tier gating ---------- */
-  var FEAT = {};
+  /* ---------- Codex presets (js/presets.js) ---------- */
+  var FEAT = {}, P = window.PRESETS;
   window.CODEX_FEATURES.list.forEach(function (f) { FEAT[f.id] = f; });
-  C.tier = 1;
+  C.PRESETS = P.codex.order;
+  C.preset = null;
   try {
-    var q = /[?&]codex=(\d)/.exec(location.search), sv = localStorage.getItem('rc-codex');
-    if (q) C.tier = +q[1]; else if (sv != null) C.tier = +sv;
+    /* ?codex= takes a preset id; the old digits 0…3 and rc-codex are read here only */
+    var q = /[?&]codex=([a-z]+|\d)/.exec(location.search);
+    C.preset = P.parse('codex', q && q[1]) || P.parse('codex', localStorage.getItem('rc-codex-preset')) || P.parse('codex', localStorage.getItem('rc-codex'));
   } catch (e) {}
-  if ([0, 1, 2, 3].indexOf(C.tier) < 0) C.tier = 1;
-  C.on = function (id) { var f = FEAT[id]; if (!f) { if (window.console) console.warn('unknown codex feature', id); return false; } return C.tier > 0 && f.tier <= C.tier; };
-  C.setTier = function (v) {
-    try { localStorage.setItem('rc-codex', v); } catch (e) {}
+  if (!C.preset) C.preset = P.codex.def;
+  C.enabled = function () { return C.preset !== 'off'; };
+  C.presetInfo = function (id) { return P.codex.list[id || C.preset]; };
+  C.on = function (id) { if (!FEAT[id]) { if (window.console) console.warn('unknown codex feature', id); return false; } return P.has('codex', C.preset, id); };
+  C.setPreset = function (v) {
+    v = P.parse('codex', v); if (!v) return;
+    try { localStorage.setItem('rc-codex-preset', v); } catch (e) {}
     if (window.parent !== window) { try { window.parent.postMessage({ type: 'codex', value: v }, '*'); } catch (e) {} }
-    var u = location.search.replace(/[?&]codex=\d/, '');
+    var u = location.search.replace(/[?&]codex=[a-z0-9]+/, '').replace(/[?&]open=codex/, '');
     location.replace(location.pathname + (u ? u + '&' : '?') + 'codex=' + v + '&open=codex');
   };
   C.verified = false;
   try { C.verified = localStorage.getItem('rc-cx-verified') === '1'; } catch (e) {}
-  if (C.tier < 1) C.verified = false;
+  if (!C.enabled()) C.verified = false;
 
   /* ---------- Mock data ---------- */
   C.workspaces = [
@@ -679,7 +685,7 @@
     return s;
   }
 
-  /* ---------- Connections (tier 2) ---------- */
+  /* ---------- Connections ---------- */
   function connections(pick, done) {
     var s = K.screen(pick ? 'Где выполнять' : 'Подключения');
     function draw() {
@@ -770,7 +776,7 @@
     nav.push(e, false); K.present(nav);
   }
 
-  /* ---------- Settings (tier 3) ---------- */
+  /* ---------- Settings ---------- */
   function settings() {
     var s = K.screen('Настройки', { backTitle: 'Codex' });
     function draw() {
@@ -817,7 +823,7 @@
     S.editor({ title: 'Проблема', text: '', note: 'К отчёту приложится идентификатор задачи. Код и файлы проекта не отправляются.', done: 'Отпр.', action: function (v) { if (v) K.hud('Отчёт отправлен'); } });
   }
 
-  /* ---------- Files (tier 3) ---------- */
+  /* ---------- Files ---------- */
   var TREE = { '': ['src/', 'build/', 'tests/', 'package.json', 'README.md'], 'src/': ['auth/', 'routes/', 'settings/', 'index.js'], 'src/auth/': ['link.js', 'link.test.js', 'session.js'], 'build/': ['css.js', 'cache.js'], 'tests/': ['e2e.spec.js'], 'src/routes/': ['login.js'], 'src/settings/': ['profile.js'] };
   function files(ws, dir) {
     var s = K.screen(dir ? dir.replace(/\/$/, '').split('/').pop() : ws.name);

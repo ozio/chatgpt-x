@@ -27,9 +27,9 @@ must follow it too.
 | Path | What it is |
 |---|---|
 | `ios/chat/` | App controllers: root, conversation, session, coordinator, Codex screens |
-| `ios/api/` | Client request layer. `OR6APICore` routes named operations to providers. The `priority*` and `revisit*` folders are feature modules. |
+| `ios/api/` | Client request layer. `CGXAPICore` routes named operations to providers grouped by domain. |
 | `ios/auth/` | Web session, sign-in page and keychain storage |
-| `ios/ui/` | The UI kit (`RC*` classes), feature screens and the kit gallery app |
+| `ios/ui/` | The UI kit (`CGX*` classes), feature screens and the kit gallery app |
 | `ios/voice/`, `ios/webport/` | Realtime voice runtime and the embedded web engine loader |
 | `ios/localization/` | `Client.strings` (app) and `Kit.strings` (UI kit), English and Russian |
 | `ios/standalone/chat-app/` | Theos project for the app itself |
@@ -39,7 +39,9 @@ must follow it too.
 | `docs/` | Building, device workflow, UI kit and the feature map |
 | `tests/` | Fixtures compiled only into acceptance builds |
 
-The `OR6` and `RC` prefixes are historical and stay as they are for now.
+Use `CGX` for project symbols and name modules by their responsibility. Preserve
+the existing spellings of persisted keys and versioned external contracts at their
+compatibility boundaries. See the [refactoring plan](docs/TODO.md).
 
 ## Picking something to work on
 
@@ -71,16 +73,16 @@ symbol lists or extracted resources.
 
 ## UI: only the kit
 
-Every screen is built from the UI kit in `ios/ui` (`RC*` classes, `RCTheme`,
-`RCGlyph`, `RCStage`). Don't add ad-hoc views, colours, fonts or icons in feature
+Every screen is built from the UI kit in `ios/ui` (`CGX*` classes, `CGXTheme`,
+`CGXGlyph`). Don't add ad-hoc views, colours, fonts or icons in feature
 code.
 
 1. Find the screen in the prototype (`design/uxui/`) and the matching kit
    component in [docs/ui-kit.md](docs/ui-kit.md).
 2. Reuse the kit's example for that exact scenario. A missing native class doesn't
    mean the design is missing: port it from the prototype into the kit.
-3. Kit strings go through `RCL()` with English keys and Russian in
-   `ru.lproj/Kit.strings`. App strings go through `OR6L()` in `Client.strings`.
+3. Kit strings go through `CGXKitL()` with English keys and Russian in
+   `ru.lproj/Kit.strings`. App strings go through `CGXL()` in `Client.strings`.
    Every new string needs both languages.
 4. Check light and dark themes, all five text sizes and VoiceOver.
 

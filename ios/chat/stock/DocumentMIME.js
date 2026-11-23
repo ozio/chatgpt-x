@@ -14,7 +14,7 @@
   try { current = d.contentType; descriptor = Object.getOwnPropertyDescriptor(d, 'contentType'); } catch (e) { return 'unsupported'; }
   if (current !== undefined) {
     if (current !== facts.responseMIME) return 'mime_conflict';
-    return descriptor && descriptor.get && descriptor.get.__or6VerifiedMIME === true ? 'already_installed' : 'native';
+    return descriptor && descriptor.get && descriptor.get.__cgxVerifiedMIME === true ? 'already_installed' : 'native';
   }
   if ('contentType' in d) return 'unsupported';  // no replacement of an existing facility
   var mime = facts.responseMIME;
@@ -22,7 +22,7 @@
     if (w.document !== d || w.location.href !== target || d.URL !== target) throw new URIError('stale_document');
     return mime;
   };
-  getter.__or6VerifiedMIME = true;
+  getter.__cgxVerifiedMIME = true;
   try { Object.defineProperty(d, 'contentType', { configurable: true, enumerable: true, get: getter }); }
   catch (e) { return 'unsupported'; }
   return d.contentType === mime ? 'installed' : 'unsupported';

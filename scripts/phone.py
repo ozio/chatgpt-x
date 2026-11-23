@@ -50,7 +50,7 @@ def build_helper(output):
  with (o/'build.log').open('w') as f:p=subprocess.run(['gmake','clean','all','messages=yes'],cwd=o,env=dict(os.environ,THEOS=os.environ.get('THEOS',str(Path.home()/'theos'))),stdout=f,stderr=subprocess.STDOUT)
  (o/'build.exit').write_text(str(p.returncode)+'\n')
  if p.returncode:raise RuntimeError('Theos phone helper build failed: '+str(o/'build.log'))
- binary=o/'.theos/obj/RCPhoneCheck'
+ binary=o/'.theos/obj/CGXPhoneCheck'
  if not binary.is_file():raise RuntimeError('Theos helper missing')
  return binary
 
@@ -147,20 +147,44 @@ class Phone:
   import zipfile
   with zipfile.ZipFile(Path(package)/'ChatGPTX.ipa') as z:
    names=['ChatGPTX','Info.plist','contracts.json','Default.png','Default@2x.png','Default-568h@2x.png','Icon.png','Icon@2x.png']
-   # API7's executable and its exact extension/admission resources are one
+   # The executable and its conversation/account contract resources are one
    # composition. Keep older ordinary packages checkable, but refuse a partial
    # new composition and verify every installed registry against this IPA.
-   extensions=['contracts-'+key+'.json' for key in ['7','7b','7c','7d','7e','7f','7g','6a','6b','6c','6d','6e','6f']]+['priority7-admission.json','priority6-admission.json']
-   present={name for name in extensions if 'Payload/ChatGPTX.app/'+name in z.namelist()}
-   if present and present!=set(extensions):raise RuntimeError('Incomplete API7 composition resources in package')
+   extensions=[]
+   app_prefix='Payload/ChatGPTX.app/'
+   packaged={name[len(app_prefix):] for name in z.namelist() if name.startswith(app_prefix)}
+   for name,legacy in [('contracts-conversation-access.json','contracts-6a.json'),
+                       ('contracts-account-sessions.json','contracts-6e.json'),
+                       ('contracts-workspace-integrations.json','contracts-6b.json'),
+                       ('contracts-workspace-collections.json','contracts-6c.json'),
+                       ('contracts-account-controls.json','contracts-6d.json'),
+                       ('contracts-conversation-configuration.json','contracts-6f.json'),
+                       ('account-features-admission.json','priority6-admission.json'),
+                       ('conversation-services-admission.json','priority7-admission.json'),
+                       ('contracts-conversation-catalog.json','contracts-7.json'),
+                       ('contracts-personalization.json','contracts-7b.json'),
+                       ('contracts-account-privacy.json','contracts-7e.json'),
+                       ('contracts-conversation-tools.json','contracts-7f.json'),
+                       ('contracts-local-conversation.json','contracts-7g.json'),
+                       ('contracts-project-conversations.json','contracts-7d.json'),
+                       ('contracts-remote-library.json','contracts-7c.json')]:
+    if name in packaged and legacy in packaged:raise RuntimeError('Multiple versions of the same contract in package: '+name)
+    extensions.append(legacy if legacy in packaged else name)
+   present=set(extensions).intersection(packaged)
+   if present and present!=set(extensions):raise RuntimeError('Incomplete conversation or account contracts in package')
    names+=sorted(present)
-   five=['contracts-'+key+'.json'for key in ['5a','5b','5c','5d','5e']]
    if meta.get('offlineASR'):
-    for name in five:
-     if 'Payload/ChatGPTX.app/'+name not in z.namelist():raise RuntimeError('Incomplete API5 composition resources')
-    names+=five
+    for module, previous in (('group-conversations','5a'),('shared-library','5b'),('study-tools','5c'),
+                             ('account-governance','5d'),('family-safety','5e'),('skill-autocomplete','4b')):
+     candidates = [f'contracts-{value}.json' for value in (module, previous)]
+     available = [name for name in candidates if name in packaged]
+     if len(available) != 1:raise RuntimeError('Invalid extension contract resources: '+module)
+     names.extend(available)
+    model_paths = ('OfflineSpeechModel', 'Rev5ASRModel')
+    model_roots = [root for root in model_paths if f'{root}/manifest.json' in packaged]
+    if len(model_roots) != 1:raise RuntimeError('Invalid offline speech model resources')
     for name,h in meta['offlineASR']['resourceSHA256'].items():
-     path='Rev5ASRModel/'+name
+     path=model_roots[0]+'/'+name
      if hashlib.sha256(z.read('Payload/ChatGPTX.app/'+path)).hexdigest()!=h:raise RuntimeError('Offline ASR package resource differs: '+name)
      names.append(path)
    if 'Payload/ChatGPTX.app/codex-contracts.json' in z.namelist():names.append('codex-contracts.json')
@@ -198,7 +222,7 @@ class Phone:
    u=s.get('ui',{}).get('conversation',{})
    target_ready=not conversation or (u.get('conversationId')==conversation and u.get('loaded'))
    # A ready foreground must not conceal a stop from an automatic UI read.
-   issues=[s.get('web',{}).get('issue'),s.get('sessionDiagnostics',{}).get('issue'),u.get('api6',{}).get('lastIssue')]
+   issues=[s.get('web',{}).get('issue'),s.get('sessionDiagnostics',{}).get('issue'),u.get('accountFeatureActions',u.get('api6',{})).get('lastIssue')]
    issue=next((v for v in issues if v in ['rate_limited','service_challenge','access_denied','auth_failed','not_authenticated','login_required']),None)
    if issue:
     self.receipt['observedState']=s;self.save('service-stop')
@@ -314,7 +338,7 @@ class Phone:
   docs=current['Path'].removesuffix('/ChatGPTX.app')+'/Documents'
   if draft:
    local=self.output/'private-draft.json';target=docs+'/ChatGPTXDeploymentDraft.json';self.copy(local,self.profile['host']+':'+target);self.remote(['chown','mobile:mobile',target]);self.remote(['chmod','600',target])
-  for name in ['ChatUIAcceptanceKey','ChatUIAcceptanceCommand.json','ChatUIAcceptanceResult.json','UI7ReadShapeCapture','UI7ReadShapes.json']:self.remote(['rm','-f','--',docs+'/'+name])
+  for name in ['ChatUIAcceptanceKey','ChatUIAcceptanceCommand.json','ChatUIAcceptanceResult.json','ConversationReadShapeCapture','ConversationReadShapes.json']:self.remote(['rm','-f','--',docs+'/'+name])
   if meta['acceptance']:
    if not getattr(self.args,'acceptance',False):raise RuntimeError('Acceptance package was not explicitly selected')
    keyfile=self.output/'private-acceptance-key';keyfile.write_text(os.urandom(32).hex());keyfile.chmod(0o600)

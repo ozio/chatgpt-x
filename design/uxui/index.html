@@ -38,22 +38,24 @@
   aside.r { right: 0; border-left: 1px solid rgba(0,0,0,.5); }
   aside h2 { font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--dim); margin: 20px 0 8px; }
   aside h2:first-child { margin-top: 0; }
-  .stages { display: flex; flex-direction: column; gap: 6px; }
-  .stage { display: block; width: 100%; text-align: left; padding: 9px 11px; border-radius: 8px; border: 1px solid rgba(0,0,0,.5); color: var(--ink); background: rgba(255,255,255,.05); cursor: pointer; font: 14px "Helvetica Neue", Helvetica, sans-serif; }
-  .stage b { font-size: 15px; }
-  .stage small { display: block; color: var(--dim); font-size: 12px; margin-top: 2px; }
-  .stage.on { background: linear-gradient(#3cb67b, #13804c); border-color: #0d4f33; box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
-  .stage.on small { color: rgba(255,255,255,.85); }
+  .presets { display: flex; flex-direction: column; gap: 6px; }
+  .preset { display: block; width: 100%; text-align: left; padding: 9px 11px; border-radius: 8px; border: 1px solid rgba(0,0,0,.5); color: var(--ink); background: rgba(255,255,255,.05); cursor: pointer; font: 14px "Helvetica Neue", Helvetica, sans-serif; }
+  .preset b { font-size: 15px; }
+  .preset small { display: block; color: var(--dim); font-size: 12px; margin-top: 2px; }
+  .preset.on { background: linear-gradient(#3cb67b, #13804c); border-color: #0d4f33; box-shadow: inset 0 1px 0 rgba(255,255,255,.35); }
+  .preset.on small { color: rgba(255,255,255,.85); }
   .newlist { font-size: 12.5px; line-height: 1.45; }
   .newlist .f { padding: 6px 0; border-bottom: 1px solid var(--line); }
   .newlist .f b { font-size: 13px; }
   .newlist .f span { display: block; color: var(--dim); }
   .newlist .f code { font-size: 11px; color: #9fe0bf; }
+  .newlist .f.gone b { color: #f0a08f; }
   .scr { display: inline-block; font-size: 10px; font-weight: bold; padding: 1px 5px; border-radius: 3px; background: rgba(255,255,255,.12); color: var(--ink); margin-left: 4px; }
   aside label { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; font-size: 14px; cursor: pointer; border-bottom: 1px solid var(--line); }
   aside label small { display: block; color: var(--dim); font-size: 12px; margin-top: 2px; }
   aside input { margin-top: 2px; accent-color: #2fae6c; }
   aside .btn { display: block; width: 100%; margin: 8px 0 0; padding: 9px; border-radius: 7px; border: 1px solid rgba(4,52,30,.85); font: bold 13px "Helvetica Neue", Helvetica, sans-serif; color: #fff; text-shadow: 0 -1px 0 rgba(0,45,22,.7); cursor: pointer; background: linear-gradient(rgba(220,255,236,.38), rgba(220,255,236,.1) 50%, rgba(0,0,0,.02) 51%, rgba(0,0,0,.14)), #1f8656; }
+  aside .btn:disabled { opacity: .45; cursor: default; }
   aside p { font-size: 12.5px; line-height: 1.45; color: var(--dim); }
   aside code { color: var(--ink); }
   .logo-big { display: flex; gap: 12px; align-items: center; margin-bottom: 4px; }
@@ -72,21 +74,21 @@
   </nav>
 </header>
 <aside class="l">
-  <h2>Этап реализации</h2>
-  <div class="stages" id="stages"></div>
-  <h2>Codex · уровень</h2>
-  <div class="stages" id="cxtiers"></div>
-  <h2 id="newHead">Что появляется на этапе</h2>
+  <h2>Набор функций</h2>
+  <div class="presets" id="presets"></div>
+  <h2>Codex · набор</h2>
+  <div class="presets" id="cxpresets"></div>
+  <h2 id="newHead">Что входит в набор</h2>
   <div class="newlist" id="newlist"></div>
 </aside>
-<main id="stage"></main>
+<main id="deviceHost"></main>
 <aside class="r">
   <div class="logo-big"><img src="img/icon-512.png" alt=""><p style="margin:0">Иконка: тёмная глянцевая плитка iOS 6, «пузырь» разговора и зелёная «искра» — разговор, который снова оживает на старом iPhone. Оригинальный знак, без чужих логотипов.</p></div>
   <h2>Быстрые переходы</h2>
   <button class="btn" data-cmd="drawer">Открыть боковое меню</button>
   <button class="btn" data-cmd="account">Аккаунт и настройки</button>
-  <button class="btn" data-cmd="voice">Голосовой режим (≥ 8)</button>
-  <button class="btn" data-cmd="shared">Открыть ссылку на общий чат (≥ 7)</button>
+  <button class="btn" data-cmd="voice" data-need="voice.conversation">Голосовой режим</button>
+  <button class="btn" data-cmd="shared" data-need="chat.shared_view">Открыть ссылку на общий чат</button>
   <button class="btn" data-cmd="codex">Открыть Codex</button>
   <button class="btn" data-cmd="signout">Начать с экрана входа</button>
   <button class="btn" data-cmd="relaunch">Перезапуск (восстановление сессии)</button>
@@ -94,45 +96,64 @@
   <div id="flags"></div>
   <h2>Как смотреть</h2>
   <p>Кликайте как тапаете. Удерживайте палец (кнопку мыши) на ответе, своём сообщении или чате в меню — откроется меню действий. Свайп влево по чату в меню — «Удалить».</p>
-  <p>На iPhone: <code>python3 tools/serve.py</code>, открыть <code>/iphone.html?stage=8</code> в Safari → «На экран „Домой“». Тройной тап по статус-бару — этапы и сценарии.</p>
+  <p>На iPhone: <code>python3 tools/serve.py</code>, открыть <code>/iphone.html?preset=media</code> в Safari → «На экран „Домой“». Тройной тап по статус-бару — наборы функций и сценарии.</p>
 </aside>
 <script src="js/features.js"></script>
 <script src="js/codex-features.js"></script>
+<script src="js/presets.js"></script>
 <script>
-  var F = window.FEATURES.included;
-  var STAGES = [10, 9, 8, 7, 6];
-  var NAMES = { 10: 'Ядро', 9: 'Повседневное качество', 8: 'Широко полезное', 7: 'Регулярно полезное', 6: 'Заметный сегмент' };
-  var state = { phone: 'iphone5', stage: +(localStorage.getItem('rc-stage') || 10) };
-  if (STAGES.indexOf(state.stage) < 0) state.stage = 10;
-  var stagesEl = document.getElementById('stages');
-  STAGES.forEach(function (s) {
-    var n = F.filter(function (f) { return f.u === s; }).length, tot = F.filter(function (f) { return f.u >= s; }).length;
+  var F = window.FEATURES.included, P = window.PRESETS, CX = window.CODEX_FEATURES;
+  /* Named presets (js/presets.js). Old saved numbers (rc-stage, rc-codex) are read once here. */
+  var state = { phone: 'iphone5', cxView: false,
+    preset: P.parse('chat', localStorage.getItem('rc-preset')) || P.parse('chat', localStorage.getItem('rc-stage')) || P.chat.def,
+    codex: P.parse('codex', localStorage.getItem('rc-codex-preset')) || P.parse('codex', localStorage.getItem('rc-codex')) || P.codex.def };
+  function inPreset(kind, id) { return function (f) { return P.has(kind, id, f.id); }; }
+  var presetsEl = document.getElementById('presets');
+  P.chat.order.forEach(function (id) {
+    var info = P.chat.list[id], n = F.filter(inPreset('chat', id)).length;
     var b = document.createElement('button');
-    b.className = 'stage'; b.dataset.s = s;
-    b.innerHTML = '<b>' + (s === 10 ? '10/10' : '≥ ' + s + '/10') + ' · ' + NAMES[s] + '</b><small>+' + n + ' функций · всего ' + tot + ' из ' + F.length + '</small>';
-    b.onclick = function () { state.stage = s; state.cxView = false; localStorage.setItem('rc-stage', s); render(); };
-    stagesEl.appendChild(b);
+    b.className = 'preset'; b.dataset.p = id;
+    b.innerHTML = '<b>' + info.title + '</b><small>' + info.sub + ' · ' + n + ' из ' + F.length + '</small>';
+    b.onclick = function () { state.preset = id; state.cxView = false; localStorage.setItem('rc-preset', id); render(); };
+    presetsEl.appendChild(b);
   });
-  var CX = window.CODEX_FEATURES, cxEl = document.getElementById('cxtiers');
-  state.codex = +(localStorage.getItem('rc-codex') || 1); state.cxView = false;
-  [0, 1, 2, 3].forEach(function (t) {
-    var b = document.createElement('button'), n = CX.list.filter(function (f) { return f.tier === t; }).length, tot = CX.list.filter(function (f) { return f.tier <= t; }).length;
-    b.className = 'stage'; b.dataset.t = t;
-    b.innerHTML = t ? '<b>Уровень ' + t + ' · ' + CX.tiers[t] + '</b><small>+' + n + ' функций · всего ' + tot + ' из 38</small>' : '<b>Без Codex</b><small>Раздела нет в боковом меню</small>';
-    b.onclick = function () { state.codex = t; state.cxView = t > 0; localStorage.setItem('rc-codex', t); send({ type: 'codex', value: t }); marks(); newList(); };
+  var cxEl = document.getElementById('cxpresets');
+  P.codex.order.forEach(function (id) {
+    var info = P.codex.list[id], n = CX.list.filter(inPreset('codex', id)).length;
+    var b = document.createElement('button');
+    b.className = 'preset'; b.dataset.p = id;
+    b.innerHTML = '<b>' + info.title + '</b><small>' + info.sub + (n ? ' · ' + n + ' из ' + CX.list.length : '') + '</small>';
+    b.onclick = function () { state.codex = id; state.cxView = id !== 'off'; localStorage.setItem('rc-codex-preset', id); send({ type: 'codex', value: id }); marks(); newList(); };
     cxEl.appendChild(b);
   });
+  /* The list shows what the selected preset has that the one above it in the switcher does
+     not (and what it drops, if anything); the switcher order is only for display. */
+  function diff(kind, list, id) {
+    var order = P[kind].order, prev = order[order.indexOf(id) - 1];
+    var add = list.filter(function (f) { return P.has(kind, id, f.id) && !(prev && P.has(kind, prev, f.id)); });
+    var drop = prev ? list.filter(function (f) { return P.has(kind, prev, f.id) && !P.has(kind, id, f.id); }) : [];
+    return { prev: prev, add: add, drop: drop };
+  }
+  function head(kind, id, d) {
+    var t = P[kind].list[id].title;
+    return d.prev ? '«' + t + '» по сравнению с «' + P[kind].list[d.prev].title + '» · +' + d.add.length + (d.drop.length ? ' −' + d.drop.length : '') : '«' + t + '» · ' + d.add.length;
+  }
+  function row(f, where, tail, gone) { return '<div class="f' + (gone ? ' gone' : '') + '"><b>' + (gone ? '− ' : '') + f.t + '</b><span class="scr">' + where + '</span><span>' + f.p + '</span><code>' + f.id + ' · ' + tail + '</code></div>'; }
   function newList() {
+    var el = document.getElementById('newlist');
     if (state.cxView) {
-      var cl = CX.list.filter(function (f) { return f.tier === state.codex; });
-      document.getElementById('newHead').textContent = 'Codex · новое на уровне ' + state.codex + ' · ' + cl.length;
-      document.getElementById('newlist').innerHTML = cl.map(function (f) { return '<div class="f"><b>' + f.t + '</b><span class="scr">Codex</span><span>' + f.p + '</span><code>' + f.id + ' · ' + f.u + '/10</code></div>'; }).join('');
+      var dc = diff('codex', CX.list, state.codex);
+      document.getElementById('newHead').textContent = 'Codex · ' + head('codex', state.codex, dc);
+      el.innerHTML = dc.add.map(function (f) { return row(f, 'Codex', f.u + '/10'); }).join('') + dc.drop.map(function (f) { return row(f, 'Codex', f.u + '/10', true); }).join('');
       return;
     }
-    var el = document.getElementById('newlist'), list = F.filter(function (f) { return f.u === state.stage; });
-    var scr = window.FEATURES.screens;
-    document.getElementById('newHead').textContent = 'Новое на этапе ' + state.stage + ' · ' + list.length;
-    el.innerHTML = list.map(function (f) { return '<div class="f"><b>' + f.t + '</b><span class="scr">' + scr[f.scr] + '</span><span>' + f.p + '</span><code>' + f.id + ' · ' + f.c + '</code></div>'; }).join('');
+    var scr = window.FEATURES.screens, d = diff('chat', F, state.preset);
+    document.getElementById('newHead').textContent = head('chat', state.preset, d);
+    el.innerHTML = d.add.map(function (f) { return row(f, scr[f.scr], f.c); }).join('') + d.drop.map(function (f) { return row(f, scr[f.scr], f.c, true); }).join('');
+  }
+  function quick() {
+    document.querySelectorAll('[data-need]').forEach(function (b) { b.disabled = !P.has('chat', state.preset, b.dataset.need); });
+    var cxb = document.querySelector('[data-cmd="codex"]'); if (cxb) cxb.disabled = state.codex === 'off';
   }
   var FLAGS = [
     ['offline', 'Нет сети', 'Сообщения не уходят; черновик сохраняется'],
@@ -160,24 +181,35 @@
     this.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
     state.phone = b.dataset.v; render();
   });
-  var stage = document.getElementById('stage');
-  function frame() { return stage.querySelector('iframe'); }
+  var host = document.getElementById('deviceHost');
+  function frame() { return host.querySelector('iframe'); }
   function send(msg) { var f = frame(); if (f) f.contentWindow.postMessage(msg, '*'); }
   window.addEventListener('message', function (e) {
     var d = e.data || {};
-    if (d.type === 'stage' && +d.value !== state.stage) { state.stage = +d.value; marks(); newList(); }
+    if (d.type === 'preset' && d.value !== state.preset && P.chat.list[d.value]) { state.preset = d.value; marks(); newList(); }
+    if (d.type === 'codex' && d.value !== state.codex && P.codex.list[d.value]) { state.codex = d.value; marks(); newList(); }
   });
-  function marks() { stagesEl.querySelectorAll('.stage').forEach(function (b) { b.classList.toggle('on', +b.dataset.s === state.stage); }); cxEl.querySelectorAll('.stage').forEach(function (b) { b.classList.toggle('on', +b.dataset.t === state.codex); }); }
+  function deviceURL() {
+    return 'iphone.html?preset=' + state.preset + '&codex=' + state.codex;
+  }
+  function marks() {
+    presetsEl.querySelectorAll('.preset').forEach(function (b) { b.classList.toggle('on', b.dataset.p === state.preset); });
+    cxEl.querySelectorAll('.preset').forEach(function (b) { b.classList.toggle('on', b.dataset.p === state.codex); });
+    var link = host.querySelector('.label a'), title = host.querySelector('.label .preset-title');
+    if (link) link.setAttribute('href', deviceURL());
+    if (title) title.textContent = P.chat.list[state.preset].title;
+    quick();
+  }
   function render() {
-    marks(); newList();
     var h = state.phone === 'iphone5' ? 568 : 480;
-    stage.innerHTML = '<div class="device phone' + (h === 480 ? ' p4' : '') + '"><span class="cam"></span><span class="speaker"></span><iframe class="screen" width="320" height="' + h + '" src="iphone.html?stage=' + state.stage + '"></iframe><span class="home"></span><div class="label">' + (h === 568 ? 'iPhone 5 · 320 × 568 pt' : 'iPhone 4/4S · 320 × 480 pt') + ' · этап ' + state.stage + ' · <a href="iphone.html?stage=' + state.stage + '" target="_blank">открыть отдельно</a></div></div>';
+    host.innerHTML = '<div class="device phone' + (h === 480 ? ' p4' : '') + '"><span class="cam"></span><span class="speaker"></span><iframe class="screen" width="320" height="' + h + '" src="' + deviceURL() + '"></iframe><span class="home"></span><div class="label">' + (h === 568 ? 'iPhone 5 · 320 × 568 pt' : 'iPhone 4/4S · 320 × 480 pt') + ' · <span class="preset-title"></span> · <a target="_blank">открыть отдельно</a></div></div>';
+    marks(); newList();
     fit();
   }
   function fit() {
-    var d = stage.querySelector('.device'); if (!d) return;
+    var d = host.querySelector('.device'); if (!d) return;
     d.style.transform = '';
-    var s = Math.min(1, (stage.clientHeight - 70) / d.offsetHeight, (stage.clientWidth - 30) / d.offsetWidth);
+    var s = Math.min(1, (host.clientHeight - 70) / d.offsetHeight, (host.clientWidth - 30) / d.offsetWidth);
     d.style.transform = 'scale(' + s + ')';
     d.style.margin = (-(d.offsetHeight * (1 - s)) / 2) + 'px ' + (-(d.offsetWidth * (1 - s)) / 2) + 'px';
   }

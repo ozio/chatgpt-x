@@ -36,7 +36,7 @@
     bodySinglePre: has(function () { var c = d.body.children; return c.length === 1 && c[0].tagName === 'PRE'; }),
     doctypeAbsent: has(function () { return d.doctype === null; }),
     scriptElements: typeof scripts === 'number' && isFinite(scripts) ? scripts : -1,
-    coreGlobalPresent: typeof w.__OR6SentinelCore !== 'undefined',
+    coreGlobalPresent: typeof w.__CGXSentinelCore !== 'undefined',
     harnessPresent: typeof w.__SPHarness !== 'undefined',
     userAgentPresent: ua.length > 0,
     userAgentMobile: /\bMobile\//.test(ua),

@@ -1,0 +1,157 @@
+{
+  "selected": [
+    {
+      "featureId": "chat.temporary",
+      "operations": [
+        "messages.newDraft",
+        "messages.send"
+      ]
+    },
+    {
+      "featureId": "chat.edit_message",
+      "operations": [
+        "messages.edit"
+      ]
+    },
+    {
+      "featureId": "chat.sources",
+      "operations": [
+        "content.sources"
+      ]
+    },
+    {
+      "featureId": "chat.regenerate",
+      "operations": [
+        "messages.regenerate"
+      ]
+    },
+    {
+      "featureId": "tools.model_picker",
+      "operations": [
+        "models.list",
+        "models.select"
+      ]
+    },
+    {
+      "featureId": "tools.reasoning_status",
+      "operations": [
+        "generation.status"
+      ]
+    },
+    {
+      "featureId": "tools.translate",
+      "operations": [
+        "translation.translate"
+      ]
+    },
+    {
+      "featureId": "search.history",
+      "operations": [
+        "history.search",
+        "history.get"
+      ]
+    },
+    {
+      "featureId": "search.web",
+      "operations": [
+        "search.web",
+        "content.sources"
+      ]
+    },
+    {
+      "featureId": "audio.dictation_cancel",
+      "operations": [
+        "dictation.stop",
+        "dictation.cancel"
+      ]
+    },
+    {
+      "featureId": "audio.dictation_retry",
+      "operations": [
+        "dictation.retry"
+      ]
+    },
+    {
+      "featureId": "media.camera_photo",
+      "operations": [
+        "assets.acquire",
+        "assets.upload"
+      ]
+    },
+    {
+      "featureId": "media.photo_picker",
+      "operations": [
+        "assets.acquire",
+        "assets.upload"
+      ]
+    },
+    {
+      "featureId": "media.file_upload",
+      "operations": [
+        "assets.acquire",
+        "assets.upload"
+      ]
+    },
+    {
+      "featureId": "media.attachment_remove_replace",
+      "operations": [
+        "assets.detach",
+        "assets.acquire",
+        "assets.upload"
+      ]
+    },
+    {
+      "featureId": "media.attachment_constraints",
+      "operations": [
+        "assets.limits"
+      ]
+    },
+    {
+      "featureId": "media.file_expiry",
+      "operations": [
+        "assets.status"
+      ]
+    },
+    {
+      "featureId": "media.download_file",
+      "operations": [
+        "assets.download"
+      ]
+    },
+    {
+      "featureId": "accessibility.large_text",
+      "operations": [
+        "content.scale"
+      ]
+    },
+    {
+      "featureId": "account.login.email_password",
+      "operations": [
+        "auth.begin",
+        "auth.status"
+      ]
+    },
+    {
+      "featureId": "account.login.google",
+      "operations": [
+        "auth.begin",
+        "auth.status"
+      ]
+    },
+    {
+      "featureId": "account.mfa.authenticator",
+      "operations": [
+        "auth.begin",
+        "auth.status"
+      ]
+    },
+    {
+      "featureId": "account.login.cancel_retry",
+      "operations": [
+        "auth.begin",
+        "auth.cancel",
+        "auth.status"
+      ]
+    }
+  ]
+}

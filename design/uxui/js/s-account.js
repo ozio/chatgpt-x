@@ -1,4 +1,4 @@
-/* Account and settings: one grouped-table tree that grows with each stage. */
+/* Account and settings: one grouped-table tree; groups appear with the preset's features. */
 (function () {
   'use strict';
   var S = window.S;
@@ -80,7 +80,7 @@
       });
     }
     var gx = K.group(b, null);
-    K.cell(gx, { title: 'Прототип: этап и сценарии', icon: K.appIcon(29), action: function () { push(s, S.prototypeScreen(false)); } });
+    K.cell(gx, { title: 'Прототип: набор функций и сценарии', icon: K.appIcon(29), action: function () { push(s, S.prototypeScreen(false)); } });
     b.appendChild(K.h('div', 'group-foot', 'ChatGPT X 1.0 · прототип интерфейса · iPhone 5, iOS 6.1.4'));
     var nav = S.modalNav(s);
     M.on_('session', function () { if (K.inDoc(st)) draw(); });

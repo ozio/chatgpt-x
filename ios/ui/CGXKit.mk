@@ -1,0 +1,45 @@
+# ChatGPTX UI kit (ios/ui) for Theos projects. Include AFTER common.mk:
+#   CGXKIT_DIR := ../../ui            # path from the project dir to ios/ui
+#   include $(THEOS_PROJECT_DIR)/$(CGXKIT_DIR)/CGXKit.mk
+#   App_FILES      += $(CGXKIT_FILES)
+#   App_CFLAGS     += $(CGXKIT_CFLAGS)
+#   App_FRAMEWORKS += $(CGXKIT_FRAMEWORKS)   # UIKit Foundation CoreGraphics CoreText
+#   App_RESOURCE_DIRS := Resources $(CGXKIT_RESOURCE_DIRS)
+# The component gallery is compiled only with CGX_UI_GALLERY=1 (make variable);
+# without it no gallery code or strings are linked into the app.
+CGXKIT_DIR ?= ../../ui
+CGXKIT_SOURCES := CGXTheme.m CGXGlyph.m CGXLampView.m CGXButton.m CGXTitleView.m CGXBannerView.m \
+	CGXUserMessageView.m CGXAnswerCardView.m CGXActionBar.m CGXPartPlaceholderView.m \
+	CGXComposerView.m CGXActivitySheet.m CGXRevealController.m CGXDrawerController.m \
+	CGXProgressView.m CGXHUD.m CGXCodeBlockView.m CGXMarkdownView.m CGXMarkdownText.m CGXPartView.m CGXImagePartView.m \
+	CGXChartPartView.m CGXTaskPartView.m CGXMailPartView.m CGXClarifyPartView.m CGXFilePartView.m \
+	CGXEmptyChatView.m CGXDictationView.m CGXTextStackView.m CGXTransition.m
+# Shell screens and small elements (second kit pass).
+CGXKIT_SOURCES += CGXSelectTextViewController.m CGXTextSizeSlider.m CGXSegmentedControl.m CGXAccountHeaderView.m \
+	CGXSwipeToDelete.m CGXWelcomeViewController.m CGXWebFrameController.m CGXSourcesSheet.m CGXVoiceViewController.m \
+	CGXPINViewController.m CGXImageViewerController.m CGXScannerViewController.m CGXGridViewController.m \
+	CGXTranslateViewController.m CGXShareLinkSheet.m CGXReportViewController.m CGXLaunchView.m CGXFileIcon.m
+# Sectioned checklist (model picker: family / mode / thinking effort).
+CGXKIT_SOURCES += CGXChecklistViewController.m CGXRefreshControl.m
+# Grouped settings form and local audio playback controls.
+CGXKIT_SOURCES += CGXFormViewController.m CGXPlaybackView.m CGXReadAloudBar.m
+# Codex task history: parts and the diff screen.
+CGXKIT_SOURCES += CGXFileChangesPartView.m CGXTerminalPartView.m CGXApprovalPartView.m CGXTimelineNoteView.m CGXDiffViewController.m
+# Codex plan card (review notes live in CGXDiffViewController).
+CGXKIT_SOURCES += CGXPlanPartView.m
+# Codex goal strip, rating row, profile figures (hooks are an CGXTimelineNoteView style).
+CGXKIT_SOURCES += CGXGoalStripView.m CGXRatingRowView.m CGXStatsRowView.m
+# Codex section screens (docs/codex-ui.md): task list, empty state, compose fields, pairing.
+CGXKIT_SOURCES += CGXTaskCell.m CGXListHeaderView.m CGXEmptyStateView.m CGXComposeFieldView.m CGXCodeEntryView.m CGXSetupStepsView.m CGXDeviceHeaderView.m
+# Long-chat navigation: scroll-to-bottom button and pull-up refresh (docs/performance.md).
+CGXKIT_SOURCES += CGXScrollToBottomButton.m CGXBottomRefreshView.m
+CGXKIT_FILES := $(addprefix $(CGXKIT_DIR)/,$(CGXKIT_SOURCES))
+CGXKIT_CFLAGS := -fno-objc-arc -fblocks -I$(THEOS_PROJECT_DIR)/$(CGXKIT_DIR)
+CGXKIT_FRAMEWORKS := UIKit Foundation CoreGraphics CoreText
+CGXKIT_RESOURCE_DIRS := $(CGXKIT_DIR)/Resources
+ifeq ($(CGX_UI_GALLERY),1)
+CGXKIT_FILES += $(addprefix $(CGXKIT_DIR)/gallery/,CGXGalleryViewController.m CGXGalleryScenario.m CGXGalleryPages.m \
+	CGXGalleryContentPages.m CGXGalleryScreenPages.m CGXGalleryInputPages.m CGXGalleryFormPages.m \
+	CGXGalleryCodexHistoryPages.m CGXGalleryCodexSectionPages.m CGXGalleryScrollPage.m)
+CGXKIT_CFLAGS += -DCGX_UI_GALLERY=1 -I$(THEOS_PROJECT_DIR)/$(CGXKIT_DIR)/gallery
+endif

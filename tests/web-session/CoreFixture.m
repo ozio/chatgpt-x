@@ -1,6 +1,6 @@
 #import <Foundation/Foundation.h>
-#import "OR6WebSession.h"
-#import "OR6WebCookies.h"
+#import "CGXWebSession.h"
+#import "CGXWebCookies.h"
 #include <mbedtls/base64.h>
 static NSUInteger checks=0;static NSTimeInterval now=1000;
 static void Check(BOOL v,const char *label){checks++;if(!v){fprintf(stderr,"WEB_CHECK_FAILED %s\n",label);exit(1);}}
@@ -11,7 +11,7 @@ static NSString *Token(int expiry){
 }
 static NSArray *Cookies(NSString *value){return @[@{@"name":@"__Secure-next-auth.session-token",@"value":value,@"domain":@".chatgpt.com",@"path":@"/",@"secure":@YES,@"httpOnly":@YES,@"expiresAt":@5000}];}
 static NSDictionary *Record(void){return @{@"schema":@3,@"kind":@"web",@"state":@"active",@"revision":@1,@"accessToken":Token(2000),@"expiresAt":@2000,@"owner":@"PRIVATE_OWNER_CANARY",@"cookies":Cookies(@"PRIVATE_COOKIE_CANARY")};}
-@interface Store:NSObject<OR6WebStore>{@public NSDictionary *value,*old;BOOL failRead,failWrite,failClear;NSUInteger writes,legacyReads,legacyClears;}
+@interface Store:NSObject<CGXWebStore>{@public NSDictionary *value,*old;BOOL failRead,failWrite,failClear;NSUInteger writes,legacyReads,legacyClears;}
 @end
 @implementation Store
 - (NSDictionary *)load:(NSInteger *)s{*s=failRead?-1:0;return failRead?nil:value;}
@@ -20,7 +20,7 @@ static NSDictionary *Record(void){return @{@"schema":@3,@"kind":@"web",@"state":
 - (BOOL)clearLegacy:(NSInteger *)s{legacyClears++;*s=failClear?-3:0;if(failClear)return NO;[old release];old=nil;return YES;}
 - (void)dealloc{[value release];[old release];[super dealloc];}
 @end
-@interface Jar:NSObject<OR6WebCookieJar>{@public NSArray *value;NSUInteger installs,clears;}
+@interface Jar:NSObject<CGXWebCookieJar>{@public NSArray *value;NSUInteger installs,clears;}
 @end
 @implementation Jar
 - (NSArray *)snapshot{return value?:@[];}
@@ -28,32 +28,32 @@ static NSDictionary *Record(void){return @{@"schema":@3,@"kind":@"web",@"state":
 - (void)clear{clears++;[value release];value=nil;}
 - (void)dealloc{[value release];[super dealloc];}
 @end
-@interface Task:NSObject<OR6WebTask>{@public BOOL cancelled;}
+@interface Task:NSObject<CGXWebTask>{@public BOOL cancelled;}
 @end
 @implementation Task
 - (void)cancel{cancelled=YES;}
 @end
-@interface Provider:NSObject<OR6WebProvider>{@public NSMutableArray *validations,*fetches;NSUInteger validateCount,fetchCount;BOOL immediate;}
+@interface Provider:NSObject<CGXWebProvider>{@public NSMutableArray *validations,*fetches;NSUInteger validateCount,fetchCount;BOOL immediate;}
 - (void)replyValidate:(NSDictionary *)r;
 - (void)replyFetch:(NSDictionary *)r;
 @end
 @implementation Provider
 - (id)init{if((self=[super init])){validations=[NSMutableArray new];fetches=[NSMutableArray new];}return self;}
-- (id<OR6WebTask>)validate:(NSString *)t owner:(NSString *)o completion:(OR6WebReply)c{validateCount++;Task *task=[[[Task alloc]init]autorelease];if(immediate)c(@{@"status":@200,@"issue":@"",@"owner":@"PRIVATE_OWNER_CANARY"});else[validations addObject:@{@"reply":[[c copy]autorelease],@"task":task,@"token":t,@"owner":o?:@""}];return task;}
-- (id<OR6WebTask>)fetch:(NSArray *)cookies completion:(OR6WebReply)c{fetchCount++;Task *task=[[[Task alloc]init]autorelease];if(immediate)c(@{@"status":@200,@"issue":@"",@"accessToken":Token(3000),@"cookies":cookies});else[fetches addObject:@{@"reply":[[c copy]autorelease],@"task":task,@"cookies":cookies}];return task;}
-- (void)replyValidate:(NSDictionary *)r{Check(validations.count>0,"validation reply queued");OR6WebReply c=[[validations[0][@"reply"]copy]autorelease];[validations removeObjectAtIndex:0];c(r);}
-- (void)replyFetch:(NSDictionary *)r{Check(fetches.count>0,"fetch reply queued");OR6WebReply c=[[fetches[0][@"reply"]copy]autorelease];[fetches removeObjectAtIndex:0];c(r);}
+- (id<CGXWebTask>)validate:(NSString *)t owner:(NSString *)o completion:(CGXWebReply)c{validateCount++;Task *task=[[[Task alloc]init]autorelease];if(immediate)c(@{@"status":@200,@"issue":@"",@"owner":@"PRIVATE_OWNER_CANARY"});else[validations addObject:@{@"reply":[[c copy]autorelease],@"task":task,@"token":t,@"owner":o?:@""}];return task;}
+- (id<CGXWebTask>)fetch:(NSArray *)cookies completion:(CGXWebReply)c{fetchCount++;Task *task=[[[Task alloc]init]autorelease];if(immediate)c(@{@"status":@200,@"issue":@"",@"accessToken":Token(3000),@"cookies":cookies});else[fetches addObject:@{@"reply":[[c copy]autorelease],@"task":task,@"cookies":cookies}];return task;}
+- (void)replyValidate:(NSDictionary *)r{Check(validations.count>0,"validation reply queued");CGXWebReply c=[[validations[0][@"reply"]copy]autorelease];[validations removeObjectAtIndex:0];c(r);}
+- (void)replyFetch:(NSDictionary *)r{Check(fetches.count>0,"fetch reply queued");CGXWebReply c=[[fetches[0][@"reply"]copy]autorelease];[fetches removeObjectAtIndex:0];c(r);}
 - (void)dealloc{[validations release];[fetches release];[super dealloc];}
 @end
 static NSDictionary *Accepted(void){return @{@"status":@200,@"issue":@"",@"owner":@"PRIVATE_OWNER_CANARY"};}
 static NSDictionary *Fetched(int expiry){return @{@"status":@200,@"issue":@"",@"accessToken":Token(expiry),@"cookies":Cookies(@"ROTATED_COOKIE_CANARY")};}
-static OR6WebSession *Session(Store *s,Provider *p,Jar *j){return [[[OR6WebSession alloc]initWithStore:s provider:p jar:j clock:^{return now;}]autorelease];}
+static CGXWebSession *Session(Store *s,Provider *p,Jar *j){return [[[CGXWebSession alloc]initWithStore:s provider:p jar:j clock:^{return now;}]autorelease];}
 static Store *Active(void){Store *s=[[[Store alloc]init]autorelease];s->value=[Record()retain];return s;}
-static void NoSecrets(OR6WebSession *s){NSString *text=[[[NSString alloc]initWithData:[NSJSONSerialization dataWithJSONObject:[s diagnostics]options:0 error:NULL]encoding:NSUTF8StringEncoding]autorelease];Check([text rangeOfString:@"CANARY"].location==NSNotFound,"diagnostics redact secrets");Check([text rangeOfString:Token(2000)].location==NSNotFound,"diagnostics redact bearer");}
+static void NoSecrets(CGXWebSession *s){NSString *text=[[[NSString alloc]initWithData:[NSJSONSerialization dataWithJSONObject:[s diagnostics]options:0 error:NULL]encoding:NSUTF8StringEncoding]autorelease];Check([text rangeOfString:@"CANARY"].location==NSNotFound,"diagnostics redact secrets");Check([text rangeOfString:Token(2000)].location==NSNotFound,"diagnostics redact bearer");}
 static void Scenarios(void){
-    Store *s=[[[Store alloc]init]autorelease];Provider *p=[[[Provider alloc]init]autorelease];Jar *j=[[[Jar alloc]init]autorelease];j->value=[Cookies(@"PRIVATE_COOKIE_CANARY")retain];OR6WebSession *a=Session(s,p,j);
+    Store *s=[[[Store alloc]init]autorelease];Provider *p=[[[Provider alloc]init]autorelease];Jar *j=[[[Jar alloc]init]autorelease];j->value=[Cookies(@"PRIVATE_COOKIE_CANARY")retain];CGXWebSession *a=Session(s,p,j);
     [a restore];Check([a.phase isEqual:@"signed_out"]&&p->validateCount==0&&p->fetchCount==0,"empty restore makes no requests");
-    Check(![OR6WebSession validAccessToken:@"header\r\ninjection"],"token header injection refused");Check([OR6WebSession tokenExpiry:Token(2000)]==2000,"JWT expiry decoded with iOS6 library");
+    Check(![CGXWebSession validAccessToken:@"header\r\ninjection"],"token header injection refused");Check([CGXWebSession tokenExpiry:Token(2000)]==2000,"JWT expiry decoded with iOS6 library");
     NSUInteger gen=[a beginSignIn];Check(![a acceptWebCredential:@{@"accessToken":Token(2000)}generation:gen-1],"stale login refused");
     Check([a acceptWebCredential:@{@"accessToken":Token(2000),@"email":@"PROFILE_CANARY"}generation:gen],"login candidate submitted");Check(s->writes==0&&!a.authenticated,"no auth before server validation");
     [a cancelSignIn];[p replyValidate:Accepted()];Check(!a.authenticated&&s->value==nil,"late login validation after cancel ignored");
@@ -72,13 +72,13 @@ static void Scenarios(void){
     // Account profile from /me: stored with the active record, kept across a renewal that carries none,
     // never in diagnostics, gone after logout; malformed profiles make the record invalid.
     now=1000;s=Active();p=[[[Provider alloc]init]autorelease];a=Session(s,p,j);[a restore];[p replyValidate:@{@"status":@200,@"issue":@"",@"owner":@"PRIVATE_OWNER_CANARY",@"profile":@{@"name":@"PROFILE_NAME_CANARY",@"email":@"profile@canary.test"}}];
-    Check(a.authenticated&&[a.profile[@"name"]isEqual:@"PROFILE_NAME_CANARY"]&&[s->value[@"profile"][@"email"]isEqual:@"profile@canary.test"]&&[OR6WebSession validRecord:s->value],"profile stored with the active record");NoSecrets(a);
+    Check(a.authenticated&&[a.profile[@"name"]isEqual:@"PROFILE_NAME_CANARY"]&&[s->value[@"profile"][@"email"]isEqual:@"profile@canary.test"]&&[CGXWebSession validRecord:s->value],"profile stored with the active record");NoSecrets(a);
     [a renew];[p replyFetch:Fetched(3000)];[p replyValidate:Accepted()];Check([a.profile[@"name"]isEqual:@"PROFILE_NAME_CANARY"],"profile kept across a renewal without one");
-    {NSMutableDictionary *bad=[[s->value mutableCopy]autorelease];bad[@"profile"]=@{@"name":@"x",@"photo":@"y"};Check(![OR6WebSession validRecord:bad],"unknown profile key rejected");bad[@"profile"]=@{@"name":@"a\nb"};Check(![OR6WebSession validRecord:bad],"multi-line profile rejected");}
+    {NSMutableDictionary *bad=[[s->value mutableCopy]autorelease];bad[@"profile"]=@{@"name":@"x",@"photo":@"y"};Check(![CGXWebSession validRecord:bad],"unknown profile key rejected");bad[@"profile"]=@{@"name":@"a\nb"};Check(![CGXWebSession validRecord:bad],"multi-line profile rejected");}
     Check([a signOut]&&a.profile==nil&&s->value[@"profile"]==nil,"logout drops the profile");
     now=1000;s=Active();p=[[[Provider alloc]init]autorelease];a=Session(s,p,j);[a restore];[p replyValidate:Accepted()];NSDictionary *before=Copy(s->value);[a renew];[p replyFetch:Fetched(3000)];[p replyValidate:@{@"status":@200,@"issue":@"",@"owner":@"OTHER_OWNER_CANARY"}];Check([s->value isEqual:before]&&[a.issue isEqual:@"owner_changed"],"automatic owner change refused");
     s=Active();p=[[[Provider alloc]init]autorelease];a=Session(s,p,j);[a restore];[p replyValidate:Accepted()];[a renew];[p replyFetch:Fetched(900)];Check([a.phase isEqual:@"reauthentication_required"]&&p->validateCount==1,"expired fetched bearer not authenticated");Check([s->value[@"state"]isEqual:@"reauthentication_required"],"reauth requirement persisted");
-    Provider *p2=[[[Provider alloc]init]autorelease];OR6WebSession *again=Session(s,p2,j);[again restore];Check(!again.authenticated&&p2->fetchCount==0&&p2->validateCount==0,"reauth state cannot resurrect on restart");
+    Provider *p2=[[[Provider alloc]init]autorelease];CGXWebSession *again=Session(s,p2,j);[again restore];Check(!again.authenticated&&p2->fetchCount==0&&p2->validateCount==0,"reauth state cannot resurrect on restart");
     s=Active();p=[[[Provider alloc]init]autorelease];a=Session(s,p,j);[a restore];[p replyValidate:Accepted()];[a renew];[p replyFetch:@{@"status":@200,@"issue":@"no_session"}];Check([a.phase isEqual:@"reauthentication_required"]&&!a.authenticated,"empty web session asks for login");
 
     s=Active();p=[[[Provider alloc]init]autorelease];a=Session(s,p,j);[a restore];[p replyValidate:@{@"status":@401,@"issue":@"invalid_session"}];Check(p->fetchCount==1,"restored 401 gets one web-session recovery");[p replyFetch:Fetched(3000)];[p replyValidate:@{@"status":@401,@"issue":@"invalid_session"}];Check(p->fetchCount==1&&!a.authenticated&&[a.phase isEqual:@"reauthentication_required"],"fresh 401 does not loop");
@@ -100,16 +100,16 @@ static void Scenarios(void){
     now=1980;s=Active();p=[[[Provider alloc]init]autorelease];a=Session(s,p,j);[a restore];[p replyValidate:Accepted()];[a renew];[p replyFetch:@{@"status":@200,@"issue":@"",@"accessToken":Token(2000),@"cookies":Cookies(@"SAME_COOKIE_CANARY")}];[p replyValidate:Accepted()];Check([a secondsUntilRenewal]==20,"cooldown cannot push timer past expiry");now=2000;[a activate];Check(p->fetchCount==2&&!a.authenticated,"actual expiry can recover during cooldown");[p replyFetch:Fetched(3000)];[p replyValidate:Accepted()];
 }
 static void CookieScenarios(void){
-    now=1000;NSArray *c=Cookies(@"PRIVATE_COOKIE_CANARY");Check([OR6WebCookies validRecords:c],"cookie roundtrip accepted");Check([[OR6WebCookies header:c now:1000]rangeOfString:@"PRIVATE_COOKIE_CANARY"].location!=NSNotFound,"owned session sent only in memory");Check([[OR6WebCookies header:c now:6000]length]==0,"expired cookie not sent");
+    now=1000;NSArray *c=Cookies(@"PRIVATE_COOKIE_CANARY");Check([CGXWebCookies validRecords:c],"cookie roundtrip accepted");Check([[CGXWebCookies header:c now:1000]rangeOfString:@"PRIVATE_COOKIE_CANARY"].location!=NSNotFound,"owned session sent only in memory");Check([[CGXWebCookies header:c now:6000]length]==0,"expired cookie not sent");
     for(NSDictionary *edit in @[@{@"domain":@"evil.invalid"},@{@"domain":@"chatgpt.com.evil.invalid"},@{@"domain":@"sub.chatgpt.com"},@{@"name":@"x\r\ninjected"},@{@"value":@"x\r\ninjected"},@{@"secure":@NO},@{@"path":@42},@{@"name":[NSNull null]},@{@"httpOnly":@2}]){
-        NSMutableDictionary *r=[[c[0]mutableCopy]autorelease];[r addEntriesFromDictionary:edit];Check(![OR6WebCookies validRecords:@[r]],"invalid cookie refused");
+        NSMutableDictionary *r=[[c[0]mutableCopy]autorelease];[r addEntriesFromDictionary:edit];Check(![CGXWebCookies validRecords:@[r]],"invalid cookie refused");
     }
-    Check(![OR6WebCookies validRecords:@[c[0],c[0]]],"duplicate cookie tuple refused");
-    NSArray *next=[OR6WebCookies merging:c setCookies:@[@"__Secure-next-auth.session-token=ROTATED_COOKIE_CANARY; Path=/; Secure; HttpOnly"]now:1000];Check(next.count==1&&[next[0][@"value"]isEqual:@"ROTATED_COOKIE_CANARY"],"Set-Cookie replacement merged");
-    next=[OR6WebCookies merging:c setCookies:@[@"__Secure-next-auth.session-token=; Path=/; Secure; HttpOnly; Expires=Thu, 01 Jan 1970 00:00:00 GMT"]now:1000];Check(next.count==0,"expired empty Set-Cookie deletes saved cookie");
-    Check(![OR6WebCookies hasSession:next now:1000]&&![OR6WebCookies hasSession:c now:6000],"deleted or expired cookie is not renewal material");
-    next=[OR6WebCookies merging:c setCookies:@[@"x=foreign; Domain=evil.invalid; Path=/; Secure"]now:1000];Check([next isEqual:c],"foreign Set-Cookie ignored");
-    NSMutableDictionary *pathCookie=[[c[0]mutableCopy]autorelease];pathCookie[@"path"]=@"/api/auth/sessionevil";Check([[OR6WebCookies header:@[pathCookie]now:1000]length]==0,"cookie path boundary checked");
-    NSMutableDictionary *bad=[Record()mutableCopy];bad[@"email"]=@"PROFILE_CANARY";Check(![OR6WebSession validRecord:bad],"record schema strips no arbitrary profile");[bad removeObjectForKey:@"email"];bad[@"expiresAt"]=@3000;Check(![OR6WebSession validRecord:bad],"persisted expiry bound to actual bearer");[bad release];
+    Check(![CGXWebCookies validRecords:@[c[0],c[0]]],"duplicate cookie tuple refused");
+    NSArray *next=[CGXWebCookies merging:c setCookies:@[@"__Secure-next-auth.session-token=ROTATED_COOKIE_CANARY; Path=/; Secure; HttpOnly"]now:1000];Check(next.count==1&&[next[0][@"value"]isEqual:@"ROTATED_COOKIE_CANARY"],"Set-Cookie replacement merged");
+    next=[CGXWebCookies merging:c setCookies:@[@"__Secure-next-auth.session-token=; Path=/; Secure; HttpOnly; Expires=Thu, 01 Jan 1970 00:00:00 GMT"]now:1000];Check(next.count==0,"expired empty Set-Cookie deletes saved cookie");
+    Check(![CGXWebCookies hasSession:next now:1000]&&![CGXWebCookies hasSession:c now:6000],"deleted or expired cookie is not renewal material");
+    next=[CGXWebCookies merging:c setCookies:@[@"x=foreign; Domain=evil.invalid; Path=/; Secure"]now:1000];Check([next isEqual:c],"foreign Set-Cookie ignored");
+    NSMutableDictionary *pathCookie=[[c[0]mutableCopy]autorelease];pathCookie[@"path"]=@"/api/auth/sessionevil";Check([[CGXWebCookies header:@[pathCookie]now:1000]length]==0,"cookie path boundary checked");
+    NSMutableDictionary *bad=[Record()mutableCopy];bad[@"email"]=@"PROFILE_CANARY";Check(![CGXWebSession validRecord:bad],"record schema strips no arbitrary profile");[bad removeObjectForKey:@"email"];bad[@"expiresAt"]=@3000;Check(![CGXWebSession validRecord:bad],"persisted expiry bound to actual bearer");[bad release];
 }
 int main(void){NSAutoreleasePool *pool=[NSAutoreleasePool new];Scenarios();CookieScenarios();printf("WEB_SESSION_CORE_VERIFIED checks=%lu\n",(unsigned long)checks);[pool drain];return 0;}

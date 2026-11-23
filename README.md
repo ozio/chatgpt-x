@@ -133,9 +133,9 @@ See [docs/building.md](docs/building.md) for the full list and build steps.
 ```
 ios/
   chat/             app controllers: root, conversation, session, Codex screens
-  api/              request layer: OR6APICore + feature modules (priority*/revisit*/codex)
+  api/              request layer: CGXAPICore and domain providers
   auth/             sign-in page, web session, keychain
-  ui/               the UI kit (RC*), feature screens (priority*), kit gallery app
+  ui/               the UI kit (CGX*), feature screens and kit gallery app
   voice/            realtime voice runtime (WebRTC, Opus)
   webport/          loader for the embedded modern web engine
   localization/     Client.strings (app) and Kit.strings (kit), English and Russian

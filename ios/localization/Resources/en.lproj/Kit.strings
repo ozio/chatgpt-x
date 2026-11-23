@@ -88,6 +88,10 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>%@ is paired</string>
 	<key>%@ s</key>
 	<string>%@ s</string>
+	<key>%@ — not in this scenario</key>
+	<string>%@ — not in this scenario</string>
+	<key>%@ → placeholder</key>
+	<string>%@ → placeholder</string>
 	<key>%@, details</key>
 	<string>%@, details</string>
 	<key>%@, remove mode</key>
@@ -136,8 +140,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>4 digits. A forgotten PIN cannot be recovered — only reset along with locked chats.</string>
 	<key>40 pt tiles</key>
 	<string>40 pt tiles</string>
-	<key>44 pt buttons (RCButton)</key>
-	<string>44 pt buttons (RCButton)</string>
+	<key>44 pt buttons (CGXButton)</key>
+	<string>44 pt buttons (CGXButton)</string>
 	<key>5 tasks</key>
 	<string>5 tasks</string>
 	<key>50–100K RUB</key>
@@ -162,8 +166,6 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>A tool's access request uses the ordinary permission card with the server tile.</string>
 	<key>A warm jacket and waterproof shoes.</key>
 	<string>A warm jacket and waterproof shoes.</string>
-	<key>API 7 settings screens appear from stage 7.</key>
-	<string>API 7 settings screens appear from stage 7.</string>
 	<key>AS</key>
 	<string>AS</string>
 	<key>Above the history</key>
@@ -176,12 +178,10 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Account and settings, %@</string>
 	<key>Account header</key>
 	<string>Account header</string>
-	<key>Account header (plan — stage 7)</key>
-	<string>Account header (plan — stage 7)</string>
+	<key>Account header with plan</key>
+	<string>Account header with plan</string>
 	<key>Action</key>
 	<string>Action</string>
-	<key>Action → placeholder before stage 7</key>
-	<string>Action → placeholder before stage 7</string>
 	<key>Actions</key>
 	<string>Actions</string>
 	<key>Active</key>
@@ -216,6 +216,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Alexey Smirnov</string>
 	<key>All</key>
 	<string>All</string>
+	<key>All features</key>
+	<string>All features</string>
 	<key>All projects</key>
 	<string>All projects</string>
 	<key>Allow</key>
@@ -266,10 +268,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Anyone with the link can read this conversation. Messages added after the link is created are not included.</string>
 	<key>App action</key>
 	<string>App action</string>
-	<key>App action (stage 7)</key>
-	<string>App action (stage 7)</string>
-	<key>Appearance (stage 7+)</key>
-	<string>Appearance (stage 7+)</string>
+	<key>Appearance</key>
+	<string>Appearance</string>
 	<key>Archive</key>
 	<string>Archive</string>
 	<key>Archive (action)</key>
@@ -292,16 +292,12 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Asks Codex to fix this comment in the task</string>
 	<key>Asks to run: tests/codex-pair/run.sh</key>
 	<string>Asks to run: tests/codex-pair/run.sh</string>
-	<key>At stage 10 Markdown is not rendered: formatting symbols are stripped and text reads as plain.</key>
-	<string>At stage 10 Markdown is not rendered: formatting symbols are stripped and text reads as plain.</string>
-	<key>At this stage chat deletion is not available yet: rows do not respond to swiping.</key>
-	<string>At this stage chat deletion is not available yet: rows do not respond to swiping.</string>
 	<key>Attach Logs</key>
 	<string>Attach Logs</string>
-	<key>Attachments and dictation use the chat's «+» sheet and RCDictationView in the task composer.</key>
-	<string>Attachments and dictation use the chat's «+» sheet and RCDictationView in the task composer.</string>
-	<key>Attachments and versions (stage 8+)</key>
-	<string>Attachments and versions (stage 8+)</string>
+	<key>Attachments and dictation use the chat's «+» sheet and CGXDictationView in the task composer.</key>
+	<string>Attachments and dictation use the chat's «+» sheet and CGXDictationView in the task composer.</string>
+	<key>Attachments and versions</key>
+	<string>Attachments and versions</string>
 	<key>Audio</key>
 	<string>Audio</string>
 	<key>Auto</key>
@@ -350,8 +346,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Camera</string>
 	<key>Cancel</key>
 	<string>Cancel</string>
-	<key>Cancel, failure, attachments (API 8)</key>
-	<string>Cancel, failure, attachments (API 8)</string>
+	<key>Cancel, failure, attachments</key>
+	<string>Cancel, failure, attachments</string>
 	<key>Capture at least one page</key>
 	<string>Capture at least one page</string>
 	<key>Capture page</key>
@@ -370,18 +366,12 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Changes</string>
 	<key>Chart</key>
 	<string>Chart</string>
-	<key>Chart (stage 7)</key>
-	<string>Chart (stage 7)</string>
-	<key>Chart → placeholder before stage 7</key>
-	<string>Chart → placeholder before stage 7</string>
 	<key>Chart. %@</key>
 	<string>Chart. %@</string>
 	<key>Chat</key>
 	<string>Chat</string>
 	<key>Chat link</key>
 	<string>Chat link</string>
-	<key>Chat link — from stage 7</key>
-	<string>Chat link — from stage 7</string>
 	<key>Chat “Trip plan”</key>
 	<string>Chat “Trip plan”</string>
 	<key>ChatGPT sign-in confirmed</key>
@@ -436,8 +426,6 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Choosing…</string>
 	<key>Clarifying questions</key>
 	<string>Clarifying questions</string>
-	<key>Clarifying questions (stage 7)</key>
-	<string>Clarifying questions (stage 7)</string>
 	<key>Clarifying questions: per-question answers</key>
 	<string>Clarifying questions: per-question answers</string>
 	<key>Clear temporary files</key>
@@ -506,16 +494,12 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Codex works where your account started it. The iPhone shows progress and stops a task only where your decision is needed.</string>
 	<key>Codex · review</key>
 	<string>Codex · review</string>
-	<key>Codex, tier 2</key>
-	<string>Codex, tier 2</string>
-	<key>Codex, tier 3</key>
-	<string>Codex, tier 3</string>
+	<key>Codex: goals and settings</key>
+	<string>Codex: goals and settings</string>
+	<key>Codex: plan and review</key>
+	<string>Codex: plan and review</string>
 	<key>Codex: task history</key>
 	<string>Codex: task history</string>
-	<key>Codex: tier 2</key>
-	<string>Codex: tier 2</string>
-	<key>Codex: tier 3</key>
-	<string>Codex: tier 3</string>
 	<key>Collapsed</key>
 	<string>Collapsed</string>
 	<key>Collect the OpenRevive release picture</key>
@@ -594,6 +578,10 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Copy link</string>
 	<key>Copy public key</key>
 	<string>Copy public key</string>
+	<key>Core</key>
+	<string>Core</string>
+	<key>Core chat</key>
+	<string>Core chat</string>
 	<key>Could not check chat</key>
 	<string>Could not check chat</string>
 	<key>Could not check the chat</key>
@@ -696,22 +684,18 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Device check</string>
 	<key>Dictation</key>
 	<string>Dictation</string>
-	<key>Dictation (stage 9+)</key>
-	<string>Dictation (stage 9+)</string>
 	<key>Diff of one file</key>
 	<string>Diff of one file</string>
 	<key>Diff with review notes</key>
 	<string>Diff with review notes</string>
 	<key>Disabled (alpha .5)</key>
 	<string>Disabled (alpha .5)</string>
-	<key>Document scanner (stage 6)</key>
-	<string>Document scanner (stage 6)</string>
+	<key>Document scanner</key>
+	<string>Document scanner</string>
 	<key>Documents</key>
 	<string>Documents</string>
 	<key>Done</key>
 	<string>Done</string>
-	<key>Done (PDF — stage 6)</key>
-	<string>Done (PDF — stage 6)</string>
 	<key>Done · 12 min · 3 sources · 9 pp.</key>
 	<string>Done · 12 min · 3 sources · 9 pp.</string>
 	<key>Done · 3 files changed</key>
@@ -724,14 +708,16 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Done · README updated</string>
 	<key>Done · report in RELEASE.md</key>
 	<string>Done · report in RELEASE.md</string>
+	<key>Done, with PDF</key>
+	<string>Done, with PDF</string>
 	<key>Done. Pairing and the relay connect; the task list of the computer is shown. Tests pass on this Mac.</key>
 	<string>Done. Pairing and the relay connect; the task list of the computer is shown. Tests pass on this Mac.</string>
 	<key>Double-tap and hold for chat actions</key>
 	<string>Double-tap and hold for chat actions</string>
 	<key>Double-tap to type the code shown on the computer.</key>
 	<string>Double-tap to type the code shown on the computer.</string>
-	<key>Double-tap zooms in, single-tap hides the bars. “Edit” is stage 6.</key>
-	<string>Double-tap zooms in, single-tap hides the bars. “Edit” is stage 6.</string>
+	<key>Double-tap zooms in, single-tap hides the bars. “Edit” comes with image tools.</key>
+	<string>Double-tap zooms in, single-tap hides the bars. “Edit” comes with image tools.</string>
 	<key>Download</key>
 	<string>Download</string>
 	<key>Download result unknown</key>
@@ -760,14 +746,10 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Email Editor</string>
 	<key>Email draft</key>
 	<string>Email draft</string>
-	<key>Email draft (send — stage 6)</key>
-	<string>Email draft (send — stage 6)</string>
-	<key>Email draft (stage 7)</key>
-	<string>Email draft (stage 7)</string>
+	<key>Email draft with sending</key>
+	<string>Email draft with sending</string>
 	<key>Email to landlord</key>
 	<string>Email to landlord</string>
-	<key>Email → placeholder before stage 7</key>
-	<string>Email → placeholder before stage 7</string>
 	<key>Emerald</key>
 	<string>Emerald</string>
 	<key>Empty chat</key>
@@ -840,14 +822,12 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Feb</string>
 	<key>File</key>
 	<string>File</string>
-	<key>File (stage 8): Download → progress → Open</key>
-	<string>File (stage 8): Download → progress → Open</string>
-	<key>File icons (RCFileIcon): a concrete file, not the attach action</key>
-	<string>File icons (RCFileIcon): a concrete file, not the attach action</string>
+	<key>File icons (CGXFileIcon): a concrete file, not the attach action</key>
+	<string>File icons (CGXFileIcon): a concrete file, not the attach action</string>
 	<key>File mentioned</key>
 	<string>File mentioned</string>
-	<key>File → placeholder before stage 8</key>
-	<string>File → placeholder before stage 8</string>
+	<key>File: Download → progress → Open</key>
+	<string>File: Download → progress → Open</string>
 	<key>Files</key>
 	<string>Files</string>
 	<key>Files you send in chats will appear here.</key>
@@ -862,8 +842,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Finishes the phrase and sends it</string>
 	<key>First connection to this computer. Compare the fingerprint with ssh-keygen -lf on the computer.</key>
 	<string>First connection to this computer. Compare the fingerprint with ssh-keygen -lf on the computer.</string>
-	<key>First launch and logging out. The logo is the white embossed mark without a tile (RCBrandMarkEmbossedWhite).</key>
-	<string>First launch and logging out. The logo is the white embossed mark without a tile (RCBrandMarkEmbossedWhite).</string>
+	<key>First launch and logging out. The logo is the white embossed mark without a tile (CGXBrandMarkEmbossedWhite).</key>
+	<string>First launch and logging out. The logo is the white embossed mark without a tile (CGXBrandMarkEmbossedWhite).</string>
 	<key>First the app reads the chat (read-only), then offers “Create link”. Retrying after an error is read-only again.</key>
 	<string>First the app reads the chat (read-only), then offers “Create link”. Retrying after an error is read-only again.</string>
 	<key>Fix</key>
@@ -952,10 +932,10 @@ Budget: from 35,000 ₽ and up.</string>
 	<string>Grids</string>
 	<key>HUD and progress</key>
 	<string>HUD and progress</string>
-	<key>Headings, lists, quote, table, links, and code. “Copy” on code appears at stage 7.</key>
-	<string>Headings, lists, quote, table, links, and code. “Copy” on code appears at stage 7.</string>
-	<key>Headings, lists, quote, table, links, and code. “Copy” on code is stage 7.</key>
-	<string>Headings, lists, quote, table, links, and code. “Copy” on code is stage 7.</string>
+	<key>Headings, lists, quote, table, links, and code with “Copy”.</key>
+	<string>Headings, lists, quote, table, links, and code with “Copy”.</string>
+	<key>Headings, lists, quote, table, links, and code. “Copy” on code is not in this scenario.</key>
+	<string>Headings, lists, quote, table, links, and code. “Copy” on code is not in this scenario.</string>
 	<key>Held by ssh-agent</key>
 	<string>Held by ssh-agent</string>
 	<key>Hello!
@@ -986,10 +966,10 @@ Thanks, Anna</string>
 	<string>High</string>
 	<key>History notes</key>
 	<string>History notes</string>
-	<key>Hold a bubble: “Copy” (stage 9+), “Edit” (stage 8+). “!” means retry is safe; “?” means connection dropped after tap, check history only.</key>
-	<string>Hold a bubble: “Copy” (stage 9+), “Edit” (stage 8+). “!” means retry is safe; “?” means connection dropped after tap, check history only.</string>
-	<key>Hold a card: “Copy | Select Text” (stage 9+). Action bar: copy and regenerate (8), speak and share (7), “More” (6).</key>
-	<string>Hold a card: “Copy | Select Text” (stage 9+). Action bar: copy and regenerate (8), speak and share (7), “More” (6).</string>
+	<key>Hold a bubble: “Copy”, and “Edit” where editing is on. “!” means retry is safe; “?” means connection dropped after tap, check history only.</key>
+	<string>Hold a bubble: “Copy”, and “Edit” where editing is on. “!” means retry is safe; “?” means connection dropped after tap, check history only.</string>
+	<key>Hold a card: “Copy | Select Text”. Action bar, as the scenario allows: copy and regenerate, speak and share, “More”.</key>
+	<string>Hold a card: “Copy | Select Text”. Action bar, as the scenario allows: copy and regenerate, speak and share, “More”.</string>
 	<key>Hold an answer → “Select Text”. Plain text without markup, matching the chat size and appearance; “Copy” copies the selection or all text.</key>
 	<string>Hold an answer → “Select Text”. Plain text without markup, matching the chat size and appearance; “Copy” copies the selection or all text.</string>
 	<key>Hooks</key>
@@ -1022,22 +1002,16 @@ Thanks, Anna</string>
 	<string>Image</string>
 	<key>Image %d</key>
 	<string>Image %d</string>
-	<key>Image (stage 7)</key>
-	<string>Image (stage 7)</string>
 	<key>Image from chat history:</key>
 	<string>Image from chat history:</string>
-	<key>Image viewer (stage 7)</key>
-	<string>Image viewer (stage 7)</string>
+	<key>Image viewer</key>
+	<string>Image viewer</string>
 	<key>Image viewer and scanner</key>
 	<string>Image viewer and scanner</string>
-	<key>Image viewer — from stage 7</key>
-	<string>Image viewer — from stage 7</string>
-	<key>Image → placeholder before stage 7</key>
-	<string>Image → placeholder before stage 7</string>
 	<key>Images</key>
 	<string>Images</string>
-	<key>Images and GPTs are stage 6; library is stage 7 (folders, favorites, and grid are stage 6).</key>
-	<string>Images and GPTs are stage 6; library is stage 7 (folders, favorites, and grid are stage 6).</string>
+	<key>Images and GPTs, the library, and its folders, favorites, and grid appear when the scenario includes them.</key>
+	<string>Images and GPTs, the library, and its folders, favorites, and grid appear when the scenario includes them.</string>
 	<key>In a long chat</key>
 	<string>In a long chat</string>
 	<key>In detail</key>
@@ -1078,8 +1052,6 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Key for this iPhone created</string>
 	<key>Keychain of this app</key>
 	<string>Keychain of this app</string>
-	<key>Language selection and “Copy / Share” are stage 7. At stage 8 the pair is fixed: “Detect → English”.</key>
-	<string>Language selection and “Copy / Share” are stage 7. At stage 8 the pair is fixed: “Detect → English”.</string>
 	<key>Large</key>
 	<string>Large</string>
 	<key>Larger</key>
@@ -1104,6 +1076,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Lets Codex run this action</string>
 	<key>Library</key>
 	<string>Library</string>
+	<key>Library and tools</key>
+	<string>Library and tools</string>
 	<key>Library grid</key>
 	<string>Library grid</string>
 	<key>Light</key>
@@ -1136,12 +1110,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Load Earlier Events</string>
 	<key>Locked chats</key>
 	<string>Locked chats</string>
-	<key>Locked chats (stage 6)</key>
-	<string>Locked chats (stage 6)</string>
 	<key>Locked chats PIN</key>
 	<string>Locked chats PIN</string>
-	<key>Locked chats — stage 6</key>
-	<string>Locked chats — stage 6</string>
 	<key>Locked for 5 min</key>
 	<string>Locked for 5 min</string>
 	<key>Log In</key>
@@ -1202,16 +1172,18 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Map the Codex features of usefulness 3 and above</string>
 	<key>Mar</key>
 	<string>Mar</string>
-	<key>Mark without a tile (RCBrandMark)</key>
-	<string>Mark without a tile (RCBrandMark)</string>
-	<key>Markdown (stage 9+)</key>
-	<string>Markdown (stage 9+)</string>
+	<key>Mark without a tile (CGXBrandMark)</key>
+	<string>Mark without a tile (CGXBrandMark)</string>
+	<key>Markdown</key>
+	<string>Markdown</string>
 	<key>Markdown and code</key>
 	<string>Markdown and code</string>
 	<key>Materials</key>
 	<string>Materials</string>
 	<key>Math Tutor</key>
 	<string>Math Tutor</string>
+	<key>Media</key>
+	<string>Media</string>
 	<key>Medium</key>
 	<string>Medium</string>
 	<key>Meeting with Anna</key>
@@ -1234,16 +1206,18 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Mo</string>
 	<key>Mode</key>
 	<string>Mode</string>
-	<key>Mode, attachments, limit (stage 8+)</key>
-	<string>Mode, attachments, limit (stage 8+)</string>
+	<key>Mode, attachments, limit</key>
+	<string>Mode, attachments, limit</string>
 	<key>Model</key>
 	<string>Model</string>
 	<key>Model choice</key>
 	<string>Model choice</string>
-	<key>Model choice appears from stage 8.</key>
-	<string>Model choice appears from stage 8.</string>
+	<key>Model choice is not in this scenario.</key>
+	<string>Model choice is not in this scenario.</string>
 	<key>Model family</key>
 	<string>Model family</string>
+	<key>Model, attachments, voice</key>
+	<string>Model, attachments, voice</string>
 	<key>Model:</key>
 	<string>Model:</string>
 	<key>Modified</key>
@@ -1286,8 +1260,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>New branch in a separate worktree</string>
 	<key>New chat</key>
 	<string>New chat</string>
-	<key>New chat (toggle — stage 8)</key>
-	<string>New chat (toggle — stage 8)</string>
+	<key>New chat (temporary chat toggle)</key>
+	<string>New chat (temporary chat toggle)</string>
 	<key>New chat in project “Vacation”. Its files and instructions are included.</key>
 	<string>New chat in project “Vacation”. Its files and instructions are included.</string>
 	<key>New messages below</key>
@@ -1352,8 +1326,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Office iMac</string>
 	<key>Offline</key>
 	<string>Offline</string>
-	<key>Offline showcase: no network, account or session. Build: OR6_UI_GALLERY=1.</key>
-	<string>Offline showcase: no network, account or session. Build: OR6_UI_GALLERY=1.</string>
+	<key>Offline showcase: no network, account or session. Build: CGX_UI_GALLERY=1.</key>
+	<string>Offline showcase: no network, account or session. Build: CGX_UI_GALLERY=1.</string>
 	<key>Offline · seen yesterday at 19:12</key>
 	<string>Offline · seen yesterday at 19:12</string>
 	<key>Offline · seen yesterday at 19:40</key>
@@ -1404,8 +1378,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Open “Translate”</string>
 	<key>OpenSSH is needed</key>
 	<string>OpenSSH is needed</string>
-	<key>Opens from the research card: “Open report”. “Save PDF” is stage 6.</key>
-	<string>Opens from the research card: “Open report”. “Save PDF” is stage 6.</string>
+	<key>Opens from the research card: “Open report”. “Save PDF” comes with PDF export.</key>
+	<string>Opens from the research card: “Open report”. “Save PDF” comes with PDF export.</string>
 	<key>Opens the ChatGPT login page</key>
 	<string>Opens the ChatGPT login page</string>
 	<key>Opens the answer text selection screen.</key>
@@ -1426,8 +1400,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Ordinary chat</string>
 	<key>Other Computer…</key>
 	<string>Other Computer…</string>
-	<key>P1 · OR6CodexPairRelay.m:14 — the stream id changes on every initialize</key>
-	<string>P1 · OR6CodexPairRelay.m:14 — the stream id changes on every initialize</string>
+	<key>P1 · CGXCodexPairRelay.m:14 — the stream id changes on every initialize</key>
+	<string>P1 · CGXCodexPairRelay.m:14 — the stream id changes on every initialize</string>
 	<key>P2 · session.m:41 — the test leaves a temporary folder</key>
 	<string>P2 · session.m:41 — the test leaves a temporary folder</string>
 	<key>PDF ready</key>
@@ -1460,10 +1434,10 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Pairing works on iPhone 5</string>
 	<key>Palette</key>
 	<string>Palette</string>
-	<key>Part not shown at this stage</key>
-	<string>Part not shown at this stage</string>
-	<key>Parts not available at the current stage are shown with a “saved in conversation” placeholder. Dark card colors are a kit extension.</key>
-	<string>Parts not available at the current stage are shown with a “saved in conversation” placeholder. Dark card colors are a kit extension.</string>
+	<key>Part not shown in this scenario</key>
+	<string>Part not shown in this scenario</string>
+	<key>Parts not in the current scenario are shown with a “saved in conversation” placeholder. Dark card colors are a kit extension.</key>
+	<string>Parts not in the current scenario are shown with a “saved in conversation” placeholder. Dark card colors are a kit extension.</string>
 	<key>Passcode lock</key>
 	<string>Passcode lock</string>
 	<key>Passport scan.jpg</key>
@@ -1492,6 +1466,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Pinned</string>
 	<key>Pinned chat</key>
 	<string>Pinned chat</string>
+	<key>Plain text without markup</key>
+	<string>Plain text without markup</string>
 	<key>Plan</key>
 	<string>Plan</string>
 	<key>Plan </key>
@@ -1502,12 +1478,12 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Plan is ready: 6 steps. Run it?</string>
 	<key>Plan: write what to change</key>
 	<string>Plan: write what to change</string>
-	<key>Playback (RCPlaybackView)</key>
-	<string>Playback (RCPlaybackView)</string>
+	<key>Playback (CGXPlaybackView)</key>
+	<string>Playback (CGXPlaybackView)</string>
 	<key>Playback speed</key>
 	<string>Playback speed</string>
-	<key>Player, questions, link (API 7)</key>
-	<string>Player, questions, link (API 7)</string>
+	<key>Player, questions, link</key>
+	<string>Player, questions, link</string>
 	<key>Playing</key>
 	<string>Playing</string>
 	<key>Plays the file saved on this iPhone</key>
@@ -1580,26 +1556,24 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>QR, code, pairing steps, SSH</string>
 	<key>Quarterly report.pdf</key>
 	<string>Quarterly report.pdf</string>
-	<key>Questions → placeholder before stage 7</key>
-	<string>Questions → placeholder before stage 7</string>
-	<key>RCChecklistViewController: family, mode, effort</key>
-	<string>RCChecklistViewController: family, mode, effort</string>
-	<key>RCDictationView, RCComposerView: new properties</key>
-	<string>RCDictationView, RCComposerView: new properties</string>
-	<key>RCFormViewController: values, input, choice</key>
-	<string>RCFormViewController: values, input, choice</string>
-	<key>RCGlyph from the prototype</key>
-	<string>RCGlyph from the prototype</string>
-	<key>RCGridViewController: images, GPTs, library</key>
-	<string>RCGridViewController: images, GPTs, library</string>
-	<key>RCLaunchView matches the launch image (Default*.png): only the white mark in the centre, no text or spinner. It leaves once the app knows what to show: fades into the chat or raises the mark to its place on the welcome screen.</key>
-	<string>RCLaunchView matches the launch image (Default*.png): only the white mark in the centre, no text or spinner. It leaves once the app knows what to show: fades into the chat or raises the mark to its place on the welcome screen.</string>
-	<key>RCPlaybackView, RCClarifyPartView, RCShareLinkSheet</key>
-	<string>RCPlaybackView, RCClarifyPartView, RCShareLinkSheet</string>
-	<key>RCUserMessageView: bubble, attachments, versions</key>
-	<string>RCUserMessageView: bubble, attachments, versions</string>
-	<key>RCVoiceViewController: orb</key>
-	<string>RCVoiceViewController: orb</string>
+	<key>CGXChecklistViewController: family, mode, effort</key>
+	<string>CGXChecklistViewController: family, mode, effort</string>
+	<key>CGXDictationView, CGXComposerView: new properties</key>
+	<string>CGXDictationView, CGXComposerView: new properties</string>
+	<key>CGXFormViewController: values, input, choice</key>
+	<string>CGXFormViewController: values, input, choice</string>
+	<key>CGXGlyph from the prototype</key>
+	<string>CGXGlyph from the prototype</string>
+	<key>CGXGridViewController: images, GPTs, library</key>
+	<string>CGXGridViewController: images, GPTs, library</string>
+	<key>CGXLaunchView matches the launch image (Default*.png): only the white mark in the centre, no text or spinner. It leaves once the app knows what to show: fades into the chat or raises the mark to its place on the welcome screen.</key>
+	<string>CGXLaunchView matches the launch image (Default*.png): only the white mark in the centre, no text or spinner. It leaves once the app knows what to show: fades into the chat or raises the mark to its place on the welcome screen.</string>
+	<key>CGXPlaybackView, CGXClarifyPartView, CGXShareLinkSheet</key>
+	<string>CGXPlaybackView, CGXClarifyPartView, CGXShareLinkSheet</string>
+	<key>CGXUserMessageView: bubble, attachments, versions</key>
+	<string>CGXUserMessageView: bubble, attachments, versions</string>
+	<key>CGXVoiceViewController: orb</key>
+	<string>CGXVoiceViewController: orb</string>
 	<key>RUB</key>
 	<string>RUB</string>
 	<key>Range</key>
@@ -1622,22 +1596,22 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Reading aloud</string>
 	<key>Reading the latest version of the chat. Nothing is published.</key>
 	<string>Reading the latest version of the chat. Nothing is published.</string>
-	<key>Reading the relay code: **OR6CodexPairRelay.m** and the session in **OR6CodexSession.m**.</key>
-	<string>Reading the relay code: **OR6CodexPairRelay.m** and the session in **OR6CodexSession.m**.</string>
+	<key>Reading the relay code: **CGXCodexPairRelay.m** and the session in **CGXCodexSession.m**.</key>
+	<string>Reading the relay code: **CGXCodexPairRelay.m** and the session in **CGXCodexSession.m**.</string>
 	<key>Reading, edits and commands in the project folder go without questions. Network and anything outside the project ask first.</key>
 	<string>Reading, edits and commands in the project folder go without questions. Network and anything outside the project ask first.</string>
 	<key>Reads the chat again. No link is created</key>
 	<string>Reads the chat again. No link is created</string>
-	<key>Ready (stages 10–9)</key>
-	<string>Ready (stages 10–9)</string>
 	<key>Ready to play</key>
 	<string>Ready to play</string>
 	<key>Ready to send</key>
 	<string>Ready to send</string>
 	<key>Ready to send · 820 KB</key>
 	<string>Ready to send · 820 KB</string>
-	<key>Ready: model picker (stage 8+)</key>
-	<string>Ready: model picker (stage 8+)</string>
+	<key>Ready, without model choice</key>
+	<string>Ready, without model choice</string>
+	<key>Ready: model picker</key>
+	<string>Ready: model picker</string>
 	<key>Reasoning</key>
 	<string>Reasoning</string>
 	<key>Reasoning depth</key>
@@ -1654,8 +1628,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Reconnecting… Your last phrase is saved and will be sent once.</string>
 	<key>Record → answer → read aloud.</key>
 	<string>Record → answer → read aloud.</string>
-	<key>Record → answer → read aloud. Tap the orb to finish your phrase; tap during the answer to interrupt. Transcript and limits are stage 6.</key>
-	<string>Record → answer → read aloud. Tap the orb to finish your phrase; tap during the answer to interrupt. Transcript and limits are stage 6.</string>
+	<key>Record → answer → read aloud. Tap the orb to finish your phrase; tap during the answer to interrupt. The transcript and limits appear when the scenario includes them.</key>
+	<string>Record → answer → read aloud. Tap the orb to finish your phrase; tap during the answer to interrupt. The transcript and limits appear when the scenario includes them.</string>
 	<key>Recording %@</key>
 	<string>Recording %@</string>
 	<key>Recording 0:07</key>
@@ -1672,6 +1646,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Release notes for 1.0.1</string>
 	<key>Release to refresh</key>
 	<string>Release to refresh</string>
+	<key>Reliable text</key>
+	<string>Reliable text</string>
 	<key>Remind me about the meeting</key>
 	<string>Remind me about the meeting</string>
 	<key>Remove %@</key>
@@ -1700,20 +1676,14 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Report a Problem…</string>
 	<key>Report a problem</key>
 	<string>Report a problem</string>
-	<key>Report — from stage 7</key>
-	<string>Report — from stage 7</string>
 	<key>Report.pdf</key>
 	<string>Report.pdf</string>
-	<key>Research in progress (stage 7)</key>
-	<string>Research in progress (stage 7)</string>
+	<key>Research in progress</key>
+	<string>Research in progress</string>
 	<key>Research in progress — you can close the app, the report will appear in this chat</key>
 	<string>Research in progress — you can close the app, the report will appear in this chat</string>
 	<key>Research report</key>
 	<string>Research report</string>
-	<key>Research report (stage 7)</key>
-	<string>Research report (stage 7)</string>
-	<key>Research → placeholder before stage 7</key>
-	<string>Research → placeholder before stage 7</string>
 	<key>Restore</key>
 	<string>Restore</string>
 	<key>Restored</key>
@@ -1796,8 +1766,12 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Scan QR code</string>
 	<key>Scan.png</key>
 	<string>Scan.png</string>
-	<key>Scanner — stage 6</key>
-	<string>Scanner — stage 6</string>
+	<key>Scanner</key>
+	<string>Scanner</string>
+	<key>Scenario</key>
+	<string>Scenario</string>
+	<key>Scenario · %@</key>
+	<string>Scenario · %@</string>
 	<key>Screen assembled from components</key>
 	<string>Screen assembled from components</string>
 	<key>Screens</key>
@@ -1822,6 +1796,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Search library</string>
 	<key>Search tasks</key>
 	<string>Search tasks</string>
+	<key>Search, projects and library, images, GPTs, tasks, locked chats, and “Search everywhere” appear when the scenario includes them.</key>
+	<string>Search, projects and library, images, GPTs, tasks, locked chats, and “Search everywhere” appear when the scenario includes them.</string>
 	<key>Searching for sights in Kazan</key>
 	<string>Searching for sights in Kazan</string>
 	<key>Searching the web</key>
@@ -1862,8 +1838,10 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Session expired. Your draft and chats are safe.</string>
 	<key>Settings</key>
 	<string>Settings</string>
-	<key>Settings form (API 7)</key>
-	<string>Settings form (API 7)</string>
+	<key>Settings form</key>
+	<string>Settings form</string>
+	<key>Settings screens are not in this scenario.</key>
+	<string>Settings screens are not in this scenario.</string>
 	<key>Settings › Remote control</key>
 	<string>Settings › Remote control</string>
 	<key>Share</key>
@@ -1956,30 +1934,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Speed</string>
 	<key>Speed up the CSS build</key>
 	<string>Speed up the CSS build</string>
-	<key>Stage (feature usefulness)</key>
-	<string>Stage (feature usefulness)</string>
-	<key>Stage 10 · core</key>
-	<string>Stage 10 · core</string>
-	<key>Stage 10: hold menu and retry are not present yet; unsent text returns to the input field.</key>
-	<string>Stage 10: hold menu and retry are not present yet; unsent text returns to the input field.</string>
-	<key>Stage 10: plain text without markup</key>
-	<string>Stage 10: plain text without markup</string>
-	<key>Stage 6 · everything</key>
-	<string>Stage 6 · everything</string>
-	<key>Stage 7 · library and tools</key>
-	<string>Stage 7 · library and tools</string>
-	<key>Stage 8 adds search; stage 7 adds projects and library; stage 6 adds images, GPTs, tasks, locked chats, and “Search everywhere”.</key>
-	<string>Stage 8 adds search; stage 7 adds projects and library; stage 6 adds images, GPTs, tasks, locked chats, and “Search everywhere”.</string>
-	<key>Stage 8 · model, attachments, voice</key>
-	<string>Stage 8 · model, attachments, voice</string>
-	<key>Stage 9 · reliability and text</key>
-	<string>Stage 9 · reliability and text</string>
 	<key>Staged</key>
 	<string>Staged</string>
-	<key>Stages 10–9</key>
-	<string>Stages 10–9</string>
-	<key>Stages 10–9: “New chat” and history by date, without search.</key>
-	<string>Stages 10–9: “New chat” and history by date, without search.</string>
 	<key>Standard</key>
 	<string>Standard</string>
 	<key>Start</key>
@@ -2000,8 +1956,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Stream with cursor</string>
 	<key>Streaming answer: send disabled</key>
 	<string>Streaming answer: send disabled</string>
-	<key>Streaming answer: “Stop” (stage 9+)</key>
-	<string>Streaming answer: “Stop” (stage 9+)</string>
+	<key>Streaming answer: “Stop”</key>
+	<string>Streaming answer: “Stop”</string>
 	<key>Study</key>
 	<string>Study</string>
 	<key>Su</key>
@@ -2018,10 +1974,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Swap languages</string>
 	<key>Swipe a task left to archive it; hold it for the menu.</key>
 	<string>Swipe a task left to archive it; hold it for the menu.</string>
-	<key>Swipe to delete (stage 7)</key>
-	<string>Swipe to delete (stage 7)</string>
-	<key>Swipe to delete — from stage 7</key>
-	<string>Swipe to delete — from stage 7</string>
+	<key>Swipe to delete</key>
+	<string>Swipe to delete</string>
 	<key>System</key>
 	<string>System</string>
 	<key>System + manual choice</key>
@@ -2080,10 +2034,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Temporary</string>
 	<key>Temporary chat</key>
 	<string>Temporary chat</string>
-	<key>Temporary chat (stage 8+)</key>
-	<string>Temporary chat (stage 8+)</string>
-	<key>Temporary chat: graphite (stage 8+)</key>
-	<string>Temporary chat: graphite (stage 8+)</string>
+	<key>Temporary chat: graphite</key>
+	<string>Temporary chat: graphite</string>
 	<key>Terminal</key>
 	<string>Terminal</string>
 	<key>Test time, s</key>
@@ -2098,8 +2050,6 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Text only</string>
 	<key>Text size</key>
 	<string>Text size</string>
-	<key>Text size (stage 8)</key>
-	<string>Text size (stage 8)</string>
 	<key>Text to select</key>
 	<string>Text to select</string>
 	<key>Text to translate</key>
@@ -2136,8 +2086,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>The code is shown in Codex on the computer: Settings › Mobile device.</string>
 	<key>The download is not repeated</key>
 	<string>The download is not repeated</string>
-	<key>The field grows up to 118 pt; “⤢” appears on a tall field from stage 7. All fields are interactive: “+”, microphone, send.</key>
-	<string>The field grows up to 118 pt; “⤢” appears on a tall field from stage 7. All fields are interactive: “+”, microphone, send.</string>
+	<key>The field grows up to 118 pt; “⤢” appears on a tall field when expanding is on. All fields are interactive: “+”, microphone, send.</key>
+	<string>The field grows up to 118 pt; “⤢” appears on a tall field when expanding is on. All fields are interactive: “+”, microphone, send.</string>
 	<key>The file is no longer on this iPhone.</key>
 	<string>The file is no longer on this iPhone.</string>
 	<key>The iPhone controls Codex running on your Mac or PC.</key>
@@ -2180,16 +2130,16 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>The upload result is unknown. It is not retried automatically.</string>
 	<key>Theme and buttons</key>
 	<string>Theme and buttons</string>
-	<key>These elements appear from stage 7.</key>
-	<string>These elements appear from stage 7.</string>
-	<key>These states appear from stage 8 (dictation cancel/retry, attachments).</key>
-	<string>These states appear from stage 8 (dictation cancel/retry, attachments).</string>
+	<key>These elements are not in this scenario.</key>
+	<string>These elements are not in this scenario.</string>
+	<key>These states are not in this scenario (dictation cancel/retry, attachments).</key>
+	<string>These states are not in this scenario (dictation cancel/retry, attachments).</string>
 	<key>Thinking</key>
 	<string>Thinking</string>
 	<key>Thinking effort</key>
 	<string>Thinking effort</string>
-	<key>Thinking: reasoning steps (stage 8+)</key>
-	<string>Thinking: reasoning steps (stage 8+)</string>
+	<key>Thinking: reasoning steps</key>
+	<string>Thinking: reasoning steps</string>
 	<key>Thinking…</key>
 	<string>Thinking…</string>
 	<key>This chat won’t be saved to history or memory. A copy may be kept on servers for up to 30 days.</key>
@@ -2200,16 +2150,14 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>This is how ChatGPT answers and your messages will look.</string>
 	<key>This part of the answer cannot be shown on the iPhone yet — it is saved in the conversation.</key>
 	<string>This part of the answer cannot be shown on the iPhone yet — it is saved in the conversation.</string>
+	<key>This scenario has no chat deletion: rows do not respond to swiping.</key>
+	<string>This scenario has no chat deletion: rows do not respond to swiping.</string>
 	<key>This task item is not shown on iPhone yet — it is saved in the task.</key>
 	<string>This task item is not shown on iPhone yet — it is saved in the task.</string>
 	<key>This won’t be saved in history.</key>
 	<string>This won’t be saved in history.</string>
 	<key>Thought for 4 s · searched the web</key>
 	<string>Thought for 4 s · searched the web</string>
-	<key>Tier 1 shows a plan as a placeholder saved in the task.</key>
-	<string>Tier 1 shows a plan as a placeholder saved in the task.</string>
-	<key>Tier 1 shows network access as an ordinary permission; tier 2 adds «Only now» / «Always for the domain».</key>
-	<string>Tier 1 shows network access as an ordinary permission; tier 2 adds «Only now» / «Always for the domain».</string>
 	<key>Title and lamp</key>
 	<string>Title and lamp</string>
 	<key>To pick a bike, let me clarify:</key>
@@ -2232,10 +2180,10 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Too many attempts. Try again in %d s</string>
 	<key>Too slow</key>
 	<string>Too slow</string>
+	<key>Tools</key>
+	<string>Tools</string>
 	<key>Translate</key>
 	<string>Translate</string>
-	<key>Translate (stage 8)</key>
-	<string>Translate (stage 8)</string>
 	<key>Translate from</key>
 	<string>Translate from</string>
 	<key>Translate to</key>
@@ -2244,8 +2192,6 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Translate to English</string>
 	<key>Translate to English, but keep it short</key>
 	<string>Translate to English, but keep it short</string>
-	<key>Translate — from stage 8</key>
-	<string>Translate — from stage 8</string>
 	<key>Translating</key>
 	<string>Translating</string>
 	<key>Translations are not saved in the chat history.</key>
@@ -2266,8 +2212,6 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Turn on the microphone to continue</string>
 	<key>Turn-by-turn voice</key>
 	<string>Turn-by-turn voice</string>
-	<key>Turn-by-turn voice (stage 8)</key>
-	<string>Turn-by-turn voice (stage 8)</string>
 	<key>Turned off on this computer</key>
 	<string>Turned off on this computer</string>
 	<key>Type or paste text</key>
@@ -2336,8 +2280,6 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Voice settings</string>
 	<key>Voice unavailable offline</key>
 	<string>Voice unavailable offline</string>
-	<key>Voice — from stage 8</key>
-	<string>Voice — from stage 8</string>
 	<key>Voice: %@</key>
 	<string>Voice: %@</string>
 	<key>Waiting first</key>
@@ -2414,10 +2356,24 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>With completed translation</string>
 	<key>With title</key>
 	<string>With title</string>
+	<key>Without Markdown, formatting symbols are stripped and text reads as plain.</key>
+	<string>Without Markdown, formatting symbols are stripped and text reads as plain.</string>
 	<key>Without failureText: the kit's standard line and an active “Retry”.</key>
 	<string>Without failureText: the kit's standard line and an active “Retry”.</string>
+	<key>Without language selection and “Copy / Share”, the pair is fixed: “Detect → English”.</key>
+	<string>Without language selection and “Copy / Share”, the pair is fixed: “Detect → English”.</string>
+	<key>Without network approvals, network access is an ordinary permission; with them, «Only now» / «Always for the domain».</key>
+	<string>Without network approvals, network access is an ordinary permission; with them, «Only now» / «Always for the domain».</string>
+	<key>Without plan mode, a plan is a placeholder saved in the task.</key>
+	<string>Without plan mode, a plan is a placeholder saved in the task.</string>
+	<key>Without search: “New chat” and history by date.</key>
+	<string>Without search: “New chat” and history by date.</string>
+	<key>Without the hold menu and retry, unsent text returns to the input field.</key>
+	<string>Without the hold menu and retry, unsent text returns to the input field.</string>
 	<key>Without voice, “Send” is simply disabled when the field is empty.</key>
 	<string>Without voice, “Send” is simply disabled when the field is empty.</string>
+	<key>Without “+”</key>
+	<string>Without “+”</string>
 	<key>Work</key>
 	<string>Work</string>
 	<key>Work plan</key>
@@ -2474,8 +2430,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>budget used up</string>
 	<key>code</key>
 	<string>code</string>
-	<key>colors, linen, RCButton</key>
-	<string>colors, linen, RCButton</string>
+	<key>colors, linen, CGXButton</key>
+	<string>colors, linen, CGXButton</string>
 	<key>comments: %lu</key>
 	<string>comments: %lu</string>
 	<key>computers and cloud, Wi-Fi style</key>
@@ -2586,8 +2542,8 @@ plt.title("Revenue, M RUB")</string>
 	<string>tasks</string>
 	<key>tasks this week</key>
 	<string>tasks this week</string>
-	<key>terminal, files, permission, diff (Codex tier 1)</key>
-	<string>terminal, files, permission, diff (Codex tier 1)</string>
+	<key>terminal, files, permission, diff</key>
+	<string>terminal, files, permission, diff</string>
 	<key>text size, segments, account, swipe</key>
 	<string>text size, segments, account, swipe</string>
 	<key>title: «Reset the CSS cache when browserslist changes»</key>
@@ -2604,12 +2560,12 @@ plt.title("Revenue, M RUB")</string>
 	<string>warn: session expired</string>
 	<key>«Mention» adds the file to the task's next message.</key>
 	<string>«Mention» adds the file to the task's next message.</string>
-	<key>“+” appears from stage 8 (camera, photos, files, web search). At stages 10–9 there is nothing to the left of the input field.</key>
-	<string>“+” appears from stage 8 (camera, photos, files, web search). At stages 10–9 there is nothing to the left of the input field.</string>
+	<key>“+” comes with attachments (camera, photos, files, web search). Without them there is nothing to the left of the input field.</key>
+	<string>“+” comes with attachments (camera, photos, files, web search). Without them there is nothing to the left of the input field.</string>
 	<key>“+” menu</key>
 	<string>“+” menu</string>
-	<key>“+” menu for the current stage</key>
-	<string>“+” menu for the current stage</string>
+	<key>“+” menu for the current scenario</key>
+	<string>“+” menu for the current scenario</string>
 	<key>“Calendar” wants to create an event</key>
 	<string>“Calendar” wants to create an event</string>
 	<key>“Cancel” stops the app's recognition and deletes the recording; “Done” is hidden until the result.</key>
@@ -2620,16 +2576,10 @@ plt.title("Revenue, M RUB")</string>
 	<string>“Default” uses the account’s default model and the service’s default thinking effort.</string>
 	<key>“Select Text”</key>
 	<string>“Select Text”</string>
-	<key>“Select Text” (stage 9)</key>
-	<string>“Select Text” (stage 9)</string>
-	<key>“Select Text” — from stage 9</key>
-	<string>“Select Text” — from stage 9</string>
-	<key>“Share link” (stage 7)</key>
-	<string>“Share link” (stage 7)</string>
-	<key>“Sources” (stage 8)</key>
-	<string>“Sources” (stage 8)</string>
-	<key>“Sources” — from stage 8</key>
-	<string>“Sources” — from stage 8</string>
+	<key>“Share link”</key>
+	<string>“Share link”</string>
+	<key>“Sources”</key>
+	<string>“Sources”</string>
 	<key>… %lu earlier lines</key>
 	<string>… %lu earlier lines</string>
 	<key>… %lu more lines</key>

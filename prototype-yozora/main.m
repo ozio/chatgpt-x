@@ -1,8 +1,8 @@
 #import <UIKit/UIKit.h>
-#import "OR6YozoraPreparation.h"
-#import "../ios/localization/OR6Localization.h"
-#import "../ios/ui/OR6FormViewController.h"
-#import "../ios/ui/OR6Theme.h"
+#import "CGXYozoraPreparation.h"
+#import "../ios/localization/CGXLocalization.h"
+#import "../ios/ui/CGXFormViewController.h"
+#import "../ios/ui/CGXTheme.h"
 #import "yozora_core.h"
 #include <mach-o/dyld.h>
 #include <unistd.h>
@@ -25,9 +25,9 @@ typedef enum {
 
 @implementation ProbeApp {
     UIWindow *_window;
-    OR6FormViewController *_form;
-    OR6YozoraPreparation *_engine;
-    id<OR6ChatPreparation> _preparation;
+    CGXFormViewController *_form;
+    CGXYozoraPreparation *_engine;
+    id<CGXChatPreparation> _preparation;
     NSDictionary *_context;
     NSTimer *_tick;
     NSString *_nonce;
@@ -38,15 +38,15 @@ typedef enum {
 }
 
 - (void)displayStatus:(NSString *)status {
-    OR6FormRow *result = [OR6FormRow rowWithKind:OR6FormRowNote title:status];
-    _form.sections = @[[OR6FormSection sectionWithTitle:OR6L(@"Local HTTPS and JavaScript") rows:@[result]]];
+    CGXFormRow *result = [CGXFormRow rowWithKind:CGXFormRowNote title:status];
+    _form.sections = @[[CGXFormSection sectionWithTitle:CGXL(@"Local HTTPS and JavaScript") rows:@[result]]];
 }
 
 - (void)startWithURL:(NSString *)url {
     [_preparation deactivate];
     [_engine release];
     NSBundle *bundle = [NSBundle mainBundle];
-    _engine = [[OR6YozoraPreparation alloc] initWithFixtureURL:url
+    _engine = [[CGXYozoraPreparation alloc] initWithFixtureURL:url
         roots:[bundle pathForResource:@"fixture-ca" ofType:@"pem"]
         fonts:[bundle.bundlePath stringByAppendingPathComponent:@"fonts"]];
     _preparation = _engine;
@@ -68,7 +68,7 @@ typedef enum {
     _cycle = 0;
     _phase = ProbeTLS;
     _deadline = [NSProcessInfo processInfo].systemUptime + 35;
-    [self displayStatus:OR6L(@"Running fixture…")];
+    [self displayStatus:CGXL(@"Running fixture…")];
     [self startWithURL:@"https://127.0.0.1:19443/fixture"];
     _tick = [[NSTimer scheduledTimerWithTimeInterval:0.05 target:self
         selector:@selector(tick:) userInfo:nil repeats:YES] retain];
@@ -90,9 +90,9 @@ typedef enum {
     };
     NSData *bytes = [NSJSONSerialization dataWithJSONObject:receipt options:NSJSONWritingPrettyPrinted error:NULL];
     BOOL written = [bytes writeToFile:[self receiptPath] atomically:YES];
-    NSString *status = !written ? OR6L(@"Could not write result.") : issue
-        ? [NSString stringWithFormat:OR6L(@"Failed (%@)"), issue]
-        : OR6L(@"Passed. HTTPS and JavaScript worked. Reuse, cancellation and reopening verified.");
+    NSString *status = !written ? CGXL(@"Could not write result.") : issue
+        ? [NSString stringWithFormat:CGXL(@"Failed (%@)"), issue]
+        : CGXL(@"Passed. HTTPS and JavaScript worked. Reuse, cancellation and reopening verified.");
     [self displayStatus:status];
 }
 
@@ -202,9 +202,9 @@ typedef enum {
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)options {
     (void)application; (void)options;
-    [OR6Theme applyAppearance];
+    [CGXTheme applyAppearance];
     _window = [[UIWindow alloc] initWithFrame:[UIScreen mainScreen].bounds];
-    _form = [OR6FormViewController new];
+    _form = [CGXFormViewController new];
     _form.title = @"Yozora Probe";
     UINavigationController *navigation = [[[UINavigationController alloc] initWithRootViewController:_form] autorelease];
     _window.rootViewController = navigation;

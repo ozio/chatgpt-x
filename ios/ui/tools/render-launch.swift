@@ -1,5 +1,5 @@
-// Renders the ChatGPT X launch images from the RCLaunchView layout (keep in sync
-// with ios/ui/RCLaunchView.m and RCWelcomeViewController +logoImage):
+// Renders the ChatGPT X launch images from the CGXLaunchView layout (keep in sync
+// with ios/ui/CGXLaunchView.m and CGXWelcomeViewController +logoImage):
 //   swift ios/ui/tools/render-launch.swift "$PWD" ios/chat/Resources
 // Writes Default.png (320×480), Default@2x.png (640×960) and Default-568h@2x.png
 // (640×1136). The system draws its status bar over the top 20 pt; the app's root
@@ -47,7 +47,7 @@ func render(width: CGFloat, height: CGFloat, scale: CGFloat, name: String) {
     var y = -t
     while y < h { var x: CGFloat = 0; while x < w { put(c, linen, CGRect(x: x, y: y, width: t, height: t)); x += t }; y += t }
 
-    // light: vignette, then the jade spotlight around the mark; RCLaunchView
+    // light: vignette, then the jade spotlight around the mark; CGXLaunchView
     // +logoTopForHeight: puts the mark centre (canvas 54, 52) on the middle of the view
     let top = (h / 2).rounded() - 52
     let mid = CGPoint(x: w / 2, y: h / 2)
@@ -58,7 +58,7 @@ func render(width: CGFloat, height: CGFloat, scale: CGFloat, name: String) {
     let centre = CGPoint(x: w / 2, y: top + 52)
     c.drawRadialGradient(spot, startCenter: centre, startRadius: 0, endCenter: centre, endRadius: 170, options: [])
 
-    // logo: RCWelcomeViewController +logoImage (108×110 canvas): the bare white embossed
+    // logo: CGXWelcomeViewController +logoImage (108×110 canvas): the bare white embossed
     // mark, 104 pt at (2, 0), no tile, clip, stroke or drop shadow (the artwork has its own)
     let canvas = CGPoint(x: ((w - 108) / 2).rounded(), y: top)
     put(c, markArt, CGRect(x: canvas.x + 2, y: canvas.y, width: 104, height: 104))

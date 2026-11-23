@@ -8,13 +8,13 @@
   function run(code, fn) { try { fn(); } catch (e) { check(false, code); } }
   function throws(fn) { try { fn(); return false; } catch (e) { return true; } }
   function finish() { if (state.phase !== 'running') return; clearTimeout(timeout); state.phase = 'complete'; }
-  g.__OR6CompatFixtures = {
+  g.__CGXCompatFixtures = {
     start: function () {
       if (state.phase !== 'idle') return 'conflict';
       state.phase = 'running';
       run('identity', function () {
-        check(!!g.__OR6Compatibility && g.__OR6Compatibility.identityPreserved === true, 'identity');
-        check(g.__OR6Compatibility.nativeFacilitiesPreserved === true, 'identity');
+        check(!!g.__CGXCompatibility && g.__CGXCompatibility.identityPreserved === true, 'identity');
+        check(g.__CGXCompatibility.nativeFacilitiesPreserved === true, 'identity');
       });
       run('map', function () {
         var a = {}, b = Object.freeze({}), m = new Map();
@@ -99,7 +99,7 @@
       });
       var firstClock = 0;
       run('clock', function () { firstClock = performance.now(); check(typeof firstClock === 'number' && isFinite(firstClock) && firstClock >= 0 && performance.now() >= firstClock, 'clock'); });
-      var core = g.__OR6SentinelCore, noProof;
+      var core = g.__CGXSentinelCore, noProof;
       run('core', function () {
         state.coreReady = !!core && typeof core.b === 'function' && typeof core.c === 'function' && typeof core.e === 'function';
         check(state.coreReady, 'core');

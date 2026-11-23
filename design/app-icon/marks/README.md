@@ -5,7 +5,7 @@ surfaces, embossed emerald and embossed white. The mark fills about 75% of a
 transparent square, leaving room for edge shading. There is no tile or circle
 behind it.
 
-The app loads them through `RCTheme brandMarkImage:size:grey:` and
+The app loads them through `CGXTheme brandMarkImage:size:grey:` and
 `drawBrandMark:inRect:grey:`:
 
 - Empty chat: `rc-mark-debossed-light/dark@2x.png`, picked by appearance. A
