@@ -36,9 +36,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('output', type=Path)
     parser.add_argument('--mbed-include', type=Path, default=ROOT /
-                        '.artifacts/standalone-20261107/mbedtls/mbedtls-3.6.7/include')
+                        '.artifacts/deps/mbedtls/mbedtls-3.6.7/include')
     parser.add_argument('--mbed-archive', type=Path, default=ROOT /
-                        '.artifacts/native-api-20261109/transport/libmbed-host.a')
+                        '.artifacts/deps/mbedtls/libmbed-host.a')
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)

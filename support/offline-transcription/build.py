@@ -2,16 +2,11 @@
 """Pinned C-only PocketSphinx5.0.4, SDK6.1 ARMv7 + native host. No tool installation."""
 from pathlib import Path
 import concurrent.futures,difflib,hashlib,json,os,re,shutil,subprocess,tarfile,urllib.request
-R=Path(__file__).resolve().parents[2]; O=R/'.artifacts/offline-transcription';O.mkdir(parents=True,exist_ok=True)
+R=Path(__file__).resolve().parents[2];import sys;sys.path.insert(0,str(R/'scripts'));import deps
+O=deps.ASR_DIR;O.mkdir(parents=True,exist_ok=True)
 TAG='v5.0.4';COMMIT='a9ec4b881de75771d8e6b8ded2823266589cbd5d';ARCHIVE_SHA='9acd63cfdc76bbc85b7b6c6610b7a9cf30c79d5b36a31de7dc2f969e962653d7'
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
-a=O/'pocketsphinx-v5.0.4.tar.gz'
-previous=R/'.artifacts/api5-recheck-20261114/asr'/a.name
-if not a.exists() and previous.is_file() and sha(previous)==ARCHIVE_SHA:
- shutil.copyfile(previous,a)
-if not a.exists():
- with urllib.request.urlopen('https://codeload.github.com/cmusphinx/pocketsphinx/tar.gz/refs/tags/v5.0.4',timeout=180)as r,a.open('wb')as w:shutil.copyfileobj(r,w)
-assert sha(a)==ARCHIVE_SHA,'upstream archive mismatch'
+a=deps.fetch('https://codeload.github.com/cmusphinx/pocketsphinx/tar.gz/refs/tags/v5.0.4',ARCHIVE_SHA,'pocketsphinx-v5.0.4.tar.gz')
 S=O/'pocketsphinx-5.0.4'
 if not S.exists():
  with tarfile.open(a)as t:
@@ -21,12 +16,14 @@ with tarfile.open(a)as t:
   if member.isfile():
    p=O/member.name
    assert p.is_file()and sha(p)==hashlib.sha256(t.extractfile(member).read()).hexdigest(),str(p)+' differs from pinned archive'
-tool=json.loads((R/'.artifacts/native-api-20261109/transport/build.json').read_text())
+tool=json.loads(deps.MBED_BUILD.read_text())
 # Use exactly upstream's library source set; no CLI, Python, socket library or optional plugin.
 files=re.search(r'add_library\(pocketsphinx\s+(.*?)\s+\)',(S/'src/CMakeLists.txt').read_text(),re.S)[1].split()
 source_hash={str(p.relative_to(S)):sha(p)for p in sorted(S.rglob('*'))if p.is_file()}
 # Preserve pristine extracted tag; all portability changes are explicit and hashed.
-pristine=S;P=O/'pocketsphinx-5.0.4-portable';shutil.copytree(S,P,dirs_exist_ok=True)
+pristine=S;P=O/'pocketsphinx-5.0.4-portable'
+if P.exists():shutil.rmtree(P)
+shutil.copytree(S,P)
 patches=[];diff=[]
 for rel,pattern,count in [('src/ps_lattice.c',r'((?:l->link->ascr|x->link->ascr|link->ascr|dag->final_node_ascr)) << SENSCR_SHIFT',10),('src/util/logmath.c',r'(logb_p) << (lmath->t.shift)',3)]:
  p=P/rel;before=p.read_text()

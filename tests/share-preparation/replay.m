@@ -2,7 +2,7 @@
 // the real API8 Core (schema-validated history.get) with a held provider, and over a fake Core
 // that can deliver duplicate and late callbacks. Every check counts actual dispatches.
 //
-// Standalone harness (from projects/chatgpt-ios6; T = .artifacts/native-api-20261109/transport/build.json):
+// Standalone harness (from projects/chatgpt-ios6; T = .artifacts/deps/mbedtls/build.json):
 //   $T.clang $T.hostFlags -fno-objc-arc -fblocks -Wall -Wextra -Werror -Wno-deprecated-declarations
 //     -Wno-unused-parameter $T.includeFlags -Iios/auth -Iios -Iios/ui -Iios/api -Iprototype-login
 //     [-fsanitize=address,undefined -fno-omit-frame-pointer -g -O1]

@@ -4,7 +4,8 @@ No package scripts run, no global runtime is installed or changed.
 """
 import argparse,hashlib,io,json,lzma,os,pathlib,shutil,struct,subprocess,tarfile,urllib.request
 R=pathlib.Path(__file__).resolve().parents[1]
-O=R/'.artifacts/webport-bundle-20261114'
+import sys;sys.path.insert(0,str(R/'scripts'));import deps
+O=deps.WEBPORT_DIR
 INPUT=R/'support/webport-bundle/inputs.json'
 sha=lambda p:hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()
 ROOT_RELOCATIONS=[(b'/var/mobile/',b'./UserFiles/'),(b'/var/wkd/',b'./WebKit/'),(b'/var/wkd',b'./WebKit'),(b'/Library/',b'./Config/'),(b'/var/tmp/',b'./Caches/'),(b'/usr/lib/libcrypto.3.dylib',b'./LibSSL/libcrypto.3.dylib'),(b'/usr/lib/libssl.3.dylib',b'./LibSSL/libssl.3.dylib'),(b'/usr/lib/libvlc.dylib',b'./LibVLC/libvlc.dylib')]
@@ -78,9 +79,7 @@ def relocate(original,flavor):
 def get_packages(cache):
  result={}
  for p in json.loads(INPUT.read_text())['packages']:
-  path=cache/pathlib.PurePosixPath(p['url']).name
-  if not path.exists():
-   with urllib.request.urlopen(p['url'],timeout=45)as response,path.open('wb')as out:shutil.copyfileobj(response,out)
+  path=deps.fetch(p['url'],p['sha256'])
   assert path.stat().st_size==p['size']and sha(path)==p['sha256'],p['id']
   root=cache/'extracted'/p['id']
   if root.exists():

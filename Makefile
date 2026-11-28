@@ -2,9 +2,9 @@
 PYTHON ?= python3
 PHONE_ARGS ?=
 .PHONY: phone phone-build phone-install phone-check phone-doctor phone-screen
-phone:
+phone: deps
 	$(PYTHON) scripts/phone.py deploy $(PHONE_ARGS)
-phone-build:
+phone-build: deps
 	$(PYTHON) scripts/phone.py build $(PHONE_ARGS)
 phone-install:
 	$(PYTHON) scripts/phone.py install $(PHONE_ARGS)
@@ -22,3 +22,12 @@ toolchain:
 	$(PYTHON) tools/theos/bootstrap.py
 toolchain-doctor:
 	$(PYTHON) tools/theos/doctor.py
+# Third-party build inputs, fetched and built into .artifacts/deps/ (see docs/building.md).
+.PHONY: deps deps-check roots
+deps:
+	$(PYTHON) scripts/deps.py
+deps-check:
+	$(PYTHON) scripts/deps.py --check
+# Refresh the bundled TLS trust store from this Mac's public system roots.
+roots:
+	security find-certificate -a -p /System/Library/Keychains/SystemRootCertificates.keychain > support/native-api/transport/system-public-roots.pem

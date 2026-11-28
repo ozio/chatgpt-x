@@ -3,37 +3,81 @@
 ChatGPT X is Objective-C with manual retain/release (MRC). It is built with Theos
 against the iOS 6.1 SDK for armv7 and links only public iOS 6 frameworks.
 
-> [!NOTE]
-> Today the build is reproducible on the maintainer's machine. It is not yet a
-> one-command build for a fresh clone. Several pinned third-party inputs live in an
-> ignored `.artifacts/` directory, and recipes for some of them are not in the
-> repository yet. The table below says which inputs have a script and which don't.
-> Help with turning the rest into scripts is very welcome.
+From a fresh clone, three commands build the IPA:
+
+```bash
+make toolchain     # once: Theos, the iOS 6.1 SDK and an armv7 linker in ~/theos
+make deps          # once: fetch and build the third-party inputs into .artifacts/deps/
+make phone-build   # build ChatGPTX.ipa (runs `make deps` first, which is quick when nothing changed)
+```
+
+Two clones in different folders on the same Mac produce a byte-identical IPA.
 
 ## Toolchain
 
-- macOS with Xcode command-line tools, GNU make (`gmake`), Python 3.9+ and Node.js 20+.
+- macOS on Apple Silicon with full Xcode, GNU make (`gmake`), CMake, `ldid`
+  (all from Homebrew), git, curl, Python 3.9+ and Node.js 20+.
 - [Theos](https://theos.dev) at `~/theos`, or set `THEOS`, with the
   `iPhoneOS6.1.sdk` and a legacy cctools/ld64 that can still link armv7 for
   iOS 6. `make toolchain` installs this pinned setup, and `make toolchain-doctor`
   checks it (see [development.md](development.md)).
 - `ldid` for fake signing. AppSync Unified on the phone accepts the result.
-- `tools/`: run `npm ci --ignore-scripts` there once. Babel and core-js are
-  used at build time to prepare JavaScript for the iOS 6 web view.
 
-## Pinned inputs in `.artifacts/`
+## Third-party inputs: `make deps`
 
-Every input is pinned by SHA-256, and the build stops if a hash does not match.
+`scripts/deps.py` fetches every input from its upstream source, checks its
+SHA-256 and builds it with the toolchain above. Everything goes to the
+git-ignored `.artifacts/deps/`. The first run takes about a minute plus the
+downloads (about 90 MB, plus the npm packages) and needs about 600 MB of disk. Later runs only check hashes and rebuild steps whose
+recipe changed.
 
-| Input | Used for | How to get it |
-|---|---|---|
-| Mbed TLS 3.6.7, armv7 archive and config | Native HTTPS and TLS 1.3 | Build Mbed TLS 3.6.7 for armv7/iOS 6 with `support/native-api/transport/mbed-user-threaded.h` as the user config. No script yet. |
-| Public root certificates (`system-public-roots.pem`) | TLS trust store shipped in the app | Export a current public root bundle. No script yet. |
-| libssh2 1.11.1, armv7 | Codex over SSH | Build libssh2 against the Mbed TLS above. No script yet. |
-| PocketSphinx 5.0.4 + en-US model | Offline dictation fallback | `python3 support/offline-transcription/build.py` (downloads the pinned release) |
-| Opus, libsrtp, usrsctp, libpeer | Realtime voice | Base libraries: no script yet. Final archive: `python3 support/voice-realtime/build.py --target armv7` |
-| WebPort runtime | Modern web engine for sign-in and web pages | `python3 scripts/webport-bundle.py` (downloads the pinned packages listed in `support/webport-bundle/inputs.json`) |
-| Two chatgpt.com JavaScript files | The Sentinel module | See below. |
+| Step | Input | Used for | Pin | Recipe |
+|---|---|---|---|---|
+| `tools` | Babel, core-js and other npm tools | Preparing JavaScript for the iOS 6 web view | `tools/package-lock.json` | `npm ci --ignore-scripts` in `tools/` |
+| `mbedtls` | Mbed TLS 3.6.7 | Native HTTPS and TLS 1.3 | release tarball and source tree hash in `support/deps/pins.json` | `support/native-api/transport/build.py` with `mbed-user-threaded.h` |
+| `sentinel` | Two chatgpt.com JavaScript files | The Sentinel module (below) | URLs and hashes in `support/deps/pins.json` | downloaded only |
+| `libssh2` | libssh2 1.11.1 on that Mbed TLS | Codex over SSH | tarball hash in `support/deps/pins.json` | `support/codex/build-ssh.py` |
+| `voice` | libpeer, libsrtp, usrsctp, Opus and a private Mbed TLS | Realtime voice | git commits in `support/deps/pins.json` | `support/voice-realtime/build.py` |
+| `pocketsphinx` | PocketSphinx 5.0.4 and the en-US model | Offline dictation fallback | tag, commit and tarball hash in the recipe | `support/offline-transcription/build.py` |
+| `webport` | [Web Port](https://lululab.net/) by lululab | Modern web engine for sign-in and web pages | packages in `support/webport-bundle/inputs.json`, result in `runtime.json` | `scripts/webport-bundle.py` |
+
+```bash
+make deps-check                       # state of every step: ok, missing, stale or modified
+python3 scripts/deps.py voice         # build only some steps
+python3 scripts/deps.py --force voice # rebuild a step and every step after it that depends on it
+```
+
+`.artifacts/deps/state.json` records, for every step, a hash of its recipe (the
+script, its config headers and its pins) and the hashes of what it produced.
+`scripts/build-chat.py` refuses to build if any step is missing or its outputs
+changed. The voice step compiles `ios/voice/CGXVoice{Peer,Packet,PCM}.c`, so
+editing them makes the step stale and `make phone-build` rebuilds it.
+
+Paths of the checkout never end up in the archives or the app: the compilers get
+`-ffile-prefix-map=<checkout>=/build`, and archives get zero timestamps
+(`ZERO_AR_DATE=1`). A different Xcode (clang) version gives different bytes.
+
+### Patches to upstream code
+
+Each patch is applied by its recipe to an exact upstream preimage. If upstream
+code changes, the recipe stops instead of patching blindly.
+
+- **libpeer:** bounds checks for STUN, RTP, RTCP, SDP and SCTP data, cancellation,
+  a channel-ready callback, `arc4random` for IDs, an audio-only answer without an
+  SDP SSRC and two consent hooks. The full diff is written to
+  `.artifacts/deps/voice/compatibility.patch`.
+- **libssh2:** `mbedtls_rsa_init` in the in-memory RSA key loader, which threaded
+  Mbed TLS needs.
+- **PocketSphinx:** explicit unsigned shifts in place of undefined signed
+  left shifts (`.artifacts/deps/pocketsphinx/portable.patch`).
+
+### Root certificates
+
+The app's TLS trust store is
+`support/native-api/transport/system-public-roots.pem`, an export of the macOS
+public system roots. It contains public CA certificates only and is committed so
+that every build gets the same store. To refresh it from your Mac, run
+`make roots` and commit the result.
 
 ### The Sentinel module
 
@@ -44,10 +88,10 @@ chatgpt.com serves to every browser. It copies four modules from them unchanged
 and wraps them in a small loader. The app then runs these modules in its web view,
 exactly as a browser would.
 
-These files are OpenAI's code. They are **not** stored in this repository, and the
-IPA you build contains them only for your own use. The build pins exact file
-hashes. When chatgpt.com ships new versions, the pins and the module names in
-`extract.mjs` must be updated.
+These files are OpenAI's code. They are **not** stored in this repository:
+`make deps` downloads them by the URLs and hashes pinned in
+`support/deps/pins.json`. When chatgpt.com ships new versions, the pins and the
+module names in `extract.mjs` must be updated.
 
 ## Build
 
@@ -64,8 +108,9 @@ The IPA uses ZIP Deflate at level 6 and preserves the signed executable and
 resource bytes. Archive bytes are reproducible with the same Python and zlib
 versions.
 
-Each build gets the next build number (`CFBundleVersion`). Build numbers never go
-down, and the installer refuses to downgrade.
+Each build gets the next build number (`CFBundleVersion`), counted from the builds
+in `.artifacts/`. Build numbers never go down, and the installer refuses to
+downgrade.
 
 ## Install
 

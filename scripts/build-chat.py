@@ -3,8 +3,9 @@
 import argparse, hashlib, importlib.util, json, os, plistlib, shutil, subprocess
 from pathlib import Path
 from archive_utils import deterministic_zip
+import deps
 R=Path(__file__).resolve().parents[1]
-p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--acceptance',action='store_true');p.add_argument('--webport-probe-bundled',action='store_true',help='temporary physical bundled-engine acceptance; final build uses system priority');p.add_argument('--webport-runtime',type=Path,default=R/'.artifacts/webport-bundle-20261114/runtime-v2');p.add_argument('--build-number',type=int,default=11);engines=p.add_mutually_exclusive_group();engines.add_argument('--engine-comparison',choices=['webport','yozora'],help='private, separately identified comparison build');engines.add_argument('--engine-app',choices=['webport','yozora'],help='full signed-out app for manual inspection of the login page');p.add_argument('--yozora-root',type=Path);p.add_argument('--yozora-link',type=Path,help='optional comparison-only Yozora archive link file');a=p.parse_args();O=a.output.resolve();assert not O.exists();O.mkdir(parents=True)
+p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--acceptance',action='store_true');p.add_argument('--webport-probe-bundled',action='store_true',help='temporary physical bundled-engine acceptance; final build uses system priority');p.add_argument('--webport-runtime',type=Path,default=deps.WEBPORT_RUNTIME);p.add_argument('--build-number',type=int,default=11);engines=p.add_mutually_exclusive_group();engines.add_argument('--engine-comparison',choices=['webport','yozora'],help='private, separately identified comparison build');engines.add_argument('--engine-app',choices=['webport','yozora'],help='full signed-out app for manual inspection of the login page');p.add_argument('--yozora-root',type=Path);p.add_argument('--yozora-link',type=Path,help='optional comparison-only Yozora archive link file');a=p.parse_args();O=a.output.resolve();assert not O.exists();O.mkdir(parents=True)
 comparison=a.engine_comparison
 engine=a.engine_app or comparison
 yozora=engine=='yozora'
@@ -20,11 +21,13 @@ if yozora:
  engineLink=a.yozora_link.resolve() if a.yozora_link else engineRoot/'build/armv7/link.rsp'
  assert engineLink.is_file()
 sha=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
+# Every third-party input comes from `make deps` (scripts/deps.py) and must be unchanged.
+deps.require('tools','mbedtls','sentinel','libssh2','voice','pocketsphinx',*([] if yozora else ['webport']))
 resources=O/'sentinel-resources'
 subprocess.run(['node',str(R/'support/sentinel-minimal/extract.mjs'),str(resources)],cwd=R,check=True)
 provenance=json.loads((resources/'provenance.json').read_text())
 assert sha(resources/'MinimalSentinelCore.js')==provenance['sourceSHA256']
-project=R/'ios/standalone/chat-app';t=json.loads((R/'.artifacts/native-api-20261109/transport/build.json').read_text());mbed=R/'.artifacts/standalone-20261107/mbedtls/mbedtls-3.6.7';archive=Path(t['armv7Archive']['path']);roots=R/'.artifacts/standalone-20261107/system-public-roots.pem';assert sha(archive)==t['armv7Archive']['sha256'];assert sha(Path(t['config']))==t['configSHA256']
+project=R/'ios/standalone/chat-app';t=json.loads(deps.MBED_BUILD.read_text());mbed=deps.MBED_SOURCE;archive=Path(t['armv7Archive']['path']);roots=deps.ROOTS;assert sha(archive)==t['armv7Archive']['sha256'];assert sha(Path(t['config']))==t['configSHA256']
 account_modules=('conversation-access', 'workspace-integrations', 'workspace-collections', 'account-controls', 'account-sessions', 'conversation-configuration')
 sources=[Path(__file__).resolve(),R/'scripts/archive_utils.py',R/'support/sentinel-minimal/extract.mjs',*sorted((R/'ios/chat').rglob('*')),*sorted((R/'ios/localization').rglob('*')),*sorted((R/'ios/api').glob('*.[hm]')),*sorted((R/'ios/api/content').glob('*.[hm]')),*sorted((R/'ios/api/session').glob('*.[hm]')),*sorted((R/'ios/ui/generation').glob('*.[hm]')),*sorted((R/'ios/ui/messages').glob('*.[hm]')),*sorted(path for module in ('common', 'conversation-catalog', 'account', 'models', 'translation', 'settings', 'personalization') for path in (R/'ios/ui'/module).glob('*.[hm]')),*sorted((R/'ios/api/conversation-services').glob('*.[hm]')),R/'support/conversation-services/admission.json',*sorted((R/'ios/ui/conversation-interactions').glob('*.[hm]')),*sorted(f for d in ['conversation-access','workspace-integrations','work-handoff','workspace-collections','account-controls','account-sessions','conversation-configuration','account-features','voice-settings'] for f in (R/'ios/api'/d).glob('*.[hm]')),*[R/'support'/module/'contracts.json' for module in account_modules],R/'support/account-features/admission.json',*sorted(path for module in ('workspace-integrations','voice-settings','library','projects','tasks') for path in (R/'ios/ui'/module).glob('*.[hm]')),*sorted((R/'ios/ui/conversation-access').glob('*.[hm]')),*sorted((R/'ios/ui/account-sessions').glob('*.[hm]')),*sorted((R/'ios/ui/gpts').glob('*.[hm]')),*sorted((R/'ios/ui/account-privacy').glob('*.[hm]')),*sorted((R/'ios/ui').glob('*.[hm]')),R/'ios/ui/CGXGlyphData.inc',R/'ios/ui/CGXKit.mk',*sorted((R/'ios/ui/Resources').glob('*.png')),R/'ios/CGXAudio.h',R/'ios/CGXAudio.m',R/'ios/CGXFiles.h',R/'ios/CGXFiles.m',*sorted((R/'ios/auth').glob('CGXWeb*')),R/'ios/auth/CGXAuthEngine.h',R/'ios/CGXContent.h',R/'ios/CGXContent.m',R/'prototype-login/ORLHTTP.m',R/'prototype-login/ORLHTTP.h',R/'support/native-api/contracts.json',Path(t['config']),R/'ios/standalone/web-session-app/Resources/web-session-probe.js',*[f for f in project.glob('*')if f.is_file() and f.name!='.stamp'],*sorted((project/'Resources').rglob('*'))];sources += [R/p for p in ['tests/chat-models-device/PhoneFixture.m','tests/api/planned-generation/replay.m','tests/api/operation-controls/replay.m','tests/web-session/CoreFixture.m','tests/conversation-services-live/Policy.h','tests/conversation-services-live/Policy.m','tests/conversation-services-live/PhoneProbe.m','tests/conversation-media-device/Backend.h','tests/conversation-media-device/Backend.m','tests/conversation-media-device/PhoneFixture.m']] if a.acceptance else []
 sources += [R/'tests/operation-controls-device/PhoneFixture.m',R/'tests/stock-production/PhoneCycle.m',R/'tests/voice-realtime-device/PhoneFixture.m',R/'tests/codex-ui/PhoneFixture.m',R/'tests/codex-pair/key-phone.m',R/'tests/codex-pair/phone-qr-fixtures.json'] if a.acceptance else []
@@ -51,9 +54,7 @@ sources += [p for k in ['group-conversations','shared-library','study-tools','ac
 extended_feature_modules = ('group-conversations','shared-library','study-tools','account-governance','family-safety')
 sources += [R/'support'/module/'contracts.json' for module in extended_feature_modules]
 # Pinned offline recognizer: package only verified local build inputs, never fetch during app build.
-asrBuild=R/'.artifacts/offline-transcription/build.json'
-if not asrBuild.is_file():
- asrBuild=R/'.artifacts/api5-recheck-20261114/asr/build.json'
+asrBuild=deps.ASR_BUILD
 asr=json.loads(asrBuild.read_text())
 assert asr['tag']=='v5.0.4' and asr['commit']=='a9ec4b881de75771d8e6b8ded2823266589cbd5d'
 asrArchive=Path(asr['archives']['armv7']);assert sha(asrArchive)==asr['archiveBinarySHA256']['armv7']
@@ -64,27 +65,21 @@ asrModel=Path(asr['modelDirectory']);asrResources={str(p.relative_to(asrModel)):
 assert json.loads((asrModel/'manifest.json').read_text())['files']==asr['modelSHA256']
 for name,h in asr['modelSHA256'].items():assert asrResources[name]==h,name
 sources += [R/'support/offline-transcription/build.py',asrBuild,asrBuild.with_name('portable.patch'),asrArchive,*map(Path,asr['includeHeaderSHA256']['armv7']),*map(Path,asr['configurationHeaderSHA256']['armv7']),*[Path(asr['sourceDirectory'])/'src'/name for name in asr['librarySources']],*asrModel.rglob('*')]
-rtcBuild=R/'.artifacts/realtime-voice/armv7/build.json'
-uses_legacy_realtime_abi=not rtcBuild.is_file()
-if uses_legacy_realtime_abi:
- rtcBuild=R/'.artifacts/voice-realtime-20261117/armv7/build.json'
+rtcBuild=deps.VOICE_BUILD
+uses_legacy_realtime_abi=False
 rtc=json.loads(rtcBuild.read_text());rtcArchive=Path(rtc['archive']);assert sha(rtcArchive)==rtc['archiveSHA256']
 for path,h in {**rtc['sources'],**rtc.get('headers',{})}.items():
- source=R/path.replace('research/','support/',1)
- if uses_legacy_realtime_abi and path.startswith('ios/voice/OR6'):
-  source=source.with_name('CGX'+source.name[3:])
-  original=source.read_bytes().replace(b'CGX',b'OR6').replace(b'cgxrtc_',b'or6rtc_')
-  assert hashlib.sha256(original).hexdigest()==h,source
- else:
-  assert sha(source)==h,source
-sources += [*sorted((R/'ios/api/voice-realtime').glob('*.[hm]')),*sorted((R/'ios/voice').glob('*.[hmc]')),R/'support/voice-realtime/build.py',rtcBuild,rtcArchive,R/'.artifacts/voice-runtime-20261110/THIRD_PARTY_NOTICES.txt']
+ assert sha(R/path)==h,'voice runtime input changed since `make deps`: '+path
+sources += [*sorted((R/'ios/api/voice-realtime').glob('*.[hm]')),*sorted((R/'ios/voice').glob('*.[hmc]')),R/'support/voice-realtime/build.py',rtcBuild,rtcArchive,deps.VOICE_NOTICES,roots]
 sources=sorted(set(x for x in sources if x.is_file()));before={str(x.relative_to(R)):sha(x)for x in sources}
 for f in sources:
  dest=O/'source-snapshot'/f.relative_to(R);dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(f,dest)
 # Compile exactly the captured inputs in a private build directory.
 project=O/'source-snapshot/ios/standalone/chat-app'
-ssh=json.loads((R/'.artifacts/codex8-api-20261113/ssh-build.json').read_text());ssh_archive=Path(ssh['archives']['armv7']['path']);assert sha(ssh_archive)==ssh['archives']['armv7']['sha256']
-env=dict(os.environ,CGX_CODEX_SSH_SOURCE=str(R/'.artifacts/codex8-api-20261113/libssh2-1.11.1'),CGX_CODEX_SSH_ARCHIVE=str(ssh_archive),THEOS=os.environ.get('THEOS',str(Path.home()/'theos')),CGX_API_MBED_SOURCE=str(mbed),CGX_API_MBED_ARCHIVE=str(archive),CGX_CHAT_ACCEPTANCE='1'if a.acceptance else'0')
+ssh=json.loads(deps.SSH_BUILD.read_text());ssh_archive=Path(ssh['archives']['armv7']['path']);assert sha(ssh_archive)==ssh['archives']['armv7']['sha256']
+env=dict(os.environ,CGX_CODEX_SSH_SOURCE=str(deps.SSH_SOURCE),CGX_CODEX_SSH_ARCHIVE=str(ssh_archive),THEOS=os.environ.get('THEOS',str(Path.home()/'theos')),CGX_API_MBED_SOURCE=str(mbed),CGX_API_MBED_ARCHIVE=str(archive),CGX_CHAT_ACCEPTANCE='1'if a.acceptance else'0',
+         # Strings like __FILE__ name /build, not this checkout or output folder.
+         ADDITIONAL_CFLAGS=' '.join([os.environ.get('ADDITIONAL_CFLAGS',''),'-ffile-prefix-map='+str(O/'source-snapshot')+'=/build','-ffile-prefix-map='+str(R)+'=/build']).strip())
 env.update(CGX_REALTIME_ARCHIVE=str(O/'source-snapshot'/rtcArchive.relative_to(R)),
            CGX_LEGACY_REALTIME_ABI='1' if uses_legacy_realtime_abi else '0')
 env.update(CGX_ASR_ARCHIVE=str(O/'source-snapshot'/asrArchive.relative_to(R)),CGX_ASR_INCLUDE_FLAGS=' '.join('-I'+str(O/'source-snapshot'/Path(flag[2:]).relative_to(R))for flag in asr['includeFlags']['armv7']))
@@ -140,7 +135,7 @@ shutil.copyfile(S/'support/account-features/admission.json',app/'account-feature
 shutil.copyfile(R/'ios/chat/Resources/sentinel-bridge.js',app/'sentinel-bridge.js')
 for language in ['en','ru']:
  shutil.copytree(R/'ios/localization/Resources'/(language+'.lproj'),app/(language+'.lproj'),dirs_exist_ok=True)
-(app/'Licenses').mkdir(exist_ok=True);shutil.copyfile(R/'LICENSE',app/'Licenses/Application.txt');shutil.copyfile(mbed/'LICENSE',app/'Licenses/MbedTLS.txt');shutil.copyfile(R/'.artifacts/voice-runtime-20261110/THIRD_PARTY_NOTICES.txt',app/'Licenses/Realtime-Third-Party.txt');shutil.copyfile(S/'ios/chat/codex/qr/LICENSE',app/'Licenses/Quirc.txt');shutil.copyfile(R/'.artifacts/codex8-api-20261113/libssh2-1.11.1/COPYING',app/'Licenses/LibSSH2.txt');ent=O/'Entitlements.plist';ent.write_bytes(plistlib.dumps({'application-identifier':bundle}));subprocess.run(['ldid','-Hsha1','-S'+str(ent),app/'ChatGPTX'],check=True)
+(app/'Licenses').mkdir(exist_ok=True);shutil.copyfile(R/'LICENSE',app/'Licenses/Application.txt');shutil.copyfile(mbed/'LICENSE',app/'Licenses/MbedTLS.txt');shutil.copyfile(deps.VOICE_NOTICES,app/'Licenses/Realtime-Third-Party.txt');shutil.copyfile(S/'ios/chat/codex/qr/LICENSE',app/'Licenses/Quirc.txt');shutil.copyfile(deps.SSH_SOURCE/'COPYING',app/'Licenses/LibSSH2.txt');ent=O/'Entitlements.plist';ent.write_bytes(plistlib.dumps({'application-identifier':bundle}));subprocess.run(['ldid','-Hsha1','-S'+str(ent),app/'ChatGPTX'],check=True)
 if yozora:
  shutil.copyfile(engineRoot/'LICENSE',app/'Licenses/Yozora.txt')
  shutil.copyfile(engineRoot/'app/LICENSE-Roboto.txt',app/'Licenses/Yozora-Roboto.txt')

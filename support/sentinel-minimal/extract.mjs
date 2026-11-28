@@ -1,8 +1,9 @@
 // Exact first-party factories, no React/bootstrap and no fabricated dependency.
 import fs from 'node:fs';import path from 'node:path';import crypto from 'node:crypto';import{createRequire}from'node:module';
 const root=path.resolve(import.meta.dirname,'../..'),require=createRequire(import.meta.url),{parse}=require('../../tools/node_modules/@babel/parser');
-const out=path.resolve(root,process.argv[2]??'.artifacts/sentinel-minimal-20261109/resources');fs.mkdirSync(out,{recursive:true});
-const inputs=[['.artifacts/direct-send-feasibility-20261109/frontend/698524.7253a53056.js','e116b0dd85d5fd80672ec6c7464d03e672476840dd4c3c9a7098d9a0ba9b0e1d'],['.artifacts/sentinel-minimal-20261109/public/226913.b323f04fd6.js','a43a8d883a9a8e6066c10797c3c523f1a6072cac4cb212046254f24dbee776a6']];
+const out=path.resolve(root,process.argv[2]??'.artifacts/deps/sentinel/resources');fs.mkdirSync(out,{recursive:true});
+// Fetched by `make deps` from the URLs pinned in support/deps/pins.json.
+const inputs=JSON.parse(fs.readFileSync(path.join(root,'support/deps/pins.json'),'utf8')).sentinel.files.map(f=>['.artifacts/deps/sentinel/'+f.name,f.sha256]);
 const wanted=new Set(['lXEa','DD2M','sXNb','NHyq']),found=new Map(),provenance=[];
 for(const[name,digest]of inputs){const b=fs.readFileSync(path.join(root,name));if(crypto.createHash('sha256').update(b).digest('hex')!==digest)throw Error('source drift');const s=b.toString(),todo=[parse(s,{sourceType:'module'})];while(todo.length){const n=todo.pop();if(!n||typeof n!=='object')continue;const key=n.key?.name??n.key?.value;if(n.type==='ObjectProperty'&&n.value?.type==='FunctionExpression'&&wanted.has(key)){if(found.has(key))throw Error('ambiguous factory');found.set(key,s.slice(n.value.start,n.value.end));provenance.push({module:key,source:name,sourceSHA256:digest,utf16:[n.value.start,n.value.end],bytes:[Buffer.byteLength(s.slice(0,n.value.start)),Buffer.byteLength(s.slice(0,n.value.end))]});}for(const[k,v]of Object.entries(n)){if(['loc','extra','comments','tokens'].includes(k))continue;for(const x of Array.isArray(v)?v:[v])if(x&&typeof x==='object'&&typeof x.type==='string')todo.push(x);}}}
 if(found.size!==wanted.size)throw Error('missing exact module');

@@ -1,18 +1,20 @@
 # Third-party components
 
 The code in this repository is MIT-licensed (see [LICENSE](LICENSE)). The
-components below are not stored here. The build fetches or builds them from
-pinned sources, and a built IPA includes their licence texts under
-`Licenses/`.
+components below are not stored here, except quirc and the root certificates.
+`make deps` fetches and builds them from the sources pinned in
+`support/deps/pins.json` (see [docs/building.md](docs/building.md)), and a built
+IPA includes their licence texts under `Licenses/`.
 
 | Component | Version | Licence | Used for |
 |---|---|---|---|
 | Mbed TLS | 3.6.7 | Apache-2.0 | TLS for native HTTPS and realtime voice |
 | libssh2 | 1.11.1 | BSD-3-Clause | Codex over SSH |
 | PocketSphinx + en-US model | 5.0.4 | BSD-2-Clause | Offline dictation fallback |
-| Opus | pinned | BSD-3-Clause | Voice codec |
-| libsrtp, usrsctp | pinned | BSD-3-Clause | Realtime voice transport |
-| libpeer | pinned | MIT | WebRTC peer connection |
+| Opus | 1.5.2 | BSD-3-Clause | Voice codec |
+| libsrtp, usrsctp | pinned commits | BSD-3-Clause | Realtime voice transport |
+| libpeer | pinned commit | MIT | WebRTC peer connection |
+| Public root certificates | macOS system roots, `support/native-api/transport/system-public-roots.pem` | Public CA certificates | TLS trust store for native HTTPS |
 | quirc | vendored in `ios/chat/codex/qr/` | ISC | QR code reading for Codex pairing |
 | core-js | 3.51.0 | MIT | JavaScript polyfills for the iOS 6 web view |
 | Babel | 8.x (build time only) | MIT | JavaScript preparation |

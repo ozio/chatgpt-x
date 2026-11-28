@@ -59,7 +59,7 @@ def main():
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
-    transport = json.loads((ROOT / '.artifacts/native-api-20261109/transport/build.json').read_text())
+    transport = json.loads((ROOT / '.artifacts/deps/mbedtls/build.json').read_text())
     feature_contract = json.loads((FIXTURE / 'features.json').read_text())
     expected = {operation for feature in feature_contract['selected'] for operation in feature['operations']}
     compile_flags = (

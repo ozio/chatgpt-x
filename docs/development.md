@@ -21,11 +21,18 @@ make toolchain-doctor   # checks pins, SDK, linker and ldid; prints THEOS_LEGACY
 source tools/theos/env.sh   # exports THEOS and THEOS_LEGACY_PREFIX for manual gmake runs
 ```
 
-You need macOS on Apple Silicon, full Xcode, Homebrew (for `ldid` and GNU
-`make`), Python 3 and Node.js. Then run `npm ci --ignore-scripts` in `tools/`.
+You need macOS on Apple Silicon, full Xcode, Homebrew (for `ldid`, GNU `make`
+and CMake), Python 3 and Node.js.
 
-The app also needs the pinned third-party inputs in `.artifacts/`. See
-[building.md](building.md).
+Then fetch and build the pinned third-party inputs once:
+
+```bash
+make deps          # into .artifacts/deps/; a minute plus downloads the first time
+make deps-check    # what is built, what is missing or out of date
+```
+
+`make phone` and `make phone-build` run `make deps` first, so a step whose
+recipe changed is rebuilt automatically. See [building.md](building.md).
 
 ## 2. The phone
 

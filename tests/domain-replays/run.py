@@ -489,9 +489,9 @@ def main():
     parser.add_argument('suite', choices=SUITES)
     parser.add_argument('output', type=Path)
     parser.add_argument('--mbed-include', type=Path,
-                        default=ROOT / '.artifacts/standalone-20261107/mbedtls/mbedtls-3.6.7/include')
+                        default=ROOT / '.artifacts/deps/mbedtls/mbedtls-3.6.7/include')
     parser.add_argument('--mbed-archive', type=Path,
-                        default=ROOT / '.artifacts/native-api-20261109/transport/libmbed-host.a')
+                        default=ROOT / '.artifacts/deps/mbedtls/libmbed-host.a')
     parser.add_argument('--recognizer-build', type=Path)
     args = parser.parse_args()
     output = args.output.resolve()
@@ -512,9 +512,7 @@ def main():
     if args.suite == 'local-transcription':
         build = args.recognizer_build
         if build is None:
-            build = ROOT / '.artifacts/offline-transcription/build.json'
-            if not build.is_file():
-                build = ROOT / '.artifacts/api5-recheck-20261114/asr/build.json'
+            build = ROOT / '.artifacts/deps/pocketsphinx/build.json'
         recognizer = json.loads(build.read_text())
     for mode, extra in (
         ('host', []),

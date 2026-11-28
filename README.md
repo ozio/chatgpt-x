@@ -125,8 +125,15 @@ the iPhone's keychain.
 
 ## Building
 
-The build requires pinned third-party libraries and JavaScript from chatgpt.com.
-See [docs/building.md](docs/building.md) for the full list and build steps.
+On a Mac with Xcode and Homebrew, a fresh clone builds the IPA with three commands:
+
+```bash
+make toolchain     # Theos, the iOS 6.1 SDK and an armv7 linker
+make deps          # pinned third-party libraries and two chatgpt.com scripts
+make phone-build   # ChatGPTX.ipa
+```
+
+See [docs/building.md](docs/building.md) for what each step fetches and builds.
 
 ## What's where
 
