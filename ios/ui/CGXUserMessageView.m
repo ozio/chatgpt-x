@@ -280,17 +280,29 @@ static void CGXDrawBadgeMark(CGContextRef ctx, BOOL uncertain, CGPoint center) {
     return [[[NSAttributedString alloc] initWithString:CGXDisplayText(_text ? _text : @"") attributes:a] autorelease];
 }
 
-// Geometry shared by layout and height: row has 10 pt side margins and 46 pt left inset.
+// Geometry shared by layout and height: iPhone has 10 pt side margins and 46 pt left inset;
+// iPad centres a 700 pt max reading column with 22 pt side margins and 22% left inset.
 - (BOOL)hasBubble { return _text.length > 0; }
 - (CGFloat)thumbsHeight { return _attachments.count ? 74 + 4 : 0; }
+- (CGFloat)columnWidthForWidth:(CGFloat)width { return MIN(width, [CGXTheme readingColumnMaxWidth]); }
+- (CGFloat)rightEdgeForWidth:(CGFloat)width {
+    CGFloat colW = [self columnWidthForWidth:width];
+    CGFloat margin = CGXIsPad() ? 22 : 10;
+    return floor((width + colW) / 2) - margin;
+}
 
 - (CGRect)bubbleFrameForWidth:(CGFloat)width text:(NSAttributedString *)at {
-    if (![self hasBubble]) return CGRectMake(width - 10, [self thumbsHeight], 0, 0);
+    CGFloat rightEdge = [self rightEdgeForWidth:width];
+    if (![self hasBubble]) return CGRectMake(rightEdge, [self thumbsHeight], 0, 0);
+    BOOL pad = CGXIsPad();
     BOOL badge = _delivery == CGXDeliveryFailed || _delivery == CGXDeliveryUncertain;
-    CGFloat maxBubble = width - 20 - 46 - (badge ? 30 : 0);
-    CGRect tr = [at boundingRectWithSize:CGSizeMake(maxBubble - 26 - 6, 10000) options:NSStringDrawingUsesLineFragmentOrigin context:nil];
+    CGFloat colW = [self columnWidthForWidth:width];
+    CGFloat margin = pad ? 22 : 10;
+    CGFloat leftReserve = pad ? floor((colW - margin * 2) * .22) : 46;
+    CGFloat maxBubble = colW - margin * 2 - leftReserve - (badge ? 30 : 0);
+    CGRect tr = [at boundingRectWithSize:CGSizeMake(MAX(40, maxBubble - 26 - 6), 10000) options:NSStringDrawingUsesLineFragmentOrigin context:nil];
     CGFloat bw = ceil(tr.size.width) + 26 + 6, bh = ceil(tr.size.height) + 17 + 1;
-    return CGRectMake(width - 10 - bw + 6, [self thumbsHeight], bw, bh);
+    return CGRectMake(rightEdge - bw + 6, [self thumbsHeight], bw, bh);
 }
 
 - (CGFloat)pagerHeight { return _pagerCount >= 2 ? 3 + 16 : 0; }
@@ -298,13 +310,15 @@ static void CGXDrawBadgeMark(CGContextRef ctx, BOOL uncertain, CGPoint center) {
 - (CGFloat)metaHeightForWidth:(CGFloat)width {
     if (!_metaText.length || _delivery == CGXDeliverySent) return 0;
     CGFloat lampW = _metaLamp.hidden ? 0 : 10;
-    CGSize s = CGXMeasureText(_metaText, _meta.font, width - 20 - lampW);
+    CGFloat colW = [self columnWidthForWidth:width];
+    CGFloat margin = CGXIsPad() ? 22 : 10;
+    CGSize s = CGXMeasureText(_metaText, _meta.font, colW - margin * 2 - lampW);
     return 3 + ceil(s.height);
 }
 
 - (CGFloat)heightForWidth:(CGFloat)width {
     CGRect bf = [self bubbleFrameForWidth:width text:[self attributedText]];
-    return CGRectGetMaxY(bf) + [self pagerHeight] + [self metaHeightForWidth:width] + 12;
+    return CGRectGetMaxY(bf) + [self pagerHeight] + [self metaHeightForWidth:width] + (CGXIsPad() ? 14 : 12);
 }
 - (CGSize)sizeThatFits:(CGSize)size { CGFloat w = size.width > 0 ? size.width : 320; return CGSizeMake(w, [self heightForWidth:w]); }
 
@@ -327,7 +341,10 @@ static void CGXDrawBadgeMark(CGContextRef ctx, BOOL uncertain, CGPoint center) {
     [super layoutSubviews];
     if (_dying) return;
     CGFloat w = self.bounds.size.width;
-    CGFloat x = w - 10;
+    CGFloat rightEdge = [self rightEdgeForWidth:w];
+    CGFloat colW = [self columnWidthForWidth:w];
+    CGFloat margin = CGXIsPad() ? 22 : 10;
+    CGFloat x = rightEdge;
     for (UIView *t in [_thumbs reverseObjectEnumerator]) { x -= 74; t.frame = CGRectMake(x, 0, 74, 74); x -= 4; }
     NSAttributedString *at = [self attributedText];
     CGRect bf = [self bubbleFrameForWidth:w text:at];
@@ -341,23 +358,20 @@ static void CGXDrawBadgeMark(CGContextRef ctx, BOOL uncertain, CGPoint center) {
     _pager.hidden = _pagerCount < 2;
     if (!_pager.hidden) {
         CGFloat pw = ceil([[_pager titleForState:UIControlStateNormal] sizeWithFont:_pager.titleLabel.font].width) + 12;
-        _pager.frame = CGRectMake(w - 10 - pw + 6, y + 1, pw, 18);
+        _pager.frame = CGRectMake(rightEdge - pw + 6, y + 1, pw, 18);
         y += [self pagerHeight];
     }
     CGFloat mh = [self metaHeightForWidth:w];
     _meta.hidden = mh == 0;
     if (mh > 0) {
         CGFloat lampW = _metaLamp.hidden ? 0 : 10;
-        CGSize s = CGXMeasureText(_metaText, _meta.font, w - 20 - lampW);
+        CGSize s = CGXMeasureText(_metaText, _meta.font, colW - margin * 2 - lampW);
         CGFloat tw = ceil(s.width);
-        _meta.frame = CGRectMake(w - 10 - tw, y + 3, tw, ceil(s.height));
-        // lamp centred between the x-height and cap-height middles of the first
-        // line (mixed-case text reads centred there), not on the label box
+        _meta.frame = CGRectMake(rightEdge - tw, y + 3, tw, ceil(s.height));
         UIFont *f = _meta.font;
         CGFloat midY = y + 3 + (f.lineHeight > 0 ? f.ascender - (f.xHeight + f.capHeight) / 4 : 7);
         CGFloat scale = [UIScreen mainScreen].scale;
-        // one more device pixel up: the lamp's glow makes it read low (device-checked)
-        _metaLamp.center = CGPointMake(w - 10 - tw - 10 + 3.5, (floor(midY * scale) - 1) / scale);
+        _metaLamp.center = CGPointMake(rightEdge - tw - 10 + 3.5, (floor(midY * scale) - 1) / scale);
     } else _metaLamp.hidden = YES;
     self.accessibilityLabel = _text;
 }

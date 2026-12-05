@@ -14,6 +14,7 @@
 #import "CGXComposerView.h"
 #import "CGXActivitySheet.h"
 #import "CGXHUD.h"
+#import "CGXTheme.h"
 
 UIViewController *CGXCreateVoiceSession(CGXAPICore *core, NSString *conversationId); // CGXSettings.m (nil without a host-bound session)
 
@@ -449,7 +450,7 @@ static NSString *Trim(NSString *s) { return [s isKindOfClass:NSString.class] ? [
         id<CGXAccountFeatureHost> h = CGXCurrentAccountFeatureHost(); NSArray *urls = [h respondsToSelector:@selector(chatTakeExportURLs:)] ? [h chatTakeExportURLs:r[@"exportToken"]] : nil;
         if (!urls.count) { [self say:CGXL(@"The PDF was prepared but could not be handed to other apps.")]; return; }
         UIActivityViewController *a = [[[UIActivityViewController alloc] initWithActivityItems:urls applicationActivities:nil] autorelease];
-        [[_host interactionPresenter] presentViewController:a animated:YES completion:nil];
+        [CGXTheme presentActivityController:a fromViewController:[_host interactionPresenter] anchorView:nil];
     }];
 }
 

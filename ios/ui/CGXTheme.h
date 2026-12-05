@@ -6,6 +6,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+BOOL CGXIsPad(void);
 UIColor *CGXHex(unsigned rgb);
 // Kit strings are written in English (the bundle development region). An app supplies
 // other languages in its "Kit" strings table, keyed by the English text; without
@@ -37,17 +38,18 @@ CGPathRef CGXCreateRoundedRectPath(CGRect rect, CGFloat radius) CF_RETURNS_RETAI
 #endif
 
 typedef enum {
-    CGXTextSizeXSmall = 0, // 14/18
-    CGXTextSizeSmall,      // 15/20
-    CGXTextSizeNormal,     // 16/21 (bubbles) 16/22 (answers)
-    CGXTextSizeLarge,      // 19/26
-    CGXTextSizeXLarge      // 22/29
+    CGXTextSizeXSmall = 0, // iPhone 14/18, iPad 15/20
+    CGXTextSizeSmall,      // iPhone 15/20, iPad 16/22
+    CGXTextSizeNormal,     // iPhone 16/21 (22), iPad 17/22 (24)
+    CGXTextSizeLarge,      // iPhone 19/26, iPad 20/27
+    CGXTextSizeXLarge      // iPhone 22/29, iPad 24/31
 } CGXTextSize;
 
 typedef enum {
-    CGXBarVariantJade = 0,   // normal green jade glass
+    CGXBarVariantJade = 0,   // normal green jade glass (black glass in dark appearance)
     CGXBarVariantTemporary,  // graphite: temporary chat
-    CGXBarVariantDark        // dark appearance / media
+    CGXBarVariantDark,       // black glass: dark appearance / media
+    CGXBarVariantSide        // iPad master column: dark jade glass (black glass in dark)
 } CGXBarVariant;
 
 typedef enum {
@@ -59,7 +61,7 @@ extern NSString *const CGXThemeAppearanceDidChangeNotification;
 
 typedef enum {
     CGXAppearanceLight = 0, // default
-    CGXAppearanceDark       // app.css #app.dark: preferences.appearance
+    CGXAppearanceDark       // app.css #app.dark: black & graphite with jade accent
 } CGXAppearance;
 
 // Bare brand mark (no tile, border or drop shadow): the app icon's silhouette as
@@ -77,6 +79,14 @@ typedef enum {
 // segmented control, search bar, progress view). Call once before the first window.
 + (void)applyAppearance;
 
+// Device idiom helpers (iPad 2/3/4, iPad mini on iOS 6).
++ (BOOL)isPad;
++ (CGFloat)readingColumnMaxWidth; // 700 pt on iPad, CGFLOAT_MAX on iPhone
+// Present a modal controller as UIModalPresentationFormSheet on iPad (540×620), full screen on iPhone.
++ (void)presentFormSheet:(UIViewController *)controller fromViewController:(UIViewController *)presenter animated:(BOOL)animated completion:(void (^)(void))completion;
+// Present UIActivityViewController safely on iOS 6 (UIPopoverController on iPad, modal on iPhone).
++ (void)presentActivityController:(UIActivityViewController *)activity fromViewController:(UIViewController *)presenter anchorView:(UIView *)anchor;
+
 // Text size step for message/answer bodies (persisted by the caller, not here).
 + (CGXTextSize)textSize;
 + (void)setTextSize:(CGXTextSize)size; // posts CGXThemeTextSizeDidChangeNotification
@@ -86,29 +96,33 @@ typedef enum {
 + (CGFloat)bodyLineHeight:(BOOL)answer;
 + (NSString *)nameForTextSize:(CGXTextSize)size;
 
-// Appearance. Dark follows the prototype's #app.dark: black status bar, dark linen,
-// dark answer cards, action bar and composer; jade bars, bubbles, banners, drawer
-// and sheets stay as they are. Components observe the notification and recolour.
+// Appearance. Dark follows the prototype's #app.dark: black status bar, graphite linen,
+// black-glass bars, graphite cards/cells/composer, with jade strictly as the accent.
 + (CGXAppearance)appearance;
-+ (void)setAppearance:(CGXAppearance)appearance; // also sets the status bar style
++ (void)setAppearance:(CGXAppearance)appearance; // also updates status bar and appearance proxies
 + (BOOL)isDark;
-+ (UIColor *)contentBackgroundColor;  // light linen / dark linen
-+ (UIColor *)engravedTextColor;       // group heads, empty states: #4b5d55 / #b8c9c0
-+ (UIColor *)noteTextColor;           // notes, footers: #5f6f67 / #b8c9c0
-+ (UIColor *)metaTextColor;           // message meta: #6b7a72 / #b8c9c0
++ (CGXBarVariant)defaultBarVariant;   // CGXBarVariantDark in dark, CGXBarVariantJade in light
++ (UIColor *)contentBackgroundColor;  // light linen / deep graphite linen
++ (UIColor *)drawerBackgroundColor;   // dark green linen / graphite linen
++ (UIColor *)paperBackgroundColor;    // white / #1a1b1d
++ (UIColor *)groupedCellColor;        // white / #232427
++ (UIColor *)groupedSeparatorColor;   // #c6d1cb / #313236
++ (UIColor *)engravedTextColor;       // group heads, empty states: #4b5d55 / #a9aaaf
++ (UIColor *)noteTextColor;           // notes, footers: #5f6f67 / #a9aaaf
++ (UIColor *)metaTextColor;           // message meta: #6b7a72 / #a9aaaf
 + (UIColor *)engravedShadowColor;     // white .8 / black
 + (CGSize)engravedShadowOffset;       // (0, 1) / (0, -1)
-+ (UIColor *)answerTextColor;         // #1d2924 / #e3ece7
-+ (UIColor *)answerSecondaryColor;    // "ChatGPT", reasoning: #6b7a72 / #8fa39a
-+ (UIColor *)cardColor;               // #fff / #1d2a24
-+ (UIColor *)cardHeldColor;           // #eef5f1 / #24342c
-+ (UIColor *)cardStrokeColor;         // #c7d2cc / #2c3d35
++ (UIColor *)answerTextColor;         // #1d2924 / #e8e8ea
++ (UIColor *)answerSecondaryColor;    // "ChatGPT", reasoning: #6b7a72 / #9a9ba0
++ (UIColor *)cardColor;               // #fff / #232427
++ (UIColor *)cardHeldColor;           // #eef5f1 / #2c2d30
++ (UIColor *)cardStrokeColor;         // #c7d2cc / #333438
 
-// Palette (kit.css / app.css names in comments; appearance-independent).
-+ (UIColor *)inkColor;          // #1d2924 body text
-+ (UIColor *)secondaryInkColor; // #6b7a72 meta / who / notes
-+ (UIColor *)headerInkColor;    // #4b5d55 group headers, dim glyphs
-+ (UIColor *)linkColor;         // #1c7449
+// Palette (kit.css / app.css names in comments).
++ (UIColor *)inkColor;          // #1d2924 (light) / #ececee (dark)
++ (UIColor *)secondaryInkColor; // #6b7a72 (light) / #9a9ba0 (dark)
++ (UIColor *)headerInkColor;    // #4b5d55
++ (UIColor *)linkColor;         // #1c7449 (light) / #7fdcab (dark)
 // Read-aloud player (graphite glass): gradient ends, title/time/failure ink,
 // bottom stroke, progress groove and fill.
 + (UIColor *)readAloudTopColor;
@@ -127,6 +141,8 @@ typedef enum {
 + (UIColor *)hairlineColor;     // #dfe6e2
 + (UIColor *)linenLightColor;   // pattern: rc-linen-light.png on #e8eee9
 + (UIColor *)linenDarkColor;    // pattern: rc-linen-dark.png on #1e4838
++ (UIColor *)linenGraphiteColor;     // pattern: rc-linen-graphite.png on #252629
++ (UIColor *)linenGraphiteDeepColor; // pattern: rc-linen-graphite-deep.png on #18191b
 + (UIColor *)textShadowLight;   // rgba(255,255,255,.8) for engraved text on linen
 
 // Bars.
@@ -135,7 +151,7 @@ typedef enum {
 + (UIColor *)barButtonTintForVariant:(CGXBarVariant)variant;
 + (void)styleNavigationBar:(UINavigationBar *)bar variant:(CGXBarVariant)variant;
 + (void)styleToolbar:(UIToolbar *)toolbar;
-+ (void)styleDarkSearchBar:(UISearchBar *)bar; // drawer search: dark green
++ (void)styleDarkSearchBar:(UISearchBar *)bar; // drawer search: dark green (light) / graphite (dark)
 
 // Grouped tables (iOS 6 grouped look, green selection, linen behind).
 + (void)styleGroupedTableView:(UITableView *)table;
@@ -146,7 +162,7 @@ typedef enum {
 
 // Cached resizable images for custom controls.
 + (UIImage *)imageForKey:(NSString *)key size:(CGSize)size capInsets:(UIEdgeInsets)caps drawing:(void (^)(CGContextRef ctx, CGRect rect))draw;
-+ (UIImage *)appIconImage:(CGFloat)points; // 29 or 57 pt (rounded app tile); drawn fallback if the PNG is missing
++ (UIImage *)appIconImage:(CGFloat)points; // 29, 57, or 72 pt (rounded app tile); drawn fallback if the PNG is missing
 // Bare mark, points × points, cached per mark, size, grey and (debossed) appearance.
 // grey: luminosity only (temporary chat). Without the PNG: the app tile, so a build
 // missing the artwork still shows the logo.

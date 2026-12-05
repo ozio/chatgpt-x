@@ -1,6 +1,6 @@
 // CGXActivitySheet — the "+" sheet in the iOS 6 UIActivityViewController look
-// (kit.css .actgrid): dark glass panel sliding up over a dim, 57 pt glossy tiles
-// four per row, an "on" ring for an active mode, and a graphite Cancel button.
+// (kit.css .actgrid): dark glass panel sliding up over a dim on iPhone, or
+// hosted inside a stock UIPopoverController on iPad (without the Cancel button).
 #import <UIKit/UIKit.h>
 #import "CGXGlyph.h"
 
@@ -25,5 +25,7 @@
 @property (nonatomic, assign) id<CGXActivitySheetDelegate> delegate;
 @property (nonatomic, readonly) NSArray *items;
 - (void)showInView:(UIView *)view; // usually the window
+- (void)showFromRect:(CGRect)rect inView:(UIView *)view; // iPad: UIPopoverController anchored to rect
+- (void)showFromBarButtonItem:(UIBarButtonItem *)item inView:(UIView *)fallbackView; // iPad: UIPopoverController from bar button
 - (void)dismiss;
 @end

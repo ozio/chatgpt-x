@@ -27,6 +27,7 @@
 	<array>
 		<string>Icon-Tumblr.png</string>
 		<string>Icon-Tumblr@2x.png</string>
+		<string>Icon-Tumblr-72@2x.png</string>
 		<string>Icon-Tumblr-Small.png</string>
 		<string>Icon-Tumblr-Small@2x.png</string>
 	</array>
@@ -82,6 +83,7 @@
 	<key>UIDeviceFamily</key>
 	<array>
 		<integer>1</integer>
+		<integer>2</integer>
 	</array>
 	<key>UIPrerenderedIcon</key>
 	<true/>
@@ -92,6 +94,13 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 </dict>
 </plist>

@@ -95,7 +95,7 @@ NSString *CGXShareIDFromURL(NSURL *u) {
     sheet.state = CGXShareLinkFailed;
     sheet.failureText = [p isEqual:@"uncertain"] ? CGXL(@"The link may have been created. It is not created again; check your shared links in the web version.") : CGXOperationErrorText(create.error);
 }
-- (void)shareLinkSheet:(CGXShareLinkSheet *)s shareLink:(NSString *)link { (void)s; UIActivityViewController *a = [[[UIActivityViewController alloc] initWithActivityItems:@[link] applicationActivities:nil] autorelease]; [sheet presentViewController:a animated:YES completion:nil]; }
+- (void)shareLinkSheet:(CGXShareLinkSheet *)s shareLink:(NSString *)link { (void)s; UIActivityViewController *a = [[[UIActivityViewController alloc] initWithActivityItems:@[link] applicationActivities:nil] autorelease]; [CGXTheme presentActivityController:a fromViewController:sheet anchorView:nil]; }
 - (void)shareLinkSheet:(CGXShareLinkSheet *)s openLink:(NSString *)link { (void)s; (void)link; if (shareId) [sheet.navigationController pushViewController:CGXCreateSharedConversation(core, shareId) animated:YES]; }
 - (void)shareLinkSheet:(CGXShareLinkSheet *)s revokeLink:(NSString *)link {
     (void)link; UIActionSheet *a = [[[UIActionSheet alloc] initWithTitle:CGXL(@"Delete this link? People who have it can no longer open the chat.") delegate:self cancelButtonTitle:CGXL(@"Cancel") destructiveButtonTitle:CGXL(@"Delete link") otherButtonTitles:nil] autorelease];
@@ -129,6 +129,7 @@ void CGXPresentConversationShare(UIViewController *host, CGXAPICore *core, NSDic
     NSString *title = [v[@"title"] isKindOfClass:NSString.class] && [v[@"title"] length] ? v[@"title"] : CGXL(@"Chat");
     c->sheet.delegate = c; c->sheet.chatTitle = title; c->sheet.showsNameSwitch = NO; c->sheet.title = CGXL(@"Share link"); c->sheet.state = CGXShareLinkPreparing;
     UINavigationController *nav = [CGXShareLinkSheet navigationControllerWithSheet:c->sheet]; CGXShareLinkSheet *sheet = c->sheet;
+    if (CGXIsPad()) nav.modalPresentationStyle = UIModalPresentationFormSheet;
     [host presentViewController:nav animated:YES completion:^{
         UIWindow *w = nav.view.window; CGRect f = nav.view.frame;
         ShareNote(@{@"completed": @YES, @"presentedInWindow": @(w != nil), @"presentedWindowIsKey": @(w != nil && w.isKeyWindow), @"sheetLoaded": @(sheet.isViewLoaded), @"sheetInWindow": @(sheet.isViewLoaded && sheet.view.window != nil),

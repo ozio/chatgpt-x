@@ -7,6 +7,7 @@
 #import "../../localization/CGXLocalization.h"
 #import "../messages/CGXMessagePresentation.h"
 #import "CGXHUD.h"
+#import "CGXTheme.h"
 
 static NSArray *CGXTranslationLanguages(void) {
     return @[@{@"name": @"English", @"title": CGXL(@"English")}, @{@"name": @"Russian", @"title": CGXL(@"Russian")},
@@ -139,10 +140,10 @@ static NSString *CGXEnglishLanguageName(NSString *code) { return [[[[NSLocale al
     (void)c; if (!text.length) return;
     if (CGXCanPerformOperation(_core, @"translation.share")) { // G prepares the text/plain payload; the system sheet is the real handoff
         [_core perform:@"translation.share" parameters:@{@"text": text} event:nil completion:^(NSDictionary *r, NSError *e) { if (e || ![r[@"text"] isKindOfClass:NSString.class] || !self.view.window) return;
-            [self presentViewController:[[[UIActivityViewController alloc] initWithActivityItems:@[r[@"text"]] applicationActivities:nil] autorelease] animated:YES completion:nil]; }];
+            [CGXTheme presentActivityController:[[[UIActivityViewController alloc] initWithActivityItems:@[r[@"text"]] applicationActivities:nil] autorelease] fromViewController:self anchorView:nil]; }];
         return;
     }
-    [self presentViewController:[[[UIActivityViewController alloc] initWithActivityItems:@[text] applicationActivities:nil] autorelease] animated:YES completion:nil];
+    [CGXTheme presentActivityController:[[[UIActivityViewController alloc] initWithActivityItems:@[text] applicationActivities:nil] autorelease] fromViewController:self anchorView:nil];
 }
 - (void)dealloc { self.delegate = nil; _translation.delegate = nil; [_translation cancel]; [_translation release]; [_core release]; [_source release]; [_target release]; [_catalog release]; [_titles release]; [super dealloc]; }
 @end

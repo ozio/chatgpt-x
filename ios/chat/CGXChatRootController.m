@@ -31,15 +31,15 @@
 #import "../ui/library/CGXLibraryManagement.h"
 #import "CGXHUD.h"
 #import "CGXTheme.h"
+#import "CGXGlyph.h"
 #import "CGXRevealController.h"
 #import "CGXDrawerController.h"
 #import "CGXTransition.h"
 #import "CGXLaunchView.h"
-#import "CGXHUD.h"
 
 @interface CGXChatRootController()<CGXDrawerControllerDelegate,CGXChatConversationHost,CGXChatWelcomeDelegate,CGXChatModelDelegate,CGXChatNavigator>{
  CGXAPICore*_core;id<CGXChatUIHost> _host;CGXChatHistoryState*_history;NSDictionary*_summary,*_profile;
- CGXRevealController*_reveal;UINavigationController*_nav;CGXDrawerController*_drawer;CGXChatConversationController*_conversation;
+ CGXRevealController*_reveal;UINavigationController*_nav,*_masterNav;CGXDrawerController*_drawer;CGXChatConversationController*_conversation;
  UINavigationController*_welcomeNav;CGXChatWelcomeController*_welcome;CGXChatSessionController*_account;CGXLaunchView*_launch;
  id<CGXAPITask>_request;NSUInteger _epoch;BOOL _busy,_everAuthenticated,_historyStale,_initialConversation,_flipToWelcome;NSString*_notice,*_search;NSDate*_historyLoaded;
  CGXModelCatalog*_catalog;CGXConversationSearch*_searcher;NSTimer*_searchTimer;NSString*_signInNotice;
@@ -66,10 +66,12 @@
 
 #pragma mark Containment
 
-- (void)loadView{UIView*v=[[[UIView alloc]initWithFrame:UIScreen.mainScreen.applicationFrame]autorelease];v.backgroundColor=CGXHex(0x1e4838);v.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;self.view=v;
+- (void)loadView{UIView*v=[[[UIView alloc]initWithFrame:UIScreen.mainScreen.applicationFrame]autorelease];v.backgroundColor=[CGXTheme drawerBackgroundColor];v.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;self.view=v;
  // Kit launch screen over the first frame (matches the bundled Default*.png) until the restored session says chat or welcome.
  _launch=[[CGXLaunchView alloc]initWithFrame:v.bounds];_launch.autoresizingMask=v.autoresizingMask;_launch.accessibilityIdentifier=@"chat.launch";_launch.statusText=CGXL(@"Restoring session…");[v addSubview:_launch];[_launch showStatusAfterDelay:1.5];
  [self performSelector:@selector(finishLaunch) withObject:nil afterDelay:8];[self updateChild];}
+- (BOOL)shouldAutorotate{return YES;}
+- (NSUInteger)supportedInterfaceOrientations{return CGXIsPad()?UIInterfaceOrientationMaskAll:UIInterfaceOrientationMaskPortrait;}
 - (void)finishLaunchIfReady{if(_launch&&_summary&&([_summary[@"authenticated"]boolValue]||![_summary[@"state"]isEqual:@"validating"]))[self finishLaunch];}
 - (void)finishLaunch{if(!_launch)return;[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(finishLaunch) object:nil];CGXLaunchView*l=_launch;_launch=nil;[l finish:[self wantsWelcome]?CGXLaunchFinishWelcome:CGXLaunchFinishContent completion:nil];[l release];}
 - (void)show:(UIViewController*)child{
@@ -90,17 +92,28 @@
 - (void)updateChild{
  if(!self.isViewLoaded)return;
  if([self wantsWelcome]){
-  if(!_welcome){_welcome=[[CGXChatWelcomeController alloc]init];_welcome.chatDelegate=self;_welcomeNav=[[UINavigationController alloc]initWithRootViewController:_welcome];[CGXTheme styleNavigationBar:_welcomeNav.navigationBar variant:CGXBarVariantJade];_welcomeNav.navigationBarHidden=YES;}
+  if(!_welcome){_welcome=[[CGXChatWelcomeController alloc]init];_welcome.chatDelegate=self;_welcomeNav=[[UINavigationController alloc]initWithRootViewController:_welcome];[CGXTheme styleNavigationBar:_welcomeNav.navigationBar variant:[CGXTheme defaultBarVariant]];_welcomeNav.navigationBarHidden=YES;}
   [_welcome applySessionSummary:_summary notice:_notice];[self show:_welcomeNav];[self finishLaunchIfReady];return;
  }
  if(!_reveal){
   _drawer=[[CGXDrawerController alloc]init];_drawer.delegate=self;_drawer.searchPlaceholder=CGXL(@"Search chats");
   if(!_conversation){_conversation=[[self makeConversation:nil]retain];_conversation.host=self;_initialConversation=YES;} // may already hold a restored send
-  _nav=[[UINavigationController alloc]initWithRootViewController:_conversation];[CGXTheme styleNavigationBar:_nav.navigationBar variant:CGXBarVariantJade];
-  _reveal=[[CGXRevealController alloc]initWithFrontViewController:_nav drawerViewController:_drawer];
+  _nav=[[UINavigationController alloc]initWithRootViewController:_conversation];[CGXTheme styleNavigationBar:_nav.navigationBar variant:[CGXTheme defaultBarVariant]];
+  UIViewController*drawerHost=_drawer;
+  if(CGXIsPad()){
+   _drawer.title=CGXL(@"Chats");
+   UIBarButtonItem*compose=[[[UIBarButtonItem alloc]initWithImage:[CGXGlyph imageNamed:@"compose" size:20 color:UIColor.whiteColor]style:UIBarButtonItemStyleBordered target:self action:@selector(newConversation)]autorelease];
+   compose.accessibilityLabel=CGXL(@"New chat");
+   _drawer.navigationItem.rightBarButtonItem=compose;
+   _masterNav=[[UINavigationController alloc]initWithRootViewController:_drawer];
+   [CGXTheme styleNavigationBar:_masterNav.navigationBar variant:CGXBarVariantSide];
+   drawerHost=_masterNav;
+  }
+  _reveal=[[CGXRevealController alloc]initWithFrontViewController:_nav drawerViewController:drawerHost];
   [_conversation applySessionSummary:_summary];
  }
  [self show:_reveal];[self renderDrawer];[self finishLaunchIfReady];
+ if(_reveal.masterPinned)[self drawerWillOpen];
 }
 - (UINavigationController*)frontNavigationController{return[self wantsWelcome]?_welcomeNav:_nav;}
 - (void)setFront:(CGXChatConversationController*)c{
@@ -119,7 +132,8 @@
  if(wasAuth&&!auth){[self cancelRequest];[_history reset];[_historyLoaded release];_historyLoaded=nil;if([summary[@"state"]isEqual:@"signed_out"]){_flipToWelcome=YES;[_nav popToRootViewControllerAnimated:NO];[self setFront:[self makeConversation:nil]];_everAuthenticated=NO;}[_catalog reset];[_searcher reset];[_searchTimer invalidate];_searchTimer=nil;CGXResetUnresolvedRequests();[_pins reset];_pinsWanted=YES;[_pendingRoute release];_pendingRoute=nil;CGXResetCollectionSession();CGXForgetSession();[_global reset];[_globalQuery release];_globalQuery=nil;} // the owner changed: no catalog or search results of the old session
  for(UIViewController*c in _nav.viewControllers)if([c isKindOfClass:CGXChatConversationController.class]){[(id)c applySessionSummary:summary];[(id)c applySessionReady:[self sessionReady]];}
  [_account applySessionSummary:summary];[self updateChild];
- if(auth&&[self sessionReady]&&(_historyStale||!_history.loaded)&&_reveal.drawerOpen)[self loadFirst];
+ if(auth&&[self sessionReady]&&(_historyStale||!_history.loaded)&&(_reveal.drawerOpen||_reveal.masterPinned))[self loadFirst];
+ if(auth&&[self sessionReady]&&_reveal.masterPinned)[self drawerWillOpen];
  if(_pendingRoute&&[self sessionReady]&&_nav){NSURL*u=[[_pendingRoute retain]autorelease];[_pendingRoute release];_pendingRoute=nil;[self openRouteURL:u];}
 }
 - (void)showSessionError:(NSError*)error{[_signInNotice release];_signInNotice=nil;[_notice release];_notice=[CGXChatErrorText(error)copy];[_account showSessionError:error];[_welcome applySessionSummary:_summary notice:_notice];[self renderDrawer];}
@@ -289,13 +303,25 @@ static NSString*CGXDayLabel(NSNumber*updated,NSTimeInterval today,NSTimeInterval
 }
 - (void)searchTimer:(NSTimer*)t{(void)t;_searchTimer=nil;if([self sessionReady])[_searcher search];}
 - (void)chatModelDidChange:(id)model{if(model==_searcher||model==_pins||model==_global)[self renderDrawer];}
+- (void)dismissAccountSheet{[self dismissViewControllerAnimated:YES completion:nil];}
 - (void)drawerDidTapAccount:(CGXDrawerController*)d{
  (void)d;if(!_account){_account=[[CGXChatSessionController alloc]initWithHost:_host summary:_summary];_account.core=_core;}[_account applyAccountProfile:_profile];[_account applySessionSummary:_summary];
+ if(CGXIsPad()){
+  [_reveal setDrawerOpen:NO animated:YES];
+  if(_account.parentViewController)[_account removeFromParentViewController];
+  _account.navigationItem.rightBarButtonItem=[[[UIBarButtonItem alloc]initWithBarButtonSystemItem:UIBarButtonSystemItemDone target:self action:@selector(dismissAccountSheet)]autorelease];
+  UINavigationController*anav=[[[UINavigationController alloc]initWithRootViewController:_account]autorelease];
+  [CGXTheme styleNavigationBar:anav.navigationBar variant:[CGXTheme defaultBarVariant]];
+  [CGXTheme presentFormSheet:anav fromViewController:self animated:YES completion:nil];
+  return;
+ }
  [_nav popToRootViewControllerAnimated:NO];[_reveal setDrawerOpen:NO animated:YES];[_nav pushViewController:_account animated:YES];
 }
-- (void)viewDidLoad{[super viewDidLoad];[NSNotificationCenter.defaultCenter addObserver:self selector:@selector(revealChanged:)name:CGXRevealControllerWillOpenDrawerNotification object:nil];[NSNotificationCenter.defaultCenter addObserver:self selector:@selector(drawerVisibilityChanged:)name:CGXChatDrawerVisibilityChanged object:nil];}
+- (void)viewDidLoad{[super viewDidLoad];NSNotificationCenter*nc=NSNotificationCenter.defaultCenter;[nc addObserver:self selector:@selector(revealChanged:)name:CGXRevealControllerWillOpenDrawerNotification object:nil];[nc addObserver:self selector:@selector(revealLayoutChanged:)name:CGXRevealControllerLayoutDidChangeNotification object:nil];[nc addObserver:self selector:@selector(drawerVisibilityChanged:)name:CGXChatDrawerVisibilityChanged object:nil];[nc addObserver:self selector:@selector(appearanceChanged:)name:CGXThemeAppearanceDidChangeNotification object:nil];}
+- (void)appearanceChanged:(NSNotification*)n{(void)n;if(self.isViewLoaded)self.view.backgroundColor=[CGXTheme drawerBackgroundColor];if(_nav)[CGXTheme styleNavigationBar:_nav.navigationBar variant:_conversation.temporary?CGXBarVariantTemporary:[CGXTheme defaultBarVariant]];if(_masterNav)[CGXTheme styleNavigationBar:_masterNav.navigationBar variant:CGXBarVariantSide];if(_welcomeNav)[CGXTheme styleNavigationBar:_welcomeNav.navigationBar variant:[CGXTheme defaultBarVariant]];if([self.presentedViewController isKindOfClass:UINavigationController.class])[CGXTheme styleNavigationBar:((UINavigationController*)self.presentedViewController).navigationBar variant:[CGXTheme defaultBarVariant]];}
 - (void)drawerVisibilityChanged:(NSNotification*)n{(void)n;[self renderDrawer];}
 - (void)revealChanged:(NSNotification*)n{if(n.object==_reveal)[self drawerWillOpen];}
+- (void)revealLayoutChanged:(NSNotification*)n{if(n.object==_reveal&&_reveal.masterPinned)[self drawerWillOpen];}
 
 #pragma mark Conversation navigation (CGXChatNavigator)
 
@@ -323,12 +349,19 @@ static NSDictionary*CGXChatRowInfo(NSDictionary*h,BOOL pinsKnown,BOOL pinned){
  NSDictionary*titles=@{@"rename":CGXL(@"Rename"),@"pin":CGXL(@"Pin"),@"unpin":CGXL(@"Unpin"),@"share":CGXL(@"Share link…"),@"move":CGXL(@"Move to project…"),@"files":CGXL(@"Files in this chat"),@"archive":CGXL(@"Archive"),@"unarchive":CGXL(@"Return from archive")};
  NSMutableArray*buttons=[NSMutableArray array],*keys=[NSMutableArray array];for(NSString*a in actions)if(titles[a]){[buttons addObject:titles[a]];[keys addObject:a];}
  for(NSDictionary*x in accountActions){[buttons addObject:x[@"title"]];[keys addObject:[@"account-feature:"stringByAppendingString:x[@"key"]]];}
- CGXShowActionSheet(self.view.window?:self.view,item.title,buttons,[actions containsObject:@"delete"]?CGXL(@"Delete chat"):nil,^(NSInteger n,NSString*t){(void)t;NSString*a=n==-2?@"delete":(n>=0&&(NSUInteger)n<keys.count)?keys[(NSUInteger)n]:nil;if(!a)return;
+ void(^handler)(NSInteger,NSString*)=^(NSInteger n,NSString*t){(void)t;NSString*a=n==-2?@"delete":(n>=0&&(NSUInteger)n<keys.count)?keys[(NSUInteger)n]:nil;if(!a)return;
   // Delivered after the action sheet is gone. Share is a modal: the drawer closes without animation and
   // the window's root (this controller) presents it, so no drawer or sheet transition overlaps it.
   if([a hasPrefix:@"account-feature:"]){[_reveal setDrawerOpen:NO animated:YES];CGXRunAccountFeatureConversationAction(_nav,_core,[a substringFromIndex:[@"account-feature:" length]],v,self);return;}
   if([a isEqual:@"share"]){[_reveal setDrawerOpen:NO animated:NO];CGXRunConversationAction(self,_core,a,v,self);}
-  else if([a isEqual:@"files"]){[_reveal setDrawerOpen:NO animated:YES];CGXRunConversationAction(_nav.topViewController,_core,a,v,self);}else CGXRunConversationAction(self,_core,a,v,self);});
+  else if([a isEqual:@"files"]){[_reveal setDrawerOpen:NO animated:YES];CGXRunConversationAction(_nav.topViewController,_core,a,v,self);}else CGXRunConversationAction(self,_core,a,v,self);};
+ if(CGXIsPad()&&_drawer.isViewLoaded){
+  CGRect anchor=CGRectMake(floor(_drawer.tableView.bounds.size.width/2),120,1,1);
+  for(NSUInteger s=0;s<_drawer.sections.count;s++){NSArray*its=[_drawer.sections[s]items];NSUInteger idx=[its indexOfObjectIdenticalTo:item];if(idx!=NSNotFound){anchor=[_drawer.tableView rectForRowAtIndexPath:[NSIndexPath indexPathForRow:(NSInteger)idx inSection:(NSInteger)s]];break;}}
+  CGXShowActionSheetFromRect(anchor,_drawer.tableView,item.title,buttons,[actions containsObject:@"delete"]?CGXL(@"Delete chat"):nil,handler);
+ }else{
+  CGXShowActionSheet(self.view.window?:self.view,item.title,buttons,[actions containsObject:@"delete"]?CGXL(@"Delete chat"):nil,handler);
+ }
 }
 - (void)chatOpenConversation:(NSString*)identifier title:(NSString*)title{
  if(![self sessionReady]||!_nav)return;[_conversation dismissViewControllerAnimated:NO completion:nil];
@@ -338,7 +371,7 @@ static NSDictionary*CGXChatRowInfo(NSDictionary*h,BOOL pinsKnown,BOOL pinned){
 - (void)chatConversation:(NSString*)identifier changed:(NSString*)change{
  _historyStale=YES;if([change isEqual:@"pinned"]){_pinsWanted=YES;[_pins reset];}
  if(([change isEqual:@"deleted"]||[change isEqual:@"archived"]||[change isEqual:@"locked"])&&[identifier isEqual:_conversation.conversationId]){[_nav popToRootViewControllerAnimated:NO];[self setFront:[self makeConversation:nil]];}
- if(_reveal.drawerOpen)[self loadFirst];[self renderDrawer]; // a new title arrives with the history refresh
+ if(_reveal.drawerOpen||_reveal.masterPinned)[self loadFirst];[self renderDrawer]; // a new title arrives with the history refresh
 }
 // App routes never replace an unsent draft: home only reveals the open chat; a conversation
 // route waits until the draft is sent or cleared (explicit New chat / history stay as before).
@@ -498,6 +531,6 @@ static NSDictionary*objc_fakeSaved;
  [_perfHistory release];
 #endif
  if(CGXChatCatalog()==_catalog)CGXSetChatCatalog(nil);[NSNotificationCenter.defaultCenter removeObserver:self];[self cancelRequest];[_searchTimer invalidate];_searchTimer=nil;_searcher.delegate=nil;_global.delegate=nil;[_global cancel];_drawer.delegate=nil;_welcome.chatDelegate=nil;_conversation.host=nil;
- [_core release];[_history release];[_summary release];[_profile release];[_global release];[_globalQuery release];[_reveal release];[_nav release];[_drawer release];[_conversation release];[_welcomeNav release];[_welcome release];[_account release];[_launch release];[_notice release];[_search release];[_historyLoaded release];[_catalog release];[_searcher release];[_signInNotice release];_pins.delegate=nil;[_pins cancel];[_pins release];[_pendingRoute release];[super dealloc];
+ [_core release];[_history release];[_summary release];[_profile release];[_global release];[_globalQuery release];[_reveal release];[_nav release];[_masterNav release];[_drawer release];[_conversation release];[_welcomeNav release];[_welcome release];[_account release];[_launch release];[_notice release];[_search release];[_historyLoaded release];[_catalog release];[_searcher release];[_signInNotice release];_pins.delegate=nil;[_pins cancel];[_pins release];[_pendingRoute release];[super dealloc];
 }
 @end

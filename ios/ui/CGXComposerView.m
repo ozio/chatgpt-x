@@ -136,20 +136,19 @@ static UIImage *CGXComposerImage(NSString *key, CGSize size, UIEdgeInsets caps, 
 }
 
 + (UIImage *)fieldImage {
-    BOOL dark = [CGXTheme isDark]; // dark: .fieldwrap #e6ece9
-    return CGXComposerImage(dark ? @"composer-field-dark" : @"composer-field", CGSizeMake(36, 32), UIEdgeInsetsMake(15, 17, 15, 17), ^(CGContextRef ctx, CGRect r) {
+    BOOL dark = [CGXTheme isDark];
+    return CGXComposerImage(dark ? @"composer-field-graphite" : @"composer-field", CGSizeMake(36, 32), UIEdgeInsetsMake(15, 17, 15, 17), ^(CGContextRef ctx, CGRect r) {
         CGRect b = CGRectInset(r, .5, .5);
         CGPathRef p = CGXCreateRoundedRectPath(b, 15.5);
-        CGContextAddPath(ctx, p); CGContextSetFillColorWithColor(ctx, (dark ? CGXHex(0xe6ece9) : [UIColor whiteColor]).CGColor); CGContextFillPath(ctx);
-        // inset 0 1px 2px rgba(0,0,0,.25)
+        CGContextAddPath(ctx, p); CGContextSetFillColorWithColor(ctx, (dark ? CGXHex(0x1b1c1e) : [UIColor whiteColor]).CGColor); CGContextFillPath(ctx);
         CGContextSaveGState(ctx);
         CGContextAddPath(ctx, p); CGContextClip(ctx);
-        CGContextSetShadowWithColor(ctx, CGSizeMake(0, 1), 2, CGXHexA(0, .25).CGColor);
+        CGContextSetShadowWithColor(ctx, CGSizeMake(0, 1), 2, CGXHexA(0, dark ? .6 : .25).CGColor);
         CGPathRef outer = CGXCreateRoundedRectPath(CGRectInset(b, -2, -2), 17.5);
         CGContextAddPath(ctx, outer); CGContextSetStrokeColorWithColor(ctx, [UIColor blackColor].CGColor); CGContextSetLineWidth(ctx, 4); CGContextStrokePath(ctx);
         CGPathRelease(outer);
         CGContextRestoreGState(ctx);
-        CGContextAddPath(ctx, p); CGContextSetStrokeColorWithColor(ctx, CGXHex(0x8b9b93).CGColor); CGContextSetLineWidth(ctx, 1); CGContextStrokePath(ctx);
+        CGContextAddPath(ctx, p); CGContextSetStrokeColorWithColor(ctx, (dark ? [UIColor blackColor] : CGXHex(0x8b9b93)).CGColor); CGContextSetLineWidth(ctx, 1); CGContextStrokePath(ctx);
         CGPathRelease(p);
     });
 }
@@ -178,6 +177,12 @@ static NSArray *CGXGloss4(void) { return [NSArray arrayWithObjects:[NSNumber num
 }
 
 + (UIImage *)plusImage:(BOOL)pressed {
+    if ([CGXTheme isDark]) {
+        NSArray *c = pressed
+            ? [NSArray arrayWithObjects:CGXHex(0x123a28), CGXHex(0x1f5a3f), nil]
+            : [NSArray arrayWithObjects:CGXHex(0x3b8a64), CGXHex(0x1f5a3f), CGXHex(0x184a33), CGXHex(0x1b4f37), nil];
+        return [self roundButtonImage:(pressed ? @"composer-plus-dark-p" : @"composer-plus-dark") colors:c locations:(pressed ? nil : CGXGloss4()) border:0x071d12 highlight:(pressed ? 0 : .3) width:32];
+    }
     NSArray *c = pressed ? [NSArray arrayWithObjects:CGXHex(0xcdd7d2), CGXHex(0xe6ece9), nil] : [NSArray arrayWithObjects:CGXHex(0xffffff), CGXHex(0xdfe7e3), nil];
     return [self roundButtonImage:(pressed ? @"composer-plus-p" : @"composer-plus") colors:c locations:nil border:0x8b9b93 highlight:(pressed ? 0 : 1) width:32];
 }
@@ -286,8 +291,17 @@ static NSArray *CGXGloss4(void) { return [NSArray arrayWithObjects:[NSNumber num
 }
 
 - (void)appearanceChanged {
+    BOOL dark = [CGXTheme isDark];
     _field.image = [CGXComposerView fieldImage];
-    _note.textColor = [CGXTheme isDark] ? CGXHex(0xff8c7f) : [CGXTheme errorInkColor]; // dark tray note: kit extension
+    [_plus setBackgroundImage:[CGXComposerView plusImage:NO] forState:UIControlStateNormal];
+    [_plus setBackgroundImage:[CGXComposerView plusImage:YES] forState:UIControlStateHighlighted];
+    [_plus setImage:[CGXGlyph imageNamed:@"plus" size:18 color:(dark ? CGXHex(0xe6f6ee) : CGXHex(0x4b5d55))] forState:UIControlStateNormal];
+    [_mic setImage:[CGXGlyph imageNamed:@"mic" size:20 color:(dark ? CGXHex(0x9a9ba0) : CGXHex(0x6b7a72))] forState:UIControlStateNormal];
+    [_expand setImage:[CGXGlyph imageNamed:@"expand" size:16 color:(dark ? CGXHex(0x9a9ba0) : CGXHex(0x6b7a72))] forState:UIControlStateNormal];
+    _tv.textColor = [CGXTheme inkColor];
+    _tv.keyboardAppearance = dark ? UIKeyboardAppearanceAlert : UIKeyboardAppearanceDefault;
+    _placeholderLabel.textColor = dark ? CGXHex(0x6f7075) : CGXHex(0xa3b0a9);
+    _note.textColor = dark ? CGXHex(0xff8c7f) : [CGXTheme errorInkColor];
     [self setNeedsDisplay];
 }
 
@@ -436,7 +450,9 @@ static NSArray *CGXGloss4(void) { return [NSArray arrayWithObjects:[NSNumber num
 
 #pragma mark - Layout
 
-- (CGFloat)fieldWidthForWidth:(CGFloat)width { return width - 12 - (_showsPlus ? 38 : 0) - (kSendW + 6); }
+- (CGFloat)sidePad { return CGXIsPad() ? 10 : 6; }
+- (CGFloat)sendWidth { return CGXIsPad() ? 64 : kSendW; }
+- (CGFloat)fieldWidthForWidth:(CGFloat)width { return width - [self sidePad] * 2 - (_showsPlus ? 38 : 0) - ([self sendWidth] + 6); }
 - (CGFloat)textRightPad { return _showsMic ? 34 : 12; }
 
 - (CGFloat)fieldHeightForWidth:(CGFloat)width {
@@ -448,29 +464,29 @@ static NSArray *CGXGloss4(void) { return [NSArray arrayWithObjects:[NSNumber num
 }
 
 - (CGFloat)layoutForWidth:(CGFloat)width apply:(BOOL)apply {
-    CGFloat y = 7;
+    CGFloat y = 7, sp = [self sidePad], sw = [self sendWidth];
     if (_trayNote.length) {
         CGFloat nh = CGXMeasureText(_trayNote, _note.font, width - 16).height;
         if (apply) _note.frame = CGRectMake(8, y - 3, width - 16, nh);
         y += -3 + nh + 6;
     }
     if (_attachments.count) {
-        if (apply) _tray.frame = CGRectMake(6, y + 6, width - 12, 54);
+        if (apply) _tray.frame = CGRectMake(sp, y + 6, width - sp * 2, 54);
         y += 6 + 54 + 7;
     }
     if (_chipTitle) {
         if (apply) {
             CGSize ts = [[_chip titleForState:UIControlStateNormal] sizeWithFont:_chip.titleLabel.font];
-            CGFloat cw = MIN(width - 12, ceil(ts.width) + 14 + 3 + 14 + 2);
-            _chip.frame = CGRectMake(6, y - 1, cw, 24);
+            CGFloat cw = MIN(width - sp * 2, ceil(ts.width) + 14 + 3 + 14 + 2);
+            _chip.frame = CGRectMake(sp, y - 1, cw, 24);
         }
         y += -1 + 24 + 6;
     }
     CGFloat fh = [self fieldHeightForWidth:width], rowH = _dictating ? 32 : MAX(32, fh);
-    if (apply && _dictation) _dictation.frame = CGRectMake(6, y, width - 12, 32);
+    if (apply && _dictation) _dictation.frame = CGRectMake(sp, y, width - sp * 2, 32);
     if (apply) {
-        CGFloat fx = 6 + (_showsPlus ? 38 : 0), fw = [self fieldWidthForWidth:width];
-        _plus.frame = CGRectMake(6, y + rowH - 32, 32, 32);
+        CGFloat fx = sp + (_showsPlus ? 38 : 0), fw = [self fieldWidthForWidth:width];
+        _plus.frame = CGRectMake(sp, y + rowH - 32, 32, 32);
         _field.frame = CGRectMake(fx, y + rowH - fh, fw, fh);
         CGFloat inner = fh - 2;
         // UITextView on iOS 6 pads text by 8 pt; offset it so text sits at 12/6 like the prototype.
@@ -480,9 +496,9 @@ static NSArray *CGXGloss4(void) { return [NSArray arrayWithObjects:[NSNumber num
         BOOL tall = fh - 2 > 60;
         _expand.hidden = !(tall && _expandAvailable);
         _expand.frame = CGRectMake(fw - 6 - 22 - 1, 5, 22, 22);
-        _send.frame = CGRectMake(width - 6 - kSendW, y + rowH - 32, kSendW, 32);
+        _send.frame = CGRectMake(width - sp - sw, y + rowH - 32, sw, 32);
         CGRect lf = _sendLamp.frame;
-        lf.origin = CGPointMake(kSendW - 3 - 7 - (lf.size.width - 7) / 2, 3 - (lf.size.height - 7) / 2);
+        lf.origin = CGPointMake(sw - 3 - 7 - (lf.size.width - 7) / 2, 3 - (lf.size.height - 7) / 2);
         _sendLamp.frame = lf;
         _tv.scrollEnabled = fh >= kFieldMax + 2;
     }
@@ -498,7 +514,7 @@ static NSArray *CGXGloss4(void) { return [NSArray arrayWithObjects:[NSNumber num
     CGContextRef ctx = UIGraphicsGetCurrentContext();
     CGRect b = self.bounds;
     BOOL dark = [CGXTheme isDark];
-    CGXDrawVerticalGradient(ctx, b, [NSArray arrayWithObjects:CGXHex(dark ? 0x2a332f : 0xf3f6f4), CGXHex(dark ? 0x161c19 : 0xd3ddd8), nil], nil);
+    CGXDrawVerticalGradient(ctx, b, [NSArray arrayWithObjects:CGXHex(dark ? 0x2a2b2e : 0xf3f6f4), CGXHex(dark ? 0x151618 : 0xd3ddd8), nil], nil);
     CGContextSetFillColorWithColor(ctx, CGXHex(dark ? 0x000000 : 0x94a39b).CGColor);
     CGContextFillRect(ctx, CGRectMake(0, 0, b.size.width, 1));
     CGContextSetFillColorWithColor(ctx, (dark ? CGXHexA(0xffffff, .1) : [UIColor whiteColor]).CGColor);

@@ -5,8 +5,11 @@
 // Layout and light, shared with ios/ui/tools/render-launch.swift (keep in sync):
 // only the logo canvas 108×110 (CGXWelcomeViewController +logoImage), its mark
 // (104 pt at 2, 0; centre 54, 52) centred on the middle of the view — no text;
-// vignette: black 0 → .45 between 55 % and 100 % of 0.65 × height around the middle;
-// spotlight: #3fd08a .28 → 0 over 170 pt around the centre of the mark.
+// light: ONE radial gradient from the mark centre to the corners (radius = half
+// the diagonal, so it scales with the screen, iPhone or iPad). Along it a jade
+// glow #3fd08a .28 eases out by 60 % while black eases in from 25 % to .45 at the
+// corners; both are composited into the same stops (smoothstep easing, no
+// plateau or ring between them).
 static const CGFloat CGXLaunchMarkCentre = 52;
 
 @interface CGXLaunchView () {
@@ -21,21 +24,27 @@ static const CGFloat CGXLaunchMarkCentre = 52;
 
 + (CGFloat)logoTopForHeight:(CGFloat)height { return round(height / 2) - CGXLaunchMarkCentre; }
 
+static CGFloat CGXLaunchEase(CGFloat x) { x = x < 0 ? 0 : (x > 1 ? 1 : x); return x * x * (3 - 2 * x); }
+
 // Not cached: a full-screen image is needed once per launch.
 + (UIImage *)lightImageForSize:(CGSize)size {
+    enum { N = 13 };
+    CGFloat comps[N * 4], locs[N];
+    CGFloat jr = 0x3f / 255.0, jg = 0xd0 / 255.0, jb = 0x8a / 255.0;
+    for (int i = 0; i < N; i++) {
+        CGFloat u = (CGFloat)i / (N - 1);
+        CGFloat glow = .28 * (1 - CGXLaunchEase(u / .6)), shade = .45 * CGXLaunchEase((u - .25) / .75);
+        CGFloat a = 1 - (1 - glow) * (1 - shade), k = a > 0 ? glow * (1 - shade) / a : 0;
+        locs[i] = u;
+        comps[4 * i] = jr * k; comps[4 * i + 1] = jg * k; comps[4 * i + 2] = jb * k; comps[4 * i + 3] = a;
+    }
     UIGraphicsBeginImageContextWithOptions(size, NO, 0);
     CGContextRef ctx = UIGraphicsGetCurrentContext();
     CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
-    CGPoint mid = CGPointMake(size.width / 2, size.height / 2);
-    CGFloat vignette[8] = { 0, 0, 0, 0,  0, 0, 0, .45 }, vignetteAt[2] = { .55, 1 };
-    CGGradientRef g = CGGradientCreateWithColorComponents(cs, vignette, vignetteAt, 2);
-    CGContextDrawRadialGradient(ctx, g, mid, 0, mid, .65 * size.height, kCGGradientDrawsAfterEndLocation);
-    CGGradientRelease(g);
-    CGFloat r = 0x3f / 255.0, gr = 0xd0 / 255.0, b = 0x8a / 255.0;
-    CGFloat spot[8] = { r, gr, b, .28,  r, gr, b, 0 }, spotAt[2] = { 0, 1 };
+    CGGradientRef g = CGGradientCreateWithColorComponents(cs, comps, locs, N);
     CGPoint c = CGPointMake(size.width / 2, [self logoTopForHeight:size.height] + CGXLaunchMarkCentre);
-    g = CGGradientCreateWithColorComponents(cs, spot, spotAt, 2);
-    CGContextDrawRadialGradient(ctx, g, c, 0, c, 170, 0);
+    CGFloat radius = sqrt(size.width * size.width + size.height * size.height) / 2;
+    CGContextDrawRadialGradient(ctx, g, c, 0, c, radius, kCGGradientDrawsAfterEndLocation);
     CGGradientRelease(g);
     CGColorSpaceRelease(cs);
     UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
@@ -45,7 +54,7 @@ static const CGFloat CGXLaunchMarkCentre = 52;
 
 - (id)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
-        self.backgroundColor = [CGXTheme linenDarkColor];
+        self.backgroundColor = [CGXTheme drawerBackgroundColor];
         _appTitle = [@"ChatGPT X" copy];
         _light = [[UIImageView alloc] initWithFrame:self.bounds];
         [self addSubview:_light];
@@ -89,9 +98,10 @@ static const CGFloat CGXLaunchMarkCentre = 52;
     if (s.height < 1) return;
     if (!CGSizeEqualToSize(s, _lightSize)) { _lightSize = s; _light.image = [CGXLaunchView lightImageForSize:s]; }
     _light.frame = self.bounds;
-    CGFloat top = [CGXLaunchView logoTopForHeight:s.height];
+    CGSize ls = _logo.image ? _logo.image.size : CGSizeMake(108, 110);
+    CGFloat top = round((s.height - ls.height) / 2);
     _logo.transform = CGAffineTransformIdentity;
-    _logo.frame = CGRectMake(round((s.width - 108) / 2), top, 108, 110);
+    _logo.frame = CGRectMake(round((s.width - ls.width) / 2), top, ls.width, ls.height);
 }
 
 - (void)showStatusAfterDelay:(NSTimeInterval)delay {

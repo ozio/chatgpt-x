@@ -2,8 +2,9 @@
 #import "CGXTheme.h"
 #import "CGXGlyph.h"
 
-static UIColor *CGXDrawerInk(void) { return CGXHex(0xe6f2ec); }
-static UIColor *CGXDrawerDim(CGFloat a) { return CGXHexA(0xe6f2ec, a); }
+static UIColor *CGXDrawerInk(void) { return [CGXTheme isDark] ? CGXHex(0xececee) : CGXHex(0xe6f2ec); }
+static UIColor *CGXDrawerDim(CGFloat a) { return [CGXTheme isDark] ? CGXHexA(0xececf0, a) : CGXHexA(0xe6f2ec, a); }
+static UIColor *CGXDrawerGlyphTint(void) { return [CGXTheme isDark] ? CGXHex(0xc4c5c9) : CGXHex(0xcfe7da); }
 
 @implementation CGXDrawerItem
 @synthesize title = _title, glyph = _glyph, count = _count, dotColor = _dotColor, style = _style, current = _current, busy = _busy, userInfo = _userInfo, actionsAvailable = _actionsAvailable, accessibilityIdentifier = _accessibilityIdentifier;
@@ -29,29 +30,37 @@ static UIColor *CGXDrawerDim(CGFloat a) { return CGXHexA(0xe6f2ec, a); }
 
 typedef enum { CGXRowBgNormal, CGXRowBgPressed, CGXRowBgCurrent } CGXRowBg;
 
-// Row backgrounds are three shared stretchable images (normal, pressed, current)
-// in image views: a drawn background kept a bitmap per cell and was redrawn every
-// time a reused cell showed another chat.
-@interface CGXDrawerRowBackground : UIImageView { @public CGXRowBg _kind; }
+@interface CGXDrawerRowBackground : UIImageView { @public CGXRowBg _kind; BOOL _dark; }
 - (void)setKind:(CGXRowBg)kind;
 @end
 @implementation CGXDrawerRowBackground
-+ (UIImage *)imageForKind:(CGXRowBg)kind {
-    NSString *key = [NSString stringWithFormat:@"drawer-row-%d", kind];
++ (UIImage *)imageForKind:(CGXRowBg)kind dark:(BOOL)dark {
+    NSString *key = [NSString stringWithFormat:@"drawer-row-%d-%d", kind, dark];
     return [CGXTheme imageForKey:key size:CGSizeMake(4, 44) capInsets:UIEdgeInsetsMake(5, 1, 2, 1) drawing:^(CGContextRef ctx, CGRect b) {
         if (kind == CGXRowBgPressed) CGXDrawVerticalGradient(ctx, b, [NSArray arrayWithObjects:CGXHex(0x3a8a63), CGXHex(0x1d6a45), nil], nil);
         if (kind == CGXRowBgCurrent) {
-            CGContextSetFillColorWithColor(ctx, CGXHexA(0, .25).CGColor); CGContextFillRect(ctx, b);
-            CGXDrawVerticalGradient(ctx, CGRectMake(0, 0, b.size.width, 4), [NSArray arrayWithObjects:CGXHexA(0, .35), CGXHexA(0, 0), nil], nil);
+            CGContextSetFillColorWithColor(ctx, CGXHexA(0, dark ? .38 : .25).CGColor); CGContextFillRect(ctx, b);
+            CGXDrawVerticalGradient(ctx, CGRectMake(0, 0, b.size.width, 4), [NSArray arrayWithObjects:CGXHexA(0, dark ? .5 : .35), CGXHexA(0, 0), nil], nil);
         }
-        CGContextSetFillColorWithColor(ctx, CGXHexA(0xffffff, kind == CGXRowBgPressed ? .2 : .07).CGColor);
+        CGContextSetFillColorWithColor(ctx, CGXHexA(0xffffff, kind == CGXRowBgPressed ? .2 : (dark ? .055 : .07)).CGColor);
         CGContextFillRect(ctx, CGRectMake(0, 0, b.size.width, 1));
-        CGContextSetFillColorWithColor(ctx, CGXHexA(0, .35).CGColor);
+        CGContextSetFillColorWithColor(ctx, CGXHexA(0, dark ? .55 : .35).CGColor);
         CGContextFillRect(ctx, CGRectMake(0, b.size.height - 1, b.size.width, 1));
     }];
 }
-- (id)initWithKind:(CGXRowBg)k { if ((self = [super initWithImage:[CGXDrawerRowBackground imageForKind:k]])) { _kind = k; self.frame = CGRectMake(0, 0, 270, 44); } return self; }
-- (void)setKind:(CGXRowBg)kind { if (kind == _kind) return; _kind = kind; self.image = [CGXDrawerRowBackground imageForKind:kind]; }
+- (id)initWithKind:(CGXRowBg)k {
+    BOOL d = [CGXTheme isDark];
+    if ((self = [super initWithImage:[CGXDrawerRowBackground imageForKind:k dark:d]])) {
+        _kind = k; _dark = d; self.frame = CGRectMake(0, 0, CGXIsPad() ? 320 : 270, 44);
+    }
+    return self;
+}
+- (void)setKind:(CGXRowBg)kind {
+    BOOL d = [CGXTheme isDark];
+    if (kind == _kind && d == _dark) return;
+    _kind = kind; _dark = d;
+    self.image = [CGXDrawerRowBackground imageForKind:kind dark:d];
+}
 @end
 
 @interface CGXDrawerCell : UITableViewCell { @public UILabel *_count; UIImageView *_glyph; UIView *_dot; UIActivityIndicatorView *_spin; CGXDrawerItem *_item; }
@@ -89,10 +98,11 @@ typedef enum { CGXRowBgNormal, CGXRowBgPressed, CGXRowBgCurrent } CGXRowBg;
     CGXDrawerRowStyle s = item.style;
     self.textLabel.text = item.title;
     self.textLabel.font = s == CGXDrawerRowNav ? [UIFont boldSystemFontOfSize:16] : (s == CGXDrawerRowMore ? [UIFont boldSystemFontOfSize:14] : [UIFont systemFontOfSize:15]);
-    self.textLabel.textColor = s == CGXDrawerRowMore ? CGXDrawerDim(.7) : CGXDrawerInk();
+    self.textLabel.textColor = s == CGXDrawerRowMore ? CGXDrawerDim(.55) : CGXDrawerInk();
     self.textLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+    _count.textColor = CGXDrawerDim(.55);
     CGFloat gs = s == CGXDrawerRowChat ? 16 : 20;
-    _glyph.image = item.glyph ? [CGXGlyph imageNamed:item.glyph size:gs color:CGXHex(0xcfe7da)] : nil;
+    _glyph.image = item.glyph ? [CGXGlyph imageNamed:item.glyph size:gs color:CGXDrawerGlyphTint()] : nil;
     _glyph.hidden = item.glyph == nil;
     _count.text = item.count;
     _dot.hidden = !(s == CGXDrawerRowSub && item.dotColor && !item.glyph);
@@ -100,6 +110,7 @@ typedef enum { CGXRowBgNormal, CGXRowBgPressed, CGXRowBgCurrent } CGXRowBg;
     if (item.busy) [_spin startAnimating]; else [_spin stopAnimating];
     _spin.hidden = !item.busy;
     [(CGXDrawerRowBackground *)self.backgroundView setKind:item.current ? CGXRowBgCurrent : CGXRowBgNormal];
+    [(CGXDrawerRowBackground *)self.selectedBackgroundView setKind:CGXRowBgPressed];
     self.accessibilityLabel = item.count.length ? [NSString stringWithFormat:@"%@, %@", item.title, item.count] : item.title;
     self.accessibilityIdentifier = item.accessibilityIdentifier;
     self.accessibilityTraits = item.current ? (UIAccessibilityTraitButton | UIAccessibilityTraitSelected) : UIAccessibilityTraitButton;
@@ -130,12 +141,14 @@ typedef enum { CGXRowBgNormal, CGXRowBgPressed, CGXRowBgCurrent } CGXRowBg;
 @end
 @implementation CGXDrawerHeader
 - (id)initWithTitle:(NSString *)title {
+    CGFloat w = CGXIsPad() ? 320 : 270;
     if ((self = [super initWithImage:[CGXDrawerHeader backgroundImage]])) {
-        self.frame = CGRectMake(0, 0, 270, 24);
+        self.frame = CGRectMake(0, 0, w, 24);
         self.userInteractionEnabled = YES;
-        _label = [[UILabel alloc] initWithFrame:CGRectMake(14, 0, 242, 24)];
+        _label = [[UILabel alloc] initWithFrame:CGRectMake(14, 0, w - 28, 24)];
+        _label.autoresizingMask = UIViewAutoresizingFlexibleWidth;
         _label.backgroundColor = [UIColor clearColor];
-        NSDictionary *a = [NSDictionary dictionaryWithObjectsAndKeys:[UIFont boldSystemFontOfSize:11], NSFontAttributeName, CGXDrawerDim(.65), NSForegroundColorAttributeName, [NSNumber numberWithFloat:1], NSKernAttributeName, nil];
+        NSDictionary *a = [NSDictionary dictionaryWithObjectsAndKeys:[UIFont boldSystemFontOfSize:11], NSFontAttributeName, CGXDrawerDim([CGXTheme isDark] ? .5 : .65), NSForegroundColorAttributeName, [NSNumber numberWithFloat:1], NSKernAttributeName, nil];
         _label.attributedText = [[[NSAttributedString alloc] initWithString:[title uppercaseString] attributes:a] autorelease];
         _label.shadowColor = CGXHexA(0, .6);
         _label.shadowOffset = CGSizeMake(0, -1);
@@ -147,18 +160,19 @@ typedef enum { CGXRowBgNormal, CGXRowBgPressed, CGXRowBgCurrent } CGXRowBg;
     return self;
 }
 - (void)dealloc { [_label release]; [super dealloc]; }
-// Dark linen under a translucent gradient, as a 24-pt strip that stretches sideways.
 + (UIImage *)backgroundImage {
-    return [CGXTheme imageForKey:@"drawer-header" size:CGSizeMake(270, 24) capInsets:UIEdgeInsetsMake(0, 1, 0, 1) drawing:^(CGContextRef ctx, CGRect b) {
-        CGContextSetFillColorWithColor(ctx, [CGXTheme linenDarkColor].CGColor); CGContextFillRect(ctx, b);
-        CGXDrawVerticalGradient(ctx, b, [NSArray arrayWithObjects:CGXHexA(0, .18), CGXHexA(0, .32), nil], nil);
-        CGContextSetFillColorWithColor(ctx, CGXHexA(0xffffff, .06).CGColor); CGContextFillRect(ctx, CGRectMake(0, 0, b.size.width, 1));
-        CGContextSetFillColorWithColor(ctx, CGXHexA(0, .45).CGColor); CGContextFillRect(ctx, CGRectMake(0, b.size.height - 1, b.size.width, 1));
+    BOOL dark = [CGXTheme isDark];
+    return [CGXTheme imageForKey:(dark ? @"drawer-header-dark" : @"drawer-header") size:CGSizeMake(270, 24) capInsets:UIEdgeInsetsMake(0, 1, 0, 1) drawing:^(CGContextRef ctx, CGRect b) {
+        CGContextSetFillColorWithColor(ctx, [CGXTheme drawerBackgroundColor].CGColor); CGContextFillRect(ctx, b);
+        CGXDrawVerticalGradient(ctx, b, [NSArray arrayWithObjects:CGXHexA(0, dark ? .32 : .18), CGXHexA(0, dark ? .48 : .32), nil], nil);
+        CGContextSetFillColorWithColor(ctx, CGXHexA(0xffffff, dark ? .04 : .06).CGColor); CGContextFillRect(ctx, CGRectMake(0, 0, b.size.width, 1));
+        CGContextSetFillColorWithColor(ctx, CGXHexA(0, dark ? .6 : .45).CGColor); CGContextFillRect(ctx, CGRectMake(0, b.size.height - 1, b.size.width, 1));
     }];
 }
 @end
 
 @interface CGXDrawerFooter : UIControl { @public UILabel *_avatar, *_name, *_email; UIImageView *_gear; }
+- (void)applyAppearance;
 @end
 @implementation CGXDrawerFooter
 + (UIImage *)avatarImage {
@@ -184,15 +198,18 @@ typedef enum { CGXRowBgNormal, CGXRowBgPressed, CGXRowBgCurrent } CGXRowBg;
         _avatar.font = [UIFont boldSystemFontOfSize:13];
         _avatar.textAlignment = NSTextAlignmentCenter;
         _name = [[UILabel alloc] initWithFrame:CGRectMake(56, 8, f.size.width - 56 - 38, 19)];
+        _name.autoresizingMask = UIViewAutoresizingFlexibleWidth;
         _name.font = [UIFont boldSystemFontOfSize:15];
         _name.shadowColor = [UIColor blackColor]; _name.shadowOffset = CGSizeMake(0, -1);
         _email = [[UILabel alloc] initWithFrame:CGRectMake(56, 27, f.size.width - 56 - 38, 15)];
+        _email.autoresizingMask = UIViewAutoresizingFlexibleWidth;
         _email.font = [UIFont systemFontOfSize:12];
         for (UILabel *l in [NSArray arrayWithObjects:_avatar, _name, _email, nil]) { l.backgroundColor = [UIColor clearColor]; l.textColor = CGXDrawerInk(); l.userInteractionEnabled = NO; [self addSubview:l]; }
         _avatar.textColor = [UIColor whiteColor];
         _email.textColor = CGXDrawerDim(.6);
-        _gear = [[UIImageView alloc] initWithImage:[CGXGlyph imageNamed:@"gear" size:20 color:CGXHex(0xcfe7da)]];
+        _gear = [[UIImageView alloc] initWithImage:[CGXGlyph imageNamed:@"gear" size:20 color:CGXDrawerGlyphTint()]];
         _gear.frame = CGRectMake(f.size.width - 12 - 20, 15, 20, 20);
+        _gear.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
         _gear.alpha = .75;
         [self addSubview:_gear];
         self.isAccessibilityElement = YES;
@@ -201,14 +218,24 @@ typedef enum { CGXRowBgNormal, CGXRowBgPressed, CGXRowBgCurrent } CGXRowBg;
     return self;
 }
 - (void)dealloc { [_avatar release]; [_name release]; [_email release]; [_gear release]; [super dealloc]; }
+- (void)applyAppearance {
+    _name.textColor = CGXDrawerInk();
+    _email.textColor = CGXDrawerDim(.55);
+    _gear.image = [CGXGlyph imageNamed:@"gear" size:20 color:CGXDrawerGlyphTint()];
+    [self setNeedsDisplay];
+}
 - (void)setHighlighted:(BOOL)h { [super setHighlighted:h]; [self setNeedsDisplay]; }
 - (void)drawRect:(CGRect)rect {
     CGContextRef ctx = UIGraphicsGetCurrentContext();
     CGRect b = self.bounds;
-    NSArray *c = self.highlighted ? [NSArray arrayWithObjects:CGXHex(0x3a8a63), CGXHex(0x1d6a45), nil] : [NSArray arrayWithObjects:CGXHex(0x2c5143), CGXHex(0x183a2d), nil];
+    BOOL dark = [CGXTheme isDark];
+    NSArray *c = self.highlighted
+        ? [NSArray arrayWithObjects:CGXHex(0x3a8a63), CGXHex(0x1d6a45), nil]
+        : (dark ? [NSArray arrayWithObjects:CGXHex(0x3b3c40), CGXHex(0x1e1f22), nil]
+                : [NSArray arrayWithObjects:CGXHex(0x2c5143), CGXHex(0x183a2d), nil]);
     CGXDrawVerticalGradient(ctx, b, c, nil);
-    CGContextSetFillColorWithColor(ctx, CGXHex(0x0a2219).CGColor); CGContextFillRect(ctx, CGRectMake(0, 0, b.size.width, 1));
-    CGContextSetFillColorWithColor(ctx, CGXHexA(0xffffff, .12).CGColor); CGContextFillRect(ctx, CGRectMake(0, 1, b.size.width, 1));
+    CGContextSetFillColorWithColor(ctx, (dark ? [UIColor blackColor] : CGXHex(0x0a2219)).CGColor); CGContextFillRect(ctx, CGRectMake(0, 0, b.size.width, 1));
+    CGContextSetFillColorWithColor(ctx, CGXHexA(0xffffff, dark ? .1 : .12).CGColor); CGContextFillRect(ctx, CGRectMake(0, 1, b.size.width, 1));
 }
 @end
 
@@ -220,7 +247,7 @@ typedef enum { CGXRowBgNormal, CGXRowBgPressed, CGXRowBgCurrent } CGXRowBg;
     CGXDrawerFooter *_footer;
     NSArray *_sections;
     NSString *_searchPlaceholder, *_accountName, *_accountEmail, *_accountInitials;
-    NSMutableDictionary *_headers; // section index and title → header view: plain tables ask again for every header that scrolls in
+    NSMutableDictionary *_headers;
 }
 @end
 
@@ -231,22 +258,35 @@ typedef enum { CGXRowBgNormal, CGXRowBgPressed, CGXRowBgCurrent } CGXRowBg;
     if ((self = [super initWithNibName:nil bundle:nil])) {
         _showsSearch = YES;
         _searchPlaceholder = [CGXKitL(@"Search chats") copy];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyAppearance) name:CGXThemeAppearanceDidChangeNotification object:nil];
     }
     return self;
 }
 
 - (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
     _search.delegate = nil; _table.delegate = nil; _table.dataSource = nil;
     [_search release]; [_table release]; [_footer release];
     [_sections release]; [_headers release]; [_searchPlaceholder release]; [_accountName release]; [_accountEmail release]; [_accountInitials release];
     [super dealloc];
 }
 
+- (void)applyAppearance {
+    if (!self.isViewLoaded) return;
+    self.view.backgroundColor = [CGXTheme drawerBackgroundColor];
+    [CGXTheme styleDarkSearchBar:_search];
+    [_footer applyAppearance];
+    [_headers removeAllObjects];
+    [_table reloadData];
+}
+
 - (void)loadView {
-    UIView *v = [[[UIView alloc] initWithFrame:CGRectMake(0, 0, 270, 460)] autorelease];
-    v.backgroundColor = [CGXTheme linenDarkColor];
+    CGFloat w = CGXIsPad() ? 320 : 270;
+    UIView *v = [[[UIView alloc] initWithFrame:CGRectMake(0, 0, w, 460)] autorelease];
+    v.backgroundColor = [CGXTheme drawerBackgroundColor];
+    v.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     self.view = v;
-    _search = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, 270, 44)];
+    _search = [[UISearchBar alloc] initWithFrame:CGRectMake(0, 0, w, 44)];
     _search.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     _search.delegate = self;
     [CGXTheme styleDarkSearchBar:_search];
@@ -258,13 +298,13 @@ typedef enum { CGXRowBgNormal, CGXRowBgPressed, CGXRowBgCurrent } CGXRowBg;
     _table.rowHeight = 44;
     _table.dataSource = self;
     _table.delegate = self;
-    _table.autoresizingMask = UIViewAutoresizingFlexibleHeight;
+    _table.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     _table.scrollsToTop = NO;
     [v addSubview:_table];
     UILongPressGestureRecognizer *press = [[[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(pressed:)] autorelease];
     [_table addGestureRecognizer:press];
-    _footer = [[CGXDrawerFooter alloc] initWithFrame:CGRectMake(0, 0, 270, 50)];
-    _footer.autoresizingMask = UIViewAutoresizingFlexibleTopMargin;
+    _footer = [[CGXDrawerFooter alloc] initWithFrame:CGRectMake(0, 0, w, 50)];
+    _footer.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin;
     [_footer addTarget:self action:@selector(tapAccount) forControlEvents:UIControlEventTouchUpInside];
     [v addSubview:_footer];
     [self applyAccount];
@@ -273,9 +313,10 @@ typedef enum { CGXRowBgNormal, CGXRowBgPressed, CGXRowBgCurrent } CGXRowBg;
 
 - (void)viewWillLayoutSubviews {
     [super viewWillLayoutSubviews];
-    CGFloat h = self.view.bounds.size.height, top = _showsSearch ? 44 : 0;
-    _table.frame = CGRectMake(0, top, 270, h - top - 50);
-    _footer.frame = CGRectMake(0, h - 50, 270, 50);
+    CGFloat w = self.view.bounds.size.width, h = self.view.bounds.size.height, top = _showsSearch ? 44 : 0;
+    _search.frame = CGRectMake(0, 0, w, 44);
+    _table.frame = CGRectMake(0, top, w, h - top - 50);
+    _footer.frame = CGRectMake(0, h - 50, w, 50);
 }
 
 - (NSArray *)sections { return _sections; }

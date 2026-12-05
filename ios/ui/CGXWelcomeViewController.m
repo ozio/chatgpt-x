@@ -16,17 +16,23 @@
 @implementation CGXWelcomeViewController
 @synthesize state = _state, statusText = _statusText, appTitle = _appTitle, message = _message, footnote = _footnote, signUpAvailable = _signUpAvailable, delegate = _delegate;
 
-// Bare white embossed mark on the dark linen. The 108×110 canvas, and the mark
-// centred where the old 96 pt tile was (54, 52), keep CGXLaunchView and
-// ios/ui/tools/render-launch.swift in place: 104 pt mark at (2, 0).
 + (UIImage *)logoImage {
+    if (CGXIsPad()) {
+        return [CGXTheme imageForKey:@"welcome-mark-pad" size:CGSizeMake(154, 156) capInsets:UIEdgeInsetsZero drawing:^(CGContextRef ctx, CGRect b) {
+            (void)ctx; (void)b;
+            [CGXTheme drawBrandMark:CGXBrandMarkEmbossedWhite inRect:CGRectMake(2, 0, 150, 150) grey:NO];
+        }];
+    }
     return [CGXTheme imageForKey:@"welcome-mark" size:CGSizeMake(108, 110) capInsets:UIEdgeInsetsZero drawing:^(CGContextRef ctx, CGRect b) {
         (void)ctx; (void)b;
         [CGXTheme drawBrandMark:CGXBrandMarkEmbossedWhite inRect:CGRectMake(2, 0, 104, 104) grey:NO];
     }];
 }
 
-+ (CGFloat)logoTopForHeight:(CGFloat)height { return height > 500 ? 56 : 30; }
++ (CGFloat)logoTopForHeight:(CGFloat)height {
+    if (CGXIsPad()) return height > 800 ? 190 : 110;
+    return height > 500 ? 56 : 30;
+}
 
 static UILabel *CGXWelcomeLabel(UIFont *font, UIColor *color) {
     UILabel *l = [[UILabel alloc] initWithFrame:CGRectZero];
@@ -58,16 +64,17 @@ static UILabel *CGXWelcomeLabel(UIFont *font, UIColor *color) {
 
 - (void)loadView {
     UIView *v = [[[UIView alloc] initWithFrame:[UIScreen mainScreen].applicationFrame] autorelease];
-    v.backgroundColor = [CGXTheme linenDarkColor];
+    v.backgroundColor = [CGXTheme drawerBackgroundColor];
     self.view = v;
     _logo = [[UIImageView alloc] initWithImage:[CGXWelcomeViewController logoImage]];
     _logo.isAccessibilityElement = NO;
     [v addSubview:_logo];
-    _titleLabel = CGXWelcomeLabel([UIFont boldSystemFontOfSize:28], [UIColor whiteColor]);
+    BOOL pad = CGXIsPad();
+    _titleLabel = CGXWelcomeLabel([UIFont boldSystemFontOfSize:(pad ? 34 : 28)], [UIColor whiteColor]);
     _titleLabel.accessibilityTraits = UIAccessibilityTraitHeader;
-    _messageLabel = CGXWelcomeLabel([UIFont systemFontOfSize:15], CGXHexA(0xe6f2ec, .8));
-    _statusLabel = CGXWelcomeLabel([UIFont boldSystemFontOfSize:14], CGXHexA(0xe6f2ec, .9));
-    _footLabel = CGXWelcomeLabel([UIFont systemFontOfSize:12], CGXHexA(0xe6f2ec, .6));
+    _messageLabel = CGXWelcomeLabel([UIFont systemFontOfSize:(pad ? 18 : 15)], CGXHexA(0xe6f2ec, .8));
+    _statusLabel = CGXWelcomeLabel([UIFont boldSystemFontOfSize:(pad ? 15 : 14)], CGXHexA(0xe6f2ec, .9));
+    _footLabel = CGXWelcomeLabel([UIFont systemFontOfSize:(pad ? 13 : 12)], CGXHexA(0xe6f2ec, .6));
     for (UILabel *l in [NSArray arrayWithObjects:_titleLabel, _messageLabel, _statusLabel, _footLabel, nil]) [v addSubview:l];
     _lamp = [[CGXLampView alloc] initWithDiameter:9];
     [v addSubview:_lamp];
@@ -120,26 +127,36 @@ static UILabel *CGXWelcomeLabel(UIFont *font, UIColor *color) {
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     CGFloat w = self.view.bounds.size.width, h = self.view.bounds.size.height;
-    BOOL tall = h > 500;
+    BOOL pad = CGXIsPad(), tall = h > 500;
     CGRect lf = _logo.frame; lf.origin = CGPointMake(round((w - lf.size.width) / 2), [CGXWelcomeViewController logoTopForHeight:h]); _logo.frame = lf;
-    CGFloat y = CGRectGetMaxY(lf) + 14;
-    _titleLabel.frame = CGRectMake(20, y, w - 40, 34); y += 40;
-    CGFloat mh = CGXMeasureText(_messageLabel.text, _messageLabel.font, w - 60).height;
-    _messageLabel.frame = CGRectMake(30, y, w - 60, mh);
-    CGFloat fh = CGXMeasureText(_footLabel.text, _footLabel.font, w - 48).height;
-    _footLabel.frame = CGRectMake(24, h - 16 - fh, w - 48, fh);
-    CGFloat by = h - 16 - fh - (tall ? 30 : 18) - 44;
-    if (!_signUp.hidden) { _signUp.frame = CGRectMake(20, by, w - 40, 44); by -= 54; }
-    _signIn.frame = CGRectMake(20, by, w - 40, 44);
-    CGFloat sh = _statusLabel.hidden ? 0 : CGXMeasureText(_statusLabel.text, _statusLabel.font, w - 70).height;
+    CGFloat y = CGRectGetMaxY(lf) + (pad ? 22 : 14);
+    _titleLabel.frame = CGRectMake(20, y, w - 40, pad ? 40 : 34); y += pad ? 48 : 40;
+    CGFloat msgW = pad ? MIN(480, w - 60) : (w - 60);
+    CGFloat mh = CGXMeasureText(_messageLabel.text, _messageLabel.font, msgW).height;
+    _messageLabel.frame = CGRectMake(round((w - msgW) / 2), y, msgW, mh);
+    CGFloat footW = pad ? MIN(480, w - 48) : (w - 48);
+    CGFloat fh = CGXMeasureText(_footLabel.text, _footLabel.font, footW).height;
+    CGFloat footBottom = pad ? 40 : 16;
+    _footLabel.frame = CGRectMake(round((w - footW) / 2), h - footBottom - fh, footW, fh);
+    CGFloat btnW = pad ? MIN(360, w - 40) : (w - 40);
+    CGFloat btnX = round((w - btnW) / 2);
+    CGFloat by = pad ? (h - (h > 800 ? 150 : 110) - 44) : (h - 16 - fh - (tall ? 30 : 18) - 44);
+    if (!_signUp.hidden) { _signUp.frame = CGRectMake(btnX, by, btnW, 44); by -= 54; }
+    _signIn.frame = CGRectMake(btnX, by, btnW, 44);
+    CGFloat statusW = pad ? MIN(420, w - 70) : (w - 70);
+    CGFloat sh = _statusLabel.hidden ? 0 : CGXMeasureText(_statusLabel.text, _statusLabel.font, statusW).height;
     if (_state == CGXWelcomeChecking) {
         _spinner.center = CGPointMake(w / 2, by + 6);
-        _statusLabel.frame = CGRectMake(35, by + 26, w - 70, sh);
+        _statusLabel.frame = CGRectMake(round((w - statusW) / 2), by + 26, statusW, sh);
     } else {
-        _statusLabel.frame = CGRectMake(44, by - 14 - sh, w - 70, sh);
-        _lamp.center = CGPointMake(32, _statusLabel.frame.origin.y + 9);
+        CGFloat sx = round((w - statusW) / 2);
+        _statusLabel.frame = CGRectMake(sx + 10, by - 14 - sh, statusW - 10, sh);
+        _lamp.center = CGPointMake(sx, _statusLabel.frame.origin.y + 9);
     }
 }
+
+- (BOOL)shouldAutorotate { return CGXIsPad(); }
+- (NSUInteger)supportedInterfaceOrientations { return CGXIsPad() ? UIInterfaceOrientationMaskAll : UIInterfaceOrientationMaskPortrait; }
 
 - (void)setState:(CGXWelcomeState)state { _state = state; [self refresh]; }
 - (void)setState:(CGXWelcomeState)state text:(NSString *)text { _state = state; [_statusText release]; _statusText = [text copy]; [self refresh]; }

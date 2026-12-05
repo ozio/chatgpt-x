@@ -31,7 +31,7 @@
 }
 @end
 
-@interface CGXActivitySheet () {
+@interface CGXActivitySheet () <UIPopoverControllerDelegate> {
     UIView *_dim;
     CGXActivityPanel *_panel;
     UILabel *_title;
@@ -39,7 +39,8 @@
     NSArray *_items;
     NSMutableArray *_cells;
     NSString *_cancelTitle;
-    BOOL _dismissing;
+    UIPopoverController *_popover;
+    BOOL _dismissing, _popoverMode;
 }
 @end
 
@@ -141,6 +142,7 @@
 }
 
 - (void)dealloc {
+    _popover.delegate = nil; [_popover release];
     [_dim release]; [_panel release]; [_title release]; [_cancel release];
     [_items release]; [_cells release]; [_cancelTitle release];
     [super dealloc];
@@ -154,13 +156,14 @@
     NSUInteger rows = (_items.count + perRow - 1) / perRow;
     CGFloat y = _title ? 12 + 16 + 10 : 16;
     y += rows * (62 + 26 + 12);
-    return y + 4 + 44 + 16;
+    return _popoverMode ? (y + 6) : (y + 4 + 44 + 16);
 }
 
 - (void)layoutSubviews {
     [super layoutSubviews];
     CGFloat w = self.bounds.size.width, ph = [self panelHeightForWidth:w];
-    if (!_dismissing) _panel.frame = CGRectMake(0, self.bounds.size.height - ph, w, ph);
+    if (_popoverMode) _panel.frame = self.bounds;
+    else if (!_dismissing) _panel.frame = CGRectMake(0, self.bounds.size.height - ph, w, ph);
     CGFloat y = 16;
     if (_title) { _title.frame = CGRectMake(10, 12, w - 20, 16); y = 12 + 16 + 10; }
     NSUInteger perRow = MAX(1, (NSUInteger)((w - 20) / 74));
@@ -171,7 +174,52 @@
         [[_cells objectAtIndex:i] setFrame:CGRectMake(x0 + col * 74, y + row * 100, 74, 88)];
     }
     NSUInteger rows = (_cells.count + perRow - 1) / perRow;
-    _cancel.frame = CGRectMake(20, y + rows * 100 + 4, w - 40, 44);
+    _cancel.hidden = _popoverMode;
+    if (!_popoverMode) _cancel.frame = CGRectMake(20, y + rows * 100 + 4, w - 40, 44);
+}
+
+- (UIPopoverController *)makePopover {
+    _popoverMode = YES;
+    _dim.hidden = YES;
+    _cancel.hidden = YES;
+    NSUInteger cols = MIN(4, MAX(1, _items.count));
+    CGFloat w = MAX(260, cols * 76 + 24);
+    CGFloat h = [self panelHeightForWidth:w];
+    UIViewController *vc = [[[UIViewController alloc] init] autorelease];
+    self.frame = CGRectMake(0, 0, w, h);
+    self.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    vc.view = self;
+    vc.contentSizeForViewInPopover = CGSizeMake(w, h);
+    UIPopoverController *pop = [[UIPopoverController alloc] initWithContentViewController:vc];
+    pop.delegate = self;
+    pop.popoverContentSize = CGSizeMake(w, h);
+    return [pop autorelease];
+}
+
+- (void)showFromRect:(CGRect)rect inView:(UIView *)view {
+    if (!CGXIsPad() || !view || CGRectIsEmpty(rect)) { [self showInView:view]; return; }
+    [_popover release];
+    _popover = [[self makePopover] retain];
+    [self retain]; // kept alive until popover closes
+    [_popover presentPopoverFromRect:rect inView:view permittedArrowDirections:UIPopoverArrowDirectionAny animated:YES];
+}
+
+- (void)showFromBarButtonItem:(UIBarButtonItem *)item inView:(UIView *)fallbackView {
+    if (!CGXIsPad() || !item) { [self showInView:fallbackView]; return; }
+    [_popover release];
+    _popover = [[self makePopover] retain];
+    [self retain];
+    [_popover presentPopoverFromBarButtonItem:item permittedArrowDirections:UIPopoverArrowDirectionAny animated:YES];
+}
+
+- (void)popoverControllerDidDismissPopover:(UIPopoverController *)popoverController {
+    (void)popoverController;
+    if (_dismissing) return;
+    _dismissing = YES;
+    _popover.delegate = nil;
+    [_popover release]; _popover = nil;
+    if ([_delegate respondsToSelector:@selector(activitySheetDidCancel:)]) [_delegate activitySheetDidCancel:self];
+    [self release];
 }
 
 - (void)showInView:(UIView *)view {
@@ -188,10 +236,20 @@
 - (void)dismissThen:(void (^)(void))then {
     if (_dismissing) return;
     _dismissing = YES;
+    void (^after)(void) = [[then copy] autorelease];
+    if (_popover) {
+        UIPopoverController *pop = _popover;
+        _popover = nil;
+        pop.delegate = nil;
+        [pop dismissPopoverAnimated:YES];
+        [pop release];
+        if (after) after();
+        [self release];
+        return;
+    }
     [self retain];
     CGRect end = _panel.frame;
     end.origin.y = self.bounds.size.height;
-    void (^after)(void) = [[then copy] autorelease];
     [UIView animateWithDuration:.32 delay:0 options:UIViewAnimationOptionCurveEaseOut animations:^{ _panel.frame = end; _dim.alpha = 0; } completion:^(BOOL finished) {
         [self removeFromSuperview];
         if (after) after();

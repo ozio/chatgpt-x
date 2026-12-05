@@ -82,9 +82,10 @@ UIViewController *CGXChatCreateSelectController(CGXAPICore *core, NSDictionary *
     NSDictionary *chosen = nil;
     for (NSDictionary *d in sources) if ([[d objectForKey:@"url"] isEqual:source.URL.absoluteString]) { chosen = d; break; }
     void (^o)(NSDictionary *) = [[open copy] autorelease];
+    [open release]; open = nil; // the block retains the presenting conversation
     [sheet dismissViewControllerAnimated:YES completion:^{ if (o && chosen) o(chosen); }];
 }
-- (void)sourcesSheetDidFinish:(CGXSourcesSheet *)sender { [NSNotificationCenter.defaultCenter removeObserver:self]; [sender dismissViewControllerAnimated:YES completion:nil]; }
+- (void)sourcesSheetDidFinish:(CGXSourcesSheet *)sender { [NSNotificationCenter.defaultCenter removeObserver:self]; [open release]; open = nil; [sender dismissViewControllerAnimated:YES completion:nil]; }
 - (void)iconsLoaded:(NSNotification *)note { NSMutableArray *items=[NSMutableArray array]; for(NSDictionary *d in sources){ CGXSourceItem *s=[CGXSourceItem sourceWithTitle:d[@"title"] host:d[@"host"] URL:[NSURL URLWithString:d[@"url"]]];s.icon=CGXChatFavicon(d[@"url"],NO);[items addObject:s]; } _sheet.sources=items; [_sheet.tableView reloadData]; }
 - (void)dealloc { [NSNotificationCenter.defaultCenter removeObserver:self]; [_sheet release]; [open release]; [sources release]; [super dealloc]; }
 @end
@@ -101,7 +102,7 @@ void CGXChatPresentSources(UIViewController *host, NSArray *sources, void (^open
     UINavigationController *nav = [CGXSourcesSheet navigationControllerWithSources:items delegate:current];
     current->_sheet=[(CGXSourcesSheet *)nav.topViewController retain];
     [NSNotificationCenter.defaultCenter addObserver:current selector:@selector(iconsLoaded:) name:CGXChatFaviconDidLoadNotification object:nil];
-    [host presentViewController:nav animated:YES completion:nil];
+    [CGXTheme presentFormSheet:nav fromViewController:host animated:YES completion:nil];
 }
 
 // «Размер текста»: the kit slider over a live sample answer.
@@ -195,6 +196,7 @@ void CGXChatSignIn(id<CGXChatUIHost> host, CGXAPICore *core, UIView *view) {
     _selected = (NSUInteger)p.row;
     if (_choose) _choose(_selected);
     [CGXTheme styleGroupedTableView:t];
+    if (self.navigationController) [CGXTheme styleNavigationBar:self.navigationController.navigationBar variant:[CGXTheme defaultBarVariant]];
     [t reloadData];
 }
 - (void)dealloc { [_options release]; [_footer release]; [_choose release]; [super dealloc]; }
@@ -232,8 +234,10 @@ void CGXChatSignIn(id<CGXChatUIHost> host, CGXAPICore *core, UIView *view) {
 }
 - (void)loadView {
     UIView *v = [[[UIView alloc] initWithFrame:UIScreen.mainScreen.applicationFrame] autorelease];
-    v.backgroundColor = [UIColor whiteColor];
+    v.backgroundColor = [CGXTheme paperBackgroundColor];
     _tv = [[UITextView alloc] initWithFrame:v.bounds];
+    _tv.backgroundColor = [CGXTheme paperBackgroundColor];
+    _tv.keyboardAppearance = [CGXTheme isDark] ? UIKeyboardAppearanceAlert : UIKeyboardAppearanceDefault;
     _tv.font = CGXTextViewFont([UIFont systemFontOfSize:17]);
     _tv.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     // iOS 6 -setText: turns line breaks into spaces; the attributed setter keeps them.
@@ -247,11 +251,13 @@ void CGXChatSignIn(id<CGXChatUIHost> host, CGXAPICore *core, UIView *view) {
     self.navigationItem.leftBarButtonItem = [[[UIBarButtonItem alloc] initWithTitle:CGXL(@"Cancel") style:UIBarButtonItemStyleBordered target:self action:@selector(cancel)] autorelease];
     self.navigationItem.rightBarButtonItem = [[[UIBarButtonItem alloc] initWithTitle:CGXL(@"Done") style:UIBarButtonItemStyleDone target:self action:@selector(done)] autorelease];
 }
+- (BOOL)shouldAutorotate { return YES; }
+- (NSUInteger)supportedInterfaceOrientations { return CGXIsPad() ? UIInterfaceOrientationMaskAll : UIInterfaceOrientationMaskPortrait; }
 - (void)viewDidLoad {
     [super viewDidLoad];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(keyboard:) name:UIKeyboardWillChangeFrameNotification object:nil];
 }
-- (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; [CGXTheme styleNavigationBar:self.navigationController.navigationBar variant:CGXBarVariantJade]; }
+- (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; [CGXTheme styleNavigationBar:self.navigationController.navigationBar variant:[CGXTheme defaultBarVariant]]; }
 - (void)viewDidAppear:(BOOL)animated { [super viewDidAppear:animated]; [_tv becomeFirstResponder]; if (_selection.location != NSNotFound && NSMaxRange(_selection) <= _tv.text.length) _tv.selectedRange = _selection; }
 - (void)keyboard:(NSNotification *)n {
     NSValue *v = [n.userInfo objectForKey:UIKeyboardFrameEndUserInfoKey];

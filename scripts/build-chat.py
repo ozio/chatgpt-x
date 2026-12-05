@@ -111,7 +111,7 @@ if yozora:
   shutil.copyfile(engineRoot/'app/fonts'/name,fonts/name)
  shutil.copyfile(engineRoot/'app/ca-bundle.crt',app/'yozora-roots.pem')
 else:shutil.copytree(runtime,app/'WebPort',symlinks=True)
-for source,name in [(roots,'roots.pem'),(R/'support/native-api/contracts.json','contracts.json'),(R/'ios/chat/Resources/chat-web.js','chat-web.js'),(R/'ios/standalone/web-session-app/Resources/web-session-probe.js','web-session-probe.js'),(R/'ios/chat/Resources/Default.png','Default.png'),(R/'ios/chat/Resources/Default@2x.png','Default@2x.png'),(R/'ios/chat/Resources/Default-568h@2x.png','Default-568h@2x.png')]:shutil.copyfile(source,app/name)
+for source,name in [(roots,'roots.pem'),(R/'support/native-api/contracts.json','contracts.json'),(R/'ios/chat/Resources/chat-web.js','chat-web.js'),(R/'ios/standalone/web-session-app/Resources/web-session-probe.js','web-session-probe.js'),(R/'ios/chat/Resources/Default.png','Default.png'),(R/'ios/chat/Resources/Default@2x.png','Default@2x.png'),(R/'ios/chat/Resources/Default-568h@2x.png','Default-568h@2x.png')]+[(R/'ios/chat/Resources'/n,n) for n in ['Default-Portrait~ipad.png','Default-Portrait@2x~ipad.png','Default-Landscape~ipad.png','Default-Landscape@2x~ipad.png']]:shutil.copyfile(source,app/name)
 shutil.copyfile(resources/'MinimalSentinelCore.js',app/'MinimalSentinelCore.js')
 subprocess.run(['node',str(R/'scripts/build-stock-preparation.mjs'),str(resources/'MinimalSentinelCore.js'),str(app/'StockPreparation'),str(roots)],cwd=R,check=True)
 # Conversation service registry extensions and the admission tiers, from the captured snapshot (default-denied writes).

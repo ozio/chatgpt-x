@@ -97,11 +97,11 @@ static UIImage *CGXPINBoxImage(void) {
 
 - (void)loadView {
     UIView *v = [[[UIView alloc] initWithFrame:[UIScreen mainScreen].applicationFrame] autorelease];
-    v.backgroundColor = [CGXTheme linenDarkColor];
+    v.backgroundColor = [CGXTheme drawerBackgroundColor];
     self.view = v;
     _titleLabel = [[UILabel alloc] initWithFrame:CGRectZero];
     _titleLabel.backgroundColor = [UIColor clearColor];
-    _titleLabel.font = [UIFont boldSystemFontOfSize:17];
+    _titleLabel.font = [UIFont boldSystemFontOfSize:(CGXIsPad() ? 19 : 17)];
     _titleLabel.textColor = CGXHex(0xe6f2ec);
     _titleLabel.shadowColor = [UIColor blackColor]; _titleLabel.shadowOffset = CGSizeMake(0, -1);
     _titleLabel.textAlignment = NSTextAlignmentCenter;
@@ -117,7 +117,7 @@ static UIImage *CGXPINBoxImage(void) {
         UILabel *dot = [[[UILabel alloc] initWithFrame:CGRectMake(i * 64, 0, 52, 52)] autorelease];
         dot.backgroundColor = [UIColor clearColor];
         dot.font = [UIFont systemFontOfSize:30];
-        dot.textColor = [CGXTheme inkColor];
+        dot.textColor = CGXHex(0x1d2924);
         dot.textAlignment = NSTextAlignmentCenter;
         [_boxes addSubview:dot];
         [_boxLabels addObject:dot];
@@ -131,6 +131,12 @@ static UIImage *CGXPINBoxImage(void) {
     [v addSubview:_messageLabel];
     _keypad = [[UIView alloc] initWithFrame:CGRectZero];
     _keypad.backgroundColor = CGXHex(0x1d2124);
+    if (CGXIsPad()) {
+        _keypad.layer.cornerRadius = 8;
+        _keypad.layer.borderWidth = 1;
+        _keypad.layer.borderColor = CGXHex(0x0c0d0e).CGColor;
+        _keypad.clipsToBounds = YES;
+    }
     NSArray *keys = [NSArray arrayWithObjects:@"1", @"2", @"3", @"4", @"5", @"6", @"7", @"8", @"9", @"", @"0", @"⌫", nil];
     for (NSUInteger i = 0; i < keys.count; i++) {
         CGXPINKey *k = [[[CGXPINKey alloc] initWithKey:[keys objectAtIndex:i]] autorelease];
@@ -151,6 +157,22 @@ static UIImage *CGXPINBoxImage(void) {
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
     CGFloat w = self.view.bounds.size.width, h = self.view.bounds.size.height;
+    if (CGXIsPad()) {
+        CGFloat kw = MIN(390, w - 40);
+        CGFloat totalH = 24 + 16 + 53 + 12 + 36 + 18 + 216;
+        CGFloat top = MAX(24, floor((h - totalH) / 2));
+        _titleLabel.frame = CGRectMake(20, top, w - 40, 24);
+        CGRect bf = CGRectMake(round((w - 4 * 52 - 3 * 12) / 2), top + 40, 4 * 52 + 3 * 12, 53);
+        _boxes.center = CGPointMake(CGRectGetMidX(bf), CGRectGetMidY(bf));
+        _messageLabel.frame = CGRectMake(30, CGRectGetMaxY(bf) + 12, w - 60, 36);
+        _keypad.frame = CGRectMake(round((w - kw) / 2), CGRectGetMaxY(_messageLabel.frame) + 18, kw, 216);
+        for (CGXPINKey *k in _keypad.subviews) {
+            NSInteger i = k.tag, col = i % 3, row = i / 3;
+            CGFloat x0 = round(kw * col / 3), x1 = round(kw * (col + 1) / 3);
+            k.frame = CGRectMake(x0, 1 + row * 54, x1 - x0, 54);
+        }
+        return;
+    }
     CGFloat top = h > 400 ? 30 : 14;
     _titleLabel.frame = CGRectMake(10, top, w - 20, 22);
     CGRect bf = CGRectMake(round((w - 4 * 52 - 3 * 12) / 2), top + 38, 4 * 52 + 3 * 12, 53);
@@ -163,6 +185,9 @@ static UIImage *CGXPINBoxImage(void) {
         k.frame = CGRectMake(x0, 1 + row * 54, x1 - x0, 54);
     }
 }
+
+- (BOOL)shouldAutorotate { return CGXIsPad(); }
+- (NSUInteger)supportedInterfaceOrientations { return CGXIsPad() ? UIInterfaceOrientationMaskAll : UIInterfaceOrientationMaskPortrait; }
 
 - (NSString *)currentTitle {
     if (_titleText.length) return _titleText;

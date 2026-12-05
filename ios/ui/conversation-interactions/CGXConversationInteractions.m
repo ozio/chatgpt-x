@@ -449,7 +449,7 @@ static NSData *DecodeEncodedImage(NSString *s) {
     if ([p isEqual:@"shared"]) { // one-use token → validated vault URLs → the system sheet (completed stays false)
         NSArray *urls = gExportResolver && _images.token ? gExportResolver(_images.token) : nil;
         if (!urls.count) { [self say:CGXL(@"The image could not be prepared for sharing.")]; return; }
-        [(_viewer ?: [_host interactionPresenter]) presentViewController:[[[UIActivityViewController alloc] initWithActivityItems:urls applicationActivities:nil] autorelease] animated:YES completion:nil]; return;
+        [CGXTheme presentActivityController:[[[UIActivityViewController alloc] initWithActivityItems:urls applicationActivities:nil] autorelease] fromViewController:(_viewer ?: [_host interactionPresenter]) anchorView:nil]; return;
     }
     if ([p isEqual:@"saved"]) { [CGXHUD showText:CGXL(@"Saved to Photos.") kind:CGXHUDDone inView:[self hud] seconds:0]; return; }
     if ([p isEqual:@"uncertain"]) { [self say:CGXL(@"The photo may already be saved. It is not saved again; check Photos.")]; return; }
@@ -731,7 +731,7 @@ static NSData *DecodeEncodedImage(NSString *s) {
     }] autorelease];
     editor.selection = sel;
     [binding openRestoring:^(NSRange r) { editor.selection = r; }];
-    [[_host interactionPresenter] presentViewController:[[[UINavigationController alloc] initWithRootViewController:editor] autorelease] animated:YES completion:nil];
+    [CGXTheme presentFormSheet:[[[UINavigationController alloc] initWithRootViewController:editor] autorelease] fromViewController:[_host interactionPresenter] animated:YES completion:nil];
     return YES;
 }
 

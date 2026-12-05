@@ -1,4 +1,5 @@
 #import "CGXActionSheet.h"
+#import "../CGXTheme.h"
 #import "../../localization/CGXLocalization.h"
 
 // The choice is delivered once, AFTER the sheet is gone (-didDismissWithButtonIndex:). On iOS 6
@@ -23,8 +24,7 @@ static NSMutableSet *gPresentedActionSheets;
 - (void)dealloc { [chosen release]; [super dealloc]; }
 @end
 
-void CGXShowActionSheet(UIView *view, NSString *title, NSArray *buttons, NSString *destructive, void (^chosen)(NSInteger, NSString *)) {
-    if (!view) return;
+static UIActionSheet *CGXBuildActionSheet(NSString *title, NSArray *buttons, NSString *destructive, void (^chosen)(NSInteger, NSString *)) {
     if (!gPresentedActionSheets) gPresentedActionSheets = [NSMutableSet new];
     CGXActionSheetDelegate *current = [[[CGXActionSheetDelegate alloc] init] autorelease];
     current->chosen = [chosen copy];
@@ -32,6 +32,28 @@ void CGXShowActionSheet(UIView *view, NSString *title, NSArray *buttons, NSStrin
     UIActionSheet *s = [[[UIActionSheet alloc] initWithTitle:title delegate:current cancelButtonTitle:nil destructiveButtonTitle:destructive otherButtonTitles:nil] autorelease];
     current->first = destructive ? 1 : 0;
     for (NSString *b in buttons) [s addButtonWithTitle:b];
-    s.cancelButtonIndex = [s addButtonWithTitle:CGXL(@"Cancel")];
+    if (!CGXIsPad()) {
+        s.cancelButtonIndex = [s addButtonWithTitle:CGXL(@"Cancel")];
+    }
+    return s;
+}
+
+void CGXShowActionSheet(UIView *view, NSString *title, NSArray *buttons, NSString *destructive, void (^chosen)(NSInteger index, NSString *title)) {
+    if (!view) return;
+    UIActionSheet *s = CGXBuildActionSheet(title, buttons, destructive, chosen);
     [s showInView:view];
+}
+
+void CGXShowActionSheetFromBarButtonItem(UIBarButtonItem *item, UIView *fallbackView, NSString *title, NSArray *buttons, NSString *destructive, void (^chosen)(NSInteger index, NSString *title)) {
+    if (!item && !fallbackView) return;
+    UIActionSheet *s = CGXBuildActionSheet(title, buttons, destructive, chosen);
+    if (CGXIsPad() && item) [s showFromBarButtonItem:item animated:YES];
+    else [s showInView:fallbackView];
+}
+
+void CGXShowActionSheetFromRect(CGRect rect, UIView *view, NSString *title, NSArray *buttons, NSString *destructive, void (^chosen)(NSInteger index, NSString *title)) {
+    if (!view) return;
+    UIActionSheet *s = CGXBuildActionSheet(title, buttons, destructive, chosen);
+    if (CGXIsPad() && !CGRectIsEmpty(rect)) [s showFromRect:rect inView:view animated:YES];
+    else [s showInView:view];
 }

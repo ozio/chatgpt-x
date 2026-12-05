@@ -2,7 +2,7 @@
 // with ios/ui/CGXLaunchView.m and CGXWelcomeViewController +logoImage):
 //   swift ios/ui/tools/render-launch.swift "$PWD" ios/chat/Resources
 // Writes Default.png (320×480), Default@2x.png (640×960) and Default-568h@2x.png
-// (640×1136). The system draws its status bar over the top 20 pt; the app's root
+// (640×1136), plus the four iPad images. The system draws its status bar over the top 20 pt; the app's root
 // view starts below it, so the layout is in view coordinates shifted by 20 pt and
 // the linen pattern starts at the view origin, as UIKit draws it. Only the mark is
 // drawn: no title or status text (user decision, 10 November 2026).
@@ -32,13 +32,13 @@ func put(_ c: CGContext, _ img: CGImage, _ r: CGRect) {
     c.draw(img, in: CGRect(origin: .zero, size: r.size)); c.restoreGState()
 }
 
-func render(width: CGFloat, height: CGFloat, scale: CGFloat, name: String) {
+func render(width: CGFloat, height: CGFloat, scale: CGFloat, name: String, statusBar: CGFloat = 20) {
     let pw = Int(width * scale), ph = Int(height * scale)
     let space = CGColorSpaceCreateDeviceRGB()
     guard let c = CGContext(data: nil, width: pw, height: ph, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { fatalError() }
     c.translateBy(x: 0, y: CGFloat(ph)); c.scaleBy(x: scale, y: -scale) // points, origin top-left
     c.interpolationQuality = .medium
-    let statusBar: CGFloat = 20, h = height - statusBar, w = width
+    let h = height - statusBar, w = width
     c.translateBy(x: 0, y: statusBar)                                   // root view coordinates
 
     // dark linen (UIColor colorWithPatternImage:), phase at the view origin
@@ -47,16 +47,23 @@ func render(width: CGFloat, height: CGFloat, scale: CGFloat, name: String) {
     var y = -t
     while y < h { var x: CGFloat = 0; while x < w { put(c, linen, CGRect(x: x, y: y, width: t, height: t)); x += t }; y += t }
 
-    // light: vignette, then the jade spotlight around the mark; CGXLaunchView
-    // +logoTopForHeight: puts the mark centre (canvas 54, 52) on the middle of the view
+    // light: one radial gradient from the mark centre to the corners (radius = half
+    // the diagonal): jade glow .28 eases out by 60 %, black eases in from 25 % to .45;
+    // CGXLaunchView +lightImageForSize: builds the same 13 stops.
+    // CGXLaunchView +logoTopForHeight: puts the mark centre (canvas 54, 52) on the middle of the view
     let top = (h / 2).rounded() - 52
-    let mid = CGPoint(x: w / 2, y: h / 2)
-    let vignette = CGGradient(colorSpace: space, colorComponents: [0, 0, 0, 0, 0, 0, 0, 0.45], locations: [0.55, 1], count: 2)!
-    c.drawRadialGradient(vignette, startCenter: mid, startRadius: 0, endCenter: mid, endRadius: 0.65 * h, options: [.drawsAfterEndLocation])
+    func ease(_ x: CGFloat) -> CGFloat { let x = min(max(x, 0), 1); return x * x * (3 - 2 * x) }
     let r = CGFloat(0x3f) / 255, g = CGFloat(0xd0) / 255, b = CGFloat(0x8a) / 255
-    let spot = CGGradient(colorSpace: space, colorComponents: [r, g, b, 0.28, r, g, b, 0], locations: [0, 1], count: 2)!
+    var comps: [CGFloat] = [], locs: [CGFloat] = []
+    for i in 0..<13 {
+        let u = CGFloat(i) / 12
+        let glow = 0.28 * (1 - ease(u / 0.6)), shade = 0.45 * ease((u - 0.25) / 0.75)
+        let a = 1 - (1 - glow) * (1 - shade), k = a > 0 ? glow * (1 - shade) / a : 0
+        locs.append(u); comps += [r * k, g * k, b * k, a]
+    }
+    let light = CGGradient(colorSpace: space, colorComponents: comps, locations: locs, count: 13)!
     let centre = CGPoint(x: w / 2, y: top + 52)
-    c.drawRadialGradient(spot, startCenter: centre, startRadius: 0, endCenter: centre, endRadius: 170, options: [])
+    c.drawRadialGradient(light, startCenter: centre, startRadius: 0, endCenter: centre, endRadius: (w * w + h * h).squareRoot() / 2, options: [.drawsAfterEndLocation])
 
     // logo: CGXWelcomeViewController +logoImage (108×110 canvas): the bare white embossed
     // mark, 104 pt at (2, 0), no tile, clip, stroke or drop shadow (the artwork has its own)
@@ -73,3 +80,9 @@ func render(width: CGFloat, height: CGFloat, scale: CGFloat, name: String) {
 render(width: 320, height: 480, scale: 1, name: "Default.png")
 render(width: 320, height: 480, scale: 2, name: "Default@2x.png")
 render(width: 320, height: 568, scale: 2, name: "Default-568h@2x.png")
+// iPad launch images leave the status bar out (768×1004, 1024×748), so the image is
+// the root view itself.
+render(width: 768, height: 1004, scale: 1, name: "Default-Portrait~ipad.png", statusBar: 0)
+render(width: 768, height: 1004, scale: 2, name: "Default-Portrait@2x~ipad.png", statusBar: 0)
+render(width: 1024, height: 748, scale: 1, name: "Default-Landscape~ipad.png", statusBar: 0)
+render(width: 1024, height: 748, scale: 2, name: "Default-Landscape@2x~ipad.png", statusBar: 0)

@@ -9,7 +9,7 @@
 @synthesize sourceIcons = _sourceIcons;
 @synthesize actions = _actions, sourcesCount = _sourcesCount, pagerIndex = _pagerIndex, pagerCount = _pagerCount, speaking = _speaking, delegate = _delegate;
 
-+ (CGFloat)height { return 36; }
++ (CGFloat)height { return CGXIsPad() ? 40 : 36; }
 
 + (UIImage *)pressedImage {
     return [CGXTheme imageForKey:@"actionbar-pressed" size:CGSizeMake(4, 4) capInsets:UIEdgeInsetsMake(1, 1, 1, 1) drawing:^(CGContextRef ctx, CGRect r) {
@@ -21,8 +21,6 @@
     if ((self = [super initWithFrame:frame])) {
         self.opaque = NO;
         self.backgroundColor = [UIColor clearColor];
-        // One shared stretchable image instead of -drawRect: every answer used to
-        // carry and redraw its own bar bitmap whenever a cell was configured.
         _bg = [[UIImageView alloc] initWithImage:[CGXActionBar backgroundImage]];
         [self addSubview:_bg];
         _buttons = [[NSMutableArray alloc] init];
@@ -46,7 +44,6 @@
 
 - (BOOL)isEmpty { return (_actions & 0x1f) == 0 && _sourcesCount == 0 && _pagerCount < 2; }
 
-// Reused cells set every property on each configure: rebuild only on a real change.
 - (void)setActions:(NSUInteger)a { if (a == _actions) return; _actions = a; [self rebuild]; }
 - (void)setSourcesCount:(NSUInteger)n { if (n == _sourcesCount) return; _sourcesCount = n; [self rebuild]; }
 - (void)setPagerIndex:(NSUInteger)i { if (i == _pagerIndex) return; _pagerIndex = i; [self rebuild]; }
@@ -73,8 +70,7 @@
         if (!(_actions & spec[i].a)) continue;
         UIButton *b = [UIButton buttonWithType:UIButtonTypeCustom];
         BOOL on = spec[i].a == CGXAnswerActionSpeak && _speaking;
-        // dark: prototype keeps #5d6f66 glyphs; lightened here for contrast on #22302a (kit extension)
-        UIColor *glyphColor = on ? ([CGXTheme isDark] ? CGXHex(0x6fd29d) : [CGXTheme jadeColor]) : ([CGXTheme isDark] ? CGXHex(0x8fa39a) : CGXHex(0x5d6f66));
+        UIColor *glyphColor = on ? ([CGXTheme isDark] ? CGXHex(0x6fd29d) : [CGXTheme jadeColor]) : ([CGXTheme isDark] ? CGXHex(0x9a9ba0) : CGXHex(0x5d6f66));
         [b setImage:[CGXGlyph imageNamed:[NSString stringWithUTF8String:spec[i].glyph] size:18 color:glyphColor] forState:UIControlStateNormal];
         [b setBackgroundImage:[CGXActionBar pressedImage] forState:UIControlStateHighlighted];
         b.adjustsImageWhenHighlighted = NO;
@@ -109,14 +105,14 @@
 
 - (void)layoutSubviews {
     [super layoutSubviews];
-    // Five actions + pager + "Источники N" overflow 278 pt: fall back to "3" and "1/2".
     [self applyTitles:NO];
-    CGFloat need = _buttons.count * 34 + (_sources.hidden ? 0 : [self sourcesWidth]) + (_pager.hidden ? 0 : [self pagerWidth] + 6);
+    CGFloat bw = CGXIsPad() ? 44 : 34;
+    CGFloat need = _buttons.count * bw + (_sources.hidden ? 0 : [self sourcesWidth]) + (_pager.hidden ? 0 : [self pagerWidth] + 6);
     if (need > self.bounds.size.width) [self applyTitles:YES];
     _sources.accessibilityLabel = [NSString stringWithFormat:CGXKitL(@"Sources: %lu"), (unsigned long)_sourcesCount];
     CGFloat x = 0, h = self.bounds.size.height;
     _bg.frame = self.bounds;
-    for (UIButton *b in _buttons) { b.frame = CGRectMake(x, 1, 34, h - 1); x += 34; }
+    for (UIButton *b in _buttons) { b.frame = CGRectMake(x, 1, bw, h - 1); x += bw; }
     CGFloat right = self.bounds.size.width;
     if (!_sources.hidden) {
         CGFloat w = [self sourcesWidth];
@@ -129,11 +125,10 @@
     }
 }
 
-// Bottom corners follow the card (radius 10 outside, 9 inside its border). The bar
-// is always 35 pt tall; only the middle column stretches sideways.
 + (UIImage *)backgroundImage {
     BOOL dark = [CGXTheme isDark];
-    return [CGXTheme imageForKey:(dark ? @"actionbar-bg-dark" : @"actionbar-bg-light") size:CGSizeMake(24, 35) capInsets:UIEdgeInsetsMake(0, 11, 0, 11) drawing:^(CGContextRef ctx, CGRect b) {
+    CGFloat h = CGXIsPad() ? 39 : 35;
+    return [CGXTheme imageForKey:(dark ? (CGXIsPad() ? @"actionbar-bg-graphite-pad" : @"actionbar-bg-graphite") : (CGXIsPad() ? @"actionbar-bg-light-pad" : @"actionbar-bg-light")) size:CGSizeMake(24, h) capInsets:UIEdgeInsetsMake(0, 11, 0, 11) drawing:^(CGContextRef ctx, CGRect b) {
         CGMutablePathRef p = CGPathCreateMutable();
         CGFloat r = 9, maxX = CGRectGetMaxX(b), maxY = CGRectGetMaxY(b);
         CGPathMoveToPoint(p, NULL, 0, 0);
@@ -143,8 +138,8 @@
         CGPathCloseSubpath(p);
         CGContextAddPath(ctx, p);
         CGContextClip(ctx);
-        CGXDrawVerticalGradient(ctx, b, [NSArray arrayWithObjects:CGXHex(dark ? 0x22302a : 0xfbfcfb), CGXHex(dark ? 0x1a2621 : 0xf0f4f2), nil], nil);
-        CGContextSetFillColorWithColor(ctx, CGXHex(dark ? 0x2c3d35 : 0xe3e9e6).CGColor);
+        CGXDrawVerticalGradient(ctx, b, [NSArray arrayWithObjects:CGXHex(dark ? 0x26272a : 0xfbfcfb), CGXHex(dark ? 0x1e1f22 : 0xf0f4f2), nil], nil);
+        CGContextSetFillColorWithColor(ctx, CGXHex(dark ? 0x333438 : 0xe3e9e6).CGColor);
         CGContextFillRect(ctx, CGRectMake(0, 0, b.size.width, 1));
         CGPathRelease(p);
     }];

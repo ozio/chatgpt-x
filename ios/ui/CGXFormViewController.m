@@ -34,8 +34,9 @@ static UIFont *CGXFormFieldFont(void) { return [UIFont systemFontOfSize:[CGXThem
 static UIImage *CGXFormChevron(void) {
     BOOL dark = [CGXTheme isDark];
     return [CGXTheme imageForKey:(dark ? @"form-chevron-d" : @"form-chevron") size:CGSizeMake(10, 14) capInsets:UIEdgeInsetsZero drawing:^(CGContextRef ctx, CGRect r) {
+        (void)r;
         CGContextSetLineWidth(ctx, 3); CGContextSetLineCap(ctx, kCGLineCapSquare); CGContextSetLineJoin(ctx, kCGLineJoinMiter);
-        CGContextSetStrokeColorWithColor(ctx, CGXHex(dark ? 0x6b7f75 : 0x878787).CGColor);
+        CGContextSetStrokeColorWithColor(ctx, CGXHex(dark ? 0x787a80 : 0x878787).CGColor);
         CGContextMoveToPoint(ctx, 2.5, 2.5); CGContextAddLineToPoint(ctx, 7, 7); CGContextAddLineToPoint(ctx, 2.5, 11.5); CGContextStrokePath(ctx);
     }];
 }
@@ -72,6 +73,8 @@ static UIImage *CGXFormLeadingCheck(BOOL on) {
     [n addObserver:self selector:@selector(looksChanged:) name:CGXThemeTextSizeDidChangeNotification object:nil];
     [self renderBusy]; [self renderHeader];
 }
+- (BOOL)shouldAutorotate { return YES; }
+- (NSUInteger)supportedInterfaceOrientations { return CGXIsPad() ? UIInterfaceOrientationMaskAll : UIInterfaceOrientationMaskPortrait; }
 - (void)looksChanged:(NSNotification *)n { (void)n; if (!self.isViewLoaded) return; [CGXTheme styleGroupedTableView:self.tableView]; [self renderHeader]; [self.tableView reloadData]; }
 - (void)setSections:(NSArray *)sections {
     NSArray *s = [(sections ? sections : [NSArray array]) copy];
@@ -249,6 +252,7 @@ static UIImage *CGXFormLeadingCheck(BOOL on) {
             c.textLabel.text = nil; c.detailTextLabel.text = nil;
             UITextField *f = (UITextField *)[c.contentView viewWithTag:71];
             f.font = CGXFormFieldFont(); f.textColor = [CGXTheme inkColor]; f.placeholder = row.placeholder.length ? row.placeholder : row.title; f.enabled = enabled;
+            f.keyboardAppearance = [CGXTheme isDark] ? UIKeyboardAppearanceAlert : UIKeyboardAppearanceDefault;
             if (row != _editing || !f.isFirstResponder) f.text = row.text;
             objc_setAssociatedObject(f, &kRCFormRowKey, row, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             f.accessibilityLabel = row.title; f.accessibilityIdentifier = row.identifier; c.isAccessibilityElement = NO;
@@ -257,6 +261,7 @@ static UIImage *CGXFormLeadingCheck(BOOL on) {
             c.textLabel.text = nil; c.detailTextLabel.text = nil;
             UITextView *v = (UITextView *)[c.contentView viewWithTag:72];
             v.editable = enabled;
+            v.keyboardAppearance = [CGXTheme isDark] ? UIKeyboardAppearanceAlert : UIKeyboardAppearanceDefault;
             if (row != _editing || !v.isFirstResponder) v.attributedText = [[[NSAttributedString alloc] initWithString:(row.text ? row.text : @"") attributes:CGXTextViewAttributes(CGXFormFieldFont(), [CGXTheme inkColor])] autorelease];
             objc_setAssociatedObject(v, &kRCFormRowKey, row, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             v.accessibilityLabel = row.title; v.accessibilityHint = row.placeholder; v.accessibilityIdentifier = row.identifier; c.isAccessibilityElement = NO;

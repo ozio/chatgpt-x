@@ -260,7 +260,11 @@ static CGFloat CGXViewHeight(UIView *v, CGFloat width) {
 }
 
 - (CGFloat)layoutForWidth:(CGFloat)width apply:(BOOL)apply {
-    CGFloat cardX = 10, cardW = width - 20, x = cardX + 12, w = cardW - 24, y = 9;
+    BOOL pad = CGXIsPad();
+    CGFloat colW = MIN(width, [CGXTheme readingColumnMaxWidth]);
+    CGFloat colX = floor((width - colW) / 2);
+    CGFloat margin = pad ? 22 : 10, padX = pad ? 16 : 12;
+    CGFloat cardX = colX + margin, cardW = colW - margin * 2, x = cardX + padX, w = cardW - padX * 2, y = pad ? 12 : 9;
     if (apply) { _icon.frame = CGRectMake(x, y, 16, 16); _who.frame = CGRectMake(x + 22, y, w - 22, 16); }
     y += 16 + 4;
     if ([self showsThinkRow]) {
@@ -318,9 +322,10 @@ static CGFloat CGXViewHeight(UIView *v, CGFloat width) {
     }
     BOOL bar = [self showsBar];
     _bar.hidden = !bar;
-    if (bar) { if (apply) _bar.frame = CGRectMake(cardX + 1, y + 9, cardW - 2, 35); y += 9 + 35 + 1; }
-    else y += 10;
-    return y + 12;
+    CGFloat bh = [CGXActionBar height] - 1;
+    if (bar) { if (apply) _bar.frame = CGRectMake(cardX + 1, y + (pad ? 12 : 9), cardW - 2, bh); y += (pad ? 12 : 9) + bh + 1; }
+    else y += (pad ? 12 : 10);
+    return y + (pad ? 14 : 12);
 }
 
 - (CGFloat)heightForWidth:(CGFloat)width { return [self layoutForWidth:width apply:NO]; }
@@ -350,7 +355,12 @@ static CGFloat CGXViewHeight(UIView *v, CGFloat width) {
 }
 - (void)updateCardBackground {
     if (_dying) return;
-    CGRect f = CGRectMake(10, 0, MAX(0, self.bounds.size.width - 20), MAX(0, self.bounds.size.height - 12 + 3));
+    BOOL pad = CGXIsPad();
+    CGFloat w = self.bounds.size.width;
+    CGFloat colW = MIN(w, [CGXTheme readingColumnMaxWidth]);
+    CGFloat colX = floor((w - colW) / 2);
+    CGFloat margin = pad ? 22 : 10, bottomGap = pad ? 14 : 12;
+    CGRect f = CGRectMake(colX + margin, 0, MAX(0, colW - margin * 2), MAX(0, self.bounds.size.height - bottomGap + 3));
     // iOS 6.1.4 (device): a stretchable image in a UIImageView smaller than its caps
     // (a card that has no size yet) crashed later in UIKit. Show it only when it fits.
     BOOL fits = f.size.width >= 30 && f.size.height >= 33;

@@ -33,6 +33,7 @@
 #import "../CGXContent.h"
 #import <objc/runtime.h>
 #import "CGXTheme.h"
+#import "CGXRevealController.h"
 #import "CGXGlyph.h"
 #import "CGXTitleView.h"
 #import "CGXBannerView.h"
@@ -74,7 +75,7 @@ enum { CGXSheetRetry = 1, CGXSheetCheck, CGXSheetLink, CGXSheetMore, CGXSheetSou
 
 #pragma mark - Controller
 
-@interface CGXChatConversationController()<UITableViewDataSource,UITableViewDelegate,UIActionSheetDelegate,CGXComposerViewDelegate,CGXAnswerCardViewDelegate,CGXUserMessageViewDelegate,CGXCodeBlockViewDelegate,CGXDictationModelDelegate,CGXActivitySheetDelegate,CGXChatModelDelegate,CGXConversationInteractionHost,CGXVoiceConversationHost>{
+@interface CGXChatConversationController()<UITableViewDataSource,UITableViewDelegate,UIActionSheetDelegate,UIPopoverControllerDelegate,CGXComposerViewDelegate,CGXAnswerCardViewDelegate,CGXUserMessageViewDelegate,CGXCodeBlockViewDelegate,CGXDictationModelDelegate,CGXActivitySheetDelegate,CGXChatModelDelegate,CGXConversationInteractionHost,CGXVoiceConversationHost>{
  CGXAPICore*_core;CGXChatConversationState*_state;CGXGenerationActions*_actions;CGXDictationModel*_dictation;
  id<CGXChatConversationHost>_host;NSString*_conversationTitle;NSDictionary*_summary;
  UITableView*_table;CGXRefreshControl*_refresh;CGXBottomRefreshView*_bottomRefresh;CGXScrollToBottomButton*_toBottom;NSString*_lastRowSignature;CGXComposerView*_composer;CGXTitleView*_titleView;CGXBannerView*_banner;CGXEmptyChatView*_empty;
@@ -83,7 +84,7 @@ enum { CGXSheetRetry = 1, CGXSheetCheck, CGXSheetLink, CGXSheetMore, CGXSheetSou
  CGFloat _keyboardHeight;CGRect _keyboardFrame;NSUInteger _editorEpoch;BOOL _busy,_draftPrepared,_sendRequested,_sessionReady,_disposed,_stickToBottom,_stopped,_dictationDone,_dictationInserted;
  NSUInteger _windowStart;BOOL _windowSet;NSMutableDictionary*_cards;NSMutableArray*_cardOrder;NSMutableArray*_rowHeights; // per-row heights of _rows (NSNull: not measured yet)
  NSDictionary*_pendingRecovery;NSString*_recoveryOperation;BOOL _recoveryLatched,_hydrateLatched,_recoveryHydrate,_hydrating,_recoveryOff;
- NSTimer*_historyPoll;NSUInteger _historyPolls,_historyReads,_historyRefreshes,_historyReadSuccesses;NSTimer*_streamTimer,*_clock;NSDate*_sendStarted,*_dictationStarted;NSDictionary*_sheetRow;NSURL*_sheetURL;NSArray*_sheetSources;
+ NSTimer*_historyPoll;NSUInteger _historyPolls,_historyReads,_historyRefreshes,_historyReadSuccesses;NSTimer*_streamTimer,*_clock;UIActionSheet*_openSheet;NSDate*_sendStarted,*_dictationStarted;NSDictionary*_sheetRow;NSURL*_sheetURL;NSArray*_sheetSources;
  // Draft files, downloads, shared model catalog, explicit web search mode, search status polling.
  UIActivityIndicatorView*_historySpinner;
  CGXDraftAttachments*_files;CGXAttachmentDownloads*_downloads;CGXModelCatalog*_catalog;NSTimer*_statusPoll;NSArray*_plusActions;NSString*_traySignature;
@@ -92,6 +93,9 @@ enum { CGXSheetRetry = 1, CGXSheetCheck, CGXSheetLink, CGXSheetMore, CGXSheetSou
  CGXVoiceConversationController*_voiceConversation;
  CGXConversationExtensionActions*_extensionActions; CGXReadAloudBar *_readAloud;
  CGXConversationFeatureActions*_accountFeatureActions; // Conversation actions detached before release
+ UIPopoverController*_popover;
+ UIBarButtonItem*_modelBarItem,*_actionsBarItem;
+ NSString*_padModelTitle;
 }
 @end
 
@@ -106,6 +110,7 @@ enum { CGXSheetRetry = 1, CGXSheetCheck, CGXSheetLink, CGXSheetMore, CGXSheetSou
   _files=[[CGXDraftAttachments alloc]initWithCore:core];_files.delegate=self;_downloads=[[CGXAttachmentDownloads alloc]initWithCore:core];_downloads.delegate=self;_conversationInteractions=[[CGXConversationInteractions alloc]initWithCore:core host:self];_accountFeatureActions=[[CGXConversationFeatureActions alloc]initWithCore:core host:self interactions:_conversationInteractions];_extensionActions=[[CGXConversationExtensionActions alloc]initWithCore:core host:self];
   NSNotificationCenter*nc=NSNotificationCenter.defaultCenter;
   for(NSString*name in @[CGXThemeTextSizeDidChangeNotification,CGXThemeAppearanceDidChangeNotification])[nc addObserver:self selector:@selector(lookChanged:)name:name object:nil];
+  [nc addObserver:self selector:@selector(revealLayoutChanged:)name:CGXRevealControllerLayoutDidChangeNotification object:nil];
   [nc addObserver:self selector:@selector(memoryWarning:)name:UIApplicationDidReceiveMemoryWarningNotification object:nil];
  }return self;
 }
@@ -130,7 +135,7 @@ enum { CGXSheetRetry = 1, CGXSheetCheck, CGXSheetLink, CGXSheetMore, CGXSheetSou
  _composer=[[CGXComposerView alloc]initWithFrame:CGRectMake(0,0,v.bounds.size.width,46)];_composer.delegate=self;_composer.placeholder=CGXL(@"Message");_composer.textView.accessibilityIdentifier=@"chat.composer";_composer.sendButton.accessibilityIdentifier=@"chat.send";_composer.micButton.accessibilityIdentifier=@"chat.dictation.open";[v addSubview:_composer];
  [_composer.dictationView.cancelButton addTarget:self action:@selector(dictationCancel)forControlEvents:UIControlEventTouchUpInside];[_composer.dictationView.doneButton addTarget:self action:@selector(dictationDone)forControlEvents:UIControlEventTouchUpInside];
  _composer.dictationView.cancelButton.accessibilityIdentifier=@"chat.dictation.discard";_composer.dictationView.doneButton.accessibilityIdentifier=@"chat.dictation.done";
- _titleView=[[CGXTitleView alloc]initWithFrame:CGRectMake(0,0,200,44)];_titleView.variant=CGXBarVariantJade;_titleView.animatesSubtitleAppearance=YES;[_titleView addTarget:self action:@selector(titleTapped)forControlEvents:UIControlEventTouchUpInside];self.navigationItem.titleView=_titleView;
+ _titleView=[[CGXTitleView alloc]initWithFrame:CGRectMake(0,0,CGXIsPad()?340:200,44)];_titleView.variant=CGXBarVariantJade;_titleView.animatesSubtitleAppearance=YES;[_titleView addTarget:self action:@selector(titleTapped)forControlEvents:UIControlEventTouchUpInside];self.navigationItem.titleView=_titleView;
  self.navigationItem.leftBarButtonItem=[self barGlyph:@"menu" action:@selector(toggleDrawer)label:CGXL(@"Chats")identifier:@"chat.drawer"];
  self.navigationItem.rightBarButtonItem=[self barGlyph:@"compose" action:@selector(newChat)label:CGXL(@"New chat")identifier:@"chat.new"];
  _refresh=[[CGXRefreshControl alloc]init];[_refresh addTarget:self action:@selector(refreshConversation:)forControlEvents:UIControlEventValueChanged];[_refresh attachToTableView:_table inViewController:self];_table.alwaysBounceVertical=YES;
@@ -198,8 +203,13 @@ static CGFloat CGXChatKeyboardInset(CGFloat current,BOOL inWindow,CGRect screen,
  [self updateKeyboardInset];NSTimeInterval d=[note.userInfo[UIKeyboardAnimationDurationUserInfoKey]doubleValue];UIViewAnimationCurve c=[note.userInfo[UIKeyboardAnimationCurveUserInfoKey]integerValue];
  [UIView animateWithDuration:d delay:0 options:(UIViewAnimationOptions)(c<<16)|UIViewAnimationOptionBeginFromCurrentState animations:^{[self layout];if(_keyboardHeight>0)[self scrollToBottom:NO];}completion:nil];
 }
+- (BOOL)shouldAutorotate{return YES;}
+- (NSUInteger)supportedInterfaceOrientations{return CGXIsPad()?UIInterfaceOrientationMaskAll:UIInterfaceOrientationMaskPortrait;}
+- (void)revealLayoutChanged:(NSNotification*)n{(void)n;[self renderActionsButton];}
+- (void)popoverControllerDidDismissPopover:(UIPopoverController*)popover{if(popover==_popover){_popover.delegate=nil;[_popover release];_popover=nil;}}
+- (void)dismissActivePopover{if(_popover){_popover.delegate=nil;[_popover dismissPopoverAnimated:NO];[_popover release];_popover=nil;}}
 - (void)forgetRowHeights{for(NSUInteger i=0;i<_rowHeights.count;i++)_rowHeights[i]=NSNull.null;}
-- (void)lookChanged:(NSNotification*)n{(void)n;[_heights removeAllObjects];[self forgetRowHeights];if(!self.isViewLoaded)return;self.view.backgroundColor=[CGXTheme contentBackgroundColor];[_rows release];_rows=nil;[_cards removeAllObjects];[_cardOrder removeAllObjects];[self render:NO];} // stage/size/appearance change the cells, not the rows
+- (void)lookChanged:(NSNotification*)n{(void)n;[_heights removeAllObjects];[self forgetRowHeights];if(!self.isViewLoaded)return;self.view.backgroundColor=[CGXTheme contentBackgroundColor];if(self.navigationController)[CGXTheme styleNavigationBar:self.navigationController.navigationBar variant:[self barVariant]];[_rows release];_rows=nil;[_cards removeAllObjects];[_cardOrder removeAllObjects];[self render:NO];} // stage/size/appearance change the cells, not the rows
 
 #pragma mark State → UI
 
@@ -331,10 +341,19 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
   if(auth&&!_catalog.loaded&&!_catalog.busy&&!_catalog.issue){_catalog.delegate=self;[_catalog load];}
   if(_catalog.loaded){sub=_catalog.title?:[_catalog titleForModel:_catalog.catalogDefaultModelId effort:nil];caret=sub.length>0;}
  }
- [_titleView setTitle:title subtitle:sub lamp:CGXLampOK showsLamp:NO caret:caret];_titleView.variant=[self barVariant];_titleView.accessibilityTraits=caret?UIAccessibilityTraitButton:UIAccessibilityTraitStaticText;_titleView.accessibilityHint=caret?CGXL(@"Chooses the model for the next messages"):nil;
- _titleView.accessibilityLabel=sub?[NSString stringWithFormat:@"%@, %@",title,sub]:title;_titleView.accessibilityIdentifier=@"chat.conversation.status";
+ if(CGXIsPad()){
+  BOOL modelChanged=(sub!=_padModelTitle)&&![sub isEqual:_padModelTitle];
+  if(modelChanged){[_padModelTitle release];_padModelTitle=[sub copy];}
+  [_titleView setTitle:title subtitle:nil lamp:CGXLampOK showsLamp:NO caret:NO];
+  _titleView.variant=[self barVariant];_titleView.accessibilityTraits=UIAccessibilityTraitHeader;_titleView.accessibilityHint=nil;
+  _titleView.accessibilityLabel=title;_titleView.accessibilityIdentifier=@"chat.conversation.status";
+  if(modelChanged)[self renderActionsButton];
+ }else{
+  [_titleView setTitle:title subtitle:sub lamp:CGXLampOK showsLamp:NO caret:caret];_titleView.variant=[self barVariant];_titleView.accessibilityTraits=caret?UIAccessibilityTraitButton:UIAccessibilityTraitStaticText;_titleView.accessibilityHint=caret?CGXL(@"Chooses the model for the next messages"):nil;
+  _titleView.accessibilityLabel=sub?[NSString stringWithFormat:@"%@, %@",title,sub]:title;_titleView.accessibilityIdentifier=@"chat.conversation.status";
+ }
  if(_state.sending&&!_clock){_clock=[NSTimer scheduledTimerWithTimeInterval:1 target:self selector:@selector(clockTick)userInfo:nil repeats:YES];}
- else if(!_state.sending&&_clock){[_clock invalidate];_clock=nil;}
+ else if(!_state.sending&&_clock&&!(_composer.dictating&&[_dictation.phase isEqual:@"recording"])){[_clock invalidate];_clock=nil;} // the dictation counter shares this timer
 }
 - (void)clockTick{[self renderTitle];if(_composer.dictating&&[_dictation.phase isEqual:@"recording"])_composer.dictationView.elapsed=_dictationStarted?-_dictationStarted.timeIntervalSinceNow:0;}
 
@@ -650,7 +669,7 @@ static BOOL CGXRecoveryString(id v){return[v isKindOfClass:NSString.class]&&[(NS
  [_conversationInteractions addPlusItems:items actions:actions];[_accountFeatureActions addPlusItems:items actions:actions];
  [_plusActions release];_plusActions=[actions copy];
  NSString*title=[self attachAvailable]?[NSString stringWithFormat:CGXL(@"Up to %lu files · %@ each"),(unsigned long)([_files.limits[@"maxCount"]unsignedIntegerValue]?:4),CGXFormatByteCount([_files.limits[@"maxBytes"]unsignedLongLongValue]?:8*1024*1024)]:nil;
- CGXActivitySheet*sheet=[[[CGXActivitySheet alloc]initWithTitle:title items:items]autorelease];sheet.delegate=self;sheet.accessibilityIdentifier=@"chat.plus.sheet";[sheet showInView:self.view.window?:self.view];
+ CGXActivitySheet*sheet=[[[CGXActivitySheet alloc]initWithTitle:title items:items]autorelease];sheet.delegate=self;sheet.accessibilityIdentifier=@"chat.plus.sheet";if(CGXIsPad())[sheet showFromRect:_composer.plusButton.frame inView:_composer];else[sheet showInView:self.view.window?:self.view];
 }
 - (void)activitySheet:(CGXActivitySheet*)sheet didSelectItemAtIndex:(NSUInteger)index{
  (void)sheet;if(index>=_plusActions.count)return;NSString*action=_plusActions[index];
@@ -715,9 +734,31 @@ static BOOL CGXRecoveryString(id v){return[v isKindOfClass:NSString.class]&&[(NS
   if(_disposed||_state.sending||!_sessionReady)return NO;if(!_state.optionsLocked)return YES;
   [CGXHUD showText:CGXL(@"The unsent message keeps its options and files until you send it again or send a new message.")kind:CGXHUDTextOnly inView:self.navigationController.view.window seconds:2];return NO;});
 }
+- (void)presentModelPicker{
+ if(CGXIsPad()){
+  [self dismissActivePopover];
+  UIViewController*picker=[self modelPicker];
+  // The popover is as tall as the list (a stock popover sizes to its content), never
+  // taller than the window leaves under the bar, so the modes are not cut off.
+  CGFloat h=400;
+  if([picker isKindOfClass:UITableViewController.class]){UITableView*t=((UITableViewController*)picker).tableView;t.frame=CGRectMake(0,0,320,2000);[t reloadData];[t layoutIfNeeded];if(t.contentSize.height>0)h=ceil(t.contentSize.height);}
+  CGFloat room=(self.view.window?self.view.window.bounds.size.height:1024)-150;
+  h=MAX(220,MIN(h,room));
+  picker.contentSizeForViewInPopover=CGSizeMake(320,h);
+  UINavigationController*nav=[[[UINavigationController alloc]initWithRootViewController:picker]autorelease];
+  [CGXTheme styleNavigationBar:nav.navigationBar variant:[CGXTheme defaultBarVariant]];
+  nav.contentSizeForViewInPopover=CGSizeMake(320,h+44);
+  _popover=[[UIPopoverController alloc]initWithContentViewController:nav];
+  _popover.delegate=self;
+  if(_modelBarItem)[_popover presentPopoverFromBarButtonItem:_modelBarItem permittedArrowDirections:UIPopoverArrowDirectionUp animated:YES];
+  else[_popover presentPopoverFromRect:_titleView.bounds inView:_titleView permittedArrowDirections:UIPopoverArrowDirectionUp animated:YES];
+  return;
+ }
+ [self.navigationController pushViewController:[self modelPicker]animated:YES];
+}
 - (void)titleTapped{
  if(![self modelsAvailable]||_state.sending||!_sessionReady||[self explainRetryLock])return;
- if(_catalog.loaded&&_catalog.items.count){[_composer resignFirstResponder];[self.navigationController pushViewController:[self modelPicker]animated:YES];return;}
+ if(_catalog.loaded&&_catalog.items.count){[_composer resignFirstResponder];[self presentModelPicker];return;}
  _wantsPicker=YES;_catalog.delegate=self;if(![_catalog load])return;[self renderTitle];
 }
 - (void)chatModelDidChange:(id)model{
@@ -725,7 +766,7 @@ static BOOL CGXRecoveryString(id v){return[v isKindOfClass:NSString.class]&&[(NS
  if(model==_downloads){[self render:NO];return;}
  if(model==_catalog){if(!_catalog.busy&&_catalog.loaded&&!_state.conversationId&&!_state.messages.count&&_sessionReady)[_accountFeatureActions newChatOpened]; // the Auto preference waits for the catalog (one bounded read, latched)
   if(_wantsPicker&&!_catalog.busy){_wantsPicker=NO;
-   if(_catalog.loaded&&_catalog.items.count&&self.view.window&&self.navigationController.topViewController==self){UIView*w=self.view.window;[self.navigationController pushViewController:[self modelPicker]animated:YES];
+   if(_catalog.loaded&&_catalog.items.count&&self.view.window&&self.navigationController.topViewController==self){UIView*w=self.view.window;[self presentModelPicker];
     if(_catalog.choiceDropped)[CGXHUD showText:CGXL(@"The previously chosen model option is no longer offered, so the default is used.")kind:CGXHUDTextOnly inView:w seconds:2.2];}
    else[CGXHUD showText:_catalog.issue?CGXChatErrorText(CGXAPIError(_catalog.issue,@"none")):CGXL(@"No models were received for this account.")kind:CGXHUDTextOnly inView:self.view.window seconds:1.6];}
   else if(self.navigationController.topViewController==self&&!_catalog.busy){ // an open picker reports its own result
@@ -744,8 +785,8 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
 - (void)composerViewDidTapExpand:(CGXComposerView*)v{
  (void)v;if([_conversationInteractions openEditorFromText:_composer.text])return; // composer.editor.* keeps text/selection bound to the draft
  NSDictionary*opened=[self editorContext]; // the fallback (no composer.editor.* binding) applies only into this exact context
-CGXChatTextEditorController*e=[[[CGXChatTextEditorController alloc]initWithTitle:CGXL(@"Message")text:_composer.text completion:^(NSString*text){if(!text||_disposed||![opened isEqual:[self editorContext]])return;_state.text=text;_composer.text=text;[self renderComposer];}]autorelease];
- [self presentViewController:[[[UINavigationController alloc]initWithRootViewController:e]autorelease]animated:YES completion:nil];
+ CGXChatTextEditorController*e=[[[CGXChatTextEditorController alloc]initWithTitle:CGXL(@"Message")text:_composer.text completion:^(NSString*text){if(!text||_disposed||![opened isEqual:[self editorContext]])return;_state.text=text;_composer.text=text;[self renderComposer];}]autorelease];
+ [CGXTheme presentFormSheet:[[[UINavigationController alloc]initWithRootViewController:e]autorelease]fromViewController:self animated:YES completion:nil];
 }
 
 #pragma mark Inline dictation
@@ -807,14 +848,14 @@ CGXChatTextEditorController*e=[[[CGXChatTextEditorController alloc]initWithTitle
 - (void)userMessageViewDidRequestEdit:(CGXUserMessageView*)v{
  NSDictionary*r=[self rowForView:v];if(![r[@"editable"]boolValue]||![_state canEditMessage:r[@"id"]])return;NSString*identifier=[[r[@"id"]copy]autorelease],*original=[[r[@"text"]copy]autorelease];[_composer resignFirstResponder];
  CGXChatTextEditorController*e=[[[CGXChatTextEditorController alloc]initWithTitle:CGXL(@"Edit message")text:original completion:^(NSString*text){if(!text||[text isEqual:original])return;[self editMessage:identifier text:text];}]autorelease];
- [self presentViewController:[[[UINavigationController alloc]initWithRootViewController:e]autorelease]animated:YES completion:nil];
+ [CGXTheme presentFormSheet:[[[UINavigationController alloc]initWithRootViewController:e]autorelease]fromViewController:self animated:YES completion:nil];
 }
 - (void)userMessageViewDidRequestCopy:(CGXUserMessageView*)v{NSDictionary*r=[self rowForView:v];[self copyText:r[@"text"]messageId:r[@"id"]announce:CGXL(@"Copied")];}
 - (void)userMessageViewDidTapBadge:(CGXUserMessageView*)v{
- NSDictionary*r=[self rowForView:v];UIActionSheet*s=nil;
- if([r[@"failed"]boolValue]&&_actions.canRetry){s=[[[UIActionSheet alloc]initWithTitle:CGXL(@"The message was not sent. Sending again is safe: it will be sent once.")delegate:self cancelButtonTitle:CGXL(@"Cancel")destructiveButtonTitle:nil otherButtonTitles:CGXL(@"Send again"),nil]autorelease];s.tag=CGXSheetRetry;}
- else if(_state.uncertain){s=[[[UIActionSheet alloc]initWithTitle:CGXL(@"The connection dropped after sending. Check the conversation history before sending again.")delegate:self cancelButtonTitle:CGXL(@"Cancel")destructiveButtonTitle:nil otherButtonTitles:CGXL(@"Check in history"),nil]autorelease];s.tag=CGXSheetCheck;}
- [s showInView:self.view.window?:self.view];
+ NSDictionary*r=[self rowForView:v];UIActionSheet*s=nil;NSString*cancel=CGXIsPad()?nil:CGXL(@"Cancel");
+ if([r[@"failed"]boolValue]&&_actions.canRetry){s=[[[UIActionSheet alloc]initWithTitle:CGXL(@"The message was not sent. Sending again is safe: it will be sent once.")delegate:self cancelButtonTitle:cancel destructiveButtonTitle:nil otherButtonTitles:CGXL(@"Send again"),nil]autorelease];s.tag=CGXSheetRetry;}
+ else if(_state.uncertain){s=[[[UIActionSheet alloc]initWithTitle:CGXL(@"The connection dropped after sending. Check the conversation history before sending again.")delegate:self cancelButtonTitle:cancel destructiveButtonTitle:nil otherButtonTitles:CGXL(@"Check in history"),nil]autorelease];s.tag=CGXSheetCheck;}
+ [self trackSheet:s];if(CGXIsPad()&&v.window)[s showFromRect:v.bounds inView:v animated:YES];else[s showInView:self.view.window?:self.view];
 }
 - (void)answerCardDidRequestCopy:(CGXAnswerCardView*)c{NSDictionary*r=[self rowForView:c];[self copyText:[c readableText]messageId:r[@"id"]announce:CGXL(@"Copied")];}
 - (void)answerCardDidTapContinue:(CGXAnswerCardView*)c{NSDictionary*r=[self rowForView:c];if(r)[_conversationInteractions continueRow:r];}
@@ -825,7 +866,7 @@ CGXChatTextEditorController*e=[[[CGXChatTextEditorController alloc]initWithTitle
  if([_conversationInteractions handleLink:url])return; // app routes (routes.resolve) and shared-chat links (shares.get) stay in the app
  NSString*safe=CGXContentSafeURL(url.absoluteString,NO);if(!safe){[CGXHUD showText:CGXL(@"This link cannot be opened.")kind:CGXHUDTextOnly inView:self.view.window seconds:1.5];return;}
  [_sheetURL release];_sheetURL=[[NSURL URLWithString:safe]retain];NSString*shown=_sheetURL.host?[_sheetURL.host stringByAppendingString:_sheetURL.path.length>1?_sheetURL.path:@""]:safe;(void)title;
- UIActionSheet*s=[[[UIActionSheet alloc]initWithTitle:shown delegate:self cancelButtonTitle:CGXL(@"Cancel")destructiveButtonTitle:nil otherButtonTitles:CGXL(@"Open in Safari"),CGXL(@"Copy link"),nil]autorelease];s.tag=CGXSheetLink;[s showInView:self.view.window?:self.view];
+ UIActionSheet*s=[[[UIActionSheet alloc]initWithTitle:shown delegate:self cancelButtonTitle:(CGXIsPad()?nil:CGXL(@"Cancel"))destructiveButtonTitle:nil otherButtonTitles:CGXL(@"Open in Safari"),CGXL(@"Copy link"),nil]autorelease];s.tag=CGXSheetLink;[self trackSheet:s];[s showInView:self.view.window?:self.view];
 }
 - (void)answerCardDidToggleReasoning:(CGXAnswerCardView*)card {
  NSDictionary*r=[self rowForView:card];if(!r[@"id"])return;
@@ -838,13 +879,14 @@ CGXChatTextEditorController*e=[[[CGXChatTextEditorController alloc]initWithTitle
  if(action==CGXAnswerActionCopy)[_extensionActions copyMarkdownRow:r];
  else if(action==CGXAnswerActionSpeak){[_conversationInteractions stopPlayback];[_extensionActions performMore:CGXL(@"Read aloud") row:r];}
  else if(action==CGXAnswerActionShare){
-  if(![_conversationInteractions canExportImagesForRow:r])[self shareText:[c readableText]];
+  if(![_conversationInteractions canExportImagesForRow:r])[self shareText:[c readableText]fromView:c.actionBar];
   else if(![[r[@"text"]stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]length])[_conversationInteractions exportImagesForRow:r destination:@"share"];
   else {NSDictionary*row=[[r copy]autorelease];NSString*text=[[c readableText]copy];NSUInteger epoch=_epoch;
-   CGXShowActionSheet(self.view.window?:self.view,CGXL(@"Share"),@[CGXL(@"Share image"),CGXL(@"Share text")],nil,^(NSInteger index,NSString*title){(void)title;if(_disposed||epoch!=_epoch)return;if(index==0)[_conversationInteractions exportImagesForRow:row destination:@"share"];else if(index==1)[self shareText:text];});[text release];}
+   if(CGXIsPad()&&c.actionBar.window)CGXShowActionSheetFromRect(c.actionBar.bounds,c.actionBar,CGXL(@"Share"),@[CGXL(@"Share image"),CGXL(@"Share text")],nil,^(NSInteger index,NSString*title){(void)title;if(_disposed||epoch!=_epoch)return;if(index==0)[_conversationInteractions exportImagesForRow:row destination:@"share"];else if(index==1)[self shareText:text fromView:c.actionBar];});
+   else CGXShowActionSheet(self.view.window?:self.view,CGXL(@"Share"),@[CGXL(@"Share image"),CGXL(@"Share text")],nil,^(NSInteger index,NSString*title){(void)title;if(_disposed||epoch!=_epoch)return;if(index==0)[_conversationInteractions exportImagesForRow:row destination:@"share"];else if(index==1)[self shareText:text];});[text release];}
  }
  else if(action==CGXAnswerActionSources){NSArray*sources=r[@"sources"];if(sources.count)[self showSources:sources messageId:r[@"id"]];}
- else if(action==CGXAnswerActionMore){[_sheetRow release];_sheetRow=[r retain];UIActionSheet*s=[[[UIActionSheet alloc]initWithTitle:nil delegate:self cancelButtonTitle:nil destructiveButtonTitle:nil otherButtonTitles:nil]autorelease];if([r[@"regenerate"]boolValue])[s addButtonWithTitle:CGXL(@"Regenerate")];if([[r[@"text"]stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]length]&&[self translateAvailable])[s addButtonWithTitle:CGXL(@"Translate")];if([self shareAvailable]&&!(c.actionBar.actions&CGXAnswerActionShare))[s addButtonWithTitle:CGXL(@"Share")];BOOL last=[r[@"index"]isKindOfClass:NSNumber.class]&&[r[@"index"]unsignedIntegerValue]+1==_state.messages.count;for(NSString*t in [_conversationInteractions moreTitlesForRow:r isLast:last])[s addButtonWithTitle:t];for(NSString*t in [_accountFeatureActions moreTitlesForRow:r isLast:last]){NSInteger button=[s addButtonWithTitle:t];if([t isEqual:CGXL(@"Report…")])s.destructiveButtonIndex=button;}s.cancelButtonIndex=[s addButtonWithTitle:CGXL(@"Cancel")];s.tag=CGXSheetMore;[s showInView:self.view.window?:self.view];}
+ else if(action==CGXAnswerActionMore){[_sheetRow release];_sheetRow=[r retain];UIActionSheet*s=[[[UIActionSheet alloc]initWithTitle:nil delegate:self cancelButtonTitle:nil destructiveButtonTitle:nil otherButtonTitles:nil]autorelease];if([r[@"regenerate"]boolValue])[s addButtonWithTitle:CGXL(@"Regenerate")];if([[r[@"text"]stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]length]&&[self translateAvailable])[s addButtonWithTitle:CGXL(@"Translate")];if([self shareAvailable]&&!(c.actionBar.actions&CGXAnswerActionShare))[s addButtonWithTitle:CGXL(@"Share")];BOOL last=[r[@"index"]isKindOfClass:NSNumber.class]&&[r[@"index"]unsignedIntegerValue]+1==_state.messages.count;for(NSString*t in [_conversationInteractions moreTitlesForRow:r isLast:last])[s addButtonWithTitle:t];for(NSString*t in [_accountFeatureActions moreTitlesForRow:r isLast:last]){NSInteger button=[s addButtonWithTitle:t];if([t isEqual:CGXL(@"Report…")])s.destructiveButtonIndex=button;}if(!CGXIsPad())s.cancelButtonIndex=[s addButtonWithTitle:CGXL(@"Cancel")];s.tag=CGXSheetMore;[self trackSheet:s];if(CGXIsPad()&&c.actionBar.window)[s showFromRect:c.actionBar.bounds inView:c.actionBar animated:YES];else[s showInView:self.view.window?:self.view];}
 }
 - (NSString*)readableTextForRow:(NSDictionary*)r{return[CGXMarkdownView readableTextFromMarkdown:CGXContentResolveCitations(r[@"text"],r[@"sources"])];}
 - (void)selectRow:(NSDictionary*)r{
@@ -866,7 +908,23 @@ CGXChatTextEditorController*e=[[[CGXChatTextEditorController alloc]initWithTitle
  if(![self translateAvailable])return;[_composer resignFirstResponder];
  CGXTranslateController*t=[[[CGXTranslateController alloc]initWithCore:_core text:text]autorelease];[self.navigationController pushViewController:t animated:YES];
 }
-- (void)shareText:(NSString*)text{if(!text.length)return;UIActivityViewController*a=[[[UIActivityViewController alloc]initWithActivityItems:@[text]applicationActivities:nil]autorelease];[self presentViewController:a animated:YES completion:nil];}
+- (void)shareText:(NSString*)text{[self shareText:text fromView:nil];}
+- (void)shareText:(NSString*)text fromView:(UIView*)anchor{
+ if(!text.length)return;
+ UIActivityViewController*a=[[[UIActivityViewController alloc]initWithActivityItems:@[text]applicationActivities:nil]autorelease];
+ if(CGXIsPad()){
+  [self dismissActivePopover];
+  _popover=[[UIPopoverController alloc]initWithContentViewController:a];
+  _popover.delegate=self;
+  if(anchor&&anchor.window)[_popover presentPopoverFromRect:anchor.bounds inView:anchor permittedArrowDirections:UIPopoverArrowDirectionAny animated:YES];
+  else if(_actionsBarItem)[_popover presentPopoverFromBarButtonItem:_actionsBarItem permittedArrowDirections:UIPopoverArrowDirectionAny animated:YES];
+  else[_popover presentPopoverFromRect:CGRectMake(floor(self.view.bounds.size.width/2),floor(self.view.bounds.size.height/2),1,1)inView:self.view permittedArrowDirections:UIPopoverArrowDirectionAny animated:YES];
+  return;
+ }
+ [self presentViewController:a animated:YES completion:nil];
+}
+// A sheet outlives its presenter on the window; keep it so dealloc can detach the delegate.
+- (void)trackSheet:(UIActionSheet*)s{if(s==_openSheet)return;_openSheet.delegate=nil;[_openSheet release];_openSheet=[s retain];}
 - (void)actionSheet:(UIActionSheet*)s clickedButtonAtIndex:(NSInteger)i{
  if(i==s.cancelButtonIndex||i<0)return;
  switch(s.tag){
@@ -913,8 +971,31 @@ CGXChatTextEditorController*e=[[[CGXChatTextEditorController alloc]initWithTitle
  if(_state.conversationId)d[@"id"]=_state.conversationId;d[@"title"]=_conversationTitle?:@"";return d;
 }
 - (void)renderActionsButton{
- if(!self.isViewLoaded)return;UIBarButtonItem*compose=[self barGlyph:@"compose" action:@selector(newChat)label:CGXL(@"New chat")identifier:@"chat.new"];
+ if(!self.isViewLoaded)return;
  BOOL more=_state.conversationId&&!_state.temporary&&(CGXConversationActions(_core,[self conversationInfo]).count>0||CGXAccountFeatureConversationActions(_core,[self conversationInfo]).count>0);
+ if(CGXIsPad()){
+  BOOL pinned=self.rc_revealController.masterPinned;
+  NSMutableArray*left=[NSMutableArray array];
+  if(!pinned)[left addObject:[self barGlyph:@"menu" action:@selector(toggleDrawer)label:CGXL(@"Chats")identifier:@"chat.drawer"]];
+  [_modelBarItem release];_modelBarItem=nil;
+  if(_padModelTitle.length){
+   _modelBarItem=[[UIBarButtonItem alloc]initWithTitle:[_padModelTitle stringByAppendingString:@" ▾"]style:UIBarButtonItemStyleBordered target:self action:@selector(titleTapped)];
+   _modelBarItem.accessibilityLabel=_padModelTitle;
+   _modelBarItem.accessibilityHint=CGXL(@"Chooses the model for the next messages");
+   [left addObject:_modelBarItem];
+  }
+  self.navigationItem.leftBarButtonItems=left;
+  NSMutableArray*right=[NSMutableArray array];
+  if(!pinned)[right addObject:[self barGlyph:@"compose" action:@selector(newChat)label:CGXL(@"New chat")identifier:@"chat.new"]];
+  [_actionsBarItem release];_actionsBarItem=nil;
+  if(more){
+   _actionsBarItem=[[self barGlyph:@"more" action:@selector(chatActions)label:CGXL(@"Chat actions")identifier:@"chat.actions"]retain];
+   [right addObject:_actionsBarItem];
+  }
+  self.navigationItem.rightBarButtonItems=right;
+  return;
+ }
+ UIBarButtonItem*compose=[self barGlyph:@"compose" action:@selector(newChat)label:CGXL(@"New chat")identifier:@"chat.new"];
  if(more==(self.navigationItem.rightBarButtonItems.count==2))return;
  self.navigationItem.rightBarButtonItems=more?@[compose,[self barGlyph:@"more" action:@selector(chatActions)label:CGXL(@"Chat actions")identifier:@"chat.actions"]]:@[compose];
 }
@@ -924,9 +1005,11 @@ CGXChatTextEditorController*e=[[[CGXChatTextEditorController alloc]initWithTitle
  NSMutableArray*buttons=[NSMutableArray array],*keys=[NSMutableArray array];for(NSString*a in actions)if(titles[a]){[buttons addObject:titles[a]];[keys addObject:a];}
  for(NSDictionary*x in accountActions){[buttons addObject:x[@"title"]];[keys addObject:[@"account-feature:"stringByAppendingString:x[@"key"]]];}
  BOOL del=[actions containsObject:@"delete"];
- CGXShowActionSheet(self.view.window?:self.view,_conversationTitle,buttons,del?CGXL(@"Delete chat"):nil,^(NSInteger n,NSString*t){(void)t;NSString*a=n==-2?@"delete":(n>=0&&(NSUInteger)n<keys.count)?keys[(NSUInteger)n]:nil;if(!a)return;
+ void(^handler)(NSInteger,NSString*)=^(NSInteger n,NSString*t){(void)t;NSString*a=n==-2?@"delete":(n>=0&&(NSUInteger)n<keys.count)?keys[(NSUInteger)n]:nil;if(!a)return;
   if([a hasPrefix:@"account-feature:"]){CGXRunAccountFeatureConversationAction(self,_core,[a substringFromIndex:[@"account-feature:" length]],info,[self interactionNavigator]);return;}
-  CGXRunConversationAction(self,_core,a,info,[self interactionNavigator]);});
+  CGXRunConversationAction(self,_core,a,info,[self interactionNavigator]);};
+ if(CGXIsPad()&&_actionsBarItem)CGXShowActionSheetFromBarButtonItem(_actionsBarItem,self.view.window?:self.view,_conversationTitle,buttons,del?CGXL(@"Delete chat"):nil,handler);
+ else CGXShowActionSheet(self.view.window?:self.view,_conversationTitle,buttons,del?CGXL(@"Delete chat"):nil,handler);
 }
 
 #pragma mark Navigation and session
@@ -941,7 +1024,7 @@ CGXChatTextEditorController*e=[[[CGXChatTextEditorController alloc]initWithTitle
  [self render:NO];
 }
 - (void)prepareForBackground{
- if(_disposed)return;[_refresh endRefreshing];[_bottomRefresh endRefreshing];[_historyPoll invalidate];_historyPoll=nil;_editorEpoch++;[_conversationInteractions prepareForBackground];[_accountFeatureActions prepareForBackground];[_extensionActions prepareForBackground];[_dictation prepareForBackground];[_files prepareForBackground];[_downloads cancelAll];[self stopStatusPoll];_wantsPicker=NO;
+ if(_disposed)return;[self dismissActivePopover];[_refresh endRefreshing];[_bottomRefresh endRefreshing];[_historyPoll invalidate];_historyPoll=nil;_editorEpoch++;[_conversationInteractions prepareForBackground];[_accountFeatureActions prepareForBackground];[_extensionActions prepareForBackground];[_dictation prepareForBackground];[_files prepareForBackground];[_downloads cancelAll];[self stopStatusPoll];_wantsPicker=NO;
  if(_state.sending&&[_state.kind isEqual:@"search"]){[_state finishWebSearch:nil error:CGXAPIError(@"cancelled",@"possible")];[self setNotice:CGXL(@"The web search may still have run. It was not repeated; check your chats before searching again.")];}_stopEpoch++;[_stopRequest cancel];[_stopRequest release];_stopRequest=nil;[_composer resignFirstResponder];_sendRequested=NO;[_streamTimer invalidate];_streamTimer=nil;
  if(_state.sending){[_state finishReceipt:nil error:[NSError errorWithDomain:@"CGXAPI"code:1 userInfo:@{@"code":@"cancelled",@"dispatch":@"possible"}]];[self setNotice:CGXL(@"Updates were interrupted. Check the send result before continuing.")];}
  if(_hydrating){_hydrating=NO;_recoveryHydrate=YES;} // interrupted history read: again on the next activation
@@ -995,8 +1078,8 @@ static NSUInteger CGXResident(void){struct task_basic_info info;mach_msg_type_nu
 #endif
 - (void)dealloc{
  [NSNotificationCenter.defaultCenter removeObserver:self];[self prepareForBackground];_voiceConversation.host=nil;[_voiceConversation invalidate];[_voiceConversation release];_voiceConversation=nil;_disposed=YES;[_extensionActions detach];[_extensionActions release];_extensionActions=nil;[_accountFeatureActions detach];[_accountFeatureActions release];_accountFeatureActions=nil;[_conversationInteractions detach];[_conversationInteractions release];_conversationInteractions=nil; // detached first: its pending blocks never reach this controller
-_dictation.delegate=nil;[_historyPoll invalidate];[_clock invalidate];[_streamTimer invalidate];_files.delegate=nil;_downloads.delegate=nil;if(_catalog.delegate==(id)self)_catalog.delegate=nil;
+_openSheet.delegate=nil;[_openSheet dismissWithClickedButtonIndex:_openSheet.cancelButtonIndex animated:NO];[_openSheet release];_openSheet=nil;_dictation.delegate=nil;[_historyPoll invalidate];[_clock invalidate];[_streamTimer invalidate];_files.delegate=nil;_downloads.delegate=nil;if(_catalog.delegate==(id)self)_catalog.delegate=nil;
  _table.delegate=nil;_table.dataSource=nil;_composer.delegate=nil;_measureCard.delegate=nil;_measureUser.delegate=nil; [_actions release];[_dictation release];[_core release];[_state release];[_rows release];[_table release];[_bottomRefresh release];[_toBottom release];[_lastRowSignature release];[_composer release];[_titleView release];[_banner release];[_empty release];[_historySpinner release];[_measureCard release];[_measureUser release];for(CGXAnswerCardView*c in _cards.allValues){c.delegate=nil;c.codeDelegate=nil;}[_heights release];[_reasoningOpen release];[_cards release];[_cardOrder release];[_rowHeights release];
- [_notice release];[_stopIssue release];[_sendStarted release];[_dictationStarted release];[_sheetRow release];[_sheetURL release];[_sheetSources release];[_conversationTitle release];[_summary release];[_pendingRecovery release];[_recoveryOperation release];[_files release];[_downloads release];[_catalog release];[_plusActions release];[_traySignature release];[super dealloc];
+ [self dismissActivePopover];[_modelBarItem release];[_actionsBarItem release];[_padModelTitle release];[_notice release];[_stopIssue release];[_sendStarted release];[_dictationStarted release];[_sheetRow release];[_sheetURL release];[_sheetSources release];[_conversationTitle release];[_summary release];[_pendingRecovery release];[_recoveryOperation release];[_files release];[_downloads release];[_catalog release];[_plusActions release];[_traySignature release];[super dealloc];
 }
 @end

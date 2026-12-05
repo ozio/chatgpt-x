@@ -11,7 +11,7 @@
 - (void)cancel{if(!NSThread.isMainThread){dispatch_async(dispatch_get_main_queue(),^{[self cancel];});return;}if(ended)return;ended=YES;void(^cb)(void)=[[stop copy]autorelease];[stop release];stop=nil;if(cb)cb();}
 - (void)dealloc{[stop release];[super dealloc];}
 @end
-@interface CGXAttachmentPicker()<UIImagePickerControllerDelegate,UINavigationControllerDelegate>{UIViewController*_presenter,*_modal;Class<CGXInboxScreen> _screenClass;NSString*_inbox;NSMutableSet*_staged;void(^_completion)(NSURL*,NSError*);CGXAttachmentPickerTask*_task;}
+@interface CGXAttachmentPicker()<UIImagePickerControllerDelegate,UINavigationControllerDelegate,UIPopoverControllerDelegate>{UIViewController*_presenter,*_modal;UIPopoverController*_popover;Class<CGXInboxScreen> _screenClass;NSString*_inbox;NSMutableSet*_staged;void(^_completion)(NSURL*,NSError*);CGXAttachmentPickerTask*_task;}
 @end
 @implementation CGXAttachmentPicker
 - (id)initWithPresenter:(UIViewController *)presenter inbox:(NSString *)inbox screenClass:(Class<CGXInboxScreen>)screenClass {
@@ -27,11 +27,16 @@
 - (void)finish:(NSURL*)url error:(NSError*)error {
  if(!_completion)return;void(^cb)(NSURL*,NSError*)=[[_completion copy]autorelease];[_completion release];_completion=nil;_task->ended=YES;[_task->stop release];_task->stop=nil;[_task release];_task=nil;
  if([_modal isKindOfClass:UIImagePickerController.class])((UIImagePickerController*)_modal).delegate=nil;
- if(_presenter.presentedViewController==_modal)[_presenter dismissViewControllerAnimated:YES completion:nil];[_modal release];_modal=nil;cb(url,error);
+ if(_popover){_popover.delegate=nil;[_popover dismissPopoverAnimated:YES];[_popover release];_popover=nil;}
+ else if(_presenter.presentedViewController==_modal)[_presenter dismissViewControllerAnimated:YES completion:nil];
+ [_modal release];_modal=nil;cb(url,error);
 }
+- (void)popoverControllerDidDismissPopover:(UIPopoverController*)popover{if(popover==_popover)[self finish:nil error:CGXAPIError(@"cancelled",@"none")];}
 - (id<CGXAPITask>)acquire:(NSString*)source selection:(NSString*)selection completion:(void(^)(NSURL*,NSError*))completion {
- (void)selection;if(!NSThread.isMainThread||!_presenter||_completion||_presenter.presentedViewController)return nil;
+ (void)selection;if(!NSThread.isMainThread||!_presenter||_completion||_presenter.presentedViewController||_popover)return nil;
  _completion=[completion copy];_task=[CGXAttachmentPickerTask new];_task->stop=[^{[self finish:nil error:CGXAPIError(@"cancelled",@"none")];}copy];
+ BOOL pad=UI_USER_INTERFACE_IDIOM()==UIUserInterfaceIdiomPad;
+ BOOL usePopover=NO;
  if([source isEqual:@"document"]){
   // iOS 6 has Open In/Inbox, not UIDocumentPicker. Show only app Inbox files.
   if(![_screenClass conformsToProtocol:@protocol(CGXInboxScreen)]){[self finish:nil error:CGXAPIError(@"capability_unavailable",@"none")];return[[[CGXAttachmentPickerTask alloc]init]autorelease];}
@@ -40,12 +45,23 @@
   UIViewController*list=[_screenClass inboxScreenWithFiles:files chosen:^(NSString*n){if(n&&![listed containsObject:n])return;[self finish:n?[NSURL fileURLWithPath:[_inbox stringByAppendingPathComponent:n]]:nil error:n?nil:CGXAPIError(@"cancelled",@"none")];}];
   if(!list){[self finish:nil error:CGXAPIError(@"capability_unavailable",@"none")];return[[[CGXAttachmentPickerTask alloc]init]autorelease];}
   _modal=[[UINavigationController alloc]initWithRootViewController:list];
+  if(pad)_modal.modalPresentationStyle=UIModalPresentationFormSheet;
  }else{
   UIImagePickerControllerSourceType kind=[source isEqual:@"camera"]?UIImagePickerControllerSourceTypeCamera:UIImagePickerControllerSourceTypePhotoLibrary;
   if(![@[@"camera",@"photo_library"]containsObject:source]||![UIImagePickerController isSourceTypeAvailable:kind]){[self finish:nil error:CGXAPIError(@"capability_unavailable",@"none")];return[[[CGXAttachmentPickerTask alloc]init]autorelease];}
   UIImagePickerController*p=[[[UIImagePickerController alloc]init]autorelease];p.sourceType=kind;p.mediaTypes=@[@"public.image"];p.delegate=self;_modal=[p retain];
+  usePopover=pad&&kind==UIImagePickerControllerSourceTypePhotoLibrary;
  }
- [_presenter presentViewController:_modal animated:YES completion:nil];return[[_task retain]autorelease];
+ if(usePopover){
+  _popover=[[UIPopoverController alloc]initWithContentViewController:_modal];
+  _popover.delegate=self;
+  UIView*host=_presenter.view;
+  CGRect anchor=CGRectMake(24,MAX(44,host.bounds.size.height-44),36,36);
+  [_popover presentPopoverFromRect:anchor inView:host permittedArrowDirections:UIPopoverArrowDirectionAny animated:YES];
+ }else{
+  [_presenter presentViewController:_modal animated:YES completion:nil];
+ }
+ return[[_task retain]autorelease];
 }
 - (void)imagePickerController:(UIImagePickerController*)picker didFinishPickingMediaWithInfo:(NSDictionary*)info {
  if(picker!=_modal)return;UIImage*image=info[UIImagePickerControllerOriginalImage];if(![image isKindOfClass:UIImage.class]){[self finish:nil error:CGXAPIError(@"unsupported_media",@"none")];return;}

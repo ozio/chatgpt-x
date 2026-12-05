@@ -1,6 +1,6 @@
 // CGXLaunchView — the launch screen (prototype app.js launch(); concept B
-// «Прожектор», chosen 10 November 2026): dark linen, a soft jade spotlight with a
-// vignette and only the bare white embossed brand mark (CGXBrandMarkEmbossedWhite,
+// «Прожектор», chosen 10 November 2026): dark linen, one soft radial light from the
+// centre (a jade glow easing into darker corners) and only the bare white embossed brand mark (CGXBrandMarkEmbossedWhite,
 // no tile) centred in the view — no title, status text or spinner.
 // The bundled launch images (Default.png, Default@2x.png, Default-568h@2x.png in
 // ios/chat/Resources) are rendered from this exact layout by
