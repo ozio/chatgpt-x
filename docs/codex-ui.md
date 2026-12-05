@@ -1,10 +1,10 @@
 # Codex section — screen design (iOS 6)
 
-A clean-slate design of the Codex section, made from the feature map only
-(`OpenRevive/projects/chatgpt-ios6/docs/research/function-map-data/features.json`,
-Codex features with usefulness ≥ 3: everything implemented plus what iOS 6 can do;
-voice, remote desktop and the local lock are out). It is built in the ChatGPTXKit
-gallery first, without the API (`chatgptxkit://page/CodexDesign…`), from the kit.
+A clean-slate design of the Codex section, made from the Codex features of the
+[feature map](feature-map.md) that are useful on a phone: everything implemented
+plus what iOS 6 can do. Voice, remote desktop and the local lock are out. It is
+built in the ChatGPTXKit gallery first, without the API, from the kit: the
+"Codex section (new design)" pages (`chatgptxkit://page/CxTasks`, `CxWhere`, …).
 
 The model is a 2012 Apple app: Mail for the task list and the new-task sheet,
 Settings › Wi-Fi for choosing where tasks run, Messages for a task's history,

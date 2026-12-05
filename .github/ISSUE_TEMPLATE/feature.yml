@@ -1,0 +1,31 @@
+name: Feature
+description: Propose a feature or pick one from the feature map
+labels: [feature]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [docs/feature-map.md](../blob/main/docs/feature-map.md) first: it lists
+        every feature of the official app and its status here.
+  - type: input
+    id: row
+    attributes:
+      label: Feature-map row
+      description: The row this is about, or "not in the map".
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What it should do
+      description: The user-visible behaviour on iOS 6. Link the prototype screen in design/uxui/ if there is one.
+    validations:
+      required: true
+  - type: dropdown
+    id: help
+    attributes:
+      label: Will you work on it?
+      options:
+        - Yes, I plan to open a pull request
+        - Maybe, with some pointers
+        - No, this is a request

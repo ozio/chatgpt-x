@@ -39,9 +39,20 @@ must follow it too.
 | `docs/` | Building, device workflow, UI kit and the feature map |
 | `tests/` | Fixtures compiled only into acceptance builds |
 
-Use `CGX` for project symbols and name modules by their responsibility. Preserve
-the existing spellings of persisted keys and versioned external contracts at their
-compatibility boundaries. See the [refactoring plan](docs/TODO.md).
+### Code style and naming
+
+- Objective-C with manual retain/release: every `alloc`, `copy` and `retain` has
+  its `release` or `autorelease`, and `dealloc` releases ivars and removes
+  observers. No ARC. Watch blocks, timers and delegates that keep `self` alive.
+- Prefix project symbols with `CGX`. Name a module after what it is responsible
+  for (`CGXChatSessionController`, `ios/api/<domain>`), never after a version or
+  a stage of the project.
+- Keep the spelling of persisted keys, stored values and versioned external
+  contracts. To rename one, read the old value through a compatibility adapter
+  ([state-compatibility.md](docs/state-compatibility.md)).
+- Read HTTP response headers only with `CGXAPIHTTPHeaderValue` (see
+  [AGENTS.md](AGENTS.md)).
+- Follow the formatting of the file you are editing.
 
 ## Picking something to work on
 
@@ -89,10 +100,36 @@ code.
 New controls and changes to the visual language need design work. Describe them
 first with the "Kit request" template in [docs/ui-kit-brief.md](docs/ui-kit-brief.md).
 
+## Your first pull request
+
+You need a Mac with Apple Silicon and Xcode. A device is optional at first.
+
+1. Fork and clone the repository, then build everything once:
+   ```bash
+   make toolchain   # Theos, the iOS 6.1 SDK and an armv7 linker in ~/theos
+   make deps        # third-party inputs into .artifacts/deps/
+   make test        # offline checks, about a minute
+   make phone-build # the app IPA
+   ```
+2. Pick a 🔧 or 🟡 row in [docs/feature-map.md](docs/feature-map.md), or an open
+   issue. Say in the issue that you are on it.
+3. Find the screen in `design/uxui/` and the components in
+   [docs/ui-kit.md](docs/ui-kit.md). Kit work can be checked in the gallery
+   app (`make gallery`) on any jailbroken iOS 6 device; the app itself needs
+   your own ChatGPT account.
+4. Add or extend the fixtures in `tests/` for logic you change, run `make test`,
+   and commit in the format below.
+5. Open the pull request with the template: what changed, which checks you ran,
+   English screenshots.
+
+If you get stuck on the toolchain or the device, open an issue with the output
+of `make toolchain-doctor` or `make phone-doctor`.
+
 ## Building and testing
 
-See [docs/building.md](docs/building.md) and [docs/device.md](docs/device.md).
-Keep these three kinds of check separate and say which ones you ran:
+See [docs/building.md](docs/building.md), [docs/device.md](docs/device.md) and
+[docs/testing.md](docs/testing.md). Keep these three kinds of check separate and
+say which ones you ran:
 
 1. **Offline:** the build passes, plus fixtures and gallery pages.
 2. **Live on a modern host:** a minimal, paced request against the real service.

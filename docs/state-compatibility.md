@@ -4,7 +4,7 @@ Source names and the values stored on an installed iPhone have separate
 lifetimes. During the naming refactor, retain the current storage value behind
 a name that describes its purpose. The shared names and drawer aliases are in
 [CGXInstalledState](../ios/chat/CGXInstalledState.m). A storage migration needs its own upgrade,
-restart and rollback checks. [Refactoring plan](TODO.md) · [Device updates](device.md)
+restart and rollback checks. [Testing](testing.md) · [Device updates](device.md)
 
 ## App preferences
 

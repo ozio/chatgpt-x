@@ -782,8 +782,7 @@ keeps Next/Answer unavailable until a choice or nonempty permitted own answer is
 present. Single-choice own text and option selection are exclusive; multi-choice
 questions can combine both. The API supplies `multiple`, `allowSkip` and
 `allowFreeText`. The Player/questions gallery's first question requires an
-answer. See the [refactoring plan](TODO.md) for the device and service checks
-of these features.
+answer.
 
 
 ### Read-aloud mini player (12 November 2026, graphite redesign)

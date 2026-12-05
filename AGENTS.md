@@ -38,8 +38,11 @@ the iPhone connected directly over USB. Run `make phone-build` for a build only,
 `make phone` to build, install and verify with `appinst` over USB SSH, and
 `make phone-screen` for native screenshots. Use `scripts/phone.py` for touch
 input from a fresh screenshot. If the direct route fails, diagnose it with
-`make phone-doctor`. The OpenRevive `legacy-mac` route via BlackLion, remote
-Xcode, VNC or Legacy iOS Kit is retired for ChatGPT X.
+`make phone-doctor`. A new device is set up once with `make phone-setup`.
+
+Run `make test` before every commit. Kit changes are checked with
+`make gallery-sweep PAGES="…"` and app flows with `make e2e` on the device;
+see [docs/testing.md](docs/testing.md).
 
 When an app change is ready, install it on the connected phone and check it
 there, unless the user says otherwise. Keep the current unsent draft and the

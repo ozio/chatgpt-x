@@ -3,7 +3,7 @@
 Start with [Development](development.md) for the everyday build and device workflow.
 Use the implementation guides below to trace a change and choose regression checks.
 
-See the [refactoring plan](TODO.md) for domain ownership and regression checks.
+See [Testing](testing.md) for the offline, device and live checks.
 
 ## Implementation guides
 
