@@ -85,7 +85,9 @@ static NSArray *CGXGalleryCodexChanges(void) {
 // The timer retains its target: keep self alive while invalidating (it may hold the last reference).
 - (void)stopTimer { [[self retain] autorelease]; [_timer invalidate]; [_timer release]; _timer = nil; }
 - (void)viewWillDisappear:(BOOL)animated { [super viewWillDisappear:animated]; [self stopTimer]; }
-- (void)dealloc { [NSObject cancelPreviousPerformRequestsWithTarget:self]; [self stopTimer]; _live.delegate = nil; [_live release]; [super dealloc]; }
+// Not -stopTimer: retaining and autoreleasing self during dealloc leaves a dead object in the pool
+// (the route pops a page whose timer holds the last reference while a screen is pushed over it).
+- (void)dealloc { [NSObject cancelPreviousPerformRequestsWithTarget:self]; [_timer invalidate]; [_timer release]; _live.delegate = nil; [_live release]; [super dealloc]; }
 
 - (CGXTerminalPartView *)terminal:(NSString *)cmd lines:(NSArray *)lines state:(CGXTerminalState)st exit:(NSInteger)ex {
     CGXTerminalPartView *t = [[[CGXTerminalPartView alloc] initWithFrame:CGRectZero] autorelease];
