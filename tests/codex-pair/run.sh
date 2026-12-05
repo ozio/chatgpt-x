@@ -18,11 +18,16 @@ for mode in host sanitized; do
   CFFIXED_USER_HOME="$O/home" "$O/agent-$mode" 2>"$O/agent-$mode.err" | grep CODEX_AGENT_OK || { tail -3 "$O/agent-$mode.err"; }
   SSHLIB=.artifacts/deps/libssh2
   clang $FLAGS "$CFG" -I$SSHLIB/libssh2-1.11.1/include $extra tests/codex-pair/pairing.m tests/codex-pair/stubs.m tests/codex-pair/clock.m ios/api/codex/CGXCodex*.m ios/api/codex/pair/*.m ios/api/transport/CGXWebSocketWire.m ios/api/CGXAPISchema.m ios/auth/CGXOAuthCrypto.m $SSHLIB/host/src/libssh2.a $LIB -framework Foundation -framework Security -framework CoreFoundation -framework CFNetwork -framework ImageIO -framework CoreGraphics -o "$O/pairing-$mode"
-  D=$(mktemp -d /tmp/cxpd.XXXXXX); A=$(mktemp -d /tmp/cxpair.XXXXXX)  # private 0700 state dir per run
+  # The Codex session store rejects symlinks in its parent path, including /tmp.
+  D=$(mktemp -d /private/tmp/cxpd.XXXXXX); A=$(mktemp -d /tmp/cxpair.XXXXXX)
   CFFIXED_USER_HOME="$O/home" /usr/bin/sandbox-exec -p '(version 1)(allow default)(deny network-outbound (remote ip))' "$O/pairing-$mode" support/codex/contracts.json "$D" "$A" 2>"$O/pairing-$mode.err" | grep CODEX_PAIR_OK || { tail -5 "$O/pairing-$mode.err"; }
   pkill -f "ssh-agent -a $A/agent.sock" 2>/dev/null || true; rm -rf "$A" "$D"
   clang $FLAGS "$CFG" -I$SSHLIB/libssh2-1.11.1/include $extra tests/codex-pair/session.m tests/codex-pair/stubs.m tests/codex-pair/clock.m ios/api/codex/CGXCodex*.m ios/api/codex/pair/*.m ios/api/transport/CGXWebSocketWire.m ios/api/CGXAPISchema.m ios/auth/CGXOAuthCrypto.m $SSHLIB/host/src/libssh2.a $LIB -framework Foundation -framework Security -framework CoreFoundation -framework CFNetwork -framework ImageIO -framework CoreGraphics -o "$O/session-$mode"
-  CFFIXED_USER_HOME="$O/home" /usr/bin/sandbox-exec -p '(version 1)(allow default)(deny network*)' "$O/session-$mode" support/codex/contracts.json 2>"$O/session-$mode.err" | grep CODEX_SESSION_OK || { tail -5 "$O/session-$mode.err"; }
+  if ! CFFIXED_USER_HOME="$O/home" /usr/bin/sandbox-exec -p '(version 1)(allow default)(deny network*)' "$O/session-$mode" support/codex/contracts.json >"$O/session-$mode.log" 2>"$O/session-$mode.err"; then
+    tail -5 "$O/session-$mode.err"
+    exit 1
+  fi
+  grep CODEX_SESSION_OK "$O/session-$mode.log"
   clang $FLAGS "$CFG" -I$SSHLIB/libssh2-1.11.1/include $extra tests/codex-pair/operation-families.m tests/codex-pair/stubs.m tests/codex-pair/clock.m ios/api/codex/CGXCodex*.m ios/api/codex/pair/*.m ios/api/transport/CGXWebSocketWire.m ios/api/CGXAPISchema.m ios/auth/CGXOAuthCrypto.m $SSHLIB/host/src/libssh2.a $LIB -framework Foundation -framework Security -framework CoreFoundation -framework CFNetwork -framework ImageIO -framework CoreGraphics -o "$O/operations-$mode"
   ASAN_OPTIONS=detect_leaks=0:abort_on_error=1 UBSAN_OPTIONS=halt_on_error=1 \
       /usr/bin/sandbox-exec -p '(version 1)(allow default)(deny network*)' "$O/operations-$mode"

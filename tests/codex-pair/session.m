@@ -5,6 +5,7 @@
 #import "../../ios/api/codex/CGXCodexSession.h"
 #import "../../ios/api/codex/CGXCodexRequestPolicy.h"
 #import "../../ios/api/codex/CGXCodexAutomations.h"
+#import "../../ios/api/codex/CGXCodexCloud.h"
 static NSUInteger checks;
 #define A(...) do{checks++;if(!(__VA_ARGS__)){fprintf(stderr,"SESSION_ASSERT %d %s\n",__LINE__,#__VA_ARGS__);exit(5);}}while(0)
 @interface Fake:NSObject<CGXCodexTransport>{@public void(^_receive)(NSDictionary*);NSDictionary *_account;NSMutableArray *_sent;BOOL _closed;}
@@ -25,6 +26,120 @@ static NSUInteger checks;
 - (void)dealloc{[_receive release];[_account release];[_sent release];[super dealloc];}
 @end
 static NSDictionary *contracts;static NSString *base;
+
+@interface CloudFixture : Fake <CGXCodexCloudIO> {
+@public
+    NSString *lastRead;
+    CGXAPIReply pendingRead;
+}
+@end
+
+@implementation CloudFixture
+- (id<CGXAPITask>)readPath:(NSString *)path completion:(CGXAPIReply)completion {
+    A(!pendingRead);
+    [lastRead release];
+    lastRead = [path copy];
+    pendingRead = [completion copy];
+    return nil;
+}
+- (BOOL)send:(NSDictionary *)message error:(NSError **)error {
+    NSString *method = message[@"method"];
+    if (![method isEqual:@"thread/list"] && ![method isEqual:@"thread/read"]) {
+        return [super send:message error:error];
+    }
+    [_sent addObject:message];
+    NSDictionary *thread = @{
+        @"id": @"fixture-thread", @"preview": @"Fixture", @"ephemeral": @NO,
+        @"modelProvider": @"openai", @"createdAt": @1, @"updatedAt": @1,
+        @"cwd": @"/fixture", @"cliVersion": @"1", @"projectId": NSNull.null,
+        @"source": @"appServer", @"sessionId": @"fixture-session",
+        @"status": @{@"type": @"idle"}, @"turns": @[]
+    };
+    NSDictionary *result = [method isEqual:@"thread/list"]
+        ? @{@"data": @[thread], @"nextCursor": @"fixture-thread-page"}
+        : @{@"thread": thread};
+    NSDictionary *reply = @{@"id": message[@"id"], @"result": result};
+    dispatch_async(dispatch_get_main_queue(), ^{ _receive(reply); });
+    return YES;
+}
+- (void)dealloc {
+    [lastRead release];
+    [pendingRead release];
+    [super dealloc];
+}
+@end
+
+static void DeliverCloudPage(CloudFixture *wire, NSString *identifier, id cursor) {
+    CGXAPIReply reply = [[wire->pendingRead retain] autorelease];
+    A(reply);
+    [wire->pendingRead release];
+    wire->pendingRead = nil;
+    reply(@{@"data": @[@{@"id": identifier, @"name": @"Fixture", @"version_id": @"fixture-version",
+                          @"config": @{@"unprojected": @YES}}], @"next_cursor": cursor}, nil);
+}
+
+static NSDictionary *CloudRead(CGXCodexCloud *cloud, NSString *operation, NSDictionary *parameters) {
+    __block BOOL done = NO;
+    __block NSDictionary *result = nil;
+    [cloud perform:operation parameters:parameters event:nil completion:^(NSDictionary *value, NSError *error) {
+        A(!done && value && !error);
+        result = [value retain];
+        done = YES;
+    }];
+    for (NSUInteger i = 0; i < 200 && !done; i++) {
+        [[NSRunLoop mainRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.01]];
+    }
+    A(done);
+    return [result autorelease];
+}
+
+static void CheckCloudReads(void) {
+    CloudFixture *wire = [[[CloudFixture alloc] init] autorelease];
+    NSMutableDictionary *context = [NSMutableDictionary dictionaryWithDictionary:
+        @{@"owner": @"fixture-owner", @"workspace": @"fixture-workspace", @"connection": @"codex-cloud",
+          @"credentialGeneration": @1}];
+    NSNumber *expiry = @([[NSDate date] timeIntervalSince1970] + 600);
+    NSError *error = nil;
+    NSString *directory = [base stringByAppendingPathComponent:@"cloud"];
+    A([NSFileManager.defaultManager createDirectoryAtPath:directory withIntermediateDirectories:NO
+                                               attributes:@{NSFilePosixPermissions: @0700} error:&error]);
+    CGXCodexCloud *cloud = [[[CGXCodexCloud alloc] initWithIO:wire credentials:^NSDictionary *{
+        return @{@"context": context, @"userId": @"fixture-user", @"accessToken": @"fixture-only", @"expiresAt": expiry};
+    } contracts:contracts privateDirectory:directory error:&error] autorelease];
+    A(cloud && !error);
+    A(CloudRead(cloud, @"codex.session.connect", @{}));
+    A([CloudRead(cloud, @"codex.tasks.list", @{@"limit": @1})[@"nextCursor"] isEqual:@"fixture-thread-page"]);
+    A([CloudRead(cloud, @"codex.tasks.read", @{@"threadId": @"fixture-thread"})[@"thread"][@"id"] isEqual:@"fixture-thread"]);
+
+    __block NSString *cursor = nil;
+    [cloud perform:@"codex.cloud.environments.list" parameters:@{@"scope": @"user"} event:nil
+        completion:^(NSDictionary *value, NSError *issue) {
+            A(!issue && value[@"nextCursor"] && [value[@"scope"] isEqual:@"user"]);
+            A([value[@"data"][0][@"id"] isEqual:@"first"] && !value[@"data"][0][@"config"]);
+            cursor = [[value[@"nextCursor"] copy] autorelease];
+        }];
+    A([wire->lastRead isEqual:@"/v1/environment-configs?scope=user&limit=100&omitDraft=true"]);
+    DeliverCloudPage(wire, @"first", @"upstream-page");
+    A(cursor && ![cursor isEqual:@"upstream-page"]);
+    [cloud perform:@"codex.cloud.environments.list" parameters:@{@"scope": @"workspace", @"cursor": cursor}
+             event:nil completion:^(NSDictionary *value, NSError *issue) {
+        A(!value && [issue.userInfo[@"code"] isEqual:@"stale_context"]);
+    }];
+    A(!wire->pendingRead);
+
+    __block BOOL stale = NO;
+    [cloud perform:@"codex.cloud.environments.list" parameters:@{@"scope": @"user", @"cursor": cursor}
+             event:nil completion:^(NSDictionary *value, NSError *issue) {
+        A(!value && [issue.userInfo[@"code"] isEqual:@"stale_context"]);
+        stale = YES;
+    }];
+    A([wire->lastRead hasSuffix:@"&cursor=upstream-page"]);
+    context[@"credentialGeneration"] = @2;
+    DeliverCloudPage(wire, @"second", NSNull.null);
+    A(stale && wire->_closed);
+    [cloud deactivate];
+}
+
 static NSDictionary *Run2(NSDictionary *account,NSDictionary *context,NSArray *notes,NSDictionary *later,BOOL *closed){
     Fake *t=[[Fake new]autorelease];t->_account=[account retain];NSError *e=nil;
     NSString *dir=[base stringByAppendingPathComponent:NSProcessInfo.processInfo.globallyUniqueString];[NSFileManager.defaultManager createDirectoryAtPath:dir withIntermediateDirectories:NO attributes:@{NSFilePosixPermissions:@0700}error:NULL];
@@ -90,6 +205,7 @@ int main(int argc,char **argv){NSAutoreleasePool *pool=[NSAutoreleasePool new];A
      A(!CGXCodexParseTOML(@"name = \"unterminated\n")&&!CGXCodexAutomationRecord(CGXCodexParseTOML(@"id = \"x\"\n"),@"x"));
      NSDictionary *rr=CGXCodexParseRRule(@"RRULE:FREQ=WEEKLY;BYHOUR=10;BYMINUTE=0;BYDAY=SA,su;INTERVAL=2");
      A([rr[@"FREQ"]isEqual:@"WEEKLY"]&&[rr[@"BYDAY"]isEqual:@[@"SA",@"SU"]]&&[rr[@"BYHOUR"]isEqual:@[@10]]&&[rr[@"INTERVAL"]isEqual:@2]&&!CGXCodexParseRRule(@"BYHOUR=1"));}
+    CheckCloudReads();
     [NSFileManager.defaultManager removeItemAtPath:base error:NULL];
     printf("CODEX_SESSION_OK assertions=%lu\n",(unsigned long)checks);[pool drain];return 0;
 }

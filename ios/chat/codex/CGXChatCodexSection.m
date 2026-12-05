@@ -898,6 +898,10 @@ static CGXFormRow *AutomationRow(NSDictionary *a, NSArray *projects) {
     id a = row.userInfo;
     if ([a isEqual:@"add"]) { [self.navigationController pushViewController:CGXChatCodexAddComputer(_model.backend) animated:YES]; return; }
     if ([a isEqual:@"cloud"]) {
+        if (On(_model.data[@"connections"][@"cloud"])) {
+            [self.navigationController pushViewController:CGXChatCodexForm(_model.backend, @"connections", @{}, nil) animated:YES];
+            return;
+        }
         [_model call:@"ui.cloud.select" parameters:@{} slot:nil mutation:NO completion:^(NSDictionary *r, NSError *e) {
             if (e) return;
             [_model call:@"codex.session.connect" parameters:@{} slot:nil mutation:NO completion:^(NSDictionary *s, NSError *err) { if (!err) [self.navigationController pushViewController:CGXChatCodexForm(_model.backend, @"connections", @{}, nil) animated:YES]; }];

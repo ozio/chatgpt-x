@@ -71,6 +71,40 @@ void CGXChatCodexAlert(NSString*t,NSString*m,NSString*a,BOOL input,void(^done)(N
 }
 - (void)tasks:(BOOL)more{NSMutableDictionary*p=[NSMutableDictionary dictionaryWithDictionary:@{@"limit":@30,@"sortKey":_fields[@"sort"]?:@"updated_at",@"sortDirection":@"desc"}];for(NSString*k in @[@"cwd",@"projectId",@"searchTerm"])if([_fields[k]length])p[k]=_fields[k];if(more&&_cursor)p[@"cursor"]=_cursor;[_model call:@"codex.tasks.list"parameters:p slot:@"tasks"mutation:NO completion:^(NSDictionary*r,NSError*e){if(e)return;if(!more)[_items removeAllObjects];if(_items.count+[r[@"data"]count]<=256)[_items addObjectsFromArray:r[@"data"]];[_cursor release];_cursor=r[@"nextCursor"]&&r[@"nextCursor"]!=NSNull.null?[r[@"nextCursor"]copy]:nil;}];}
 - (void)cloudPage:(NSString*)scope cursor:(NSString*)cursor{NSMutableDictionary*p=[NSMutableDictionary dictionaryWithObject:scope forKey:@"scope"];if(cursor)p[@"cursor"]=cursor;[_model call:@"codex.cloud.environments.list"parameters:p slot:scope mutation:NO completion:^(NSDictionary*r,NSError*e){(void)r;if(e)return;}];}
+- (void)readCloudCatalog {
+    [_model call:@"codex.cloud.environments.list" parameters:@{@"scope": @"user"} slot:@"user" mutation:NO
+        completion:^(NSDictionary *page, NSError *error) {
+            (void)page;
+            if (!error) [self cloudPage:@"workspace" cursor:nil];
+        }];
+}
+- (void)connectAndReadCloudCatalog {
+    [_model call:@"codex.session.connect" parameters:@{} slot:@"connected" mutation:NO
+        completion:^(NSDictionary *session, NSError *error) {
+            (void)session;
+            if (!error) [self readCloudCatalog];
+        }];
+}
+- (void)openCloudCatalog {
+    [_model call:@"ui.connections.list" parameters:@{} slot:@"connections" mutation:NO
+        completion:^(NSDictionary *connections, NSError *error) {
+            if (error) return;
+            if (![connections[@"cloud"] boolValue]) {
+                [_model call:@"ui.cloud.select" parameters:@{} slot:nil mutation:NO
+                    completion:^(NSDictionary *selection, NSError *selectionError) {
+                        (void)selection;
+                        if (!selectionError) [self connectAndReadCloudCatalog];
+                    }];
+                return;
+            }
+            [_model call:@"codex.home.get" parameters:@{} slot:nil mutation:NO
+                completion:^(NSDictionary *status, NSError *statusError) {
+                    if (statusError) return;
+                    if ([status[@"state"] isEqual:@"ready"]) [self readCloudCatalog];
+                    else [self connectAndReadCloudCatalog];
+                }];
+        }];
+}
 - (void)render{
  if(!self.isViewLoaded)return;self.busy=_model.busy||_images.busy;NSMutableArray*sections=[NSMutableArray array],*rows=[NSMutableArray array];NSDictionary*d=_model.data;
  if(_model.error)[rows addObject:[self note:CGXChatCodexError(_model.error)]];if(_model.uncertain)[rows addObject:[self button:CGXL(@"Recovery")action:@"recovery"key:@"uncertain.recovery"]];
@@ -134,7 +168,7 @@ void CGXChatCodexAlert(NSString*t,NSString*m,NSString*a,BOOL input,void(^done)(N
  else if([a isEqual:@"more"])[self tasks:YES];
  else if([a isEqual:@"search"])[self tasks:NO];
  else if([a isEqual:@"sort"]){CGXShowActionSheet(self.view,CGXL(@"Sort"),@[CGXL(@"Updated"),CGXL(@"Created")],nil,^(NSInteger i,NSString*t){(void)t;_fields[@"sort"]=i==1?@"created_at":@"updated_at";[self tasks:NO];});}
- else if([a isEqual:@"cloud"]){[_model call:@"ui.cloud.select"parameters:@{}slot:nil mutation:NO completion:^(NSDictionary*r,NSError*e){(void)r;if(e)return;[_model call:@"codex.session.connect"parameters:@{}slot:@"connected"mutation:NO completion:^(NSDictionary*s,NSError*err){(void)s;if(err)return;[_model call:@"codex.cloud.environments.list"parameters:@{@"scope":@"user"}slot:@"user"mutation:NO completion:^(NSDictionary*u,NSError*problem){(void)u;if(!problem)[self cloudPage:@"workspace"cursor:nil];}];}];}];}
+ else if([a isEqual:@"cloud"]){[self openCloudCatalog];}
  else if([a isEqual:@"key"]){[_model call:@"ui.ssh.key"parameters:@{}slot:@"key"mutation:NO completion:^(NSDictionary*r,NSError*e){if(!e){UIPasteboard.generalPasteboard.string=r[@"publicKey"];[CGXHUD showText:CGXL(@"Copied")kind:CGXHUDDone inView:self.view seconds:1.5];}}];}
  else if([a isEqual:@"probe"]){[self endEditing];NSString*port=T(_fields[@"port"]);if(!port.length||[port rangeOfCharacterFromSet:[[NSCharacterSet decimalDigitCharacterSet]invertedSet]].location!=NSNotFound)return;NSDictionary*p=@{@"host":T(_fields[@"host"]),@"port":@([port integerValue]),@"username":T(_fields[@"username"]),@"name":T(_fields[@"name"]).length?_fields[@"name"]:T(_fields[@"host"])};[_model call:@"ui.ssh.probe"parameters:p slot:@"probe"mutation:NO completion:^(NSDictionary*r,NSError*e){if(e)return;NSString*message=[NSString stringWithFormat:@"%@\n%@:%@\n\n%@",CGXL(@"First connection to this computer. Compare the fingerprint with ssh-keygen -lf on the computer."),r[@"host"],r[@"port"],r[@"fingerprint"]];CGXChatCodexAlert(CGXL(@"Unknown server key"),message,CGXL(@"Trust"),NO,^(NSString*t){(void)t;[_model call:@"ui.ssh.save"parameters:@{@"probeToken":r[@"probeToken"]}slot:nil mutation:NO completion:^(NSDictionary*saved,NSError*error){(void)saved;if(!error)[self.navigationController popViewControllerAnimated:YES];}];});}];}
  else if([a isEqual:@"new-image"]){if(!_model.uncertain)[_images choose];}
