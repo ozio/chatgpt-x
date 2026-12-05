@@ -1,0 +1,78 @@
+# Offline checks for every push and pull request: the pinned toolchain, the
+# third-party inputs, the app and gallery IPAs, and make test. No device, no
+# account and no requests to the service beyond fetching the pinned inputs.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      THEOS: /Users/runner/theos
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Host tools
+        run: brew install --formula make cmake ldid
+
+      # The Theos toolchain (SDK 6.1 and an armv7 ld64 built from source) only
+      # changes with its pins, so it is cached on them.
+      - name: Restore toolchain
+        id: toolchain
+        uses: actions/cache@v4
+        with:
+          path: /Users/runner/theos
+          key: theos-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tools/theos/pins.json', 'tools/theos/bootstrap.py') }}
+
+      - name: Toolchain
+        if: steps.toolchain.outputs.cache-hit != 'true'
+        run: make toolchain
+
+      - name: Check toolchain
+        run: make toolchain-doctor
+
+      # Third-party inputs are checked against their pinned hashes on every run;
+      # the cache only saves the downloads and builds.
+      - name: Restore third-party inputs
+        uses: actions/cache@v4
+        with:
+          path: .artifacts/deps
+          key: deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('support/deps/pins.json', 'scripts/deps.py', 'support/**/build*.py', 'support/webport-bundle/*.json', 'tools/package-lock.json', 'ios/voice/CGXVoice*.c') }}
+          restore-keys: deps-${{ runner.os }}-${{ runner.arch }}-
+
+      - name: Third-party inputs
+        run: make deps
+
+      - name: Offline checks
+        run: make test
+
+      - name: Build the app
+        run: make phone-build
+
+      - name: Build the kit gallery
+        run: make gallery
+
+      - name: Keep logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs
+          path: |
+            .artifacts/tests/
+            .artifacts/gallery/latest/build.log
+            .artifacts/phone-theos-*/**/*.log
+          if-no-files-found: ignore
+          retention-days: 7
