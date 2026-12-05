@@ -55,7 +55,33 @@ static int deviceIdentity(void) {
     if(![system[@"ProductBuildVersion"] isKindOfClass:NSString.class])return 2;
     return output(@{@"udid":udid,@"ProductType":[NSString stringWithUTF8String:hardware],@"ProductVersion":device.systemVersion,@"BuildVersion":system[@"ProductBuildVersion"]});
 }
+// burst DIR COUNT INTERVAL_MS [DELAY_MS]: COUNT screenshots, kept in memory while
+// capturing (so the interval stays short) and written as DIR/frame-NN.png after.
+// Used to look at animations frame by frame; max 40 frames.
+static int burst(const char *dir,int count,int interval,int delay){
+    CGImageRef(*capture)(void)=dlsym(RTLD_DEFAULT,"UIGetScreenImage");
+    if(!capture||count<1||count>40||interval<0||interval>2000||delay<0||delay>10000)return 2;
+    CGImageRef frames[40];double at[40];
+    if(delay)usleep((useconds_t)delay*1000);
+    NSDate *start=[NSDate date];
+    for(int i=0;i<count;i++){
+        frames[i]=capture();at[i]=-[start timeIntervalSinceNow];
+        if(!frames[i]){for(int j=0;j<i;j++)CGImageRelease(frames[j]);return 2;}
+        if(interval&&i+1<count)usleep((useconds_t)interval*1000);
+    }
+    NSMutableArray *written=[NSMutableArray array];NSString *folder=[NSString stringWithUTF8String:dir];
+    for(int i=0;i<count;i++){
+        @autoreleasepool{
+            NSString *path=[folder stringByAppendingPathComponent:[NSString stringWithFormat:@"frame-%02d.png",i]];
+            BOOL saved=[UIImagePNGRepresentation([UIImage imageWithCGImage:frames[i]]) writeToFile:path atomically:YES];
+            CGImageRelease(frames[i]);
+            if(saved)[written addObject:@{@"file":path.lastPathComponent,@"t":@(round(at[i]*1000)/1000)}];
+        }
+    }
+    return written.count==(NSUInteger)count?output(@{@"frames":written}):2;
+}
 int main(int argc,char**argv){@autoreleasepool{
+ if((argc==5||argc==6)&&!strcmp(argv[1],"burst"))return burst(argv[2],atoi(argv[3]),atoi(argv[4]),argc==6?atoi(argv[5]):0);
  if(argc==2&&!strcmp(argv[1],"identity"))return deviceIdentity();
  if(argc==3&&(!strcmp(argv[1],"process")||!strcmp(argv[1],"stop")))return processes([NSString stringWithUTF8String:argv[2]],!strcmp(argv[1],"stop"));
  if(argc==3&&!strcmp(argv[1],"hash")){NSData*d=[NSData dataWithContentsOfFile:[NSString stringWithUTF8String:argv[2]]];if(!d)return 2;unsigned char bytes[CC_SHA256_DIGEST_LENGTH];CC_SHA256(d.bytes,(CC_LONG)d.length,bytes);NSMutableString*h=[NSMutableString string];for(NSUInteger i=0;i<sizeof(bytes);i++)[h appendFormat:@"%02x",bytes[i]];return output(@{@"sha256":h,@"bytes":@(d.length)});}

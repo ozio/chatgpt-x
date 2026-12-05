@@ -42,13 +42,15 @@ toolchain-doctor:
 test: deps
 	$(PYTHON) scripts/test.py $(if $(ONLY),--only $(ONLY))
 # Kit gallery (ChatGPTXKit): build the IPA; install it and open a page on the device.
-.PHONY: gallery gallery-install gallery-open
+.PHONY: gallery gallery-install gallery-open gallery-sweep
 gallery:
 	$(PYTHON) scripts/build-gallery.py
 gallery-install:
 	$(PYTHON) scripts/phone.py gallery-install $(PHONE_ARGS)
 gallery-open:
 	$(PYTHON) scripts/phone.py open --url 'chatgptxkit://page/$(PAGE)$(if $(QUERY),?$(QUERY))' $(PHONE_ARGS)
+gallery-sweep:
+	$(PYTHON) scripts/gallery_sweep.py $(PHONE_ARGS) $(PAGES)
 # Third-party build inputs, fetched and built into .artifacts/deps/ (see docs/building.md).
 .PHONY: deps deps-check roots
 deps:
