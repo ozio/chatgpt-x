@@ -1,5 +1,6 @@
 // Production chat models and journals over a synthetic generation and media backend.
 #define CGX_CONTROLS_FIXTURE_NO_MAIN 1
+#import "../../ios/CGXContent.h"
 #import "../../ios/ui/account/CGXSignInNotice.h"
 #import "../../ios/ui/attachments/CGXAttachmentDownloads.h"
 #import "../../ios/ui/attachments/CGXDraftAttachments.h"
@@ -827,11 +828,26 @@ static void DeploymentDraft(NSString *directory) {
     UCheck([[st importDeploymentDraftAtPath:path] isEqual:@"other-conversation"] && [[fresh importDeploymentDraftAtPath:path] isEqual:@"imported"] && [fresh.text isEqual:text] && !Exists(path));
 }
 
+// <MemoryCite/> markers never reach the screen: removed outside code, a partial one
+// at the end of a stream held back, code and ordinary angle brackets kept.
+static void MemoryCitations(void) {
+    UCheck([CGXContentStripMemoryCitations(@"Cool. 😄<MemoryCite />") isEqual:@"Cool. 😄"]);
+    UCheck([CGXContentStripMemoryCitations(@"A <MemoryCite id=\"m1\"/> b\nnext") isEqual:@"A b\nnext"]);
+    UCheck([CGXContentStripMemoryCitations(@"Text <MemoryC") isEqual:@"Text"]);
+    UCheck([CGXContentStripMemoryCitations(@"Text <MemoryCite source=\"x") isEqual:@"Text"]);
+    UCheck([CGXContentStripMemoryCitations(@"a <b and c <Me") isEqual:@"a <b and c"]);
+    UCheck([CGXContentStripMemoryCitations(@"x < y, <Mx>") isEqual:@"x < y, <Mx>"]);
+    UCheck([CGXContentStripMemoryCitations(@"```\n<MemoryCite />\n```") isEqual:@"```\n<MemoryCite />\n```"]);
+    UCheck([CGXContentResolveCitations(@"Hi<MemoryCite />", @[]) isEqual:@"Hi"]);
+    UCheck(CGXContentUsesMemory(@"Hi<MemoryCite />") && !CGXContentUsesMemory(@"Hi"));
+}
+
 int main(int argc, char **argv) {
     @autoreleasepool {
         if (argc != 3) return 2;
         NSDictionary *registry = [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:[NSString stringWithUTF8String:argv[1]]] options:0 error:NULL];
         NSString *dir = [NSString stringWithUTF8String:argv[2]]; ui8Operations = [NSMutableSet new];
+        MemoryCitations();
         Run(registry, [dir stringByAppendingPathComponent:@"nine-regression"]); // API9 contract fixtures stay green under the UI8 build
         U8Stack s = Compose8(registry, [dir stringByAppendingPathComponent:@"stack"]);
         if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Features\n"); Features(registry, s, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Ordinary\n"); Ordinary(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Temporary\n"); Temporary(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> EditRegenerate\n"); EditRegenerate(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Status\n"); Status(); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> SourcesAndScale\n"); SourcesAndScale(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Models\n"); Models(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Translation\n"); Translation(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> WebSearch\n"); WebSearch(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> HistorySearch\n"); HistorySearch(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Downloads\n"); Downloads(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Attachments\n"); Attachments(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Dictation\n"); Dictation(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Login\n"); Login(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> RetryLock\n"); RetryLock(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> NoReplay\n"); NoReplay(Compose8(registry, [dir stringByAppendingPathComponent:@"no-replay"]), registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> StopSignals\n"); StopSignals(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> DeploymentDraft\n"); DeploymentDraft(dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> CatalogWithoutDefault\n"); CatalogWithoutDefault(registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> ModelChoices\n"); ModelChoices(registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> EffortRequests\n"); EffortRequests(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Owner\n"); Owner(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Stop\n"); Stop(s);

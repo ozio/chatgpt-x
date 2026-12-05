@@ -1,4 +1,5 @@
 #import "../conversation-sharing/CGXSharedConversation.h"
+#import "../../CGXContent.h"
 #import "../library/CGXRemoteLibrary.h"
 #import "../attachments/CGXAssetRevalidator.h"
 #import "../common/CGXOperationAccess.h"
@@ -652,7 +653,7 @@ static NSData *DecodeEncodedImage(NSString *s) {
     if (!draftId) { draftId = CGXNewOperationID(); _mailIds[mid] = draftId; }
     [_mailId release]; _mailId = [draftId copy];
     [_mail release]; _mail = [[CGXFormViewController alloc] init]; _mail.title = CGXL(@"E-mail"); _mail.delegate = self;
-    [self renderMail:@{@"to": @[], @"cc": @[], @"bcc": @[], @"subject": @"", @"body": [CGXMarkdownView readableTextFromMarkdown:r[@"text"] ?: @""]}];
+    [self renderMail:@{@"to": @[], @"cc": @[], @"bcc": @[], @"subject": @"", @"body": [CGXMarkdownView readableTextFromMarkdown:CGXContentStripMemoryCitations(r[@"text"] ?: @"")]}];
     [[_host interactionPresenter].navigationController pushViewController:_mail animated:YES];
     if (existing && CGXCanPerformOperation(_core, @"emailDraft.get")) [_core perform:@"emailDraft.get" parameters:@{@"id": draftId} event:nil completion:^(NSDictionary *d, NSError *e) { if (!e && [d[@"id"] isEqual:_mailId]) [self renderMail:d]; }];
 }

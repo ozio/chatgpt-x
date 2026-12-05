@@ -1,6 +1,7 @@
 #import "../voice-settings/CGXVoiceSettings.h"
 #import "../common/CGXMutationFeedback.h"
 #import "../../api/CGXAPISchema.h"
+#import "../../CGXContent.h"
 #import "../common/CGXOperationAccess.h"
 #import "../common/CGXScopedOperation.h"
 #import "../conversation-access/CGXLockedConversations.h"
@@ -100,8 +101,12 @@ static NSString *Trim(NSString *s) { return [s isKindOfClass:NSString.class] ? [
 
 @interface CGXCitationsScreen : CGXAccountFeatureForm <UIAlertViewDelegate> { NSString *_conversationId, *_messageId; NSDictionary *_target; UIAlertView *_alert; }
 - (id)initWithCore:(CGXAPICore *)core conversation:(NSString *)cid message:(NSString *)mid;
+// The answer text carries a memory marker: the model says it used memory even when
+// the message metadata names no entry, so the empty state must not deny it.
+@property (nonatomic) BOOL marked;
 @end
 @implementation CGXCitationsScreen
+@synthesize marked = _marked;
 - (id)initWithCore:(CGXAPICore *)core conversation:(NSString *)cid message:(NSString *)mid {
     if ((self = [super initWithCore:core navigator:nil title:CGXL(@"Memory used")])) { _conversationId = [cid copy]; _messageId = [mid copy]; self.tableView.accessibilityIdentifier = @"chat.citations.table"; }
     return self;
@@ -120,7 +125,7 @@ static NSString *Trim(NSString *s) { return [s isKindOfClass:NSString.class] ? [
         r.value = rating; r.glyph = [c[@"kind"] isEqual:@"past_conversation"] ? @"compose" : @"brain"; r.tile = CGXTilePurple; r.identifier = @"chat.citations.row";
         BOOL rate = [self canRate:c]; r.enabled = rate; r.disclosure = rate; r.userInfo = rate ? c : nil; [rows addObject:r];
     }
-    [self addStateOf:_read to:rows empty:CGXL(@"This answer did not use your memory.") hasItems:rows.count > 0 identifier:@"chat.citations"];
+    [self addStateOf:_read to:rows empty:_marked ? CGXL(@"This answer used your saved memory, but ChatGPT did not say which part.") : CGXL(@"This answer did not use your memory.") hasItems:rows.count > 0 identifier:@"chat.citations"];
     if (!page && !_read.busy && !_read.error && _read.result) [rows addObject:[self note:CGXL(@"The answer could not be matched. Read it again.")]];
     CGXFormSection *s = [CGXFormSection sectionWithTitle:nil rows:rows];
     if (rows.count && page) s.footer = CGXL(@"What ChatGPT remembered and used for this answer. Tap one to rate it or correct it.");
@@ -405,7 +410,7 @@ static NSString *Trim(NSString *s) { return [s isKindOfClass:NSString.class] ? [
     if ([title isEqual:CGXL(@"Branch into a new chat")]) { [self branch:mid]; return YES; }
     if ([title isEqual:CGXL(@"Save to Library…")]) { [_saveMessage release]; _saveMessage = [mid copy]; [_aux perform:@"library.responses.list" parameters:@{@"conversationId": cid, @"pageToken": NSNull.null}]; return YES; }
     if ([title isEqual:CGXL(@"Saved items…")]) { [p.navigationController pushViewController:[[[CGXEntitiesScreen alloc] initWithCore:_core entities:[self entitiesFor:r]] autorelease] animated:YES]; return YES; }
-    if ([title isEqual:CGXL(@"Memory used")]) { [p.navigationController pushViewController:[[[CGXCitationsScreen alloc] initWithCore:_core conversation:cid message:mid] autorelease] animated:YES]; return YES; }
+    if ([title isEqual:CGXL(@"Memory used")]) { CGXCitationsScreen *s = [[[CGXCitationsScreen alloc] initWithCore:_core conversation:cid message:mid] autorelease]; s.marked = CGXContentUsesMemory(r[@"text"]); [p.navigationController pushViewController:s animated:YES]; return YES; }
     if ([title isEqual:CGXL(@"Research report as PDF")]) { [self exportPDF:mid]; return YES; }
     if ([title isEqual:CGXL(@"Report…")]) { CGXRunAccountFeatureConversationAction(p, _core, @"report", @{@"id": cid}, [_host interactionNavigator]); return YES; }
     return NO;

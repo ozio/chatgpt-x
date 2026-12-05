@@ -2632,6 +2632,8 @@
 	<string>Этот ответ не использовал вашу память.</string>
 	<key>This answer does not wait for questions or actions.</key>
 	<string>Этот ответ не ждёт ответов на вопросы или подтверждений.</string>
+	<key>This answer used your saved memory, but ChatGPT did not say which part.</key>
+	<string>Ответ опирался на вашу сохранённую память, но ChatGPT не указал, на какую именно её часть.</string>
 	<key>This answer is saved in your Library.</key>
 	<string>Этот ответ сохранён в Библиотеке.</string>
 	<key>This answer is too long to read aloud (over 3 minutes).</key>

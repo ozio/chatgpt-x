@@ -307,7 +307,8 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  [_accountFeatureActions configureAnswerRow:r parts:parts isLast:[r[@"index"]isKindOfClass:NSNumber.class]&&[r[@"index"]unsignedIntegerValue]+1==_state.messages.count measuring:c==_measureCard]; // Work handoff offer
  c.partViews=parts;
  NSUInteger actions=0;BOOL lastAnswer=[r[@"index"]isKindOfClass:NSNumber.class]&&[r[@"index"]unsignedIntegerValue]+1==_state.messages.count;if(hasText&&[self actionBarAvailable]&&[self copyAvailable])actions|=CGXAnswerActionCopy;if([[_conversationInteractions moreTitlesForRow:r isLast:lastAnswer]count]||[[_accountFeatureActions moreTitlesForRow:r isLast:lastAnswer]count])actions|=CGXAnswerActionMore;c.actionBar.speaking=[_extensionActions isSpeakingRow:r];if([_extensionActions canReadRow:r])actions|=CGXAnswerActionSpeak;if((hasText&&[self shareAvailable])||[_conversationInteractions canExportImagesForRow:r])actions|=CGXAnswerActionShare;actions|=CGXAnswerActionMore;
- c.actionBar.actions=actions;c.actionBar.sourcesCount=[self sourcesAvailable]?[r[@"sources"]count]:0;c.actionBar.sourceIcons=CGXChatSourceIcons(r[@"sources"],c!=_measureCard);c.actionBar.pagerCount=0;
+ c.actionBar.actions=actions;c.actionBar.sourcesCount=[self sourcesAvailable]?[r[@"sources"]count]:0;c.actionBar.memoryShown=CGXContentUsesMemory(r[@"text"])&&[[_accountFeatureActions moreTitlesForRow:r isLast:lastAnswer]containsObject:CGXL(@"Memory used")]; // the answer drew on memory: "Память" opens the same list as «⋯» → Memory used
+ c.actionBar.sourceIcons=CGXChatSourceIcons(r[@"sources"],c!=_measureCard);c.actionBar.pagerCount=0;
  c.accessibilityIdentifier=@"chat.message.assistant";
 }
 - (NSString*)heightKey:(NSDictionary*)r{NSString*t=[r[@"kind"]isEqual:@"answer"]?CGXContentResolveCitations(r[@"text"],r[@"sources"]):r[@"text"]?:@"";return[NSString stringWithFormat:@"%@|%@|%lu|%lu|%@|%@|%@|%lu|%lu|%@|%lu|%lu|%lu|%@|%@",r[@"kind"],r[@"id"],(unsigned long)t.length,(unsigned long)t.hash,r[@"state"]?:@"",r[@"delivery"]?:@"",r[@"meta"]?:@"",(unsigned long)[r[@"unsupported"]count],(unsigned long)[r[@"sources"]count],[NSString stringWithFormat:@"%@%@%@",r[@"reasoning"]?:@"",r[@"reasoningExpanded"]?:@NO,r[@"reasoningSteps"]?:@[]],(unsigned long)[r[@"downloads"]description].hash,(unsigned long)([r[@"images"]count]+[r[@"files"]count]),(unsigned long)[r[@"attachments"]count],r[@"note"]?:@"",[NSString stringWithFormat:@"%@%@%@",r[@"detached"]?:@"",r[@"toolOperation"]?:@"",[NSString stringWithFormat:@"%@%@",r[@"handoffRevision"]?:@"",r[@"readAloudRevision"]?:@""]]];}
@@ -880,6 +881,7 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
 - (void)answerCard:(CGXAnswerCardView*)c didSelectAction:(CGXAnswerAction)action{
  NSDictionary*r=[self rowForView:c];
  if(action==CGXAnswerActionCopy)[_extensionActions copyMarkdownRow:r];
+ else if(action==CGXAnswerActionMemory)[_accountFeatureActions performMore:CGXL(@"Memory used")row:r];
  else if(action==CGXAnswerActionSpeak){[_conversationInteractions stopPlayback];[_extensionActions performMore:CGXL(@"Read aloud") row:r];}
  else if(action==CGXAnswerActionShare){
   if(![_conversationInteractions canExportImagesForRow:r])[self shareText:[c readableText]fromView:c.actionBar];

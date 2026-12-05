@@ -2632,6 +2632,8 @@
 	<string>This answer did not use your memory.</string>
 	<key>This answer does not wait for questions or actions.</key>
 	<string>This answer does not wait for questions or actions.</string>
+	<key>This answer used your saved memory, but ChatGPT did not say which part.</key>
+	<string>This answer used your saved memory, but ChatGPT did not say which part.</string>
 	<key>This answer is saved in your Library.</key>
 	<string>This answer is saved in your Library.</string>
 	<key>This answer is too long to read aloud (over 3 minutes).</key>

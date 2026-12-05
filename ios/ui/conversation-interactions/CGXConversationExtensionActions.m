@@ -1,4 +1,5 @@
 #import "../common/CGXOperationAccess.h"
+#import "../../CGXContent.h"
 #import "../common/CGXScopedOperation.h"
 #import "../common/CGXChatModelDelegate.h"
 #import "../common/CGXRequestOutcome.h"
@@ -61,7 +62,7 @@ static NSString *const kPlaybackChanged = @"CGXMediaPlaybackDidChangeNotificatio
 - (void)copyMarkdownRow:(NSDictionary *)r {
     if (![r[@"text"] isKindOfClass:NSString.class] || !CGXCanPerformOperation(_core, @"chat.copyMarkdown")) return;
     NSUInteger life = _life, gen = CGXOperationContextGeneration(_core);
-    [_core perform:@"chat.copyMarkdown" parameters:@{@"markdown":r[@"text"]} event:nil completion:^(NSDictionary *v, NSError *e) {
+    [_core perform:@"chat.copyMarkdown" parameters:@{@"markdown":CGXContentStripMemoryCitations(r[@"text"])} event:nil completion:^(NSDictionary *v, NSError *e) {
         if (!_host || life != _life || gen != CGXOperationContextGeneration(_core)) return;
         if (e) [self say:CGXOperationErrorText(e)]; else if ([v[@"markdown"] isKindOfClass:NSString.class]) { UIPasteboard.generalPasteboard.string = v[@"markdown"]; [self sayDone:CGXL(@"Copied")]; }
     }];

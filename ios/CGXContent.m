@@ -227,8 +227,40 @@ NSString *CGXContentFlattenVisualMarkup(NSString *source) {
     return [lines componentsJoinedByString:@"\n"];
 }
 
+static NSRegularExpression *CGXContentMemoryCite(void) {
+    static NSRegularExpression *r; static dispatch_once_t once;
+    dispatch_once(&once, ^{ r = [[NSRegularExpression alloc] initWithPattern:@"[ \\t]*<MemoryCite\\b[^<>\\n]*>|</MemoryCite>" options:0 error:NULL]; });
+    return r;
+}
+BOOL CGXContentUsesMemory(NSString *source) {
+    return [source isKindOfClass:NSString.class] && [source rangeOfString:@"<MemoryCite"].location != NSNotFound;
+}
+NSString *CGXContentStripMemoryCitations(NSString *source) {
+    if (![source isKindOfClass:NSString.class]) return @"";
+    if ([source rangeOfString:@"<Me"].location == NSNotFound && [source rangeOfString:@"</Me"].location == NSNotFound) return source;
+    NSMutableArray *lines = [NSMutableArray array]; BOOL fence = NO;
+    for (NSString *raw in [source componentsSeparatedByString:@"\n"]) {
+        if ([[raw stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet] hasPrefix:@"```"]) { fence = !fence; [lines addObject:raw]; continue; }
+        if (fence || [raw rangeOfString:@"MemoryCite"].location == NSNotFound) { [lines addObject:raw]; continue; }
+        [lines addObject:[CGXContentMemoryCite() stringByReplacingMatchesInString:raw options:0 range:NSMakeRange(0, raw.length) withTemplate:@""]];
+    }
+    NSString *out = [lines componentsJoinedByString:@"\n"];
+    // Streaming: "<Mem…" at the very end may be the start of a marker; it is shown
+    // once it turns out to be something else.
+    if (!fence) {
+        NSRange lt = [out rangeOfString:@"<" options:NSBackwardsSearch];
+        if (lt.location != NSNotFound && out.length - lt.location >= 3) {
+            NSString *tail = [out substringFromIndex:lt.location];
+            if (![tail rangeOfString:@">"].length && ([@"<MemoryCite" hasPrefix:tail] || ([tail hasPrefix:@"<MemoryCite"] && [tail rangeOfString:@"\n"].location == NSNotFound)))
+                out = [[out substringToIndex:lt.location] stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@" \t"]];
+        }
+    }
+    return out;
+}
+
 NSString *CGXContentResolveCitations(NSString *source, NSArray *sources) {
     if (![source isKindOfClass:NSString.class]) return @"";
+    source = CGXContentStripMemoryCitations(source);
     source = CGXContentFlattenVisualMarkup(source);
     if ([source rangeOfString:@"- ["].location != NSNotFound) { // GFM task list items
         NSMutableArray *rows = [NSMutableArray array]; BOOL fence = NO;

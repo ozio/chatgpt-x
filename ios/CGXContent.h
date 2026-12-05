@@ -10,6 +10,10 @@ NSData *CGXContentDecodeBase64(NSString *value, NSUInteger maximumBytes);
 // Vendor citation markers → numbered Markdown links to validated source rows.
 // Incomplete markers are held back during streaming; unresolved locators are never printed.
 NSString *CGXContentResolveCitations(NSString *source, NSArray *sources);
+// <MemoryCite …/> markers (where an answer drew on saved memory or a past chat) carry
+// no readable text: removed outside code, a half-arrived one at the end held back.
+NSString *CGXContentStripMemoryCitations(NSString *source);
+BOOL CGXContentUsesMemory(NSString *source); // the answer has such a marker
 // Layout markup of "visual" answers (<row>, <box>, <Entity/>, <AsyncImage/>) → plain Markdown.
 NSString *CGXContentFlattenVisualMarkup(NSString *source);
 NSDictionary *CGXConversationMessageWithID(NSDictionary *conversation, NSString *identifier, NSString *role);
