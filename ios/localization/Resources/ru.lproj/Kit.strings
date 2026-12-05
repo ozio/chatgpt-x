@@ -4,6 +4,8 @@
 <dict>
 	<key>  ✓ an expired link is refused (4 ms)</key>
 	<string>  ✓ просроченная ссылка не пускает (4 ms)</string>
+	<key> Memory</key>
+	<string> Память</string>
 	<key> Sources %lu</key>
 	<string> Источники %lu</string>
 	<key>## Saturday plan
@@ -1188,6 +1190,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Средняя</string>
 	<key>Meeting with Anna</key>
 	<string>Встреча с Анной</string>
+	<key>Memory used</key>
+	<string>Использованная память</string>
 	<key>Mention</key>
 	<string>В задачу</string>
 	<key>Message</key>
@@ -1392,6 +1396,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Открывает ссылку</string>
 	<key>Opens the list of changed files</key>
 	<string>Открывает список изменённых файлов</string>
+	<key>Opens the saved memory and past chats this answer used.</key>
+	<string>Открывает сохранённую память и прошлые чаты, на которые опирался ответ.</string>
 	<key>Order</key>
 	<string>Порядок</string>
 	<key>Ordinary</key>
@@ -1884,6 +1890,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Показывает больше вывода</string>
 	<key>Shows only the last lines</key>
 	<string>Оставляет только последние строки</string>
+	<key>Shows the saved memory and past chats this answer used</key>
+	<string>Показывает сохранённую память и прошлые чаты, на которые опирался ответ</string>
 	<key>Shows the “%@” button</key>
 	<string>Показана кнопка «%@»</string>
 	<key>Side drawer</key>

@@ -3,7 +3,7 @@
 #import "CGXGlyph.h"
 #import <QuartzCore/QuartzCore.h> // headers only (layer messages), no QuartzCore link
 
-@interface CGXActionBar () { NSMutableArray *_buttons; UIButton *_sources, *_pager; UIImageView *_bg; CGFloat _leading; }
+@interface CGXActionBar () { NSMutableArray *_buttons; UIButton *_sources, *_memory, *_pager; UIImageView *_bg; CGFloat _leading; }
 @end
 
 @implementation CGXActionBar
@@ -34,6 +34,14 @@
         [_sources setBackgroundImage:[CGXActionBar pressedImage] forState:UIControlStateHighlighted];
         [_sources addTarget:self action:@selector(tapSources) forControlEvents:UIControlEventTouchUpInside];
         [self addSubview:_sources];
+        _memory = [[UIButton buttonWithType:UIButtonTypeCustom] retain];
+        _memory.titleLabel.font = [UIFont boldSystemFontOfSize:12];
+        _memory.adjustsImageWhenHighlighted = NO;
+        [_memory setBackgroundImage:[CGXActionBar pressedImage] forState:UIControlStateHighlighted];
+        [_memory addTarget:self action:@selector(tapMemory) forControlEvents:UIControlEventTouchUpInside];
+        _memory.accessibilityLabel = CGXKitL(@"Memory used");
+        _memory.accessibilityHint = CGXKitL(@"Shows the saved memory and past chats this answer used");
+        [self addSubview:_memory];
         _pager = [[UIButton buttonWithType:UIButtonTypeCustom] retain];
         _pager.titleLabel.font = [UIFont boldSystemFontOfSize:12];
         [_pager setTitleColor:CGXHex(0x2f7a55) forState:UIControlStateNormal];
@@ -44,14 +52,15 @@
     return self;
 }
 
-- (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; [_sourceIcons release]; [_buttons release]; [_sources release]; [_pager release]; [_bg release]; [super dealloc]; }
+- (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; [_sourceIcons release]; [_buttons release]; [_sources release]; [_memory release]; [_pager release]; [_bg release]; [super dealloc]; }
 
-- (BOOL)isEmpty { return (_actions & 0x1f) == 0 && _sourcesCount == 0 && _pagerCount < 2; }
+- (BOOL)isEmpty { return (_actions & 0x1f) == 0 && _sourcesCount == 0 && !_memoryShown && _pagerCount < 2; }
 
 - (void)setActions:(NSUInteger)a { if (a == _actions) return; _actions = a; [self rebuild]; }
 - (void)setSourcesCount:(NSUInteger)n { if (n == _sourcesCount) return; _sourcesCount = n; [self rebuild]; }
 - (void)setPagerIndex:(NSUInteger)i { if (i == _pagerIndex) return; _pagerIndex = i; [self rebuild]; }
 - (void)setPagerCount:(NSUInteger)n { if (n == _pagerCount) return; _pagerCount = n; [self rebuild]; }
+- (void)setMemoryShown:(BOOL)v { if (v == _memoryShown) return; _memoryShown = v; [self rebuild]; }
 - (void)setSpeaking:(BOOL)s { if (s == _speaking) return; _speaking = s; [self rebuild]; }
 
 - (void)setSourceIcons:(NSArray *)images { if (_sourceIcons == images || [_sourceIcons isEqual:images] || (!_sourceIcons.count && !images.count)) return; [_sourceIcons release]; _sourceIcons = [images copy]; [self rebuild]; }
@@ -93,6 +102,12 @@
         [_sources setTitle:[NSString stringWithFormat:CGXKitL(@" Sources %lu"), (unsigned long)_sourcesCount] forState:UIControlStateNormal];
         _sources.adjustsImageWhenHighlighted = NO;
     }
+    _memory.hidden = !_memoryShown;
+    if (_memoryShown) {
+        [_memory setTitleColor:link forState:UIControlStateNormal];
+        [_memory setImage:[CGXGlyph imageNamed:@"brain" size:14 color:link] forState:UIControlStateNormal];
+        [_memory setTitle:CGXKitL(@" Memory") forState:UIControlStateNormal];
+    }
     _pager.hidden = _pagerCount < 2;
     if (_pagerCount >= 2) [_pager setTitle:[NSString stringWithFormat:@"‹  %lu / %lu  ›", (unsigned long)_pagerIndex + 1, (unsigned long)_pagerCount] forState:UIControlStateNormal];
     _bg.image = [CGXActionBar backgroundImage];
@@ -100,11 +115,13 @@
 }
 
 - (void)applyTitles:(BOOL)compact {
+    if (_memoryShown) [_memory setTitle:(compact ? nil : CGXKitL(@" Memory")) forState:UIControlStateNormal]; // compact: the brain alone
     if (_sourcesCount) [_sources setTitle:(compact ? [NSString stringWithFormat:@" %lu", (unsigned long)_sourcesCount] : [NSString stringWithFormat:CGXKitL(@" Sources %lu"), (unsigned long)_sourcesCount]) forState:UIControlStateNormal];
     if (_pagerCount >= 2) [_pager setTitle:(compact ? [NSString stringWithFormat:@"%lu/%lu", (unsigned long)_pagerIndex + 1, (unsigned long)_pagerCount] : [NSString stringWithFormat:@"‹  %lu / %lu  ›", (unsigned long)_pagerIndex + 1, (unsigned long)_pagerCount]) forState:UIControlStateNormal];
 }
 
 - (CGFloat)sourcesWidth { return ceil([[_sources titleForState:UIControlStateNormal] sizeWithFont:_sources.titleLabel.font].width) + 26 + 16; }
+- (CGFloat)memoryWidth { NSString *t = [_memory titleForState:UIControlStateNormal]; return (t.length ? ceil([t sizeWithFont:_memory.titleLabel.font].width) : 0) + 14 + 16; }
 - (CGFloat)pagerWidth { return ceil([[_pager titleForState:UIControlStateNormal] sizeWithFont:_pager.titleLabel.font].width) + 10; }
 
 // Bounds and centre, not frame: -reveal scales the slots while they may be laid out.
@@ -114,7 +131,7 @@ static void CGXPlace(UIView *v, CGRect r) { v.bounds = CGRectMake(0, 0, r.size.w
     [super layoutSubviews];
     [self applyTitles:NO];
     CGFloat bw = [CGXActionBar buttonWidth];
-    CGFloat need = _leading + _buttons.count * bw + (_sources.hidden ? 0 : [self sourcesWidth]) + (_pager.hidden ? 0 : [self pagerWidth] + 6);
+    CGFloat need = _leading + _buttons.count * bw + (_sources.hidden ? 0 : [self sourcesWidth]) + (_memory.hidden ? 0 : [self memoryWidth]) + (_pager.hidden ? 0 : [self pagerWidth] + 6);
     if (need > self.bounds.size.width) [self applyTitles:YES];
     _sources.accessibilityLabel = [NSString stringWithFormat:CGXKitL(@"Sources: %lu"), (unsigned long)_sourcesCount];
     CGFloat x = _leading, h = self.bounds.size.height;
@@ -124,6 +141,11 @@ static void CGXPlace(UIView *v, CGRect r) { v.bounds = CGRectMake(0, 0, r.size.w
     if (!_sources.hidden) {
         CGFloat w = [self sourcesWidth];
         CGXPlace(_sources, CGRectMake(right - w, 1, w, h - 1));
+        right -= w;
+    }
+    if (!_memory.hidden) {
+        CGFloat w = [self memoryWidth];
+        CGXPlace(_memory, CGRectMake(right - w, 1, w, h - 1));
         right -= w;
     }
     if (!_pager.hidden) {
@@ -157,6 +179,7 @@ static void CGXPlace(UIView *v, CGRect r) { v.bounds = CGRectMake(0, 0, r.size.w
 - (void)reveal {
     NSMutableArray *items = [NSMutableArray arrayWithArray:_buttons];
     if (!_pager.hidden) [items addObject:_pager];
+    if (!_memory.hidden) [items addObject:_memory];
     if (!_sources.hidden) [items addObject:_sources];
     [items enumerateObjectsUsingBlock:^(UIView *v, NSUInteger i, BOOL *stop) {
         [v.layer removeAllAnimations];
@@ -175,5 +198,6 @@ static void CGXPlace(UIView *v, CGRect r) { v.bounds = CGRectMake(0, 0, r.size.w
 
 - (void)tapAction:(UIButton *)b { [_delegate actionBar:self didSelectAction:(CGXAnswerAction)b.tag]; }
 - (void)tapSources { [_delegate actionBar:self didSelectAction:CGXAnswerActionSources]; }
+- (void)tapMemory { [_delegate actionBar:self didSelectAction:CGXAnswerActionMemory]; }
 - (void)tapPager { [_delegate actionBar:self didSelectAction:CGXAnswerActionPager]; }
 @end

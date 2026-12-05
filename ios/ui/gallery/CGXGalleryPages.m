@@ -617,6 +617,7 @@ static NSString *kAnswerText(void) { return CGXKitL(@"Kazan in a weekend: on Sat
     }
     if (CGXGalleryHas(CGXGalleryCapWebSearch)) done.actionBar.sourcesCount = 3;
     if (CGXGalleryHas(CGXGalleryCapAnswerActions)) done.actionBar.pagerCount = 2;
+    if (CGXGalleryHas(CGXGalleryCapAnswerActions)) done.actionBar.memoryShown = YES; // the answer drew on saved memory
     [self addView:done];
     [self addCaption:CGXGalleryHas(CGXGalleryCapReasoning) ? CGXKitL(@"Thinking: reasoning steps") : CGXKitL(@"Waiting for answer: dots")];
     CGXAnswerCardView *thinking = [self card:CGXAnswerThinking text:nil];
@@ -665,6 +666,7 @@ static NSString *kAnswerText(void) { return CGXKitL(@"Kazan in a weekend: on Sat
         case CGXAnswerActionPager: card.actionBar.pagerIndex = (card.actionBar.pagerIndex + 1) % card.actionBar.pagerCount; break;
         case CGXAnswerActionSpeak: card.actionBar.speaking = !card.actionBar.speaking; break;
         case CGXAnswerActionCopy: [UIPasteboard generalPasteboard].string = card.text; CGXGalleryHUD(self.view, CGXKitL(@"Copied")); break;
+        case CGXAnswerActionMemory: CGXGalleryAlert(CGXKitL(@"Memory used"), CGXKitL(@"Opens the saved memory and past chats this answer used.")); break;
         case CGXAnswerActionSources: CGXGalleryAlert(CGXKitL(@"Sources"), @"kazan.travel, wikipedia.org, aeroexpress.ru"); break;
         default: CGXGalleryAlert(CGXKitL(@"Action"), [NSString stringWithFormat:@"%lu", (unsigned long)action]); break;
     }
