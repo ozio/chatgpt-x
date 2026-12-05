@@ -194,7 +194,7 @@ static CGFloat CGXCxHeight(UIView *v, CGFloat w) {
         [C task:CGXKitL(@"Update the kit gallery screenshots") time:@"00:47" project:@"chatgpt-x · main" summary:CGXKitL(@"Running: gmake package (2 min)") added:-1 removed:-1 state:CGXTaskRunning], nil], nil]];
     [_sections addObject:[NSArray arrayWithObjects:CGXKitL(@"Today"), [NSMutableArray arrayWithObjects:
         [C task:CGXKitL(@"Make the drawer sections configurable") time:@"21:40" project:@"chatgpt-x · main" summary:CGXKitL(@"Done · 5 files changed, tests passed") added:184 removed:31 state:CGXTaskIdle],
-        [C task:CGXKitL(@"Collect the OpenRevive release picture") time:@"18:05" project:@"code · main" summary:CGXKitL(@"Done · report in RELEASE.md") added:96 removed:0 state:CGXTaskIdle], nil], nil]];
+        [C task:CGXKitL(@"Collect the release notes") time:@"18:05" project:@"code · main" summary:CGXKitL(@"Done · report in RELEASE.md") added:96 removed:0 state:CGXTaskIdle], nil], nil]];
 }
 
 - (void)viewDidLoad {
