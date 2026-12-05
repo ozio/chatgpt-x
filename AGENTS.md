@@ -41,8 +41,10 @@ input from a fresh screenshot. If the direct route fails, diagnose it with
 `make phone-doctor`. A new device is set up once with `make phone-setup`.
 
 Run `make test` before every commit. Kit changes are checked with
-`make gallery-sweep PAGES="…"` and app flows with `make e2e` on the device;
-see [docs/testing.md](docs/testing.md).
+`make gallery-sweep PAGES="…"` on the changed pages; see
+[docs/testing.md](docs/testing.md). `make e2e` is slow: run it only when the
+user asks for it or approves that run, never as a routine check. CI runs only
+the offline checks.
 
 When an app change is ready, install it on the connected phone and check it
 there, unless the user says otherwise. Keep the current unsent draft and the

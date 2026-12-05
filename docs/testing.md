@@ -57,7 +57,9 @@ settings.
 - **End-to-end** (`make e2e`): installs an acceptance build with offline
   fixtures, drives the app through its main flows with the in-app acceptance
   actor, checking the app state after each step, and installs the ordinary
-  build again. See [e2e.md](e2e.md).
+  build again. See [e2e.md](e2e.md). It is slow, so run it by hand before a
+  release or after a change to a flow it covers, not after every commit;
+  nothing runs it automatically.
 - **Your change**: `make phone` installs the current source and waits until the
   app runs signed in; `make phone-screen` takes a screenshot.
 
