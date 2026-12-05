@@ -512,6 +512,11 @@ static NSDictionary*objc_fakeSaved;
   UIViewController*c=nil;if([value isEqual:@"text_size"])c=CGXChatCreateTextSizeController();
   if(!c)return @{@"ok":@NO};[_nav pushViewController:c animated:NO];return @{@"ok":@YES};}
  if([action isEqual:@"ui_conversation"])return[_conversation acceptanceAction:value];
+ // Puts back the conversation that was open before a run (a UUID, as the history row opens it), or a new empty one for null.
+ if([action isEqual:@"ui_open_conversation"]){
+  if(value==nil||value==(id)[NSNull null]){[_nav popToRootViewControllerAnimated:NO];[self newConversation];return @{@"ok":@YES};}
+  if(![value isKindOfClass:NSString.class]||![[NSPredicate predicateWithFormat:@"SELF MATCHES %@",@"[A-Fa-f0-9]{8}(-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}"]evaluateWithObject:value])return @{@"ok":@NO,@"error":@"bad_identifier"};
+  return @{@"ok":@([self openConversationIdentifier:value])};}
  if([action isEqual:@"ui_perf_open"]&&[value isKindOfClass:NSNumber.class]){
   // Synthetic long conversation for the performance check: local only, never sent or read.
   NSUInteger count=MIN((NSUInteger)1000,[value unsignedIntegerValue]);NSString*cid=@"00000000-0000-4000-8000-00000000c0de";NSMutableArray*m=[NSMutableArray array];
