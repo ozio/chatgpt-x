@@ -37,6 +37,18 @@ toolchain:
 	$(PYTHON) tools/theos/bootstrap.py
 toolchain-doctor:
 	$(PYTHON) tools/theos/doctor.py
+# Offline checks: fixtures against the app sources on the Mac (see docs/testing.md).
+.PHONY: test
+test: deps
+	$(PYTHON) scripts/test.py $(if $(ONLY),--only $(ONLY))
+# Kit gallery (ChatGPTXKit): build the IPA; install it and open a page on the device.
+.PHONY: gallery gallery-install gallery-open
+gallery:
+	$(PYTHON) scripts/build-gallery.py
+gallery-install:
+	$(PYTHON) scripts/phone.py gallery-install $(PHONE_ARGS)
+gallery-open:
+	$(PYTHON) scripts/phone.py open --url 'chatgptxkit://page/$(PAGE)$(if $(QUERY),?$(QUERY))' $(PHONE_ARGS)
 # Third-party build inputs, fetched and built into .artifacts/deps/ (see docs/building.md).
 .PHONY: deps deps-check roots
 deps:
