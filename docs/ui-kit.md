@@ -58,7 +58,7 @@ System `UIAlertView`, `UIActionSheet`, `UIMenuController` and
 | `CGXFilePartView` | file in an answer | ready (Скачать), downloading (progress), saved (Открыть в…), expired (dashed, Загрузить), unavailable |
 | `CGXEmptyChatView` | new-chat state | bare debossed mark 72 pt (no tile or shadow; light/dark artwork), title, hint; "Временный чат" switch (stage 8); grey temporary variant |
 | `CGXDictationView` | dictation row inside the composer | recording (pulsing dot, timer, wave or live text), Отмена (stage 8), Готово; "Распознаю…"; failed with Повторить. `CGXComposerView.dictating` swaps it in |
-| `CGXHUD` | transient HUD | done (check), busy (spinner) → `finishWithText:`, text only |
+| `CGXHUD` | transient HUD | done (check, drawn left to right in one stroke, then settling), busy (spinner) → `finishWithText:`, text only; gallery `open=3` shows "Copied" |
 | `CGXProgressView` | jade progress bar | green / amber, animated, indeterminate barber pole; 9 pt and 6 pt |
 
 `CGXUserMessageView` also shows attachment thumbnails above the bubble (or alone) and the edited-version pager "‹ 1 / 2 ›". `CGXAnswerCardView.textMode` chooses raw text, plain text without markup or `CGXMarkdownView`; `copyCodeEnabled` and `codeDelegate` cover code blocks.

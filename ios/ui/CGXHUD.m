@@ -2,7 +2,7 @@
 #import "CGXTheme.h"
 #import <QuartzCore/QuartzCore.h> // headers only (layer messages), no QuartzCore link
 
-@interface CGXHUD () { UIImageView *_check; UIActivityIndicatorView *_spin; UILabel *_label; BOOL _hiding; }
+@interface CGXHUD () { UIView *_checkClip; UIImageView *_check; UIActivityIndicatorView *_spin; UILabel *_label; BOOL _hiding; }
 @end
 
 @implementation CGXHUD
@@ -25,9 +25,15 @@
         self.layer.cornerRadius = 12;
         self.userInteractionEnabled = NO;
         self.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin | UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin;
+        // The check sits in a clipping box that -drawCheck widens from the left,
+        // so the tick appears as if drawn with one stroke.
+        _checkClip = [[UIView alloc] initWithFrame:CGRectMake(48, 28, 60, 60)];
+        _checkClip.clipsToBounds = YES;
+        _checkClip.backgroundColor = [UIColor clearColor];
+        [self addSubview:_checkClip];
         _check = [[UIImageView alloc] initWithImage:[CGXHUD checkImage]];
-        _check.frame = CGRectMake(48, 28, 60, 60);
-        [self addSubview:_check];
+        _check.frame = CGRectMake(0, 0, 60, 60);
+        [_checkClip addSubview:_check];
         _spin = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleWhiteLarge];
         _spin.center = CGPointMake(78, 58);
         [self addSubview:_spin];
@@ -44,10 +50,10 @@
     }
     return self;
 }
-- (void)dealloc { [_check release]; [_spin release]; [_label release]; [super dealloc]; }
+- (void)dealloc { [_checkClip release]; [_check release]; [_spin release]; [_label release]; [super dealloc]; }
 
 - (void)setText:(NSString *)text kind:(CGXHUDKind)kind {
-    _check.hidden = kind != CGXHUDDone;
+    _checkClip.hidden = kind != CGXHUDDone;
     if (kind == CGXHUDBusy) [_spin startAnimating]; else [_spin stopAnimating];
     CGXLabelSetText(_label, text);
     self.accessibilityLabel = text;
@@ -61,6 +67,18 @@
     _label.frame = CGRectMake(10, top, 136, ceil(s.height));
 }
 
+- (void)drawCheck {
+    _checkClip.frame = CGRectMake(48, 28, 0, 60);
+    _check.transform = CGAffineTransformIdentity;
+    [UIView animateWithDuration:.28 delay:.08 options:UIViewAnimationOptionCurveEaseInOut animations:^{
+        _checkClip.frame = CGRectMake(48, 28, 60, 60);
+    } completion:^(BOOL finished) {
+        [UIView animateWithDuration:.09 animations:^{ _check.transform = CGAffineTransformMakeScale(1.1, 1.1); } completion:^(BOOL f) {
+            [UIView animateWithDuration:.12 animations:^{ _check.transform = CGAffineTransformIdentity; }];
+        }];
+    }];
+}
+
 + (CGXHUD *)showText:(NSString *)text kind:(CGXHUDKind)kind inView:(UIView *)view seconds:(NSTimeInterval)seconds {
     CGXHUD *h = [[[CGXHUD alloc] initWithText:text kind:kind] autorelease];
     h.center = CGPointMake(floor(view.bounds.size.width / 2), floor(view.bounds.size.height / 2));
@@ -68,6 +86,7 @@
     h.alpha = 0;
     h.transform = CGAffineTransformMakeScale(1.25, 1.25);
     [UIView animateWithDuration:.2 animations:^{ h.alpha = 1; h.transform = CGAffineTransformIdentity; }];
+    if (kind == CGXHUDDone) [h drawCheck];
     UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, text);
     if (kind != CGXHUDBusy) [h performSelector:@selector(hide) withObject:nil afterDelay:(seconds > 0 ? seconds : 1.1)];
     return h;
@@ -75,6 +94,7 @@
 
 - (void)finishWithText:(NSString *)text {
     [self setText:(text ? text : _label.text) kind:CGXHUDDone];
+    [self drawCheck];
     UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, _label.text);
     [self performSelector:@selector(hide) withObject:nil afterDelay:.9];
 }

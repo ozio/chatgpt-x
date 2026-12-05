@@ -321,6 +321,7 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
 
 - (void)tick { [_live setProgress:(_live.progress >= 1 ? 0 : _live.progress + .12) animated:_live.progress < 1]; }
 - (void)open { [self hudBusy]; } // route open=1: capture a HUD without touch
+- (void)openVariant:(NSNumber *)n { if ([n intValue] == 3) [self hudDone]; } // open=3: "Copied", its check drawing itself
 - (void)hudDone { [CGXHUD showText:CGXKitL(@"Copied") kind:CGXHUDDone inView:self.view.window seconds:0]; }
 - (void)hudText { [CGXHUD showText:CGXKitL(@"Voice unavailable offline") kind:CGXHUDTextOnly inView:self.view.window seconds:1.6]; }
 - (void)hudBusy {
