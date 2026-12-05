@@ -66,6 +66,10 @@ def same(a, b):
     return bool(match) and float(match.group(1)) <= SAME * width * height
 
 
+class Crash(RuntimeError):
+    pass
+
+
 class Sweep:
     def __init__(self, device, out):
         self.d, self.out = device, out
@@ -85,6 +89,9 @@ class Sweep:
             raise RuntimeError('screenshot failed')
         path.parent.mkdir(parents=True, exist_ok=True)
         self.d.copy(self.d.profile['host'] + ':' + remote, path)
+        # The next uiopen would relaunch a crashed gallery and hide the crash, so check after every state.
+        if self.front() != GALLERY:
+            raise Crash('the gallery is not in front after %s (crash?)' % path.stem)
         return path
 
     def front(self):
@@ -94,13 +101,22 @@ class Sweep:
         """Screens of one state from the top down until the page stops scrolling."""
         shots, y = [], 0
         while len(shots) < MAX_SCREENS:
-            self.open(self.url(page, y=y, **q), wait=2.0 if y == 0 else 1.6)
+            self.open(self.url(page, y=y, **q), wait=2.2)
             path = self.shot(folder / ('%s-y%04d.png' % (name, y)))
             if shots and same(shots[-1], path):
                 path.unlink()
                 break
             shots.append(path)
             y += step
+        # Content that grows after the scroll (streams, images) can stop the scan
+        # early; the bottom of the page is always taken last.
+        if len(shots) < MAX_SCREENS:
+            self.open(self.url(page, y=99999, **q), wait=2.4)
+            path = self.shot(folder / ('%s-yend.png' % name))
+            if any(same(s, path) for s in shots[-2:]):
+                path.unlink()
+            else:
+                shots.append(path)
         return shots
 
     def burst(self, page, folder, name, **q):
@@ -114,6 +130,8 @@ class Sweep:
                            capture_output=True, text=True, timeout=90)
         if p.returncode:
             return None
+        if self.front() != GALLERY:
+            raise Crash('the gallery is not in front after the %s burst (crash?)' % name)
         target = folder / ('%s-frames' % name)
         target.mkdir(parents=True, exist_ok=True)
         self.d.copy(self.d.profile['host'] + ':' + remote + '/', target, recursive=True)
@@ -127,8 +145,6 @@ class Sweep:
         folder = self.out / page
         result = {'page': page, 'states': {}}
         full = self.scan(page, folder, 'full-light', step)
-        if self.front() != GALLERY:
-            return {**result, 'error': 'gallery is not in front (crash?)'}
         result['states']['full-light'] = [p.name for p in full]
         result['states']['full-dark'] = [p.name for p in self.scan(page, folder, 'full-dark', step, dark=1)]
         core = self.shot_state(page, folder, 'core-light', scenario='core')
@@ -145,8 +161,6 @@ class Sweep:
             result['states']['open%d' % n] = [light.name, dark.name]
             if n <= 2:
                 result['states']['open%d' % n].append(self.burst(page, folder, 'open%d' % n, open=n))
-        if self.front() != GALLERY:
-            result['error'] = 'gallery left the front during the open states (crash?)'
         pngs = sorted(p for p in folder.glob('*.png') if not p.name.endswith('-frames.png'))
         montage(pngs, '6x', 300, page, folder / 'sheet.png')
         result['sheet'] = page + '/sheet.png'
