@@ -704,7 +704,7 @@ static void CGXDemoDismiss(UIViewController *vc) {
             [CGXSourceItem sourceWithTitle:CGXKitL(@"Internal gear hubs — pros and cons") host:@"www.bike-lab.example" URL:[NSURL URLWithString:@"https://www.bike-lab.example/hubs"]],
             [CGXSourceItem sourceWithTitle:CGXKitL(@"2026 hybrid bike ratings") host:@"ratings.example" URL:[NSURL URLWithString:@"https://ratings.example/hybrid"]], nil];
 }
-- (void)open { [self presentViewController:[CGXSourcesSheet navigationControllerWithSources:[CGXGallerySheetsPage demoSources] delegate:self] animated:YES completion:nil]; }
+- (void)open { [CGXTheme presentFormSheet:[CGXSourcesSheet navigationControllerWithSources:[CGXGallerySheetsPage demoSources] delegate:self] fromViewController:self animated:YES completion:nil]; } // as the app shows it
 - (void)sourcesSheet:(CGXSourcesSheet *)s didSelectSource:(CGXSourceItem *)src {
     [_pending release]; _pending = [src retain];
     UIAlertView *a = [[[UIAlertView alloc] initWithTitle:CGXKitL(@"Open in Safari?") message:src.host delegate:self cancelButtonTitle:CGXKitL(@"Cancel") otherButtonTitles:CGXKitL(@"Open"), nil] autorelease];

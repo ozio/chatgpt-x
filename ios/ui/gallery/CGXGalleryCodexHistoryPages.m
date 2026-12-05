@@ -31,6 +31,8 @@ static NSArray *CGXGalleryCodexChanges(void) {
 @end
 
 @implementation CGXGalleryCodexListPage
+// The gallery route opens pages with -init.
+- (id)init { return [self initWithDeviceCheck:NO]; }
 - (id)initWithDeviceCheck:(BOOL)check {
     if ((self = [super init])) { _check = check; self.delegate = self; self.title = check ? @"Codex" : CGXKitL(@"Codex tasks"); [self bind]; }
     return self;
@@ -198,6 +200,8 @@ static NSArray *CGXGalleryCodexChanges(void) {
 - (id)initSSH:(BOOL)ssh;
 @end
 @implementation CGXGalleryCodexFormPage
+// The gallery route opens pages with -init.
+- (id)init { return [self initSSH:NO]; }
 - (id)initSSH:(BOOL)ssh {
     if ((self = [super init])) {
         _ssh = ssh; self.delegate = self; self.title = ssh ? @"SSH" : CGXKitL(@"Connections");
@@ -261,6 +265,8 @@ static NSArray *CGXGalleryCodexChanges(void) {
 - (id)initWhere:(BOOL)where;
 @end
 @implementation CGXGalleryCodexChecklistPage
+// The gallery route opens pages with -init.
+- (id)init { return [self initWhere:NO]; }
 - (id)initWhere:(BOOL)where { if ((self = [super init])) { _where = where; _sel[1] = 1; self.delegate = self; self.title = where ? CGXKitL(@"Where to run") : CGXKitL(@"Model"); [self bind]; } return self; }
 - (void)dealloc { self.delegate = nil; [super dealloc]; }
 - (CGXChecklistRow *)row:(NSString *)t detail:(NSString *)d section:(NSUInteger)s index:(NSUInteger)i { return [CGXChecklistRow rowWithTitle:t detail:d checked:_sel[s] == i]; }
@@ -396,12 +402,13 @@ static NSArray *CGXGalleryCodexChanges(void) {
 - (void)dealloc { self.delegate = nil; [super dealloc]; }
 - (void)viewDidLoad {
     [super viewDidLoad];
-    UIView *h = [[[UIView alloc] initWithFrame:CGRectMake(0, 0, 320, 10)] autorelease];
+    CGFloat w = self.tableView.bounds.size.width ?: 320;
+    UIView *h = [[[UIView alloc] initWithFrame:CGRectMake(0, 0, w, 10)] autorelease];
     CGXAccountHeaderView *acc = [[[CGXAccountHeaderView alloc] initWithFrame:CGRectZero] autorelease]; acc.name = CGXKitL(@"Alexey Smirnov"); acc.email = @"alexey@example.com";
-    CGFloat ah = [acc heightForWidth:320]; acc.frame = CGRectMake(0, 0, 320, ah); [h addSubview:acc];
-    CGXStatsRowView *st = [[[CGXStatsRowView alloc] initWithFrame:CGRectMake(0, ah, 320, 46)] autorelease];
+    CGFloat ah = [acc heightForWidth:w]; acc.frame = CGRectMake(0, 0, w, ah); acc.autoresizingMask = UIViewAutoresizingFlexibleWidth; [h addSubview:acc];
+    CGXStatsRowView *st = [[[CGXStatsRowView alloc] initWithFrame:CGRectMake(0, ah, w, 46)] autorelease]; st.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     st.items = [NSArray arrayWithObjects:[CGXStatItem itemWithValue:@"14" caption:CGXKitL(@"tasks this week") tint:CGXStatPlain], [CGXStatItem itemWithValue:@"+2318" caption:CGXKitL(@"lines added") tint:CGXStatAdded], [CGXStatItem itemWithValue:@"−611" caption:CGXKitL(@"lines removed") tint:CGXStatRemoved], nil];
-    [h addSubview:st]; h.frame = CGRectMake(0, 0, 320, ah + 46);
+    [h addSubview:st]; h.frame = CGRectMake(0, 0, w, ah + 46);
     self.tableView.tableHeaderView = h;
 }
 - (void)bind {
@@ -454,7 +461,7 @@ static NSArray *CGXGalleryCodexChanges(void) {
     [super viewDidLoad];
     _seg = [[CGXSegmentedControl alloc] initWithItems:[NSArray arrayWithObjects:CGXKitL(@"Active"), CGXKitL(@"Done"), CGXKitL(@"Archive (tab)"), nil] style:CGXSegmentedLight];
     _seg.selectedSegmentIndex = 1; [_seg addTarget:self action:@selector(bind) forControlEvents:UIControlEventValueChanged];
-    UIView *h = [[[UIView alloc] initWithFrame:CGRectMake(0, 0, 320, 50)] autorelease]; _seg.frame = CGRectMake(9, 12, 302, 30); [h addSubview:_seg]; self.tableView.tableHeaderView = h;
+    CGFloat w = self.tableView.bounds.size.width ?: 320; UIView *h = [[[UIView alloc] initWithFrame:CGRectMake(0, 0, w, 50)] autorelease]; _seg.frame = CGRectMake(9, 12, w - 18, 30); _seg.autoresizingMask = UIViewAutoresizingFlexibleWidth; [h addSubview:_seg]; self.tableView.tableHeaderView = h;
     _swipe = [[CGXSwipeToDelete alloc] initWithTableView:self.tableView]; _swipe.title = CGXKitL(@"Archive (action)"); _swipe.delegate = self;
     [self bind];
 }
@@ -480,6 +487,8 @@ static NSArray *CGXGalleryCodexChanges(void) {
 - (id)initWithDirectory:(NSString *)dir;
 @end
 @implementation CGXGalleryCodexFilesPage
+// The gallery route opens pages with -init.
+- (id)init { return [self initWithDirectory:@""]; }
 - (id)initWithDirectory:(NSString *)dir {
     if ((self = [super init])) {
         _dir = [dir copy]; self.delegate = self; self.title = dir.length ? [dir lastPathComponent] : @"shop-web";
