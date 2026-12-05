@@ -1,7 +1,7 @@
 {
   "name": "ChatGPT X iOS 6 \u2014 mark engraved into emerald lacquer glass",
-  "revision": 6,
-  "selectedVariant": "06-engraved",
+  "revision": 7,
+  "selectedVariant": "07-engraved-deep",
   "master": "ChatGPTX-icon.vectorcraft",
   "bareMaster": "marks/Bare-marks.vectorcraft",
   "renderer": "VectorCraft MCP",
@@ -12,7 +12,6 @@
         29,
         29
       ],
-      "master": "small",
       "sha256": "ae489db76c4168882782068057c70cf1c448d4b893550e1ab652bd3e6815d411",
       "opaque": true
     },
@@ -22,7 +21,6 @@
         57,
         57
       ],
-      "master": "small",
       "sha256": "17b62476ae30fcd3b4128e55e0dfc2592d93f70305ea944d3ffbd157fac0b726",
       "opaque": true
     },
@@ -32,7 +30,6 @@
         58,
         58
       ],
-      "master": "small",
       "sha256": "01a46232a646455abac1189330b4b39a23d809daa8cc4b73a7dc300fb123ace2",
       "opaque": true
     },
@@ -42,7 +39,6 @@
         80,
         80
       ],
-      "master": "small",
       "sha256": "f8aca81469f23b76e9a49dfd1ff29140742ba6a4b967085ae41d806b7537ea6a",
       "opaque": true
     },
@@ -52,8 +48,7 @@
         114,
         114
       ],
-      "master": "regular",
-      "sha256": "28663aa5a721a2eac31a40e8c70c29d67b034300c5d5ce02c1fe57f55eeaef07",
+      "sha256": "b4644b6426d79360ecaa73816fb3f7b6e55fc1af0c1512436ad1f6ff40bf4db2",
       "opaque": true
     },
     {
@@ -62,8 +57,7 @@
         120,
         120
       ],
-      "master": "regular",
-      "sha256": "6d4e3adfdbd562d5de3fdef98c2baa27c0597a14a86512f27d64a0ce9cde0e42",
+      "sha256": "9de1f2a6b5f7a96240b629849738ba5408b7a1a25dce95b11f53d6b2ea15204d",
       "opaque": true
     },
     {
@@ -72,8 +66,7 @@
         144,
         144
       ],
-      "master": "regular",
-      "sha256": "eb72009aaa5273397aa01e216bedd5ef955b1f3e73fa1d6b2912609c785a6964",
+      "sha256": "4b7d58bbe3a1dec003ef94f6b762c31441386ecb8084a89b1d5acd1e0b856b7c",
       "opaque": true
     },
     {
@@ -82,8 +75,7 @@
         192,
         192
       ],
-      "master": "regular",
-      "sha256": "ea6f7c2110e1d0d9b925e3e4fc546f6935c2dfe97908e3ee892974a1895281cc",
+      "sha256": "221471cf66670029585a4a318f9c74b4b438835a98581a997f2fb13610b9761b",
       "opaque": true
     },
     {
@@ -92,8 +84,7 @@
         256,
         256
       ],
-      "master": "regular",
-      "sha256": "5ad3d607b1e3e05f2f1964ef5ee8fdc0038670ec87a782853d329bfd50899c69",
+      "sha256": "a7b4d2a77c75f4a0a88d900390f96a4430a187fed68fea119a9a33d543ef4e62",
       "opaque": true
     },
     {
@@ -102,8 +93,7 @@
         512,
         512
       ],
-      "master": "regular",
-      "sha256": "e6c548f7fe8e3eab2ccc177e3f9a35e9906fc314c42034575fd39697fc13f5ef",
+      "sha256": "e7c103df1650f86f96e8f962969d48ebba82a6ed09b036ffe574a143d0c9fa05",
       "opaque": true
     },
     {
@@ -112,8 +102,7 @@
         1024,
         1024
       ],
-      "master": "regular",
-      "sha256": "362db57261c91e02c7fe6679a74f536303e876247157fcc4ac938fd475f7634a",
+      "sha256": "8bfcd5f5ff1dc9f864833e8c336f4ce641dd51af378f0b939caa2c56476cc7e6",
       "opaque": true
     }
   ],
@@ -162,6 +151,5 @@
       "transparent": true
     }
   ],
-  "source": "build.py writes ChatGPTX-icon.svg and ChatGPTX-icon-small.svg from knot.d",
-  "smallMaster": "ChatGPTX-icon-small.vectorcraft"
+  "source": "build.py writes ChatGPTX-icon.svg from knot.d"
 }

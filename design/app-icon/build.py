@@ -14,14 +14,11 @@ knot = (here / "knot.d").read_text().strip()
 # Every band is widened by WIDEN px (half on each side) with a stroke of its own paint.
 WIDEN = 8
 
-# Two masters from one drawing: the regular one for 114 px and up, and a
-# higher-contrast one (deeper carve, brighter lip, darker inner shadow) for the
-# small sizes (29, 57, 58, 80), where the regular relief turns soft.
+# The relief: a deep carve, a bright lip and a dark inner shadow, contrasty
+# enough to stay legible down to 29 px.
 VARIANTS = {
-    "ChatGPTX-icon.svg": dict(lip_color="#bff5dd", lip_opacity=0.55, lip_dy=4, carve0="#0c4f37", carve1="#127a55",
-                              shadow_blur=7, shadow_dy=9, shadow_color="#00140c", shadow_opacity=0.85),
-    "ChatGPTX-icon-small.svg": dict(lip_color="#d9fff0", lip_opacity=0.85, lip_dy=5, carve0="#083a28", carve1="#0f6748",
-                                    shadow_blur=6, shadow_dy=10, shadow_color="#000a06", shadow_opacity=0.95),
+    "ChatGPTX-icon.svg": dict(lip_color="#d9fff0", lip_opacity=0.85, lip_dy=5, carve0="#083a28", carve1="#0f6748",
+                              shadow_blur=6, shadow_dy=10, shadow_color="#000a06", shadow_opacity=0.95),
 }
 
 
