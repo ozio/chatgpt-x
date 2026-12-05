@@ -2,19 +2,21 @@
 #import "CGXTheme.h"
 #import "CGXButton.h"
 #import "CGXLampView.h"
+#import "CGXLaunchView.h"
 #import <QuartzCore/QuartzCore.h> // headers only (layer messages)
 
 @interface CGXWelcomeViewController () {
-    UIImageView *_logo;
+    UIImageView *_logo, *_light; // _light: the launch screen's glow and vignette, around the logo
+    CGSize _lightSize;
     UILabel *_titleLabel, *_messageLabel, *_statusLabel, *_footLabel;
     CGXLampView *_lamp;
     UIActivityIndicatorView *_spinner;
-    CGXButton *_signIn, *_signUp;
+    CGXButton *_signIn;
 }
 @end
 
 @implementation CGXWelcomeViewController
-@synthesize state = _state, statusText = _statusText, appTitle = _appTitle, message = _message, footnote = _footnote, signUpAvailable = _signUpAvailable, delegate = _delegate;
+@synthesize state = _state, statusText = _statusText, appTitle = _appTitle, message = _message, footnote = _footnote, delegate = _delegate;
 
 + (UIImage *)logoImage {
     if (CGXIsPad()) {
@@ -56,8 +58,8 @@ static UILabel *CGXWelcomeLabel(UIFont *font, UIColor *color) {
 }
 
 - (void)dealloc {
-    [_logo release]; [_titleLabel release]; [_messageLabel release]; [_statusLabel release]; [_footLabel release];
-    [_lamp release]; [_spinner release]; [_signIn release]; [_signUp release];
+    [_logo release]; [_light release]; [_titleLabel release]; [_messageLabel release]; [_statusLabel release]; [_footLabel release];
+    [_lamp release]; [_spinner release]; [_signIn release];
     [_statusText release]; [_appTitle release]; [_message release]; [_footnote release];
     [super dealloc];
 }
@@ -66,6 +68,9 @@ static UILabel *CGXWelcomeLabel(UIFont *font, UIColor *color) {
     UIView *v = [[[UIView alloc] initWithFrame:[UIScreen mainScreen].applicationFrame] autorelease];
     v.backgroundColor = [CGXTheme drawerBackgroundColor];
     self.view = v;
+    _light = [[UIImageView alloc] initWithFrame:v.bounds];
+    _light.isAccessibilityElement = NO;
+    [v addSubview:_light];
     _logo = [[UIImageView alloc] initWithImage:[CGXWelcomeViewController logoImage]];
     _logo.isAccessibilityElement = NO;
     [v addSubview:_logo];
@@ -85,9 +90,6 @@ static UILabel *CGXWelcomeLabel(UIFont *font, UIColor *color) {
     [_signIn addTarget:self action:@selector(signIn) forControlEvents:UIControlEventTouchUpInside];
     _signIn.accessibilityHint = CGXKitL(@"Opens the ChatGPT login page");
     [v addSubview:_signIn];
-    _signUp = [[CGXButton buttonWithStyle:CGXButtonStyleLargeDark title:CGXKitL(@"Sign up")] retain];
-    [_signUp addTarget:self action:@selector(signUp) forControlEvents:UIControlEventTouchUpInside];
-    [v addSubview:_signUp];
     [self refresh];
 }
 
@@ -119,7 +121,6 @@ static UILabel *CGXWelcomeLabel(UIFont *font, UIColor *color) {
     _lamp.state = _state == CGXWelcomeError ? CGXLampError : CGXLampInfo;
     _statusLabel.textColor = _state == CGXWelcomeError ? CGXHex(0xffd0c8) : CGXHexA(0xe6f2ec, .9);
     _signIn.hidden = checking;
-    _signUp.hidden = checking || !_signUpAvailable;
     [self.view setNeedsLayout];
     if (status.length) UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, _statusLabel);
 }
@@ -129,6 +130,12 @@ static UILabel *CGXWelcomeLabel(UIFont *font, UIColor *color) {
     CGFloat w = self.view.bounds.size.width, h = self.view.bounds.size.height;
     BOOL pad = CGXIsPad(), tall = h > 500;
     CGRect lf = _logo.frame; lf.origin = CGPointMake(round((w - lf.size.width) / 2), [CGXWelcomeViewController logoTopForHeight:h]); _logo.frame = lf;
+    CGSize vs = self.view.bounds.size;
+    if (!CGSizeEqualToSize(vs, _lightSize) && vs.height > 0) {
+        _lightSize = vs; // the mark's centre in its canvas: (77, 75) on the iPad, (54, 52) on the iPhone
+        _light.image = [CGXLaunchView lightImageForSize:vs centre:CGPointMake(CGRectGetMidX(lf), lf.origin.y + (pad ? 75 : 52))];
+    }
+    _light.frame = self.view.bounds;
     CGFloat y = CGRectGetMaxY(lf) + (pad ? 22 : 14);
     _titleLabel.frame = CGRectMake(20, y, w - 40, pad ? 40 : 34); y += pad ? 48 : 40;
     CGFloat msgW = pad ? MIN(480, w - 60) : (w - 60);
@@ -141,7 +148,6 @@ static UILabel *CGXWelcomeLabel(UIFont *font, UIColor *color) {
     CGFloat btnW = pad ? MIN(360, w - 40) : (w - 40);
     CGFloat btnX = round((w - btnW) / 2);
     CGFloat by = pad ? (h - (h > 800 ? 150 : 110) - 44) : (h - 16 - fh - (tall ? 30 : 18) - 44);
-    if (!_signUp.hidden) { _signUp.frame = CGRectMake(btnX, by, btnW, 44); by -= 54; }
     _signIn.frame = CGRectMake(btnX, by, btnW, 44);
     CGFloat statusW = pad ? MIN(420, w - 70) : btnW;
     if (_state == CGXWelcomeChecking) {
@@ -172,8 +178,6 @@ static UILabel *CGXWelcomeLabel(UIFont *font, UIColor *color) {
 - (void)setAppTitle:(NSString *)t { [_appTitle release]; _appTitle = [t copy]; [self refresh]; }
 - (void)setMessage:(NSString *)t { [_message release]; _message = [t copy]; [self refresh]; }
 - (void)setFootnote:(NSString *)t { [_footnote release]; _footnote = [t copy]; [self refresh]; }
-- (void)setSignUpAvailable:(BOOL)v { _signUpAvailable = v; [self refresh]; }
 
 - (void)signIn { [_delegate welcomeDidTapSignIn:self]; }
-- (void)signUp { if ([_delegate respondsToSelector:@selector(welcomeDidTapSignUp:)]) [_delegate welcomeDidTapSignUp:self]; }
 @end

@@ -13,7 +13,6 @@
         self.appTitle = @"ChatGPT X";
         self.message = nil;
         self.footnote = CGXL(@"Unofficial app. Not affiliated with OpenAI.");
-        self.signUpAvailable = NO; // no separate sign-up path in this build
         [self setState:CGXWelcomeChecking text:CGXL(@"Restoring session…")];
     }
     return self;

@@ -53,7 +53,6 @@ typedef enum {
     CGXGalleryCapLockedChats,       // locked chats with a PIN
     CGXGalleryCapNewProject,        // create a project from the drawer
     CGXGalleryCapGlobalSearch,      // “Search everywhere”
-    CGXGalleryCapSignUp,            // sign-up on the welcome screen
     CGXGalleryCapVoiceTranscript,   // voice transcript, settings and limit
     CGXGalleryCapScanner,           // document scanner
     CGXGalleryCapImageTools,        // open an answer image in the viewer, edit it

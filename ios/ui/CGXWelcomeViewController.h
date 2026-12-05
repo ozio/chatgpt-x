@@ -16,8 +16,6 @@ typedef enum {
 @class CGXWelcomeViewController;
 @protocol CGXWelcomeViewControllerDelegate <NSObject>
 - (void)welcomeDidTapSignIn:(CGXWelcomeViewController *)welcome;
-@optional
-- (void)welcomeDidTapSignUp:(CGXWelcomeViewController *)welcome;
 @end
 
 @interface CGXWelcomeViewController : UIViewController
@@ -26,7 +24,6 @@ typedef enum {
 @property (nonatomic, copy) NSString *appTitle;      // «ChatGPT X»
 @property (nonatomic, copy) NSString *message;       // optional line under the title (nil: none)
 @property (nonatomic, copy) NSString *footnote;      // bottom note
-@property (nonatomic, assign) BOOL signUpAvailable;  // «Создать аккаунт»
 @property (nonatomic, assign) id<CGXWelcomeViewControllerDelegate> delegate;
 - (void)setState:(CGXWelcomeState)state text:(NSString *)text;
 + (UIImage *)logoImage; // 108×110 canvas: bare white embossed mark (104 pt, centre 54,52)

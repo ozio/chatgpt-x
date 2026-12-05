@@ -29,6 +29,11 @@ static CGFloat CGXLaunchEase(CGFloat x) { x = x < 0 ? 0 : (x > 1 ? 1 : x); retur
 
 // Not cached: a full-screen image is needed once per launch.
 + (UIImage *)lightImageForSize:(CGSize)size {
+    CGPoint c = CGPointMake(size.width / 2, [self logoTopForHeight:size.height] + CGXLaunchMarkCentre());
+    return [self lightImageForSize:size centre:c];
+}
+
++ (UIImage *)lightImageForSize:(CGSize)size centre:(CGPoint)c {
     enum { N = 13 };
     CGFloat comps[N * 4], locs[N];
     CGFloat jr = 0x3f / 255.0, jg = 0xd0 / 255.0, jb = 0x8a / 255.0;
@@ -43,8 +48,8 @@ static CGFloat CGXLaunchEase(CGFloat x) { x = x < 0 ? 0 : (x > 1 ? 1 : x); retur
     CGContextRef ctx = UIGraphicsGetCurrentContext();
     CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
     CGGradientRef g = CGGradientCreateWithColorComponents(cs, comps, locs, N);
-    CGPoint c = CGPointMake(size.width / 2, [self logoTopForHeight:size.height] + CGXLaunchMarkCentre());
-    CGFloat radius = sqrt(size.width * size.width + size.height * size.height) / 2;
+    // Reaches the farthest corner: half the diagonal when the centre is the middle.
+    CGFloat dx = MAX(c.x, size.width - c.x), dy = MAX(c.y, size.height - c.y), radius = sqrt(dx * dx + dy * dy);
     CGContextDrawRadialGradient(ctx, g, c, 0, c, radius, kCGGradientDrawsAfterEndLocation);
     CGGradientRelease(g);
     CGColorSpaceRelease(cs);

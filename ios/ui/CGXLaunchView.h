@@ -31,4 +31,7 @@ typedef enum {
 // Animates, removes itself from its superview, then calls completion. Once only.
 - (void)finish:(CGXLaunchFinish)finish completion:(void (^)(void))completion;
 + (CGFloat)logoTopForHeight:(CGFloat)height;       // logo canvas top: mark centre on the middle of the view
+// The launch light (jade glow at the centre, darker corners) around any point: the
+// welcome screen draws it around its own logo.
++ (UIImage *)lightImageForSize:(CGSize)size centre:(CGPoint)centre;
 @end

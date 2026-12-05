@@ -1216,8 +1216,6 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Login error</string>
 	<key>Login opens on the ChatGPT page. Passwords and codes are entered only there — ChatGPT X never sees or stores them.</key>
 	<string>Login opens on the ChatGPT page. Passwords and codes are entered only there — ChatGPT X never sees or stores them.</string>
-	<key>Login was cancelled. You can try again.</key>
-	<string>Login was cancelled. You can try again.</string>
 	<key>Login: alex</key>
 	<string>Login: alex</string>
 	<key>Logout: flip to sign-in</key>
@@ -2020,10 +2018,6 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Shows the “%@” button</string>
 	<key>Side drawer</key>
 	<string>Side drawer</string>
-	<key>Sign Up</key>
-	<string>Sign Up</string>
-	<key>Sign up</key>
-	<string>Sign up</string>
 	<key>Sign-in page</key>
 	<string>Sign-in page</string>
 	<key>Sign-in page frame</key>

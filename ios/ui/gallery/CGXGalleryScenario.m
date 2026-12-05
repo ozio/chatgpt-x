@@ -44,7 +44,7 @@ static const CGXGalleryCapability kFull[] = {
     CGXGalleryCapTranslateOptions, CGXGalleryCapAccountSettings,
     CGXGalleryCapMoreActions, CGXGalleryCapPDFExport, CGXGalleryCapMailSend, CGXGalleryCapImagesAndGPTs,
     CGXGalleryCapScheduledTasks, CGXGalleryCapLockedChats, CGXGalleryCapNewProject, CGXGalleryCapGlobalSearch,
-    CGXGalleryCapSignUp, CGXGalleryCapVoiceTranscript, CGXGalleryCapScanner, CGXGalleryCapImageTools,
+    CGXGalleryCapVoiceTranscript, CGXGalleryCapScanner, CGXGalleryCapImageTools,
     CGXGalleryCapLibraryOrganize, CGXGalleryCapExtraModes,
     CGXGalleryCapCount };
 

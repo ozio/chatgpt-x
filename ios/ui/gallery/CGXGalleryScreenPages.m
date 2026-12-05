@@ -343,9 +343,7 @@ static void CGXDemoDismiss(UIViewController *vc) {
 - (void)showWelcome:(CGXWelcomeState)state {
     CGXWelcomeViewController *w = [[[CGXWelcomeViewController alloc] init] autorelease];
     w.delegate = self;
-    w.signUpAvailable = CGXGalleryHas(CGXGalleryCapSignUp);
-    if (state == CGXWelcomeError) [w setState:state text:CGXKitL(@"Login was cancelled. You can try again.")]; // two lines on a phone: the lamp marks the first
-    else w.state = state;
+    w.state = state;
     UINavigationController *nav = [[[UINavigationController alloc] initWithRootViewController:w] autorelease];
     nav.navigationBarHidden = YES;
     [self presentViewController:nav animated:YES completion:nil];
@@ -397,7 +395,6 @@ static void CGXDemoDismiss(UIViewController *vc) {
 - (void)openWithDrawer { [self showFrame:NO from:nil]; }
 - (void)openFrameError { [self showFrame:YES from:nil]; }
 - (void)welcomeDidTapSignIn:(CGXWelcomeViewController *)w { [self showFrame:NO from:w]; }
-- (void)welcomeDidTapSignUp:(CGXWelcomeViewController *)w { [self showFrame:NO from:w]; _frame.title = CGXKitL(@"Sign Up"); }
 - (void)webFrameDidCancel:(CGXWebFrameController *)f { [_timer invalidate]; _timer = nil; CGXDemoDismiss(f); }
 - (void)webFrameDidTapErrorAction:(CGXWebFrameController *)f { [f hideError]; [f setProgress:.3 animated:YES]; [_timer invalidate]; _timer = [NSTimer scheduledTimerWithTimeInterval:.9 target:self selector:@selector(loaded:) userInfo:[NSNumber numberWithBool:NO] repeats:NO]; }
 @end
