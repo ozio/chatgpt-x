@@ -37,7 +37,7 @@ def checkout(name, path, recursive=False, sparse=None):
         if recursive: run(['git', 'submodule', 'update', '--init', '--recursive'], cwd=path)
     revision = subprocess.check_output(['git', '-C', str(path), 'rev-parse', 'HEAD'], text=True).strip()
     if revision != PINS[name]:
-        raise RuntimeError(str(path) + ' is at another revision; preserve it and choose a separate THEOS directory')
+        raise RuntimeError(str(path) + ' is at another revision; keep it and pick a separate directory: THEOS=$HOME/theos-chatgptx make toolchain')
 
 
 def main():
@@ -48,8 +48,14 @@ def main():
     developer = subprocess.check_output(['xcode-select', '-p'], text=True).strip()
     if not developer.endswith('.app/Contents/Developer'):
         raise RuntimeError('Select a full Xcode installation before running this recipe')
-    missing = [formula for command, formula in [('ldid', 'ldid'), ('gmake', 'make')] if not shutil.which(command)]
+    # Everything make deps and the builds need besides Theos itself (scripts/deps.py check_host).
+    absent = [tool for tool in ['git', 'curl', 'node', 'npm'] if not shutil.which(tool)]
+    if absent:
+        raise RuntimeError('Install first: ' + ', '.join(absent) + ' (Node.js 20+ from nodejs.org or `brew install node`)')
+    missing = [formula for command, formula in [('ldid', 'ldid'), ('gmake', 'make'), ('cmake', 'cmake')] if not shutil.which(command)]
     if missing:
+        if not shutil.which('brew'):
+            raise RuntimeError('Install Homebrew (https://brew.sh), or install these yourself: ' + ', '.join(missing))
         env = dict(os.environ, HOMEBREW_NO_AUTO_UPDATE='1')
         run(['brew', 'install', '--formula', *missing], env=env)
     checkout('theos', THEOS, recursive=True)

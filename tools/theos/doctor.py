@@ -22,21 +22,21 @@ def main():
     prefix = Path(os.environ.get('THEOS_LEGACY_PREFIX', theos/'toolchain/legacy'))
     pins = json.loads((HERE/'pins.json').read_text())
     paths = {'theos': theos, 'legacy-sdk': theos/'sdk-legacy-source', 'cctools-port': theos/'toolchain-src/cctools-port'}
-    assert platform.system() == 'Darwin' and platform.machine() == 'arm64'
+    assert platform.system() == 'Darwin' and platform.machine() == 'arm64', 'Needs macOS on Apple Silicon'
     for name, path in paths.items():
         assert output(['git', '-C', path, 'rev-parse', 'HEAD']) == pins[name], 'Wrong pin: ' + name
     submodules = output(['git', '-C', theos, 'submodule', 'status', '--recursive'])
     assert not any(line.startswith(('-', '+', 'U')) for line in submodules.splitlines()), 'Theos submodules differ'
     sdk = theos/'sdks/iPhoneOS6.1.sdk'
-    assert (sdk/'System/Library/Frameworks/UIKit.framework/Headers/UIKit.h').is_file()
-    assert (sdk/'usr/lib/libSystem.dylib').is_file()
-    assert plistlib.loads((sdk/'SDKSettings.plist').read_bytes())['Version'] == '6.1'
+    assert (sdk/'System/Library/Frameworks/UIKit.framework/Headers/UIKit.h').is_file(), 'The iOS 6.1 SDK is missing: run make toolchain'
+    assert (sdk/'usr/lib/libSystem.dylib').is_file(), 'The iOS 6.1 SDK is incomplete: run make toolchain'
+    assert plistlib.loads((sdk/'SDKSettings.plist').read_bytes())['Version'] == '6.1', 'The SDK in ' + str(sdk) + ' is not 6.1'
     linker = prefix/'bin/arm-apple-darwin11-ld'
     assert 'arm64' in output(['file', linker]), 'The linker must execute natively on Apple Silicon'
     version = output([linker, '-v'])
-    assert 'armv7' in version and 'ld64-956.6' in version
+    assert 'armv7' in version and 'ld64-956.6' in version, 'The legacy linker is not the pinned ld64-956.6: run make toolchain'
     clang = output(['xcrun', 'clang', '--version'])
-    assert 'Apple clang' in clang
+    assert 'Apple clang' in clang, 'Select a full Xcode with xcode-select'
     make = output(['gmake', '--version']).splitlines()[0]
     assert shutil.which('ldid'), 'Install ldid'
     report = {'host': output(['sw_vers', '-productVersion']), 'architecture': platform.machine(),
