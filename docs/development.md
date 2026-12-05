@@ -34,14 +34,15 @@ make deps-check    # what is built, what is missing or out of date
 `make phone` and `make phone-build` run `make deps` first, so a step whose
 recipe changed is rebuilt automatically. See [building.md](building.md).
 
-## 2. The phone
+## 2. The device
 
-- An iPhone on iOS 6, jailbroken, with OpenSSH and **AppSync Unified** (which
-  provides `appinst`) installed from Cydia (`https://cydia.akemi.ai/`).
-- USB to the Mac, an `iproxy` tunnel for SSH, and `.private/phone.json` with the
-  SSH alias. See [device.md](device.md).
-- `scripts/phone.py` accepts exactly one device identity (`EXPECTED`, currently
-  `iPhone5,2` / iOS 6.1.4). Change it for your phone.
+- An iOS 6 iPhone, iPod touch or iPad, jailbroken, with **AppSync Unified**
+  (`https://cydia.akemi.ai/`), **OpenSSH** and **uiopen** from Cydia.
+- On the Mac: `brew install libimobiledevice` for `idevice_id` and `iproxy`.
+- Connect it over USB, unlock it, then run `make phone-setup` once in a terminal.
+  It writes a private profile, sets up an SSH key (you type the device's root
+  password once) and starts the USB tunnel. See [device.md](device.md).
+- For `tap`, `swipe` and `longpress`, also run `make phone-touch-install`.
 
 ## 3. The everyday loop
 
@@ -54,7 +55,7 @@ make phone-screen   # native screenshot (path printed as JSON)
 2. Run `make phone`. It builds a new numbered IPA, backs up the app's data, installs
    it, checks the installed bytes and waits until the app is running and signed in.
 3. Take a screenshot and look at it. To navigate, take a fresh screenshot and tap
-   coordinates from it, in the 640×1136 pixel space:
+   coordinates from it, in the screenshot's pixels:
 
    ```bash
    python3 scripts/phone.py screen --output /tmp/s1

@@ -1,58 +1,98 @@
 # Device workflow
 
 During development the app is built on the Mac and installed over USB on a
-jailbroken iPhone connected to it. `scripts/phone.py` drives everything. These
-`make` targets wrap it:
+jailbroken iOS 6 device (iPhone, iPod touch or iPad) connected to it.
+`scripts/phone.py` drives everything. These `make` targets wrap it:
 
 ```bash
+make phone-setup      # once per device: profile, SSH key, USB tunnel, device checks
+make phone-doctor     # check the route: USB identity, SSH, installed app
 make phone            # build current source, install, verify
 make phone-build      # build only
 make phone-install    # install the latest verified build, then verify
 make phone-check      # verify installed bytes, process, foreground and app state
 make phone-screen     # take a native screenshot
 make phone-restart    # one cold launch, keeping a supplied draft
+make phone-touch-install   # touch input for tap, swipe and longpress (restarts the device UI)
 ```
 
-`PHONE_ARGS` passes extra flags, for example
-`make phone-check PHONE_ARGS='--package /abs/path --launch'`.
+With one set-up device connected, every target finds its profile. With several,
+add `DEVICE=<name>` (for example `make phone DEVICE=ipad`). `PHONE_ARGS` passes
+other flags, for example `make phone-check PHONE_ARGS='--package /abs/path --launch'`.
 
-## Requirements on the phone
+## Requirements on the device
 
-- Jailbreak with OpenSSH.
-- AppSync Unified, which provides `/usr/bin/appinst`.
-- `uiopen` for launching URLs. A HID touch helper is needed only if you use the
-  `tap`, `swipe` and `longpress` commands.
-- OpenSSH from Cydia (package `openssh`) for Codex computer pairing. The app
-  starts its own `ssh-agent`, which holds the device key so that the app cannot
-  read it (`ios/api/codex/pair/CGXCodexPairAgent.h`). The key lives in the agent's
-  memory: after the phone restarts, forget the local setup and pair again.
+From Cydia, after the jailbreak:
 
-The tool matches USB devices against `SUPPORTED_DEVICES` in `scripts/phone.py`.
-It accepts `iPhone5,2` / iOS 6.1.4 / 10B350 and `iPad2,5` / iOS 6.1.3 / 10B329.
-Use `--udid` to select the intended device when multiple supported devices are
-connected.
+- **AppSync Unified** (repo `https://cydia.akemi.ai/`). It lets iOS install
+  IPAs not signed by Apple and provides `/usr/bin/appinst`. Without `appinst`
+  the tool installs through installation_proxy over USB; AppSync is still needed.
+- **OpenSSH** (package `openssh`): the Mac reaches the device over SSH through a
+  USB tunnel, and Codex computer pairing uses its `ssh-agent`. The app starts
+  its own agent, which holds the device key so that the app cannot read it
+  (`ios/api/codex/pair/CGXCodexPairAgent.h`). The key lives in the agent's
+  memory: after the device restarts, forget the local setup and pair again.
+- **uiopen**, to open the app and the kit gallery from the Mac.
+- **Cydia Substrate** (MobileSubstrate), only for touch input.
 
-## Private configuration
+On the Mac: `brew install libimobiledevice ldid make cmake` (libimobiledevice
+gives `idevice_id`, `ideviceinfo` and `iproxy`).
 
-`.private/phone.json` is git-ignored. It holds paths only, never secrets inline:
+## Setting up a device: `make phone-setup`
 
-```json
-{"host": "iphone-usb", "sshConfig": "/abs/path/ssh_config", "askpass": "/abs/path/askpass",
- "touchHelper": "/var/root/<dir>/rctouch"}
+Connect one iOS 6 device over USB, unlock it and trust the Mac, then run in a
+terminal:
+
+```bash
+make phone-setup NAME=iphone   # NAME is your choice; default: the model, e.g. iphone5-2
 ```
 
-`touchHelper` is the path of the HID touch helper on the phone, used by `tap`,
-`swipe` and `longpress`.
+The script:
 
-The SSH alias must point to loopback through a UDID-bound `iproxy`, use strict
-host-key checking and have no ProxyJump or ProxyCommand. Before any install, the
-tool reads the USB identity and checks that the phone-side helper reports the same
-UDID, hardware and OS.
+1. reads the device identity (model, iOS version and build) and UDID;
+2. starts `iproxy` from a loopback port (2300–2399) to the device's port 22,
+   bound to that UDID. Later `phone.py` runs start it again when needed;
+3. scans the device's SSH host key and shows its fingerprint. Compare it with
+   `ssh-keygen -lf /etc/ssh/ssh_host_rsa_key.pub` on the device and confirm
+   (or pass `--accept-host-key`);
+4. creates an RSA key for this device and authorises it. If the key is not on
+   the device yet, ssh asks **you** for the device's root password once (the
+   jailbreak default is `alpine`; change it with `passwd`). The password is not
+   stored. An agent never types it: without a terminal the script prints the
+   command for a person to run;
+5. lists what is installed on the device (`appinst`, `uiopen`, OpenSSH,
+   MobileSubstrate, touch input) and what to do next.
 
-For the configured iPad, pass its separate profile with
-`make phone-doctor PHONE_ARGS='--profile .private/ipad.json'`. Run the
-UDID-bound USB forward to port 22 with the loopback port from that profile's
-SSH configuration. This profile uses local port 2225.
+Everything lands in the git-ignored `.private/devices/`: `<name>.json` (the
+profile) and `<name>/` (SSH config, known_hosts, key, touch token). Run it again
+at any time; it keeps the key, port and host key.
+
+The profile binds the tools to that exact device: the same UDID, model, iOS
+version and build. If you update iOS or swap devices, run setup again. Before any
+install the tool also checks that a small helper on the device reports the same
+UDID and hardware over SSH.
+
+Profiles made by hand before `make phone-setup` (`.private/phone.json` with an
+`askpass` script) still work through `--profile`; they are matched against the
+device list in `SUPPORTED_DEVICES` in `scripts/phone.py`.
+
+## Touch input
+
+`tap`, `swipe` and `longpress` need a small development helper on the device,
+built from `ios/phone-tools/touch/` and never shipped in the app:
+
+```bash
+make phone-touch-install    # build with a per-device token, install, restart backboardd
+make phone-touch-ping       # state: locked, frontmost app, ready
+make phone-touch-uninstall  # remove it, restart backboardd
+```
+
+`ChatGPTXTouch.dylib` loads only into `backboardd` and replays touches the way
+a finger does. It accepts a request only with the token from your
+`.private/devices/<name>/touch-token`, only while the device is unlocked and only
+for the app named in the request, which must be in front. Installing or removing
+it restarts `backboardd`, which restarts the device's interface and closes the
+running apps, so install it while no send is in progress and no draft is open.
 
 ## What an update does
 
@@ -80,8 +120,10 @@ settings. Receipts and screenshots are written to
 python3 scripts/phone.py tap --observation <screen-run>/deployment.json --x X --y Y
 ```
 
-Coordinates come from a fresh screenshot (at most 30 s old) in the 640×1136 pixel
-space, and the target app must be in the foreground. Each observation can be used
+Coordinates come from a fresh screenshot (at most 30 s old), in its pixels
+(640×1136 on an iPhone 5, 768×1024 on an iPad mini), and the target app must be
+in the foreground. Screenshots use the device's native portrait frame: on an iPad
+in landscape the picture is turned by 90°, and so are the coordinates. Each observation can be used
 only once, and an input with an unknown outcome is never replayed. `swipe` and
 `longpress` follow the same rules.
 

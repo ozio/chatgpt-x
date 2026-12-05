@@ -1,6 +1,10 @@
 # ChatGPT X: Theos builds, direct USB installs and device checks (see docs/development.md).
 PYTHON ?= python3
 PHONE_ARGS ?=
+# DEVICE=name picks a profile from make phone-setup when several devices are set up.
+ifdef DEVICE
+PHONE_ARGS += --device $(DEVICE)
+endif
 .PHONY: phone phone-build phone-install phone-check phone-doctor phone-screen
 phone: deps
 	$(PYTHON) scripts/phone.py deploy $(PHONE_ARGS)
@@ -17,6 +21,17 @@ phone-screen:
 .PHONY: phone-restart
 phone-restart:
 	$(PYTHON) scripts/phone.py restart $(PHONE_ARGS)
+# One-time device setup: profile, SSH key, USB tunnel (NAME=ipad to choose the profile name).
+.PHONY: phone-setup phone-touch-install phone-touch-uninstall phone-touch-ping
+phone-setup:
+	$(PYTHON) scripts/phone_setup.py $(if $(NAME),--name $(NAME))
+# Touch input for tap/swipe/longpress; installing or removing it restarts the device's UI.
+phone-touch-install:
+	$(PYTHON) scripts/phone.py touch-install $(PHONE_ARGS)
+phone-touch-uninstall:
+	$(PYTHON) scripts/phone.py touch-uninstall $(PHONE_ARGS)
+phone-touch-ping:
+	$(PYTHON) scripts/phone.py touch-ping $(PHONE_ARGS)
 .PHONY: toolchain toolchain-doctor
 toolchain:
 	$(PYTHON) tools/theos/bootstrap.py

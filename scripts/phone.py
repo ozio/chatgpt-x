@@ -5,8 +5,10 @@ No remote Mac. Private configuration: .private/phone.json.
 import argparse,contextlib,fcntl,hashlib,json,os,plistlib,re,shlex,shutil,subprocess,sys,time,uuid
 from pathlib import Path
 from installation_proxy import Proxy
+import phone_setup,phone_touch
 R=Path(__file__).resolve().parents[1]
 BUNDLE='io.ozio.chatgptx'
+GALLERY='io.ozio.chatgptx.kit'
 SUPPORTED_DEVICES=[
  {'ProductType':'iPhone5,2','ProductVersion':'6.1.4','BuildVersion':'10B350'},
  {'ProductType':'iPad2,5','ProductVersion':'6.1.3','BuildVersion':'10B329'},
@@ -33,6 +35,21 @@ def require_current(package,fresh=True,allow_acceptance=False):
  if changed and fresh:raise RuntimeError('Package is stale; rebuild current source: '+', '.join(changed))
  return d
 
+def resolve_profile(args):
+ # --profile, then --device NAME, then the one set-up device that is connected, then .private/phone.json.
+ if args.profile:return args.profile
+ if args.device:
+  p=phone_setup.DEVICES/(args.device+'.json')
+  if not p.exists():raise RuntimeError('No device profile '+args.device+'; run make phone-setup')
+  return p
+ connected=set(subprocess.check_output(['idevice_id','-l'],text=True).split())
+ mine=[p for p in sorted(phone_setup.DEVICES.glob('*.json')) if json.loads(p.read_text()).get('udid') in connected]
+ if len(mine)>1:raise RuntimeError('Several set-up devices are connected; pass DEVICE=name')
+ if mine:return mine[0]
+ legacy=R/'.private/phone.json'
+ if legacy.exists():return legacy
+ raise RuntimeError('No device profile; connect the device and run make phone-setup')
+
 def local_profile(profile):
  d=json.loads(Path(profile).read_text())
  if not re.fullmatch(r'[A-Za-z0-9_.-]+',d['host']):raise RuntimeError('Invalid SSH alias')
@@ -43,12 +60,16 @@ def local_profile(profile):
  if settings.get('stricthostkeychecking') not in ['true','yes']:raise RuntimeError('SSH host verification must be strict')
  return d
 
-def device_identity(requested=None):
- devices=subprocess.check_output(['idevice_id','-l'],text=True).splitlines();found=[]
+def device_identity(requested=None,profile=None):
+ # A profile from make phone-setup names its device; older profiles use SUPPORTED_DEVICES.
+ bound=(profile or {}).get('udid');requested=requested or bound
+ if bound and requested!=bound:raise RuntimeError('--udid does not match the profile device')
+ devices=dict.fromkeys(subprocess.check_output(['idevice_id','-l'],text=True).split());found=[]
  for u in devices:
   if requested and u!=requested:continue
   d={k:subprocess.check_output(['ideviceinfo','-u',u,'-k',k],text=True).strip() for k in IDENTITY_KEYS}
-  if d in SUPPORTED_DEVICES:found.append((u,d))
+  if (d==profile.get('identity')) if bound else (d in SUPPORTED_DEVICES):found.append((u,d))
+ if bound and len(found)!=1:raise RuntimeError('The profile device ('+profile['identity']['ProductType']+' iOS '+profile['identity']['ProductVersion']+') is not connected over USB, or its iOS changed (run make phone-setup)')
  if len(found)!=1:raise RuntimeError('Connect exactly one supported device (iPhone5,2/6.1.4 or iPad2,5/6.1.3) over USB (use --udid if multiple are connected)')
  return found[0]
 
@@ -81,7 +102,8 @@ def build(output=None):
 
 class Phone:
  def __init__(self,args,output):
-  self.args=args;self.profile=local_profile(args.profile);self.udid,self.identity=device_identity(args.udid)
+  self.args=args;self.profile=local_profile(args.profile);self.udid,self.identity=device_identity(args.udid,self.profile)
+  if self.profile.get('port'):phone_setup.ensure_tunnel(self.udid,int(self.profile['port']),Path(self.profile['sshConfig']).parent)
   self.output=Path(output).resolve();self.output.mkdir(parents=True,exist_ok=True,mode=0o700)
   self.env=dict(os.environ)
   if self.profile.get('askpass'):self.env.update(SSH_ASKPASS=self.profile['askpass'],SSH_ASKPASS_REQUIRE='force',DISPLAY='chatgptx-theos')
@@ -152,7 +174,9 @@ class Phone:
   if pending.exists():raise RuntimeError('Prior input outcome is unresolved; inspect its original checkpoint')
   shot['used']=True;private_json(oldpath,old)
   self.receipt['inputDispatched']=True;self.receipt['inputCoordinates']=coordinates;self.receipt['inputBundle']=target;self.save('input-dispatched');private_json(pending,{'checkpoint':str(self.output/'deployment.json')})
-  result=json.loads(self.remote([self.profile.get('touchHelper','/var/root/ChatGPTXTouch/rctouch'),json.dumps({'op':'play','bundleId':target,'frames':frames})]))
+  helper=self.profile.get('touchHelper',phone_touch.CLIENT)
+  if phone_touch.uses_fractions(helper):frames=phone_touch.to_fractions(frames,width,height)
+  result=phone_touch.play(self,helper,target,frames)
   if not result.get('ok'):raise RuntimeError('HID input refused; inspect original checkpoint')
   self.receipt['inputResult']=result;pending.unlink();time.sleep(.4);self.capture();self.save('input-returned')
   return {'inputResult':result,'screenshot':str(self.output/'screen.png')}
@@ -292,21 +316,32 @@ class Phone:
   if native.get('request',{}).get('textSHA256')!=digest:raise RuntimeError('Rejected request fingerprints differ')
   return {'schema':1,'conversationId':None,'text':text,'textSHA256':digest}
  def install_ipa(self,package):
+  ipa=Path(package);ipa=ipa if ipa.suffix=='.ipa' else ipa/'ChatGPTX.ipa'
   has_appinst=subprocess.run([*self.ssh,'test -x /usr/bin/appinst'],env=self.env,stdin=subprocess.DEVNULL,capture_output=True,timeout=15).returncode==0
   if has_appinst:
-   remote=self.stage+'/app.ipa';self.copy(Path(package)/'ChatGPTX.ipa',self.profile['host']+':'+remote)
+   remote=self.stage+'/app.ipa';self.copy(ipa,self.profile['host']+':'+remote)
    return self.remote(['/usr/bin/appinst',remote],timeout=150)
   name='chatgptx-'+uuid.uuid4().hex+'.ipa'
   staging_rel='PublicStaging/'+name
   staging_abs='/var/mobile/Media/'+staging_rel
   self.remote(['mkdir','-p','/var/mobile/Media/PublicStaging'])
-  self.copy(Path(package)/'ChatGPTX.ipa',self.profile['host']+':'+staging_abs)
+  self.copy(ipa,self.profile['host']+':'+staging_abs)
   self.remote(['chown','mobile:mobile',staging_abs])
   try:
    with Proxy(self.udid) as p:res=p.install(staging_rel)
    return json.dumps(res)+'\n'
   finally:
    self.remote(['rm','-f','--',staging_abs])
+ def open_url(self,url):
+  # Only the project's own apps: the kit gallery and ChatGPT X's sign-in route.
+  if not re.fullmatch(r'(chatgptxkit|chatgptx-auth)://[\x21-\x7e]{1,400}',url or ''):raise RuntimeError('open accepts chatgptxkit:// and chatgptx-auth:// URLs')
+  self.remote(['su','mobile','-c',shlex.join(['/usr/bin/uiopen',url])]);time.sleep(2.5)
+  return {'opened':url,'frontmost':self.helper('state')['frontmostBundle'],'screenshot':str(self.capture())}
+ def gallery_install(self,ipa):
+  log=self.install_ipa(ipa)
+  with Proxy(self.udid) as p:app=p.apps().get(GALLERY)
+  if not app:raise RuntimeError('Gallery did not register after install: '+log[-300:])
+  return {'installed':GALLERY,'path':app['Path']}
  def first_install(self,package,meta):
   # First install of this bundle ID: there is no session, draft or private data to preserve.
   pending=R/'.private/phone-active-install.json'
@@ -377,7 +412,7 @@ class Phone:
   self.receipt['unrelatedAppsUnchanged']=True;self.save('verified');return result
 
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('command',choices=['doctor','build','deploy','install','check','screen','tap','swipe','longpress','restart']);p.add_argument('--profile',type=Path,default=R/'.private/phone.json');p.add_argument('--udid');p.add_argument('--package',type=Path);p.add_argument('--output',type=Path);p.add_argument('--draft-file',type=Path);p.add_argument('--recover-rejected',help='restore a proven rejected plain new-chat send into the draft, never send it');p.add_argument('--conversation-id',help='original UUID when preserving a draft in an existing conversation');p.add_argument('--observation',type=Path);p.add_argument('--x',type=int);p.add_argument('--y',type=int);p.add_argument('--to-x',type=int);p.add_argument('--to-y',type=int);p.add_argument('--launch',action='store_true',help='check: launch once after verifying installed bytes');p.add_argument('--foreground-bundle',choices=[BUNDLE,'com.apple.mobilesafari','com.apple.mobilemail','com.apple.mobileslideshow'],help='observed system handoff app for bounded touch only');p.add_argument('--acceptance',action='store_true',help='explicit temporary development package, final ordinary install required');args=p.parse_args()
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('command',choices=['doctor','build','deploy','install','check','screen','tap','swipe','longpress','restart','touch-install','touch-uninstall','touch-ping','gallery-install','open']);p.add_argument('--url',help='open: a chatgptxkit:// or chatgptx-auth:// URL');p.add_argument('--profile',type=Path,help='device profile (default: the connected device from make phone-setup)');p.add_argument('--device',help='device profile name from make phone-setup');p.add_argument('--udid');p.add_argument('--package',type=Path);p.add_argument('--output',type=Path);p.add_argument('--draft-file',type=Path);p.add_argument('--recover-rejected',help='restore a proven rejected plain new-chat send into the draft, never send it');p.add_argument('--conversation-id',help='original UUID when preserving a draft in an existing conversation');p.add_argument('--observation',type=Path);p.add_argument('--x',type=int);p.add_argument('--y',type=int);p.add_argument('--to-x',type=int);p.add_argument('--to-y',type=int);p.add_argument('--launch',action='store_true',help='check: launch once after verifying installed bytes');p.add_argument('--foreground-bundle',choices=[BUNDLE,'com.apple.mobilesafari','com.apple.mobilemail','com.apple.mobileslideshow'],help='observed system handoff app for bounded touch only');p.add_argument('--acceptance',action='store_true',help='explicit temporary development package, final ordinary install required');args=p.parse_args()
  if args.command=='build':print(build(args.output));return
  output=args.output or R/'.artifacts/phone-theos-20261110'/('device-'+uuid.uuid4().hex[:12])
  if (Path(output)/'deployment.json').exists():raise RuntimeError('Output already has an operation checkpoint; inspect it, do not replay')
@@ -387,9 +422,17 @@ def main():
  if args.acceptance and args.command not in ['install','check','restart']:raise RuntimeError('Acceptance flag requires an explicit install/check/restart package')
  if args.acceptance and not args.package:raise RuntimeError('Acceptance package must be explicit')
  meta=require_current(package,fresh=args.command in ['install','deploy'],allow_acceptance=args.acceptance)if package else None
+ args.profile=resolve_profile(args)
  phone=Phone(args,output)
  with phone.connection():
   if args.command=='doctor':result={'identity':phone.identity,'udid':phone.udid,'ownApp':phone.own(),'route':'local-usb-ssh'};phone.save('doctor-verified')
+  elif args.command=='touch-install':result=phone_touch.install(phone,phone.profile.get('touchPrivate') or R/'.private/devices'/(phone.profile.get('name') or Path(args.profile).stem),phone.output);phone.save('touch-installed')
+  elif args.command=='touch-uninstall':result=phone_touch.uninstall(phone);phone.save('touch-removed')
+  elif args.command=='touch-ping':result=phone_touch.ping(phone,phone.profile.get('touchHelper',phone_touch.CLIENT))
+  elif args.command=='gallery-install':
+   import importlib.util;spec=importlib.util.spec_from_file_location('build_gallery',R/'scripts/build-gallery.py');g=importlib.util.module_from_spec(spec);spec.loader.exec_module(g)
+   result=phone.gallery_install(g.build());phone.save('gallery-installed')
+  elif args.command=='open':result=phone.open_url(args.url);phone.save('opened')
   elif args.command=='screen':result={'screenshot':str(phone.capture())};phone.save('screen-verified')
   elif args.command=='tap':result=phone.tap(args.observation,args.x,args.y)
   elif args.command=='swipe':result=phone.swipe(args.observation,args.x,args.y,args.to_x,args.to_y)
