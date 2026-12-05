@@ -333,6 +333,7 @@ CGX_ACCOUNT(accountInitials, setAccountInitials, _accountInitials)
 #undef CGX_ACCOUNT
 
 - (void)applyAccount {
+    if (!_footer) return; // set before the view loads: -loadView applies it
     _footer->_avatar.text = _accountInitials;
     _footer->_name.text = _accountName;
     _footer->_email.text = _accountEmail;
