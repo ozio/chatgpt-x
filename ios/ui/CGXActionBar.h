@@ -29,6 +29,7 @@ typedef enum {
 @property (nonatomic, assign) id<CGXActionBarDelegate> delegate;
 @property (nonatomic, assign) CGFloat leading;           // space before the first slot (aligns the first glyph with the text)
 @property (nonatomic, readonly) BOOL isEmpty;
+- (void)reveal;    // the slots pop in one by one (an answer has just finished)
 + (CGFloat)height; // 36
 + (CGFloat)buttonWidth; // one action slot: 30, iPad 36 (the glyph is 16 pt in its middle)
 @end

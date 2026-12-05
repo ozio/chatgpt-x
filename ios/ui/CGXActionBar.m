@@ -1,6 +1,7 @@
 #import "CGXActionBar.h"
 #import "CGXTheme.h"
 #import "CGXGlyph.h"
+#import <QuartzCore/QuartzCore.h> // headers only (layer messages), no QuartzCore link
 
 @interface CGXActionBar () { NSMutableArray *_buttons; UIButton *_sources, *_pager; UIImageView *_bg; CGFloat _leading; }
 @end
@@ -106,6 +107,9 @@
 - (CGFloat)sourcesWidth { return ceil([[_sources titleForState:UIControlStateNormal] sizeWithFont:_sources.titleLabel.font].width) + 26 + 16; }
 - (CGFloat)pagerWidth { return ceil([[_pager titleForState:UIControlStateNormal] sizeWithFont:_pager.titleLabel.font].width) + 10; }
 
+// Bounds and centre, not frame: -reveal scales the slots while they may be laid out.
+static void CGXPlace(UIView *v, CGRect r) { v.bounds = CGRectMake(0, 0, r.size.width, r.size.height); v.center = CGPointMake(CGRectGetMidX(r), CGRectGetMidY(r)); }
+
 - (void)layoutSubviews {
     [super layoutSubviews];
     [self applyTitles:NO];
@@ -115,16 +119,16 @@
     _sources.accessibilityLabel = [NSString stringWithFormat:CGXKitL(@"Sources: %lu"), (unsigned long)_sourcesCount];
     CGFloat x = _leading, h = self.bounds.size.height;
     _bg.frame = self.bounds;
-    for (UIButton *b in _buttons) { b.frame = CGRectMake(x, 1, bw, h - 1); x += bw; }
+    for (UIButton *b in _buttons) { CGXPlace(b, CGRectMake(x, 1, bw, h - 1)); x += bw; }
     CGFloat right = self.bounds.size.width;
     if (!_sources.hidden) {
         CGFloat w = [self sourcesWidth];
-        _sources.frame = CGRectMake(right - w, 1, w, h - 1);
+        CGXPlace(_sources, CGRectMake(right - w, 1, w, h - 1));
         right -= w;
     }
     if (!_pager.hidden) {
         CGFloat w = [self pagerWidth];
-        _pager.frame = CGRectMake(right - w - 6, 1, w, h - 1);
+        CGXPlace(_pager, CGRectMake(right - w - 6, 1, w, h - 1));
     }
 }
 
@@ -145,6 +149,27 @@
         CGContextSetFillColorWithColor(ctx, CGXHex(dark ? 0x333438 : 0xe3e9e6).CGColor);
         CGContextFillRect(ctx, CGRectMake(0, 0, b.size.width, 1));
         CGPathRelease(p);
+    }];
+}
+
+// The glyphs pop in one after another, 40 ms apart, from 60 % to a slight
+// overshoot and back, like icons settling on the home screen after unlocking.
+- (void)reveal {
+    NSMutableArray *items = [NSMutableArray arrayWithArray:_buttons];
+    if (!_pager.hidden) [items addObject:_pager];
+    if (!_sources.hidden) [items addObject:_sources];
+    [items enumerateObjectsUsingBlock:^(UIView *v, NSUInteger i, BOOL *stop) {
+        [v.layer removeAllAnimations];
+        v.alpha = 0;
+        v.transform = CGAffineTransformMakeScale(.6, .6);
+        [UIView animateWithDuration:.16 delay:.04 * i options:UIViewAnimationOptionCurveEaseOut | UIViewAnimationOptionAllowUserInteraction animations:^{
+            v.alpha = 1;
+            v.transform = CGAffineTransformMakeScale(1.12, 1.12);
+        } completion:^(BOOL finished) {
+            [UIView animateWithDuration:.1 delay:0 options:UIViewAnimationOptionCurveEaseInOut | UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionBeginFromCurrentState animations:^{
+                v.transform = CGAffineTransformIdentity;
+            } completion:^(BOOL done) { v.transform = CGAffineTransformIdentity; v.alpha = 1; }];
+        }];
     }];
 }
 

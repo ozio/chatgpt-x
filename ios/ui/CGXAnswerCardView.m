@@ -125,7 +125,12 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
     for (UIView *v in _partViews) [self addSubview:v];
     [self refresh];
 }
-- (void)setState:(CGXAnswerState)s { if (s == _state) return; _state = s; [self refresh]; }
+- (void)setState:(CGXAnswerState)s {
+    if (s == _state) return;
+    BOOL finished = _state == CGXAnswerStreaming && (s == CGXAnswerDone || s == CGXAnswerCut);
+    _state = s; [self refresh];
+    if (finished && self.window && [self showsBar]) [_bar reveal];
+}
 - (void)setShowsReasoning:(BOOL)v { if (v == _showsReasoning) return; _showsReasoning = v; [self refresh]; }
 - (void)setReasoningExpanded:(BOOL)v { if(_reasoningExpanded==v)return;_reasoningExpanded = v; [self refresh]; }
 - (void)setContinueAvailable:(BOOL)v { if (v == _continueAvailable) return; _continueAvailable = v; [self refresh]; }

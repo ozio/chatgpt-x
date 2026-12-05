@@ -2382,10 +2382,10 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Работают над частями задачи</string>
 	<key>Write what to change in the plan</key>
 	<string>Напишите, что изменить в плане</string>
-	<key>Writing (stream, blinking cursor)</key>
-	<string>Пишет (поток, мигающий курсор)</string>
 	<key>Writing report</key>
 	<string>Пишу отчёт</string>
+	<key>Writing, then finished (icons appear one by one)</key>
+	<string>Пишет, затем готово (значки появляются по одному)</string>
 	<key>Wrong PIN</key>
 	<string>Неверный PIN</string>
 	<key>Wrong result</key>

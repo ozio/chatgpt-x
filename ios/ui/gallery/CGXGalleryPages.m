@@ -625,7 +625,7 @@ static NSString *kAnswerText(void) { return CGXKitL(@"Kazan in a weekend: on Sat
         thinking.reasoningSteps = [NSArray arrayWithObjects:CGXKitL(@"Analyzing the question"), CGXKitL(@"Searching the web"), nil];
     }
     [self addView:thinking];
-    [self addCaption:CGXKitL(@"Writing (stream, blinking cursor)")];
+    [self addCaption:CGXKitL(@"Writing, then finished (icons appear one by one)")];
     [_streaming release];
     _streaming = [[self card:CGXAnswerStreaming text:@""] retain];
     _shown = 0;
@@ -645,12 +645,14 @@ static NSString *kAnswerText(void) { return CGXKitL(@"Kazan in a weekend: on Sat
 
 - (void)streamTick {
     NSArray *words = [kAnswerText() componentsSeparatedByString:@" "];
-    if (_shown >= words.count + 12) _shown = 0;
+    if (_shown >= words.count + 24) _shown = 0;
     _shown++;
     NSUInteger n = MIN(_shown, words.count);
     NSString *t = [[words subarrayWithRange:NSMakeRange(0, n)] componentsJoinedByString:@" "];
     CGFloat before = [_streaming heightForWidth:320];
     _streaming.text = t;
+    // The answer finishes (its action icons pop in one by one), rests, and streams again.
+    _streaming.state = _shown > words.count ? CGXAnswerDone : CGXAnswerStreaming;
     if ([_streaming heightForWidth:320] != before) [self relayout];
 }
 
