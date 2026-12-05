@@ -1208,8 +1208,6 @@
 	<string>Login required</string>
 	<key>Login requires Web Port to be enabled. Restart ChatGPT X after enabling it.</key>
 	<string>Login requires Web Port to be enabled. Restart ChatGPT X after enabling it.</string>
-	<key>Login was cancelled. You can try again.</key>
-	<string>Login was cancelled. You can try again.</string>
 	<key>Lost access to two-step verification</key>
 	<string>Lost access to two-step verification</string>
 	<key>Mail is not set up on this iPhone.</key>

@@ -467,7 +467,7 @@ static void Login(U8Stack s) {
         NSDictionary *n = CGXSignInNotice(r); UCheck([n[@"phase"] isEqual:@"interactive"] && [n[@"text"] length] > 0);
         UCheck([C(s.core, @"auth.status", @{@"interactionId": r[@"interactionId"]}, nil)[@"interactionId"] isEqual:r[@"interactionId"]]);
         NSDictionary *cancelled = C(s.core, @"auth.cancel", @{@"interactionId": r[@"interactionId"]}, nil);
-        UCheck([CGXSignInNotice(cancelled)[@"phase"] isEqual:@"cancelled"] && [CGXSignInNotice(cancelled)[@"text"] length]);
+        UCheck([CGXSignInNotice(cancelled)[@"phase"] isEqual:@"cancelled"] && ![CGXSignInNotice(cancelled)[@"text"] length]); // a cancel shows nothing
     }
     // Retry is a new interaction with a new ID, never a replay of the old one.
     NSDictionary *a = C(s.core, @"auth.begin", @{@"provider": @"email"}, nil); C(s.core, @"auth.cancel", @{@"interactionId": a[@"interactionId"]}, nil);

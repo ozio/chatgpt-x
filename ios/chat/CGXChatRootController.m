@@ -144,7 +144,7 @@
 - (void)applySignInInteraction:(NSDictionary*)interaction{
  NSDictionary*n=CGXSignInNotice(interaction);NSString*text=[n[@"text"]length]?n[@"text"]:nil;
  [_signInNotice release];_signInNotice=[text copy];[_notice release];_notice=nil;
- if([n[@"phase"]isEqual:@"cancelled"]||[n[@"phase"]isEqual:@"failed"]){_notice=[text copy];[_account showSessionError:CGXAPIError([n[@"phase"]isEqual:@"cancelled"]?@"auth_cancelled":@"auth_failed",@"none")];}
+ if([n[@"phase"]isEqual:@"failed"]){_notice=[text copy];[_account showSessionError:CGXAPIError(@"auth_failed",@"none")];} // a cancel is silent
  [_welcome applySessionSummary:_summary notice:_notice];[self renderDrawer];
 }
 

@@ -57,7 +57,6 @@ NSString*CGXChatErrorText(NSError*error){
  if([code isEqual:@"cancelled"])return CGXL(@"Updates were interrupted. The response may still be running on the server.");
  if([code isEqual:@"duplicate_operation"])return CGXL(@"This send was already attempted. Check its result first.");
  if([code isEqual:@"invalid_request"])return CGXL(@"Check your message and try again.");
- if([code isEqual:@"auth_cancelled"])return CGXL(@"Login was cancelled. You can try again.");
  if([code isEqual:@"auth_failed"])return CGXL(@"Login did not complete. Try again.");
  if([code isEqual:@"size_limit"])return CGXL(@"This is larger than the allowed size.");
  if([code isEqual:@"expired"])return CGXL(@"The file has expired.");
