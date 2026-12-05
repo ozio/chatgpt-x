@@ -107,6 +107,7 @@ through the kit, so feature code rarely checks it.
 | `[CGXTheme readingColumnMaxWidth]` | no limit | 700 pt: user messages and answer cards centre themselves in it (`CGXUserMessageView`, `CGXAnswerCardView`) |
 | text sizes (`CGXTextSize`) | 14–22 pt body | one notch larger, 15–24 pt |
 | `CGXRevealController` | drawer 270 pt over the screen | drawer 320 pt; in landscape the chat list is pinned beside the conversation (`masterPinned`, `CGXRevealControllerLayoutDidChangeNotification` on rotation) |
+| `CGXVoiceViewController` | orb at the top, controls at the bottom edge | orb, state, transcript (200 pt) and controls make one block in the middle of the screen; the backdrop glow follows the orb |
 | `CGXLaunchView` | mark 104 pt | mark 150 pt, as on the welcome screen; the iPad launch images (`render-launch.swift`) draw the same mark in the same place |
 | `CGXBarVariantSide` | — | dark jade glass bar of the pinned chat list (black glass in dark) |
 | `[CGXTitleView defaultWidth]` | 200 pt | 340 pt: iOS 6 keeps a title view's width, so make it with this one |

@@ -27,7 +27,7 @@ static UIImage *CGXOrbImage(BOOL amber) {
     }];
 }
 
-@interface CGXVoiceBackdrop : UIView
+@interface CGXVoiceBackdrop : UIView { @public CGFloat glowY; } // glow centre; 0: 38 % of the height
 @end
 @implementation CGXVoiceBackdrop
 - (void)drawRect:(CGRect)rect {
@@ -37,8 +37,9 @@ static UIImage *CGXOrbImage(BOOL amber) {
     CGFloat locs[3] = {0, .55, 1};
     CGColorSpaceRef sp = CGColorSpaceCreateDeviceRGB();
     CGGradientRef g = CGGradientCreateWithColors(sp, (CFArrayRef)c, locs);
-    CGPoint centre = CGPointMake(b.size.width / 2, b.size.height * .38);
-    CGFloat radius = sqrt(b.size.width * b.size.width / 4 + b.size.height * b.size.height * .62 * .62);
+    CGFloat cy = glowY > 0 ? glowY : b.size.height * .38;
+    CGPoint centre = CGPointMake(b.size.width / 2, cy);
+    CGFloat radius = sqrt(b.size.width * b.size.width / 4 + (b.size.height - cy) * (b.size.height - cy));
     CGContextDrawRadialGradient(ctx, g, centre, 0, centre, radius, kCGGradientDrawsAfterEndLocation);
     CGGradientRelease(g); CGColorSpaceRelease(sp);
 }
@@ -283,21 +284,37 @@ static UIButton *CGXVoiceBarButton(NSString *title, UIImage *image, id target, S
     CGFloat k = h > 500 ? 1 : .82; // iPhone 4: compress vertically
     CGRect tf = _textButton.frame; tf.origin = CGPointMake(6, 7); _textButton.frame = tf;
     CGRect sf = _settingsButton.frame; sf.origin = CGPointMake(w - 6 - sf.size.width, 7); _settingsButton.frame = sf;
-    _orb.center = CGPointMake(w / 2, round(76 * k + 85));
-    CGFloat y = round(270 * k);
-    _stateLabel.frame = CGRectMake(20, y, w - 40, 24);
     CGFloat hh = CGXMeasureText(_hintLabel.text, _hintLabel.font, w - 48).height;
+    CGFloat y, buttonsTop, ty, aw;
+    if (CGXIsPad()) {
+        // iPad: the orb, the labels, a transcript of fixed height and the buttons make
+        // one block in the middle of the screen, with the free space above and below.
+        CGFloat th = 200, block = 170 + 30 + 28 + MAX(hh, 17) + 20 + th + 24 + 86;
+        CGFloat top = MAX(54, round((h - block) / 2));
+        _orb.center = CGPointMake(w / 2, top + 85);
+        y = top + 170 + 30;
+        ty = y + 28 + MAX(hh, 17) + 20;
+        buttonsTop = ty + th + 24;
+        aw = MIN(520, w - 80);
+    } else {
+        _orb.center = CGPointMake(w / 2, round(76 * k + 85));
+        y = round(270 * k);
+        buttonsTop = h - 26 - 86;
+        ty = y + 28 + MAX(hh, 17) + 14;
+        aw = w - 28;
+    }
+    CGFloat glow = CGXIsPad() ? _orb.center.y : 0;
+    if (_backdrop->glowY != glow) { _backdrop->glowY = glow; [_backdrop setNeedsDisplay]; }
+    _stateLabel.frame = CGRectMake(20, y, w - 40, 24);
     _hintLabel.frame = CGRectMake(24, y + 28, w - 48, hh);
-    CGFloat buttonsTop = h - 26 - 86;
-    CGFloat ty = y + 28 + MAX(hh, 17) + 14;
-    CGRect area = CGRectMake(14, ty, w - 28, MAX(0, buttonsTop - 10 - ty));
+    CGRect area = CGRectMake(round((w - aw) / 2), ty, aw, MAX(0, buttonsTop - 10 - ty));
     _transcriptScroll.frame = area;
     CGFloat lh = _lines.count ? ceil([_transcriptLabel.attributedText boundingRectWithSize:CGSizeMake(area.size.width, 100000) options:NSStringDrawingUsesLineFragmentOrigin context:nil].size.height) + 4 : 0;
     _transcriptLabel.frame = CGRectMake(0, 0, area.size.width, lh);
     _transcriptScroll.contentSize = CGSizeMake(area.size.width, lh);
     if (lh > area.size.height) _transcriptScroll.contentOffset = CGPointMake(0, lh - area.size.height);
     CGFloat nh = CGXMeasureText(_noticeLabel.text, _noticeLabel.font, area.size.width - 20).height;
-    _noticeBox.frame = CGRectMake(14, ty, w - 28, nh + 20);
+    _noticeBox.frame = CGRectMake(area.origin.x, ty, aw, nh + 20);
     _noticeLabel.frame = CGRectMake(10, 10, area.size.width - 20, nh);
     NSArray *buttons = _showsMuteControls ? [NSArray arrayWithObjects:_mic, _sound, _end, nil] : [NSArray arrayWithObject:_end];
     CGFloat total = buttons.count * 64 + (buttons.count - 1) * 24, x = round((w - total) / 2);
