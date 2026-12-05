@@ -1216,6 +1216,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Ошибка входа</string>
 	<key>Login opens on the ChatGPT page. Passwords and codes are entered only there — ChatGPT X never sees or stores them.</key>
 	<string>Вход открывается на странице ChatGPT. Пароль и коды вводятся только там — ChatGPT X их не видит и не хранит.</string>
+	<key>Login was cancelled. You can try again.</key>
+	<string>Вход отменён. Можно попробовать снова.</string>
 	<key>Login: alex</key>
 	<string>Логин: alex</string>
 	<key>Logout: flip to sign-in</key>

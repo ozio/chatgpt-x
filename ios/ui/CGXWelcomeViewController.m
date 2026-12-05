@@ -143,15 +143,23 @@ static UILabel *CGXWelcomeLabel(UIFont *font, UIColor *color) {
     CGFloat by = pad ? (h - (h > 800 ? 150 : 110) - 44) : (h - 16 - fh - (tall ? 30 : 18) - 44);
     if (!_signUp.hidden) { _signUp.frame = CGRectMake(btnX, by, btnW, 44); by -= 54; }
     _signIn.frame = CGRectMake(btnX, by, btnW, 44);
-    CGFloat statusW = pad ? MIN(420, w - 70) : (w - 70);
-    CGFloat sh = _statusLabel.hidden ? 0 : CGXMeasureText(_statusLabel.text, _statusLabel.font, statusW).height;
+    CGFloat statusW = pad ? MIN(420, w - 70) : btnW;
     if (_state == CGXWelcomeChecking) {
+        CGFloat sh = _statusLabel.hidden ? 0 : CGXMeasureText(_statusLabel.text, _statusLabel.font, statusW).height;
+        _statusLabel.textAlignment = NSTextAlignmentCenter;
         _spinner.center = CGPointMake(w / 2, by + 6);
         _statusLabel.frame = CGRectMake(round((w - statusW) / 2), by + 26, statusW, sh);
     } else {
-        CGFloat sx = round((w - statusW) / 2);
-        _statusLabel.frame = CGRectMake(sx + 10, by - 14 - sh, statusW - 10, sh);
-        _lamp.center = CGPointMake(sx, _statusLabel.frame.origin.y + 9);
+        // The lamp sits just before the text and the two are centred together; a
+        // status that wraps keeps its lines left-aligned so the lamp marks the first.
+        CGFloat lampW = _lamp.hidden ? 0 : 9 + 7;
+        CGSize ts = _statusLabel.hidden ? CGSizeZero : CGXMeasureText(_statusLabel.text, _statusLabel.font, statusW - lampW);
+        CGFloat tw = ceil(MIN(ts.width + 2, statusW - lampW));
+        BOOL wraps = ts.height > _statusLabel.font.lineHeight * 1.5;
+        _statusLabel.textAlignment = wraps ? NSTextAlignmentLeft : NSTextAlignmentCenter;
+        CGFloat gx = round((w - lampW - tw) / 2);
+        _statusLabel.frame = CGRectMake(gx + lampW, by - 14 - ts.height, tw, ts.height);
+        _lamp.center = CGPointMake(gx + 4.5, round(_statusLabel.frame.origin.y + _statusLabel.font.lineHeight / 2));
     }
 }
 

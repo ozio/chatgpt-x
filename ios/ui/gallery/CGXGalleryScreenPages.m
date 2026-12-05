@@ -344,7 +344,8 @@ static void CGXDemoDismiss(UIViewController *vc) {
     CGXWelcomeViewController *w = [[[CGXWelcomeViewController alloc] init] autorelease];
     w.delegate = self;
     w.signUpAvailable = CGXGalleryHas(CGXGalleryCapSignUp);
-    w.state = state;
+    if (state == CGXWelcomeError) [w setState:state text:CGXKitL(@"Login was cancelled. You can try again.")]; // two lines on a phone: the lamp marks the first
+    else w.state = state;
     UINavigationController *nav = [[[UINavigationController alloc] initWithRootViewController:w] autorelease];
     nav.navigationBarHidden = YES;
     [self presentViewController:nav animated:YES completion:nil];
