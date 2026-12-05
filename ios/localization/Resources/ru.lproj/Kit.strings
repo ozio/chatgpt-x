@@ -8,6 +8,46 @@
 	<string> Память</string>
 	<key> Sources %lu</key>
 	<string> Источники %lu</string>
+	<key> grew this spring.</key>
+	<string> выросла этой весной.</string>
+	<key> of </key>
+	<string> из </string>
+	<key># Packing list
+
+* Documents
+  * passport
+  * tickets
+    + printed copy
+* Clothes — ~~sandals~~ boots
+
+3) Check in online
+4) Leave by 7:00
+   with the bags already in the car
+
+#### Note
+&gt; Trains fill up on Fridays.
+&gt;
+&gt; Buy tickets a week ahead.</key>
+	<string># Что взять
+
+* Документы
+  * паспорт
+  * билеты
+    + распечатка
+* Одежда — ~~сандалии~~ ботинки
+
+3) Зарегистрироваться онлайн
+4) Выехать в 7:00
+   с сумками уже в машине
+
+#### Заметка
+&gt; По пятницам поезда заполнены.
+&gt;
+&gt; Покупайте билеты за неделю.</string>
+	<key>## Museum visits in April
+The layout script did not run, so the answer's **Markdown version** is shown.</key>
+	<string>## Посещаемость музеев в апреле
+Скрипт вёрстки не запустился, поэтому показана **Markdown-версия** ответа.</string>
 	<key>## Saturday plan
 Morning — **Kremlin** and *Kul Sharif* Mosque, afternoon — Bauman Street. Details at [kazan.travel](https://kazan.travel).
 
@@ -164,6 +204,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Облачное окружение клонирует репозиторий и выполняет задачу без вашего компьютера.</string>
 	<key>A code like ABCD-EFGH is shown under it.</key>
 	<string>Под ним показан код вида ABCD-EFGH.</string>
+	<key>A script that does not parse or fails shows the Markdown the answer carries for older clients.</key>
+	<string>Если скрипт не разбирается или падает, показывается Markdown, который ответ несёт для старых клиентов.</string>
 	<key>A tool's access request uses the ordinary permission card with the server tile.</key>
 	<string>Запрос доступа от инструмента — та же карточка разрешения с плиткой сервера.</string>
 	<key>A warm jacket and waterproof shoes.</key>
@@ -238,6 +280,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Всегда для этого домена</string>
 	<key>Always for registry.npmjs.org</key>
 	<string>Всегда для registry.npmjs.org</string>
+	<key>An ```svg block is drawn natively: shapes, paths with arcs, dashes, text; currentColor follows the theme. One that cannot be read stays code.</key>
+	<string>Блок ```svg рисуется нативно: фигуры, пути с дугами, пунктир, текст; currentColor следует теме. Нечитаемый остаётся кодом.</string>
 	<key>An offline computer continues its tasks when it comes back.</key>
 	<string>Компьютер не в сети продолжит задачи, когда появится.</string>
 	<key>Analyzing the question</key>
@@ -310,12 +354,18 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Плохой результат</string>
 	<key>Banners</key>
 	<string>Плашки</string>
+	<key>Bar chart</key>
+	<string>Столбчатая диаграмма</string>
 	<key>Before every command</key>
 	<string>Перед каждой командой</string>
+	<key>Before the trip</key>
+	<string>Перед поездкой</string>
 	<key>Best for most tasks</key>
 	<string>Лучше для большинства задач</string>
 	<key>Block %ld is copied by the app</key>
 	<string>Блок %ld копирует приложение</string>
+	<key>Book a hotel</key>
+	<string>Забронировать гостиницу</string>
 	<key>Borscht recipe</key>
 	<string>Рецепт борща</string>
 	<key>Branch</key>
@@ -332,6 +382,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Замеры сборки — 9,1 с → 1,6 с</string>
 	<key>Busy → done</key>
 	<string>Занят → готово</string>
+	<key>Buy train tickets</key>
+	<string>Купить билеты на поезд</string>
 	<key>By community</key>
 	<string>Автор: сообщество</string>
 	<key>By example.com</key>
@@ -358,6 +410,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Копия:</string>
 	<key>Cells and selection</key>
 	<string>Ячейки и выбор</string>
+	<key>Chak-Chak Museum</key>
+	<string>Музей чак-чака</string>
 	<key>Change</key>
 	<string>Изменить</string>
 	<key>Changed files</key>
@@ -396,6 +450,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Проверить запуск на iPhone 4</string>
 	<key>Check the relay handshake</key>
 	<string>Проверить подключение к ретранслятору</string>
+	<key>Checked</key>
+	<string>Отмечено</string>
 	<key>Checking chat → create</key>
 	<string>Проверяю чат → создать</string>
 	<key>Checking saved login</key>
@@ -506,6 +562,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Свёрнуто</string>
 	<key>Collect the release notes</key>
 	<string>Собрать заметки к релизу</string>
+	<key>Columns take the width their text needs; a table wider than the answer scrolls sideways, with a fade on the cut edge.</key>
+	<string>Колонки берут ширину по тексту; таблица шире ответа прокручивается вбок, обрезанный край затухает.</string>
 	<key>Command</key>
 	<string>Команда</string>
 	<key>Commands</key>
@@ -580,6 +638,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Скопировать ссылку</string>
 	<key>Copy public key</key>
 	<string>Скопировать открытый ключ</string>
+	<key>Copy what is left</key>
+	<string>Скопировать оставшееся</string>
 	<key>Core</key>
 	<string>Ядро</string>
 	<key>Core chat</key>
@@ -774,6 +834,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Введите PIN</string>
 	<key>Enter code</key>
 	<string>Ввести код</string>
+	<key>Entry to the Kremlin grounds is free.</key>
+	<string>Вход на территорию Кремля бесплатный.</string>
 	<key>Error</key>
 	<string>Ошибка</string>
 	<key>Escaped punctuation</key>
@@ -890,6 +952,8 @@ Budget: from 35,000 ₽ and up.</key>
 	<string>Ответвить в новую задачу</string>
 	<key>Form</key>
 	<string>Форма</string>
+	<key>Formulas</key>
+	<string>Формулы</string>
 	<key>Found %d sources</key>
 	<string>Нашёл %d источников</string>
 	<key>Found 33 sources</key>
@@ -900,6 +964,8 @@ Budget: from 35,000 ₽ and up.</key>
 	<string>Пт</string>
 	<key>Free inside the project</key>
 	<string>В проекте без вопросов</string>
+	<key>Fri</key>
+	<string>Пт</string>
 	<key>Fri, Nov 14, 15:00</key>
 	<string>Пт, 14 ноября, 15:00</string>
 	<key>Friendly</key>
@@ -982,6 +1048,8 @@ Thanks, Anna</key>
 	<string>Хост: 192.168.1.20</string>
 	<key>Host: 192.168.1.30</key>
 	<string>Хост: 192.168.1.30</string>
+	<key>How a photo is checked:</key>
+	<string>Как проверяется фото:</string>
 	<key>How is the result?</key>
 	<string>Как результат?</string>
 	<key>How long?</key>
@@ -1024,6 +1092,10 @@ Thanks, Anna</key>
 	<string>В приложении здесь откроется страница входа сервиса. Витрина не обращается к сети.</string>
 	<key>In the project</key>
 	<string>В проекте</string>
+	<key>Indented items nest; numbering starts where the answer starts it; ~~text~~ is struck through; a quote keeps its paragraphs.</key>
+	<string>Отступ вкладывает пункты; нумерация начинается с числа из ответа; ~~текст~~ зачёркнут; цитата сохраняет абзацы.</string>
+	<key>Inline and display formulas read as text: fractions, Greek letters, signs and powers. There is no math layout engine on iOS 6.</key>
+	<string>Формулы в строке и отдельной строкой показываются текстом: дроби, греческие буквы, знаки и степени. Движка вёрстки формул на iOS 6 нет.</string>
 	<key>Input</key>
 	<string>Ввод</string>
 	<key>Install in Cydia</key>
@@ -1044,16 +1116,24 @@ Thanks, Anna</key>
 	<string>Иван</string>
 	<key>Jan</key>
 	<string>Янв</string>
+	<key>Kazan</key>
+	<string>Казани</string>
+	<key>Kazan Kremlin</key>
+	<string>Казанский кремль</string>
 	<key>Kazan in a weekend: on Saturday — the Kremlin, Kul Sharif Mosque, and Bauman Street, and the Kazanka embankment in the evening. On Sunday — the Old Tatar Quarter and the Chak-Chak Museum.
 
 From the airport, the Aeroexpress is most convenient: about 25 minutes to the station.</key>
 	<string>Казань за выходные: в субботу — Кремль, мечеть Кул-Шариф и улица Баумана, вечером — набережная Казанки. В воскресенье — Старо-Татарская слобода и музей чак-чака.
 
 Из аэропорта удобнее всего аэроэкспресс: около 25 минут до вокзала.</string>
+	<key>Kept</key>
+	<string>Сохранено</string>
 	<key>Key for this iPhone created</key>
 	<string>Ключ этого iPhone создан</string>
 	<key>Keychain of this app</key>
 	<string>Связка ключей приложения</string>
+	<key>Kremlin</key>
+	<string>Кремль</string>
 	<key>Large</key>
 	<string>Крупный</string>
 	<key>Larger</key>
@@ -1088,6 +1168,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Как в системе</string>
 	<key>Limit reached</key>
 	<string>Лимит исчерпан</string>
+	<key>Line chart</key>
+	<string>Линейный график</string>
 	<key>Link already created</key>
 	<string>Ссылка уже создана</string>
 	<key>Link and chat actions</key>
@@ -1234,6 +1316,12 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Ещё</string>
 	<key>Multi-line text</key>
 	<string>Многострочный текст</string>
+	<key>Museum visits in </key>
+	<string>Посещаемость музеев в </string>
+	<key>Museum visits in April</key>
+	<string>Посещаемость музеев в апреле</string>
+	<key>Museums of Kazan</key>
+	<string>Музеи Казани</string>
 	<key>My Chef</key>
 	<string>Мой повар</string>
 	<key>My GPTs</key>
@@ -1246,6 +1334,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Ждёт разрешения</string>
 	<key>Needs your answer</key>
 	<string>Ждёт вашего ответа</string>
+	<key>Nested lists, headings, quotes</key>
+	<string>Вложенные списки, заголовки, цитаты</string>
 	<key>Network access</key>
 	<string>Доступ в сеть</string>
 	<key>Network and outside — ask</key>
@@ -1298,6 +1388,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Обычный</string>
 	<key>Not Now</key>
 	<string>Не сейчас</string>
+	<key>Not checked</key>
+	<string>Не отмечено</string>
 	<key>Not recognized. The recording is saved.</key>
 	<string>Не распознано. Запись сохранена.</string>
 	<key>Not sent</key>
@@ -1336,6 +1428,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Не в сети · был вчера в 19:12</string>
 	<key>Offline · seen yesterday at 19:40</key>
 	<string>Не в сети · был вчера в 19:40</string>
+	<key>Old Tatar Quarter</key>
+	<string>Старо-Татарская слобода</string>
 	<key>Old report.pdf</key>
 	<string>Старый отчёт.pdf</string>
 	<key>On</key>
@@ -1354,6 +1448,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Только сейчас</string>
 	<key>Only on a separate machine</key>
 	<string>Только на отдельной машине</string>
+	<key>Only the counts are stored.</key>
+	<string>Хранится только счёт.</string>
 	<key>Only what the computer offers is listed.</key>
 	<string>Показано только то, что предлагает компьютер.</string>
 	<key>Open</key>
@@ -1382,6 +1478,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Открыть «Перевод»</string>
 	<key>OpenSSH is needed</key>
 	<string>Нужен OpenSSH</string>
+	<key>Opening hours: </key>
+	<string>Часы работы: </string>
 	<key>Opens from the research card: “Open report”. “Save PDF” comes with PDF export.</key>
 	<string>Открывается из карточки исследования: «Открыть отчёт». «Сохранить PDF» — вместе с экспортом в PDF.</string>
 	<key>Opens the ChatGPT login page</key>
@@ -1418,6 +1516,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>PDF сохранён в «Библиотеку»</string>
 	<key>PIN set</key>
 	<string>PIN установлен</string>
+	<key>Pack an umbrella</key>
+	<string>Взять зонт</string>
 	<key>Page %d</key>
 	<string>Страница %d</string>
 	<key>Page background: light linen (rc-linen-light.png). Without the PNG, components fall back to a solid color.</key>
@@ -1460,10 +1560,14 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Разрешения:</string>
 	<key>Personality</key>
 	<string>Характер</string>
+	<key>Photo</key>
+	<string>Фото</string>
 	<key>Photo.jpg</key>
 	<string>Фото.jpg</string>
 	<key>Photos</key>
 	<string>Фото</string>
+	<key>Picture in an answer (svg)</key>
+	<string>Картинка в ответе (svg)</string>
 	<key>Pills (App Store 2012)</key>
 	<string>Капсулы (App Store 2012)</string>
 	<key>Pin</key>
@@ -1472,6 +1576,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Закреплённые</string>
 	<key>Pinned chat</key>
 	<string>Закреплённый чат</string>
+	<key>Place</key>
+	<string>Место</string>
 	<key>Plain text without markup</key>
 	<string>Текст без разметки</string>
 	<key>Plan</key>
@@ -1482,6 +1588,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Сначала план</string>
 	<key>Plan is ready: 6 steps. Run it?</key>
 	<string>План готов: 6 шагов. Выполнить?</string>
+	<key>Plan the Kremlin for the morning: fewer people.</key>
+	<string>Кремль лучше планировать на утро: меньше людей.</string>
 	<key>Plan: write what to change</key>
 	<string>План: напишите, что изменить</string>
 	<key>Playback (CGXPlaybackView)</key>
@@ -1582,6 +1690,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>CGXVoiceViewController: шар</string>
 	<key>RUB</key>
 	<string>руб.</string>
+	<key>Rain is forecast on Saturday.</key>
+	<string>В субботу обещают дождь.</string>
 	<key>Range</key>
 	<string>Запас хода</string>
 	<key>Rating</key>
@@ -1648,6 +1758,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Обновление…</string>
 	<key>Regenerate</key>
 	<string>Другой вариант</string>
+	<key>Rejected</key>
+	<string>Отклонено</string>
 	<key>Release notes for 1.0.1</key>
 	<string>Заметки к выпуску 1.0.1</string>
 	<key>Release to refresh</key>
@@ -1742,6 +1854,10 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Safari</string>
 	<key>Sales are growing for the third month in a row:</key>
 	<string>Продажи растут третий месяц подряд:</string>
+	<key>Sample data, not real counts</key>
+	<string>Демонстрационные данные, не реальные замеры</string>
+	<key>Sat</key>
+	<string>Сб</string>
 	<key>Save</key>
 	<string>Сохранить</string>
 	<key>Save PDF</key>
@@ -1856,6 +1972,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Поделиться карточкой</string>
 	<key>Share link</key>
 	<string>Поделиться ссылкой</string>
+	<key>Share of tourists</key>
+	<string>Доля туристов</string>
 	<key>Shared conversation · read-only</key>
 	<string>Общий разговор · только чтение</string>
 	<key>Share…</key>
@@ -1926,6 +2044,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Звук</string>
 	<key>Sound off</key>
 	<string>Звук выкл.</string>
+	<key>Source</key>
+	<string>Источник</string>
 	<key>Sources</key>
 	<string>Источники</string>
 	<key>Sources and share link</key>
@@ -2076,6 +2196,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Активный режим (здесь «Поиск в интернете») отмечен белым кольцом со свечением. Затемнение и «Отмена» закрывают меню.</string>
 	<key>The answer is incomplete</key>
 	<string>Ответ не завершён</string>
+	<key>The answer's script runs on the phone and is laid out natively: cards, figures, meters, a chart (touch it), a checklist whose button copies what is left, a table, a formula, a picture, a quote and links. Without Markdown the card shows the answer's text.</key>
+	<string>Скрипт ответа выполняется на телефоне и раскладывается нативно: карточки, цифры, шкалы, график (коснитесь его), чек-лист с кнопкой «скопировать оставшееся», таблица, формула, картинка, цитата и ссылки. Без Markdown карточка показывает текст ответа.</string>
 	<key>The app creates the link. Shown here are the button states: create → creating → copy, or error with retry.</key>
 	<string>Ссылку создаёт приложение. Здесь — состояния кнопки: создать → создаю → копировать, или ошибка с повтором.</string>
 	<key>The app manages the camera and pages; without a camera, the viewfinder layout is shown.</key>
@@ -2128,6 +2250,16 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Сервис ограничил частоту запросов. Отправка возобновится автоматически через 2 минуты; черновик сохранён.</string>
 	<key>The session rejects any message key it does not know. Live app-servers add **emittedAtMs** to notifications.</key>
 	<string>Сессия отвергает любые незнакомые ключи сообщений. Настоящие app-server добавляют в уведомления **emittedAtMs**.</string>
+	<key>The share of tourists is \(\frac{1240}{6900} \approx 18\%\), the area of a circle is $begin:math:text$S = \pi r^2$end:math:text$.
+
+$$\sum_{i=1}^{n} i = \frac{n(n+1)}{2}$$
+
+A formula copies as its LaTeX source.</key>
+	<string>Доля туристов — \(\frac{1240}{6900} \approx 18\%\), площадь круга — $begin:math:text$S = \pi r^2$end:math:text$.
+
+$$\sum_{i=1}^{n} i = \frac{n(n+1)}{2}$$
+
+Формула копируется как исходник LaTeX.</string>
 	<key>The slider only changes the sample on this page; the global size is the toggle in the component list.</key>
 	<string>Слайдер меняет только образец на этой странице; общий размер — переключатель в списке компонентов.</string>
 	<key>The stream id changes on every initialize; keep it for a resumed stream so the server can replay.</key>
@@ -2156,6 +2288,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Ключ этого iPhone</string>
 	<key>This is how ChatGPT answers and your messages will look.</key>
 	<string>Так будут выглядеть ответы ChatGPT и ваши сообщения.</string>
+	<key>This part of the answer cannot be shown here.</key>
+	<string>Эту часть ответа здесь показать нельзя.</string>
 	<key>This part of the answer cannot be shown on the iPhone yet — it is saved in the conversation.</key>
 	<string>Этот элемент ответа пока не показывается на iPhone — он сохранён в разговоре.</string>
 	<key>This scenario has no chat deletion: rows do not respond to swiping.</key>
@@ -2166,6 +2300,10 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Это не попадёт в историю.</string>
 	<key>Thought for 4 s · searched the web</key>
 	<string>Думал 4 с · искал в интернете</string>
+	<key>Thu</key>
+	<string>Чт</string>
+	<key>Ticket</key>
+	<string>Билет</string>
 	<key>Title and lamp</key>
 	<string>Заголовок и лампа</string>
 	<key>To pick a bike, let me clarify:</key>
@@ -2215,6 +2353,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<key>Try the stock UIWebView for Reflect</key>
 	<string>Попробовать стандартный UIWebView для Reflect</string>
 	<key>Tu</key>
+	<string>Вт</string>
+	<key>Tue</key>
 	<string>Вт</string>
 	<key>Turn on the microphone to continue</key>
 	<string>Включите микрофон, чтобы продолжить</string>
@@ -2274,6 +2414,12 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Видоискатель: наведите на QR-код</string>
 	<key>Viewfinder: frame the page</key>
 	<string>Видоискатель: наведите рамку на страницу</string>
+	<key>Visitors a day</key>
+	<string>Посетителей в день</string>
+	<key>Visual answer</key>
+	<string>Визуальный ответ</string>
+	<key>Visual answers</key>
+	<string>Визуальные ответы</string>
 	<key>Voice</key>
 	<string>Голос</string>
 	<key>Voice and language</key>
@@ -2306,6 +2452,12 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Ср</string>
 	<key>Web search</key>
 	<string>Поиск в интернете</string>
+	<key>Wed</key>
+	<string>Ср</string>
+	<key>Weekdays</key>
+	<string>Будни</string>
+	<key>Weekends</key>
+	<string>Выходные</string>
 	<key>Weekly menu</key>
 	<string>Меню на неделю</string>
 	<key>Weight</key>
@@ -2340,6 +2492,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Когда</string>
 	<key>When off, the computer stays paired but is not offered for new tasks.</key>
 	<string>Когда выключено, компьютер остаётся привязанным, но не предлагается для новых задач.</string>
+	<key>When the script cannot run</key>
+	<string>Когда скрипт не запускается</string>
 	<key>Where</key>
 	<string>Где</string>
 	<key>Where should Codex make its changes?</key>
@@ -2358,6 +2512,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>Белый</string>
 	<key>Who is the text for?</key>
 	<string>Для кого текст?</string>
+	<key>Wide table</key>
+	<string>Широкая таблица</string>
 	<key>Will send as soon as connected</key>
 	<string>Отправлю, как только будет связь</string>
 	<key>With completed translation</key>
@@ -2456,6 +2612,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>готово · chatgpt-x</string>
 	<key>empty</key>
 	<string>пусто</string>
+	<key>en-US</key>
+	<string>ru-RU</string>
 	<key>err: no network</key>
 	<string>err: нет сети</string>
 	<key>exit %ld</key>
@@ -2468,6 +2626,8 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<string>файлов</string>
 	<key>files: %lu</key>
 	<string>файлов: %lu</string>
+	<key>free</key>
+	<string>бесплатно</string>
 	<key>goal, subagents, hooks, settings, files, archive</key>
 	<string>цель, подагенты, hooks, настройки, файлы, архив</string>
 	<key>history, approvals, plan, subagents</key>
@@ -2566,6 +2726,18 @@ plt.title("Выручка, млн ₽")</string>
 	<string>ждёт вас · chatgpt-x</string>
 	<key>warn: session expired</key>
 	<string>warn: сессия истекла</string>
+	<key>| Method | Legal risk | What you need | Cost | Accuracy | Period | Data kept |
+|---|---|---|---|---|---|---|
+| Count people by hand on the street | Minimal | Do not block passers-by | Free | Medium | One day | Counts only |
+| Film the street by hand, extract counts at once | Low | Privacy notice, no storage | Low | High | A week | Counts, times |
+| Camera on a tripod on the pavement | Medium | Police approval, depending on conditions | Medium | High | Two weeks | Counts, direction |
+| Camera on a building facade | Medium | Owner's permission, possible extra approvals | High | Very high | Months | Hourly totals |</key>
+	<string>| Способ | Юридический риск | Что нужно | Стоимость | Точность | Срок | Что хранится |
+|---|---|---|---|---|---|---|
+| Считать людей вручную на улице | Минимальный | Не мешать прохожим | Бесплатно | Средняя | Один день | Только счёт |
+| Снимать улицу с рук, сразу извлекая счёт | Невысокий | Уведомление о съёмке, без хранения | Низкая | Высокая | Неделя | Счёт и время |
+| Камера на штативе на тротуаре | Средний | Согласование с полицией в зависимости от условий | Средняя | Высокая | Две недели | Счёт и направление |
+| Камера на фасаде здания | Средний | Разрешение собственника, возможные доп. согласования | Высокая | Очень высокая | Месяцы | Итоги по часам |</string>
 	<key>«Mention» adds the file to the task's next message.</key>
 	<string>«В задачу» добавляет файл в следующее сообщение задачи.</string>
 	<key>“+” comes with attachments (camera, photos, files, web search). Without them there is nothing to the left of the input field.</key>

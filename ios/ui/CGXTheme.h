@@ -139,6 +139,12 @@ typedef enum {
 + (UIColor *)warningInkColor;   // #a26b00 "answer incomplete"
 + (UIColor *)errorInkColor;     // #a3261a
 + (UIColor *)attentionInkColor; // #2d6db3 / #8fbaf0 «waits for you» (Mail unread blue): Codex task rows
+// Visual answers (CGXVisualAnswerView) and charts (CGXChartView).
++ (UIColor *)successInkColor;   // #1d7f46 / #6fd39a "success" text and icons
++ (UIColor *)cautionInkColor;   // #a26b00 / #f0b64e "warning" text and icons (readable in dark)
++ (UIColor *)insetSurfaceColor; // #f1f4f2 / #2a2b2e a box on the answer card ("surface-secondary/tertiary")
++ (UIColor *)trackColor;        // #dde4e0 / #3a3b3f bar and meter tracks
++ (NSArray *)chartSeriesColors; // UIColor list, readable on the card in both appearances
 + (UIColor *)cardBorderColor;   // #c7d2cc
 + (UIColor *)hairlineColor;     // #dfe6e2
 + (UIColor *)linenLightColor;   // pattern: rc-linen-light.png on #e8eee9

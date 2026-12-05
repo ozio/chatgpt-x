@@ -32,6 +32,8 @@ typedef enum {
 - (void)answerCardDidRequestCopy:(CGXAnswerCardView *)card;
 // A link in the Markdown body was tapped. Validate before opening.
 - (void)answerCard:(CGXAnswerCardView *)card didSelectLinkURL:(NSURL *)url title:(NSString *)title;
+// The visual answer changed its height (a checkbox or button in it): relayout.
+- (void)answerCardDidChangeHeight:(CGXAnswerCardView *)card;
 @end
 
 @interface CGXAnswerCardView : UIView
@@ -51,6 +53,12 @@ typedef enum {
 @property (nonatomic, assign) BOOL copyMenuEnabled;     // long-press callout, default YES
 @property (nonatomic, assign) BOOL selectMenuEnabled;   // adds "Выделить"
 @property (nonatomic, copy) NSSet *citationURLs;
+// A visual answer (metadata.model_dil_v2): {code, constants, appData, widgets}.
+// In Markdown mode a finished answer shows it natively (CGXVisualAnswerView); when
+// the script does not run, the card shows -text (the answer's fallback Markdown).
+// Copy and Select always use -text.
+@property (nonatomic, copy) NSDictionary *visual;
+@property (nonatomic, readonly) BOOL showsVisual;
 @property (nonatomic, readonly) CGXActionBar *actionBar; // configure actions/sources/pager on it
 @property (nonatomic, assign) id<CGXAnswerCardViewDelegate> delegate;
 // What Copy copies: the answer without Markdown markers (code kept verbatim,

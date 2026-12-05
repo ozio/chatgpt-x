@@ -40,6 +40,7 @@ sources += [*sorted((R/'ios/api/conversation-catalog').glob('*.[hm]')),R/'suppor
 sources += [*sorted((R/'ios/api/projects').glob('*.[hm]')),R/'support/projects/conversation-contracts.json',
             *sorted((R/'ios/api/library').glob('*.[hm]')),R/'support/library/remote-file-contracts.json']
 sources += [*sorted(path for module in ('images','composer','conversation-sharing') for path in (R/'ios/ui'/module).glob('*.[hm]'))]
+sources += [*sorted((R/'ios/ui/dil').glob('*.[hm]'))] # visual answers: the DIL script interpreter (kit)
 sources += [*sorted((R/'ios/ui/attachments').glob('*.[hm]')),*sorted((R/'ios/api/attachments').glob('*.[hm]')),*sorted((R/'ios/api/generation').glob('*.[hm]')),*sorted((R/'ios/api/models').glob('*.[hm]'))]
 sources += [*sorted((R/'ios/api/transport').glob('*.[hm]')),*sorted((R/'ios/api/dictation').glob('*.[hm]')),*sorted((R/'ios/ui/dictation').glob('*.[hm]'))]
 sources += [*sorted(path for module in ('chat-feature-extensions','composer','skills','images','read-aloud') for path in (R/'ios/api'/module).glob('*.[hm]')),*sorted(path for module in ('skills','codex') for path in (R/'ios/ui'/module).glob('*.[hm]')),*sorted((R/'ios/api/skill-autocomplete').glob('*.[hm]')),R/'support/skill-autocomplete/contracts.json']

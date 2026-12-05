@@ -13,6 +13,13 @@
 - (void)markdownView:(CGXMarkdownView *)view didSelectLinkURL:(NSURL *)url title:(NSString *)title;
 @end
 
+// LaTeX as readable text (fractions as (a)/(b), Greek letters, ×, ≤, ², \\text{…}):
+// formulas in answers and visual answers, without a math layout engine.
+#ifdef __cplusplus
+extern "C"
+#endif
+NSString *CGXMathReadableText(NSString *tex);
+
 @interface CGXMarkdownView : UIView
 @property (nonatomic, copy) NSString *markdown;
 @property (nonatomic, copy) NSSet *citationURLs; // source links use compact site labels

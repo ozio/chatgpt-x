@@ -1,0 +1,17 @@
+// CGXChartView — a chart in an answer (the official app's "charts" widget, sent as
+// recharts JSON in a client-defined widget reference). Line, area and bar charts:
+// a legend with each series' colour, the y-axis ticks the answer gives (or round
+// ones), x labels that thin out to fit, and a touch that shows the values at the
+// nearest point (formattedData when present). Colours come from
+// CGXTheme chartSeriesColors; light and dark. Fixed height, drawn in -drawRect:.
+// VoiceOver reads the series and the range of x; the values are read point by
+// point when the chart is swiped (adjustable).
+#import <UIKit/UIKit.h>
+
+@interface CGXChartView : UIView
+// {chartType: line|area|bar, xKey, series: [{dataKey, label, color?}], data: [{...}],
+//  formattedData?: [{...}], axes?: [{dimension: "y", domain: [min, max], ticks: [{value, label}]}]}
+@property (nonatomic, copy) NSDictionary *chart;
++ (BOOL)canShowChart:(id)content; // enough to draw: known type, x key, at least one series with numbers
+- (CGFloat)heightForWidth:(CGFloat)width;
+@end

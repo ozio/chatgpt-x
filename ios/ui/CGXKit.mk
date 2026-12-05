@@ -11,7 +11,7 @@ CGXKIT_DIR ?= ../../ui
 CGXKIT_SOURCES := CGXTheme.m CGXGlyph.m CGXLampView.m CGXButton.m CGXTitleView.m CGXBannerView.m \
 	CGXUserMessageView.m CGXAnswerCardView.m CGXActionBar.m CGXPartPlaceholderView.m \
 	CGXComposerView.m CGXActivitySheet.m CGXRevealController.m CGXDrawerController.m \
-	CGXProgressView.m CGXHUD.m CGXCodeBlockView.m CGXMarkdownView.m CGXMarkdownText.m CGXInkFade.m CGXPartView.m CGXImagePartView.m \
+	CGXProgressView.m CGXHUD.m CGXCodeBlockView.m CGXMarkdownView.m CGXMarkdownText.m CGXInkFade.m CGXSVGView.m CGXChartView.m CGXVisualAnswerView.m CGXPartView.m CGXImagePartView.m \
 	CGXChartPartView.m CGXTaskPartView.m CGXMailPartView.m CGXClarifyPartView.m CGXFilePartView.m \
 	CGXEmptyChatView.m CGXDictationView.m CGXTextStackView.m CGXTransition.m
 # Shell screens and small elements (second kit pass).
@@ -19,6 +19,8 @@ CGXKIT_SOURCES += CGXSelectTextViewController.m CGXTextSizeSlider.m CGXSegmented
 	CGXSwipeToDelete.m CGXWelcomeViewController.m CGXWebFrameController.m CGXSourcesSheet.m CGXVoiceViewController.m \
 	CGXPINViewController.m CGXImageViewerController.m CGXScannerViewController.m CGXGridViewController.m \
 	CGXTranslateViewController.m CGXShareLinkSheet.m CGXReportViewController.m CGXLaunchView.m CGXFileIcon.m
+# Visual answers: the DIL script interpreter (model_dil_v2) behind CGXVisualAnswerView.
+CGXKIT_SOURCES += dil/CGXDILSyntax.m dil/CGXDILValues.m dil/CGXDILRuntime.m dil/CGXDILScript.m
 # Sectioned checklist (model picker: family / mode / thinking effort).
 CGXKIT_SOURCES += CGXChecklistViewController.m CGXRefreshControl.m
 # Grouped settings form and local audio playback controls.

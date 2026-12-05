@@ -1,0 +1,2416 @@
+[
+ {
+  "name": "language",
+  "file": "language.js",
+  "constants": {
+   "0": "zero",
+   "title": "Title"
+  },
+  "appData": {
+   "opGenui": {
+    "modelDataBindings": {
+     "price": 9.5
+    }
+   }
+  },
+  "expect": [
+   {
+    "type": "text",
+    "props": {
+     "name": "destructure"
+    },
+    "children": [
+     "[1,\"default\",[4,5]]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "object-pattern"
+    },
+    "children": [
+     "[\"panel\",3,4,\"fallback\",{\"color\":\"red\",\"tone\":2}]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "params"
+    },
+    "children": [
+     "[6,17,10,42,81]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "optional"
+    },
+    "children": [
+     "[7,null,2,null,20,9.5]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "nullish"
+    },
+    "children": [
+     "[\"n\",\"u\",0,\"\",false]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "ternary"
+    },
+    "children": [
+     "[\"yes\",\"c\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "equality"
+    },
+    "children": [
+     "[false,true,true,false,true,true,false,false,false,true]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "logic"
+    },
+    "children": [
+     "[\"x\",\"y\",true,false,null,\"a\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "arith"
+    },
+    "children": [
+     "[1,-1,1024,0.5,2.5,null,null,0.30000000000000004,10,3,\"52\",1,null,0,-3,31]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "compare"
+    },
+    "children": [
+     "[true,true,true,true,false,false,true,false]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "bits"
+    },
+    "children": [
+     "[1,7,6,-6,16,-4,15]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "typeof"
+    },
+    "children": [
+     "[\"number\",\"string\",\"boolean\",\"undefined\",\"object\",\"object\",\"object\",\"function\",\"function\",\"undefined\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "in"
+    },
+    "children": [
+     "[true,false,true,false,true]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "compound"
+    },
+    "children": [
+     "[8,\"set\",\"kept\",0]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "update"
+    },
+    "children": [
+     "[0,2,2,1]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "computed"
+    },
+    "children": [
+     "{\"1\":\"one\",\"dynamic\":true,\"quoted key\":2,\"shorthand\":8,\"nested\":{\"a\":{\"b\":{\"c\":7}},\"list\":[10,20]}}"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "member"
+    },
+    "children": [
+     "[7,10,2,\"e\",4,\"zero\",\"Title\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "template"
+    },
+    "children": [
+     "a2bc1,2nullundefined[object Object]true\n"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "sequence"
+    },
+    "children": [
+     "last"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "var"
+    },
+    "children": [
+     "1"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "spread"
+    },
+    "children": [
+     "[1,2,\"a\",\"b\",9,{\"x\":1,\"y\":3}]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "void"
+    },
+    "children": [
+     "[null,\"undefined\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "instanceof"
+    },
+    "children": [
+     "[true,false,true]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "delete"
+    },
+    "children": [
+     "{\"b\":2}"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "arrow-this"
+    },
+    "children": [
+     "[5,10]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "regexless-division"
+    },
+    "children": [
+     "[1,2]"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "control",
+  "file": "control.js",
+  "expect": [
+   {
+    "type": "text",
+    "props": {
+     "name": "for"
+    },
+    "children": [
+     "[0,2,3,\"seven\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "closures"
+    },
+    "children": [
+     "[0,1,2]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "var-closures"
+    },
+    "children": [
+     "[3,3,3]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "for-of"
+    },
+    "children": [
+     "[\"a1\",\"b2\",\"h\",\"é\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "for-in"
+    },
+    "children": [
+     "[\"x\",\"y\",\"0\",\"1\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "while"
+    },
+    "children": [
+     "[7,7,6]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "switch"
+    },
+    "children": [
+     "[\"negative\",\"numeric\",\"text\",\"other\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "recursion"
+    },
+    "children": [
+     "[3628800,610]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "try"
+    },
+    "children": [
+     "[\"TypeError\",\"caught\",\"returned\",[\"try\",\"finally\",\"inner\"],42,\"undefinedFunction is not defined\",\"TypeError: o.method is not a function\",\"TypeError\",\"Error: plain\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "block"
+    },
+    "children": [
+     "1"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "safe"
+    },
+    "children": [
+     "fallback"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "arrays",
+  "file": "arrays.js",
+  "expect": [
+   {
+    "type": "text",
+    "props": {
+     "name": "map"
+    },
+    "children": [
+     "[0,1,8,6,12]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "filter"
+    },
+    "children": [
+     "[[5,4,3],[\"a\",1,[]],[5,4,3]]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "join"
+    },
+    "children": [
+     "[\"5,1,4,2,3\",\"5-1-4-2-3\",\"1+2,3,+\",\"a\\nb\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "slice"
+    },
+    "children": [
+     "[[1,4],[2,3],[4,2,3],[]]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "concat"
+    },
+    "children": [
+     "[[1,2,3,4,[5]],[5,1,4,2,3]]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "index"
+    },
+    "children": [
+     "[2,-1,4,-1,true,true,false]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "find"
+    },
+    "children": [
+     "[\"pear\",2,null,-1,\"apple\",1]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "some-every"
+    },
+    "children": [
+     "[true,false,true,false,true]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "reduce"
+    },
+    "children": [
+     "[15,25,\"cba\",{\"pear\":3,\"apple\":3,\"fig\":1}]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "forEach"
+    },
+    "children": [
+     "[10,7,11,10,12]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "flat"
+    },
+    "children": [
+     "[[1,2,[3,[4]]],[1,2,3,[4]],[1,2,3,4],[1,10,2,20]]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "sort"
+    },
+    "children": [
+     "[[1,2,3,4,5],[1,10,100,9],[\"fig\",\"pear\",\"apple\"],[3,2,1],[3,2,1],[1,2,3,4,5],[5,1,4,2,3]]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "reverse"
+    },
+    "children": [
+     "[[3,2,1],[3,2,4,1,5],[5,1,4,2,3]]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "mutate"
+    },
+    "children": [
+     "[4,4,1,3,[0,2,3],[2,3],[1,\"x\",\"y\",\"z\",4,5]]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "holes"
+    },
+    "children": [
+     "[4,true,[null,null,null,\"d\"]]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "length"
+    },
+    "children": [
+     "[[1,2],2,0]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "fill-at"
+    },
+    "children": [
+     "[[0,7,7,0],3,5,null]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "statics"
+    },
+    "children": [
+     "[true,false,[null,null,null],[0,1,4],[\"a\",\"b\",\"c\"],[2,3],[7,8]]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "entries"
+    },
+    "children": [
+     "[[[0,\"a\"],[1,\"b\"]],[0,1],[\"a\",\"b\"],[[\"x\",1],[\"y\",[2]]],[\"0\",\"1\"],[\"A\",\"B\"]]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "objects"
+    },
+    "children": [
+     "[{\"a\":3,\"b\":2},{\"k\":1,\"j\":2},true,false]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "nested-render"
+    },
+    "children": [
+     "[[[1,[1]],[2,[2]]],[0,1]]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "tostring"
+    },
+    "children": [
+     "[\"1,2,3\",\"\",\"\",\"1,2\"]"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "strings",
+  "file": "strings.js",
+  "expect": [
+   {
+    "type": "text",
+    "props": {
+     "name": "case"
+    },
+    "children": [
+     "[\"ПРИВЕТ, МИР\",\"привет, мир\",\"SS\",1]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "trim"
+    },
+    "children": [
+     "[\"Hello, World\",\"Hello, World  \",\"  Hello, World\",\"x\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "slice"
+    },
+    "children": [
+     "[\"Привет\",\"мир\",\"\",\"ab\",\"ab\",\"bcd\",\"ef\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "pad"
+    },
+    "children": [
+     "[\"007\",\"7  \",\"abc\",\"ababa5\",\"x\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "split"
+    },
+    "children": [
+     "[[\"a\",\"b\",\"\",\"c\"],[\"a\",\"b\",\"c\"],[\"a\",\"b\"],[\"abc\"],[\"\"],[]]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "search"
+    },
+    "children": [
+     "[true,false,true,true,true,true,1,3,3,-1]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "replace"
+    },
+    "children": [
+     "[\"a+b-c\",\"a+b+c\",\"A0aa\",\"xx\",\"_abc\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "repeat"
+    },
+    "children": [
+     "[\"ababab\",\"\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "chars"
+    },
+    "children": [
+     "[\"b\",\"\",97,2,128512,\"c\",\"a\",null]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "concat"
+    },
+    "children": [
+     "[\"ab1null\",\"ab12\",\"3a\",2]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "compare"
+    },
+    "children": [
+     "[true,true,0]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "convert"
+    },
+    "children": [
+     "[\"123\",\"null\",\"undefined\",\"true\",\"[object Object]\",\"1.5\",\"0\",\"0\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "json"
+    },
+    "children": [
+     "[\"\\\"q\\\\\\\"\\\\n\\\\\\\\\\\"\",\"{\\\"a\\\":[1,\\\"x\\\",null,true]}\",\"[null,null]\",\"{\\n  \\\"a\\\": {\\n    \\\"b\\\": 1\\n  }\\n}\",{\"z\":null},3]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "iteration"
+    },
+    "children": [
+     "[[\"a\",\"é\",\"😀\"],3]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "unicode-escapes"
+    },
+    "children": [
+     "[4,\"linecontinued\",\"tab\\there\"]"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "numbers",
+  "file": "numbers.js",
+  "expect": [
+   {
+    "type": "text",
+    "props": {
+     "name": "tostring"
+    },
+    "children": [
+     "[\"0\",\"0\",\"1\",\"-1\",\"0.30000000000000004\",\"0.3333333333333333\",\"1.23e-18\",\"1e+21\",\"1.5e+300\",\"9007199254740992\",\"100\",\"1e-7\",\"5e-7\",\"0.000001\",\"123456789012345680000\",\"203.54399999999998\",\"NaN\",\"Infinity\",\"-Infinity\",\"160.71428571428572\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "children"
+    },
+    "children": [
+     "0.5",
+     "1e+21",
+     "0",
+     "NaN",
+     "7",
+     "-1.25",
+     "0.3333333333333333"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "toFixed"
+    },
+    "children": [
+     "[\"1\",\"2\",\"3\",\"-2\",\"1.00\",\"1.4\",\"1.6\",\"160.7\",\"123.45600\",\"0.00\",\"-0.00\",\"1e+21\",\"1000.00\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "toPrecision"
+    },
+    "children": [
+     "[\"123.5\",\"0.000012\",\"1.2e+6\",\"1.00\",\"0.0\",\"100\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "radix"
+    },
+    "children": [
+     "[\"ff\",\"-11111111\",\"z\",\"10\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "locale-ru"
+    },
+    "children": [
+     "[\"4 500\",\"1 234 567,891\",\"-1 234,5\",\"999\",\"0,5\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "locale-en"
+    },
+    "children": [
+     "[\"1,234.5\",\"1.001\",\"0.001\",\"1,000,000,000,000,000,000,000\",\"12,345.7\",\"5.00\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "locale-other"
+    },
+    "children": [
+     "[\"1.234.567,891\",\"1234\",\"12.345\",\"1 234 567,891\",\"1,234.5\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "math"
+    },
+    "children": [
+     "[3,-2,0,0,-2,2,-4,-1,2,1,null,null,null,256,4,5,3.141592653589793,2.718281828459045]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "math-trig"
+    },
+    "children": [
+     "[0,1,1,1,3,3,3.141592653589793,3]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "parse"
+    },
+    "children": [
+     "[42,31,5,-7,null,3.14,0.5,-1000,null,12,0,12,null,0,null,1,5,5,1000]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "checks"
+    },
+    "children": [
+     "[true,false,true,false,true,false,false,false,true,false,9007199254740991,true]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "boolean"
+    },
+    "children": [
+     "[false,true,true,false,false,true]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "constants"
+    },
+    "children": [
+     "[true,null,true,true,\"number\"]"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "percent"
+    },
+    "children": [
+     "[\"75%\",\"42.9%\"]"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "elements",
+  "file": "elements.js",
+  "constants": {
+   "0": "Weather in ",
+   "1": "Lisbon",
+   "2": "res-entity",
+   "3": " is mild today.",
+   "4": [
+    "turn0search1"
+   ],
+   "5": "res-cite",
+   "6": "Forecast",
+   "7": "widget-data",
+   "8": {
+    "type": "math",
+    "value": "x^2"
+   }
+  },
+  "appData": {
+   "opGenui": {
+    "modelDataBindings": {
+     "price": "12 EUR"
+    }
+   }
+  },
+  "expect": [
+   {
+    "type": "text",
+    "props": {},
+    "children": [
+     "Weather in ",
+     {
+      "type": "bold",
+      "props": {},
+      "children": [
+       {
+        "type": "Entity",
+        "props": {
+         "value": "Lisbon",
+         "category": "city",
+         "__resolutionId": "res-entity"
+        },
+        "children": []
+       }
+      ]
+     },
+     " is mild today.",
+     {
+      "type": "Cite",
+      "props": {
+       "refs": [
+        "turn0search1"
+       ],
+       "__resolutionId": "res-cite"
+      },
+      "children": []
+     }
+    ]
+   },
+   {
+    "type": "title",
+    "props": {
+     "size": "md"
+    },
+    "children": [
+     "Forecast"
+    ]
+   },
+   {
+    "type": "table",
+    "props": {},
+    "children": [
+     {
+      "type": "table-row",
+      "props": {},
+      "children": [
+       {
+        "type": "table-cell",
+        "props": {
+         "header": true
+        },
+        "children": [
+         {
+          "type": "text",
+          "props": {},
+          "children": [
+           "City"
+          ]
+         }
+        ]
+       },
+       {
+        "type": "table-cell",
+        "props": {
+         "header": true,
+         "align": "end"
+        },
+        "children": [
+         {
+          "type": "text",
+          "props": {},
+          "children": [
+           "°C"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "table-row",
+      "props": {
+       "key": 0
+      },
+      "children": [
+       {
+        "type": "table-cell",
+        "props": {},
+        "children": [
+         {
+          "type": "text",
+          "props": {},
+          "children": [
+           "Lisbon"
+          ]
+         }
+        ]
+       },
+       {
+        "type": "table-cell",
+        "props": {
+         "align": "end"
+        },
+        "children": [
+         {
+          "type": "text",
+          "props": {
+           "color": "success"
+          },
+          "children": [
+           "21.5"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "table-row",
+      "props": {
+       "key": 1
+      },
+      "children": [
+       {
+        "type": "table-cell",
+        "props": {},
+        "children": [
+         {
+          "type": "text",
+          "props": {},
+          "children": [
+           "Oslo"
+          ]
+         }
+        ]
+       },
+       {
+        "type": "table-cell",
+        "props": {
+         "align": "end"
+        },
+        "children": [
+         {
+          "type": "text",
+          "props": {
+           "color": "danger"
+          },
+          "children": [
+           "-3.0"
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "type": "table-row",
+      "props": {
+       "key": 2
+      },
+      "children": [
+       {
+        "type": "table-cell",
+        "props": {},
+        "children": [
+         {
+          "type": "text",
+          "props": {},
+          "children": [
+           "Quito"
+          ]
+         }
+        ]
+       },
+       {
+        "type": "table-cell",
+        "props": {
+         "align": "end"
+        },
+        "children": [
+         {
+          "type": "text",
+          "props": {
+           "color": "success"
+          },
+          "children": [
+           "14.0"
+          ]
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "grid",
+    "props": {
+     "columns": 3,
+     "gap": 2
+    },
+    "children": [
+     {
+      "type": "grid-item",
+      "props": {},
+      "children": [
+       {
+        "type": "box",
+        "props": {
+         "width": "25%",
+         "height": 8,
+         "background": "surface-secondary"
+        },
+        "children": []
+       }
+      ]
+     },
+     {
+      "type": "grid-item",
+      "props": {},
+      "children": [
+       {
+        "type": "box",
+        "props": {
+         "width": "50%",
+         "height": 8,
+         "background": "surface-secondary"
+        },
+        "children": []
+       }
+      ]
+     },
+     {
+      "type": "grid-item",
+      "props": {},
+      "children": [
+       {
+        "type": "box",
+        "props": {
+         "width": "75%",
+         "height": 8,
+         "background": "#30a65a"
+        },
+        "children": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "type": "svg",
+    "props": {
+     "viewBox": "0 0 100 20",
+     "width": 100
+    },
+    "children": [
+     {
+      "type": "path",
+      "props": {
+       "d": "M0 10h30",
+       "strokeWidth": 1.5,
+       "fill": "none"
+      },
+      "children": []
+     }
+    ]
+   },
+   {
+    "type": "row",
+    "props": {
+     "gap": 1
+    },
+    "children": [
+     {
+      "type": "icon",
+      "props": {
+       "name": "tag",
+       "color": "success"
+      },
+      "children": []
+     },
+     {
+      "type": "text",
+      "props": {},
+      "children": [
+       "Custom"
+      ]
+     },
+     {
+      "type": "caption",
+      "props": {},
+      "children": [
+       "child"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "row",
+    "props": {
+     "gap": 1
+    },
+    "children": [
+     {
+      "type": "icon",
+      "props": {
+       "name": "tag",
+       "color": "neutral"
+      },
+      "children": []
+     },
+     {
+      "type": "text",
+      "props": {},
+      "children": [
+       "Plain"
+      ]
+     }
+    ]
+   },
+   {
+    "type": "list",
+    "props": {
+     "marker": "bullet"
+    },
+    "children": [
+     {
+      "type": "list-item",
+      "props": {},
+      "children": [
+       "one"
+      ]
+     },
+     {
+      "type": "list-item",
+      "props": {},
+      "children": [
+       "two"
+      ]
+     },
+     "0",
+     "12.5"
+    ]
+   },
+   {
+    "type": "math",
+    "props": {
+     "key": "cdw:0",
+     "value": "x^2"
+    },
+    "children": []
+   },
+   {
+    "type": "__chatgptClientDefinedWidget",
+    "props": {
+     "key": "cdw:1",
+     "widget": "widget-data"
+    },
+    "children": []
+   },
+   {
+    "type": "box",
+    "props": {
+     "flag": true,
+     "off": false,
+     "count": 3,
+     "ratio": 0.25,
+     "nothing": null,
+     "list": [
+      1,
+      "two",
+      null,
+      null
+     ],
+     "style": {
+      "inner": {
+       "deep": [
+        true
+       ]
+      }
+     },
+     "icon": {
+      "type": "icon",
+      "props": {
+       "name": "star"
+      },
+      "children": []
+     }
+    },
+    "children": [
+     "from-props"
+    ]
+   },
+   {
+    "type": "Link",
+    "props": {
+     "url": "https://example.com/a",
+     "__resolutionId": "res-1"
+    },
+    "children": [
+     "Example"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {},
+    "children": [
+     "12 EUR",
+     ", ",
+     "safe"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "state",
+  "file": "state.js",
+  "steps": [
+   {
+    "find": {
+     "type": "checkbox",
+     "index": 1,
+     "prop": "onChange"
+    },
+    "args": [
+     true
+    ],
+    "changed": true,
+    "copied": [],
+    "expect": [
+     {
+      "type": "card",
+      "props": {
+       "gap": 2
+      },
+      "children": [
+       {
+        "type": "row",
+        "props": {},
+        "children": [
+         {
+          "type": "title",
+          "props": {
+           "size": "md"
+          },
+          "children": [
+           "Trip"
+          ]
+         },
+         {
+          "type": "spacer",
+          "props": {},
+          "children": []
+         },
+         {
+          "type": "caption",
+          "props": {},
+          "children": [
+           "2",
+           "/",
+           "3"
+          ]
+         }
+        ]
+       },
+       {
+        "type": "checkbox",
+        "props": {
+         "key": 0,
+         "checked": true,
+         "onChange": "<function>"
+        },
+        "children": [
+         "Pack"
+        ]
+       },
+       {
+        "type": "checkbox",
+        "props": {
+         "key": 1,
+         "checked": true,
+         "onChange": "<function>"
+        },
+        "children": [
+         "Water"
+        ]
+       },
+       {
+        "type": "checkbox",
+        "props": {
+         "key": 2,
+         "checked": false,
+         "onChange": "<function>"
+        },
+        "children": [
+         "Map"
+        ]
+       },
+       {
+        "type": "button",
+        "props": {
+         "variant": "outline",
+         "block": true,
+         "onClick": "<function>"
+        },
+        "children": [
+         {
+          "type": "icon",
+          "props": {
+           "name": "copy",
+           "size": "sm"
+          },
+          "children": []
+         },
+         "Copy"
+        ]
+       },
+       {
+        "type": "button",
+        "props": {
+         "onClick": "<function>"
+        },
+        "children": [
+         "Clicked ",
+         "0"
+        ]
+       },
+       {
+        "type": "button",
+        "props": {
+         "onClick": "<function>"
+        },
+        "children": [
+         "Mode ",
+         "list"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "find": {
+     "type": "checkbox",
+     "index": 1,
+     "prop": "onChange"
+    },
+    "args": [
+     true
+    ],
+    "changed": true,
+    "copied": [],
+    "expect": [
+     {
+      "type": "card",
+      "props": {
+       "gap": 2
+      },
+      "children": [
+       {
+        "type": "row",
+        "props": {},
+        "children": [
+         {
+          "type": "title",
+          "props": {
+           "size": "md"
+          },
+          "children": [
+           "Trip"
+          ]
+         },
+         {
+          "type": "spacer",
+          "props": {},
+          "children": []
+         },
+         {
+          "type": "caption",
+          "props": {},
+          "children": [
+           "2",
+           "/",
+           "3"
+          ]
+         }
+        ]
+       },
+       {
+        "type": "checkbox",
+        "props": {
+         "key": 0,
+         "checked": true,
+         "onChange": "<function>"
+        },
+        "children": [
+         "Pack"
+        ]
+       },
+       {
+        "type": "checkbox",
+        "props": {
+         "key": 1,
+         "checked": true,
+         "onChange": "<function>"
+        },
+        "children": [
+         "Water"
+        ]
+       },
+       {
+        "type": "checkbox",
+        "props": {
+         "key": 2,
+         "checked": false,
+         "onChange": "<function>"
+        },
+        "children": [
+         "Map"
+        ]
+       },
+       {
+        "type": "button",
+        "props": {
+         "variant": "outline",
+         "block": true,
+         "onClick": "<function>"
+        },
+        "children": [
+         {
+          "type": "icon",
+          "props": {
+           "name": "copy",
+           "size": "sm"
+          },
+          "children": []
+         },
+         "Copy"
+        ]
+       },
+       {
+        "type": "button",
+        "props": {
+         "onClick": "<function>"
+        },
+        "children": [
+         "Clicked ",
+         "0"
+        ]
+       },
+       {
+        "type": "button",
+        "props": {
+         "onClick": "<function>"
+        },
+        "children": [
+         "Mode ",
+         "list"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "find": {
+     "type": "button",
+     "index": 0,
+     "prop": "onClick"
+    },
+    "args": [],
+    "changed": false,
+    "copied": [
+     "Pack\nWater"
+    ],
+    "expect": [
+     {
+      "type": "card",
+      "props": {
+       "gap": 2
+      },
+      "children": [
+       {
+        "type": "row",
+        "props": {},
+        "children": [
+         {
+          "type": "title",
+          "props": {
+           "size": "md"
+          },
+          "children": [
+           "Trip"
+          ]
+         },
+         {
+          "type": "spacer",
+          "props": {},
+          "children": []
+         },
+         {
+          "type": "caption",
+          "props": {},
+          "children": [
+           "2",
+           "/",
+           "3"
+          ]
+         }
+        ]
+       },
+       {
+        "type": "checkbox",
+        "props": {
+         "key": 0,
+         "checked": true,
+         "onChange": "<function>"
+        },
+        "children": [
+         "Pack"
+        ]
+       },
+       {
+        "type": "checkbox",
+        "props": {
+         "key": 1,
+         "checked": true,
+         "onChange": "<function>"
+        },
+        "children": [
+         "Water"
+        ]
+       },
+       {
+        "type": "checkbox",
+        "props": {
+         "key": 2,
+         "checked": false,
+         "onChange": "<function>"
+        },
+        "children": [
+         "Map"
+        ]
+       },
+       {
+        "type": "button",
+        "props": {
+         "variant": "outline",
+         "block": true,
+         "onClick": "<function>"
+        },
+        "children": [
+         {
+          "type": "icon",
+          "props": {
+           "name": "copy",
+           "size": "sm"
+          },
+          "children": []
+         },
+         "Copy"
+        ]
+       },
+       {
+        "type": "button",
+        "props": {
+         "onClick": "<function>"
+        },
+        "children": [
+         "Clicked ",
+         "0"
+        ]
+       },
+       {
+        "type": "button",
+        "props": {
+         "onClick": "<function>"
+        },
+        "children": [
+         "Mode ",
+         "list"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "find": {
+     "type": "button",
+     "index": 1,
+     "prop": "onClick"
+    },
+    "args": [],
+    "changed": true,
+    "copied": [],
+    "expect": [
+     {
+      "type": "card",
+      "props": {
+       "gap": 2
+      },
+      "children": [
+       {
+        "type": "row",
+        "props": {},
+        "children": [
+         {
+          "type": "title",
+          "props": {
+           "size": "md"
+          },
+          "children": [
+           "Trip"
+          ]
+         },
+         {
+          "type": "spacer",
+          "props": {},
+          "children": []
+         },
+         {
+          "type": "caption",
+          "props": {},
+          "children": [
+           "2",
+           "/",
+           "3"
+          ]
+         }
+        ]
+       },
+       {
+        "type": "checkbox",
+        "props": {
+         "key": 0,
+         "checked": true,
+         "onChange": "<function>"
+        },
+        "children": [
+         "Pack"
+        ]
+       },
+       {
+        "type": "checkbox",
+        "props": {
+         "key": 1,
+         "checked": true,
+         "onChange": "<function>"
+        },
+        "children": [
+         "Water"
+        ]
+       },
+       {
+        "type": "checkbox",
+        "props": {
+         "key": 2,
+         "checked": false,
+         "onChange": "<function>"
+        },
+        "children": [
+         "Map"
+        ]
+       },
+       {
+        "type": "button",
+        "props": {
+         "variant": "outline",
+         "block": true,
+         "onClick": "<function>"
+        },
+        "children": [
+         {
+          "type": "icon",
+          "props": {
+           "name": "copy",
+           "size": "sm"
+          },
+          "children": []
+         },
+         "Copy"
+        ]
+       },
+       {
+        "type": "button",
+        "props": {
+         "onClick": "<function>"
+        },
+        "children": [
+         "Clicked ",
+         "1"
+        ]
+       },
+       {
+        "type": "button",
+        "props": {
+         "onClick": "<function>"
+        },
+        "children": [
+         "Mode ",
+         "list"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "find": {
+     "type": "button",
+     "index": 1,
+     "prop": "onClick"
+    },
+    "args": [],
+    "changed": true,
+    "copied": [],
+    "expect": [
+     {
+      "type": "card",
+      "props": {
+       "gap": 2
+      },
+      "children": [
+       {
+        "type": "row",
+        "props": {},
+        "children": [
+         {
+          "type": "title",
+          "props": {
+           "size": "md"
+          },
+          "children": [
+           "Trip"
+          ]
+         },
+         {
+          "type": "spacer",
+          "props": {},
+          "children": []
+         },
+         {
+          "type": "caption",
+          "props": {},
+          "children": [
+           "2",
+           "/",
+           "3"
+          ]
+         }
+        ]
+       },
+       {
+        "type": "checkbox",
+        "props": {
+         "key": 0,
+         "checked": true,
+         "onChange": "<function>"
+        },
+        "children": [
+         "Pack"
+        ]
+       },
+       {
+        "type": "checkbox",
+        "props": {
+         "key": 1,
+         "checked": true,
+         "onChange": "<function>"
+        },
+        "children": [
+         "Water"
+        ]
+       },
+       {
+        "type": "checkbox",
+        "props": {
+         "key": 2,
+         "checked": false,
+         "onChange": "<function>"
+        },
+        "children": [
+         "Map"
+        ]
+       },
+       {
+        "type": "button",
+        "props": {
+         "variant": "outline",
+         "block": true,
+         "onClick": "<function>"
+        },
+        "children": [
+         {
+          "type": "icon",
+          "props": {
+           "name": "copy",
+           "size": "sm"
+          },
+          "children": []
+         },
+         "Copy"
+        ]
+       },
+       {
+        "type": "button",
+        "props": {
+         "onClick": "<function>"
+        },
+        "children": [
+         "Clicked ",
+         "2"
+        ]
+       },
+       {
+        "type": "button",
+        "props": {
+         "onClick": "<function>"
+        },
+        "children": [
+         "Mode ",
+         "list"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "find": {
+     "type": "button",
+     "index": 2,
+     "prop": "onClick"
+    },
+    "args": [],
+    "changed": false,
+    "copied": [],
+    "expect": [
+     {
+      "type": "card",
+      "props": {
+       "gap": 2
+      },
+      "children": [
+       {
+        "type": "row",
+        "props": {},
+        "children": [
+         {
+          "type": "title",
+          "props": {
+           "size": "md"
+          },
+          "children": [
+           "Trip"
+          ]
+         },
+         {
+          "type": "spacer",
+          "props": {},
+          "children": []
+         },
+         {
+          "type": "caption",
+          "props": {},
+          "children": [
+           "2",
+           "/",
+           "3"
+          ]
+         }
+        ]
+       },
+       {
+        "type": "checkbox",
+        "props": {
+         "key": 0,
+         "checked": true,
+         "onChange": "<function>"
+        },
+        "children": [
+         "Pack"
+        ]
+       },
+       {
+        "type": "checkbox",
+        "props": {
+         "key": 1,
+         "checked": true,
+         "onChange": "<function>"
+        },
+        "children": [
+         "Water"
+        ]
+       },
+       {
+        "type": "checkbox",
+        "props": {
+         "key": 2,
+         "checked": false,
+         "onChange": "<function>"
+        },
+        "children": [
+         "Map"
+        ]
+       },
+       {
+        "type": "button",
+        "props": {
+         "variant": "outline",
+         "block": true,
+         "onClick": "<function>"
+        },
+        "children": [
+         {
+          "type": "icon",
+          "props": {
+           "name": "copy",
+           "size": "sm"
+          },
+          "children": []
+         },
+         "Copy"
+        ]
+       },
+       {
+        "type": "button",
+        "props": {
+         "onClick": "<function>"
+        },
+        "children": [
+         "Clicked ",
+         "2"
+        ]
+       },
+       {
+        "type": "button",
+        "props": {
+         "onClick": "<function>"
+        },
+        "children": [
+         "Mode ",
+         "list"
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "find": {
+     "type": "checkbox",
+     "index": 0,
+     "prop": "onChange"
+    },
+    "args": [
+     false
+    ],
+    "changed": true,
+    "copied": [],
+    "expect": [
+     {
+      "type": "card",
+      "props": {
+       "gap": 2
+      },
+      "children": [
+       {
+        "type": "row",
+        "props": {},
+        "children": [
+         {
+          "type": "title",
+          "props": {
+           "size": "md"
+          },
+          "children": [
+           "Trip"
+          ]
+         },
+         {
+          "type": "spacer",
+          "props": {},
+          "children": []
+         },
+         {
+          "type": "caption",
+          "props": {},
+          "children": [
+           "1",
+           "/",
+           "3"
+          ]
+         }
+        ]
+       },
+       {
+        "type": "checkbox",
+        "props": {
+         "key": 0,
+         "checked": false,
+         "onChange": "<function>"
+        },
+        "children": [
+         "Pack"
+        ]
+       },
+       {
+        "type": "checkbox",
+        "props": {
+         "key": 1,
+         "checked": true,
+         "onChange": "<function>"
+        },
+        "children": [
+         "Water"
+        ]
+       },
+       {
+        "type": "checkbox",
+        "props": {
+         "key": 2,
+         "checked": false,
+         "onChange": "<function>"
+        },
+        "children": [
+         "Map"
+        ]
+       },
+       {
+        "type": "button",
+        "props": {
+         "variant": "outline",
+         "block": true,
+         "onClick": "<function>"
+        },
+        "children": [
+         {
+          "type": "icon",
+          "props": {
+           "name": "copy",
+           "size": "sm"
+          },
+          "children": []
+         },
+         "Copy"
+        ]
+       },
+       {
+        "type": "button",
+        "props": {
+         "onClick": "<function>"
+        },
+        "children": [
+         "Clicked ",
+         "2"
+        ]
+       },
+       {
+        "type": "button",
+        "props": {
+         "onClick": "<function>"
+        },
+        "children": [
+         "Mode ",
+         "list"
+        ]
+       }
+      ]
+     }
+    ]
+   }
+  ],
+  "expect": [
+   {
+    "type": "card",
+    "props": {
+     "gap": 2
+    },
+    "children": [
+     {
+      "type": "row",
+      "props": {},
+      "children": [
+       {
+        "type": "title",
+        "props": {
+         "size": "md"
+        },
+        "children": [
+         "Trip"
+        ]
+       },
+       {
+        "type": "spacer",
+        "props": {},
+        "children": []
+       },
+       {
+        "type": "caption",
+        "props": {},
+        "children": [
+         "1",
+         "/",
+         "3"
+        ]
+       }
+      ]
+     },
+     {
+      "type": "checkbox",
+      "props": {
+       "key": 0,
+       "checked": true,
+       "onChange": "<function>"
+      },
+      "children": [
+       "Pack"
+      ]
+     },
+     {
+      "type": "checkbox",
+      "props": {
+       "key": 1,
+       "checked": false,
+       "onChange": "<function>"
+      },
+      "children": [
+       "Water"
+      ]
+     },
+     {
+      "type": "checkbox",
+      "props": {
+       "key": 2,
+       "checked": false,
+       "onChange": "<function>"
+      },
+      "children": [
+       "Map"
+      ]
+     },
+     {
+      "type": "button",
+      "props": {
+       "variant": "outline",
+       "block": true,
+       "onClick": "<function>"
+      },
+      "children": [
+       {
+        "type": "icon",
+        "props": {
+         "name": "copy",
+         "size": "sm"
+        },
+        "children": []
+       },
+       "Copy"
+      ]
+     },
+     {
+      "type": "button",
+      "props": {
+       "onClick": "<function>"
+      },
+      "children": [
+       "Clicked ",
+       "0"
+      ]
+     },
+     {
+      "type": "button",
+      "props": {
+       "onClick": "<function>"
+      },
+      "children": [
+       "Mode ",
+       "list"
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "safe-failures",
+  "file": "safe-failures.js",
+  "expect": [
+   {
+    "type": "text",
+    "props": {
+     "name": "undefined-data"
+    },
+    "children": [
+     "no data"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "null-read"
+    },
+    "children": [
+     "null read"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "not-function"
+    },
+    "children": [
+     "not a function"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "method-missing"
+    },
+    "children": [
+     "missing method"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "thrown"
+    },
+    "children": [
+     "thrown"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "bad-arg"
+    },
+    "children": [
+     "range"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "not-iterable"
+    },
+    "children": [
+     "spread"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "destructure"
+    },
+    "children": [
+     "destructure"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "unknown-genui"
+    },
+    "children": [
+     "genui"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "new"
+    },
+    "children": [
+     "no constructor"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "json"
+    },
+    "children": [
+     "bad json"
+    ]
+   },
+   {
+    "type": "text",
+    "props": {
+     "name": "ok"
+    },
+    "children": [
+     "fine"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "syntax-error",
+  "file": "syntax-error.js",
+  "parse": false
+ },
+ {
+  "name": "uncaught",
+  "file": "uncaught.js",
+  "error": "ReferenceError: missing is not defined"
+ },
+ {
+  "name": "step-budget",
+  "file": "step-budget.js",
+  "error": "Step budget exhausted"
+ },
+ {
+  "name": "recursion",
+  "file": "recursion.js",
+  "error": "Maximum call stack size exceeded"
+ },
+ {
+  "name": "huge-string",
+  "file": "huge-string.js",
+  "error": "String is too long"
+ },
+ {
+  "name": "huge-array",
+  "file": "huge-array.js",
+  "error": "Array is too long"
+ },
+ {
+  "name": "no-render",
+  "file": "no-render.js",
+  "error": "did not call DIL.render"
+ }
+]

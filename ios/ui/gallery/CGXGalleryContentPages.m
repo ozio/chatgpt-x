@@ -16,6 +16,8 @@
 #import "CGXClarifyPartView.h"
 #import "CGXFilePartView.h"
 #import "CGXEmptyChatView.h"
+#import "CGXVisualAnswerView.h"
+#import "CGXChartView.h"
 
 static NSString *kMarkdownSample(void) {
     return CGXKitL(@"## Saturday plan\nMorning — **Kremlin** and *Kul Sharif* Mosque, afternoon — Bauman Street. Details at [kazan.travel](https://kazan.travel).\n\n### What to bring\n- comfortable shoes\n- `power bank` 10,000 mAh\n- umbrella: rain is forecast\n\n1. Kremlin — 2 h\n2. Lunch in the Old Quarter\n3. Kazanka embankment\n\n> Mosque entry is free, but a headscarf is required.\n\n| Place | Time | Price |\n|---|---|---|\n| Kremlin | 2 h | 0 ₽ |\n| Chak-Chak Museum | 1 h | 500 ₽ |\n\n```python\n# trip budget\ncosts = [500, 1200, 800]\nprint(\"Total:\", sum(costs))\n```\nHave a nice trip!");
@@ -48,6 +50,23 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
     [self addView:c];
     [self addNote:rich ? (CGXGalleryHas(CGXGalleryCapCopyCode) ? CGXKitL(@"Headings, lists, quote, table, links, and code with “Copy”.") : CGXKitL(@"Headings, lists, quote, table, links, and code. “Copy” on code is not in this scenario."))
                        : CGXKitL(@"Without Markdown, formatting symbols are stripped and text reads as plain.")];
+    if (rich) {
+        [self addCaption:CGXKitL(@"Wide table")];
+        CGXAnswerCardView *wide = CGXCard(CGXKitL(@"| Method | Legal risk | What you need | Cost | Accuracy | Period | Data kept |\n|---|---|---|---|---|---|---|\n| Count people by hand on the street | Minimal | Do not block passers-by | Free | Medium | One day | Counts only |\n| Film the street by hand, extract counts at once | Low | Privacy notice, no storage | Low | High | A week | Counts, times |\n| Camera on a tripod on the pavement | Medium | Police approval, depending on conditions | Medium | High | Two weeks | Counts, direction |\n| Camera on a building facade | Medium | Owner's permission, possible extra approvals | High | Very high | Months | Hourly totals |"));
+        wide.delegate = self; [self addView:wide];
+        [self addNote:CGXKitL(@"Columns take the width their text needs; a table wider than the answer scrolls sideways, with a fade on the cut edge.")];
+        [self addCaption:CGXKitL(@"Nested lists, headings, quotes")];
+        CGXAnswerCardView *nested = CGXCard(CGXKitL(@"# Packing list\n\n* Documents\n  * passport\n  * tickets\n    + printed copy\n* Clothes — ~~sandals~~ boots\n\n3) Check in online\n4) Leave by 7:00\n   with the bags already in the car\n\n#### Note\n> Trains fill up on Fridays.\n>\n> Buy tickets a week ahead."));
+        [self addView:nested];
+        [self addNote:CGXKitL(@"Indented items nest; numbering starts where the answer starts it; ~~text~~ is struck through; a quote keeps its paragraphs.")];
+        [self addCaption:CGXKitL(@"Formulas")];
+        [self addView:CGXCard(CGXKitL(@"The share of tourists is \\(\\frac{1240}{6900} \\approx 18\\%\\), the area of a circle is $begin:math:text$S = \\pi r^2$end:math:text$.\n\n$$\\sum_{i=1}^{n} i = \\frac{n(n+1)}{2}$$\n\nA formula copies as its LaTeX source."))];
+        [self addNote:CGXKitL(@"Inline and display formulas read as text: fractions, Greek letters, signs and powers. There is no math layout engine on iOS 6.")];
+        [self addCaption:CGXKitL(@"Picture in an answer (svg)")];
+        NSString *svg = [NSString stringWithFormat:@"%@\n\n```svg\n<svg viewBox=\"0 0 340 170\" width=\"100%%\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"110\" y=\"6\" width=\"120\" height=\"34\" rx=\"8\" fill=\"#8b939b\" fill-opacity=\".12\" stroke=\"#8b939b\"/><text x=\"170\" y=\"28\" font-size=\"12\" fill=\"currentColor\" text-anchor=\"middle\">%@</text><path d=\"M170 40V58M166 54L170 59L174 54\" fill=\"none\" stroke=\"#8b939b\" stroke-width=\"1.5\"/><circle cx=\"170\" cy=\"84\" r=\"22\" fill=\"#16a34a\" fill-opacity=\".1\" stroke=\"#16a34a\"/><path d=\"M160 84l7 7 13-14\" fill=\"none\" stroke=\"#16a34a\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M150 96Q66 96 66 131\" fill=\"none\" stroke=\"#dc2626\" stroke-dasharray=\"4 3\"/><path d=\"M190 96Q274 96 274 131\" fill=\"none\" stroke=\"#16a34a\" stroke-dasharray=\"4 3\"/><rect x=\"6\" y=\"132\" width=\"120\" height=\"32\" rx=\"8\" fill=\"#dc2626\" fill-opacity=\".06\" stroke=\"#dc2626\" stroke-opacity=\".55\"/><text x=\"66\" y=\"153\" font-size=\"11\" font-weight=\"600\" fill=\"#dc2626\" text-anchor=\"middle\">%@</text><rect x=\"214\" y=\"132\" width=\"120\" height=\"32\" rx=\"8\" fill=\"#16a34a\" fill-opacity=\".06\" stroke=\"#16a34a\" stroke-opacity=\".6\"/><text x=\"274\" y=\"153\" font-size=\"11\" font-weight=\"600\" fill=\"#16a34a\" text-anchor=\"middle\">%@</text></svg>\n```\n\n%@", CGXKitL(@"How a photo is checked:"), CGXKitL(@"Photo"), CGXKitL(@"Rejected"), CGXKitL(@"Kept"), CGXKitL(@"Only the counts are stored.")];
+        CGXAnswerCardView *picture = CGXCard(svg); [self addView:picture];
+        [self addNote:CGXKitL(@"An ```svg block is drawn natively: shapes, paths with arcs, dashes, text; currentColor follows the theme. One that cannot be read stays code.")];
+    }
     // Escaped punctuation (as answers come back from history): plain characters outside code; code keeps "\\".
     [self addCaption:CGXKitL(@"Escaped punctuation")];
     CGXAnswerCardView *escaped = CGXCard(@"Dessert (tiramisu)\\. Polite forms (desu\\, masu\\)\\. Stars \\*not italic\\*, path C:\\\\temp, code `a\\.b`.\n\n```python\nre.sub(r\"\\.\", \"\", s)\n```");
@@ -400,4 +419,81 @@ static UIImage *CGXGallerySunset(void) {
     [CGXTheme presentActivityController:a fromViewController:self anchorView:anchor];
 }
 - (void)openVariant:(NSNumber *)n { if ([n intValue] == 3) [self share:_shareButton]; } // chatgptxkit://page/Pad?open=3
+@end
+
+#pragma mark - Visual answers
+
+// A script in the shape answers send (model_dil_v2): written for the gallery.
+static NSString *const kVisualScript =
+    @"function __dilSafe(evaluate,failureValue){try{return evaluate()}catch{return failureValue}}\n"
+    @"DIL.render(__dil.jsx(()=>{const __dilConstants=DIL.useConstants();const steps=__dilSafe(()=>([__dilConstants[\"s0\"],__dilConstants[\"s1\"],__dilConstants[\"s2\"]]),[]);\n"
+    @"const [done,setDone]=DIL.useState([true,false,false],{key:\"done\"})\n"
+    @"const places=[{n:__dilConstants[\"m0\"],v:46,c:\"#2f9e6a\"},{n:__dilConstants[\"m1\"],v:31,c:\"#3b82c4\"},{n:__dilConstants[\"m2\"],v:23,c:\"#d39a2c\"}]\n"
+    @"return __dil.jsx(__dil.Fragment,null,__dil.jsx(\"text\",null,__dilConstants[\"i0\"],__dil.jsx(\"bold\",null,__dil.jsx(Entity,{\"value\":__dilConstants[\"city\"],\"__resolutionId\":\"entity1\"})),__dilConstants[\"i1\"],__dilSafe(()=>(__dil.jsx(Cite,{\"refs\":[\"a\",\"b\"],\"__resolutionId\":\"cite1\"})),null)),\n"
+    @"__dil.jsx(\"title\",{\"size\":\"lg\"},__dilConstants[\"t1\"]),\n"
+    @"__dil.jsx(\"card\",{\"gap\":3},__dil.jsx(\"caption\",null,__dilConstants[\"cap\"]),\n"
+    @" __dil.jsx(\"grid\",{\"columns\":2,\"gap\":3},__dil.jsx(\"grid-item\",null,__dil.jsx(\"caption\",null,__dilConstants[\"k0\"]),__dil.jsx(\"title\",{\"size\":\"2xl\",\"tabularNums\":true},(1240).toLocaleString(__dilConstants[\"locale\"]))),__dil.jsx(\"grid-item\",null,__dil.jsx(\"caption\",null,__dilConstants[\"k1\"]),__dil.jsx(\"title\",{\"size\":\"2xl\",\"tabularNums\":true},`${(18.04).toFixed(1)}%`))),\n"
+    @" __dil.jsx(\"divider\",{\"color\":\"subtle\"}),\n"
+    @" __dilSafe(()=>(places.map((p)=>__dil.jsx(\"box\",{\"gap\":1},__dil.jsx(\"row\",{\"align\":\"center\"},__dil.jsx(\"box\",{\"size\":\"10px\",\"radius\":\"full\",\"background\":p.c}),__dil.jsx(\"text\",{\"size\":\"sm\"},p.n),__dil.jsx(\"spacer\",null),__dil.jsx(\"text\",{\"size\":\"sm\",\"weight\":\"medium\",\"tabularNums\":true},p.v,\"%\")),__dil.jsx(\"box\",{\"height\":8,\"radius\":\"full\",\"background\":\"surface-tertiary\",\"clip\":true},__dil.jsx(\"box\",{\"height\":\"100%\",\"width\":`${p.v*2}%`,\"background\":p.c,\"radius\":\"full\"}))))),[]),\n"
+    @" __dil.jsx(\"__chatgptClientDefinedWidget\",{\"key\":\"cdw:0\",\"invocationId\":\"chart1\"})),\n"
+    @"__dil.jsx(\"title\",{\"size\":\"md\"},__dilConstants[\"t2\"]),\n"
+    @"__dil.jsx(\"box\",{\"gap\":2},__dil.jsx(\"caption\",null,done.filter(Boolean).length,__dilConstants[\"of\"],steps.length),__dilSafe(()=>(steps.map((s,i)=>__dil.jsx(\"checkbox\",{\"key\":i,\"checked\":done[i],\"onChange\":v=>setDone(old=>old.map((x,j)=>i===j?v:x))},s))),[]),\n"
+    @" __dil.jsx(\"button\",{\"variant\":\"outline\",\"block\":true,\"onClick\":()=>GenUI.copy(steps.filter((_,i)=>!done[i]).join(\"\\n\"))},__dil.jsx(\"icon\",{\"name\":\"copy\",\"size\":\"sm\"}),__dilConstants[\"copy\"])),\n"
+    @"__dil.jsx(\"row\",{\"align\":\"start\",\"gap\":2},__dil.jsx(\"icon\",{\"name\":\"check-circle\",\"color\":\"success\",\"size\":\"sm\"}),__dil.jsx(\"text\",{\"color\":\"success\"},__dilConstants[\"ok\"])),\n"
+    @"__dil.jsx(\"row\",{\"align\":\"start\",\"gap\":2},__dil.jsx(\"icon\",{\"name\":\"alert-triangle\",\"color\":\"warning\",\"size\":\"sm\"}),__dil.jsx(\"text\",{\"color\":\"warning\"},__dilConstants[\"warn\"])),\n"
+    @"__dil.jsx(\"table\",null,__dil.jsx(\"table-row\",null,__dil.jsx(\"table-cell\",{\"header\":true},__dil.jsx(\"text\",null,__dilConstants[\"h0\"])),__dil.jsx(\"table-cell\",{\"header\":true,\"align\":\"end\"},__dil.jsx(\"text\",null,__dilConstants[\"h1\"]))),__dil.jsx(\"table-row\",null,__dil.jsx(\"table-cell\",null,__dil.jsx(\"text\",null,__dilConstants[\"m0\"])),__dil.jsx(\"table-cell\",{\"align\":\"end\"},__dil.jsx(\"text\",{\"color\":\"success\"},__dilConstants[\"free\"]))),__dil.jsx(\"table-row\",null,__dil.jsx(\"table-cell\",null,__dil.jsx(\"text\",null,__dilConstants[\"m1\"])),__dil.jsx(\"table-cell\",{\"align\":\"end\"},__dil.jsx(\"text\",null,__dilConstants[\"p1\"])))),\n"
+    @"__dil.jsx(\"math\",{\"value\":\"\\\\frac{1240}{6900} \\\\approx 18\\\\%\"}),\n"
+    @"__dil.jsx(\"row\",{\"justify\":\"center\"},__dil.jsx(\"svg\",{\"viewBox\":\"0 0 220 64\",\"width\":\"220px\"},__dil.jsx(\"rect\",{\"x\":2,\"y\":2,\"width\":216,\"height\":60,\"rx\":12,\"fill\":\"#2f9e6a\",\"fillOpacity\":0.1,\"stroke\":\"#2f9e6a\"}),__dil.jsx(\"path\",{\"d\":\"M24 44 L44 20 L64 44 Z\",\"fill\":\"#2f9e6a\",\"opacity\":0.7}),__dil.jsx(\"text\",{\"x\":130,\"y\":38,\"fontSize\":15,\"fontWeight\":600,\"fill\":\"currentColor\",\"textAnchor\":\"middle\"},__dilConstants[\"svg\"]))),\n"
+    @"__dil.jsx(\"blockquote\",null,__dil.jsx(\"text\",null,__dilConstants[\"q\"])),\n"
+    @"__dil.jsx(\"text\",null,__dilConstants[\"more\"],__dil.jsx(Link,{\"url\":\"https://kazan.travel\",\"__resolutionId\":\"link1\"},__dilConstants[\"lt\"])));},{\"key\":\"body:0\"}));\n"
+    @"";
+
+static NSDictionary *CGXGalleryVisual(NSString *code) {
+    NSDictionary *constants = @{@"i0": CGXKitL(@"Museum visits in "), @"city": CGXKitL(@"Kazan"), @"i1": CGXKitL(@" grew this spring."),
+        @"t1": CGXKitL(@"Museum visits in April"), @"cap": CGXKitL(@"Sample data, not real counts"), @"k0": CGXKitL(@"Visitors a day"),
+        @"k1": CGXKitL(@"Share of tourists"), @"m0": CGXKitL(@"Kremlin"), @"m1": CGXKitL(@"Chak-Chak Museum"), @"m2": CGXKitL(@"Old Tatar Quarter"),
+        @"t2": CGXKitL(@"Before the trip"), @"of": CGXKitL(@" of "), @"s0": CGXKitL(@"Buy train tickets"), @"s1": CGXKitL(@"Book a hotel"),
+        @"s2": CGXKitL(@"Pack an umbrella"), @"copy": CGXKitL(@"Copy what is left"), @"ok": CGXKitL(@"Entry to the Kremlin grounds is free."),
+        @"warn": CGXKitL(@"Rain is forecast on Saturday."), @"h0": CGXKitL(@"Place"), @"h1": CGXKitL(@"Ticket"), @"free": CGXKitL(@"free"),
+        @"p1": @"500 ₽", @"svg": CGXKitL(@"Kazan Kremlin"), @"q": CGXKitL(@"Plan the Kremlin for the morning: fewer people."),
+        @"more": CGXKitL(@"Opening hours: "), @"lt": @"kazan.travel", @"locale": CGXKitL(@"en-US")};
+    NSDictionary *appData = @{@"opGenui": @{@"componentResults": @{
+        @"cite1": @{@"componentName": @"Cite", @"status": @"resolved", @"state": @{@"items": @[
+            @{@"url": @"https://kazan.travel/en/museums", @"source_name": @"Visit Kazan", @"title": CGXKitL(@"Museums of Kazan")},
+            @{@"url": @"https://en.wikipedia.org/wiki/Kazan_Kremlin", @"source_name": @"Wikipedia", @"title": CGXKitL(@"Kazan Kremlin")}]}},
+        @"link1": @{@"componentName": @"Link", @"status": @"resolved", @"state": @{@"url": @"https://kazan.travel", @"title": @"kazan.travel"}},
+        @"entity1": @{@"componentName": @"Entity", @"status": @"resolved", @"state": @{@"value": CGXKitL(@"Kazan")}}}}};
+    NSMutableArray *data = [NSMutableArray array];
+    NSArray *weekday = @[@120, @340, @520, @610, @480, @260], *weekend = @[@210, @560, @830, @910, @720, @390];
+    for (NSUInteger i = 0; i < weekday.count; i++) [data addObject:@{@"time": [NSString stringWithFormat:@"%lu:00", (unsigned long)(10 + i * 2)], @"a": weekday[i], @"b": weekend[i]}];
+    NSDictionary *chart = @{@"widget_type": @"charts_widget_v2", @"content": @{@"chartType": @"line", @"xKey": @"time",
+        @"series": @[@{@"dataKey": @"a", @"label": CGXKitL(@"Weekdays")}, @{@"dataKey": @"b", @"label": CGXKitL(@"Weekends")}], @"data": data,
+        @"axes": @[@{@"id": @"y", @"dimension": @"y", @"domain": @[@0, @1000], @"ticks": @[@{@"value": @0, @"label": @"0"}, @{@"value": @250, @"label": @"250"}, @{@"value": @500, @"label": @"500"}, @{@"value": @750, @"label": @"750"}, @{@"value": @1000, @"label": @"1000"}]}]}};
+    return @{@"code": code, @"constants": constants, @"appData": appData, @"widgets": @{@"chart1": chart}};
+}
+
+@interface CGXGalleryVisualPage () <CGXAnswerCardViewDelegate> @end
+@implementation CGXGalleryVisualPage
+- (void)build {
+    [self addCaption:CGXKitL(@"Visual answer")];
+    CGXAnswerCardView *c = CGXCard(CGXKitL(@"## Museum visits in April\nThe layout script did not run, so the answer's **Markdown version** is shown."));
+    c.visual = CGXGalleryVisual(kVisualScript);
+    c.state = CGXAnswerDone; c.delegate = self;
+    c.actionBar.actions = CGXAnswerActionCopy | CGXAnswerActionMore;
+    [self addView:c];
+    [self addNote:CGXKitL(@"The answer's script runs on the phone and is laid out natively: cards, figures, meters, a chart (touch it), a checklist whose button copies what is left, a table, a formula, a picture, a quote and links. Without Markdown the card shows the answer's text.")];
+    [self addCaption:CGXKitL(@"When the script cannot run")];
+    CGXAnswerCardView *f = CGXCard(CGXKitL(@"## Museum visits in April\nThe layout script did not run, so the answer's **Markdown version** is shown."));
+    f.visual = CGXGalleryVisual(@"DIL.render(__dil.jsx(()=>{ return (;");
+    f.state = CGXAnswerDone;
+    [self addView:f];
+    [self addNote:CGXKitL(@"A script that does not parse or fails shows the Markdown the answer carries for older clients.")];
+    [self addCaption:CGXKitL(@"Bar chart")];
+    CGXChartView *bars = [[[CGXChartView alloc] initWithFrame:CGRectZero] autorelease];
+    bars.chart = @{@"chartType": @"bar", @"xKey": @"d", @"series": @[@{@"dataKey": @"v", @"label": CGXKitL(@"Visitors a day")}],
+                   @"data": @[@{@"d": CGXKitL(@"Mon"), @"v": @320}, @{@"d": CGXKitL(@"Tue"), @"v": @280}, @{@"d": CGXKitL(@"Wed"), @"v": @410}, @{@"d": CGXKitL(@"Thu"), @"v": @390}, @{@"d": CGXKitL(@"Fri"), @"v": @620}, @{@"d": CGXKitL(@"Sat"), @"v": @910}, @{@"d": CGXKitL(@"Sun"), @"v": @870}]};
+    [self addInsetView:bars height:[bars heightForWidth:self.view.bounds.size.width - 20]];
+}
+- (void)answerCardDidChangeHeight:(CGXAnswerCardView *)card { [self relayout]; }
+- (void)answerCard:(CGXAnswerCardView *)card didSelectLinkURL:(NSURL *)url title:(NSString *)title { CGXGalleryAlert(title, url.absoluteString); }
 @end

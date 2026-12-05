@@ -4,9 +4,13 @@
 #import "CGXTheme.h"
 #import "CGXGlyph.h"
 #import "CGXButton.h"
+#import "CGXVisualAnswerView.h"
+#import "dil/CGXDILScript.h"
 #import <QuartzCore/QuartzCore.h> // headers only (layer messages), no QuartzCore link
 
-@interface CGXAnswerCardView () <CGXActionBarDelegate, CGXMarkdownViewDelegate> {
+@interface CGXAnswerCardView () <CGXActionBarDelegate, CGXMarkdownViewDelegate, CGXVisualAnswerViewDelegate> {
+    NSDictionary *_visual;
+    CGXVisualAnswerView *_visualView; // nil when there is no visual answer or its script failed
     UILabel *_thinkLabel, *_cutNote;
     CGXTextStackView *_body;
     CGXInkFade *_ink; // plain text only; Markdown fades its own
@@ -93,6 +97,7 @@ static UILabel *CGXLabel(UIFont *font, UIColor *color) {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [_blink invalidate];
     _md.linkDelegate = nil;
+    _visualView.delegate = nil; [_visualView release]; [_visual release];
     [_body release]; [_cardBg release]; _cardBg = nil; [_md release]; [_thinkLabel release]; [_cutNote release];
     [_thinkRow release]; [_twisty release]; [_steps release];
     [_continue release]; _bar.delegate = nil; [_bar release];
@@ -139,7 +144,34 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
 - (void)setTextMode:(CGXAnswerTextMode)m { if (m == _textMode) return; _textMode = m; [self refresh]; }
 - (void)setCopyCodeEnabled:(BOOL)v { if (v == _copyCodeEnabled) return; _copyCodeEnabled = v; _md.copyCodeEnabled = v; }
 - (void)setCodeDelegate:(id<CGXCodeBlockViewDelegate>)d { _codeDelegate = d; _md.codeDelegate = d; }
-- (void)themeChanged { [_md reload]; [self refresh]; [self setNeedsLayout]; }
+- (NSDictionary *)visual { return _visual; }
+- (void)setVisual:(NSDictionary *)visual {
+    if (visual == _visual || [visual isEqual:_visual]) return;
+    [_visual release]; _visual = [visual copy];
+    _visualView.delegate = nil; [_visualView removeFromSuperview]; [_visualView release]; _visualView = nil;
+    NSString *code = [_visual[@"code"] isKindOfClass:[NSString class]] ? _visual[@"code"] : nil;
+    CGXDILScript *script = code.length ? [[[CGXDILScript alloc] initWithCode:code constants:_visual[@"constants"] appData:_visual[@"appData"]] autorelease] : nil;
+    if (script) {
+        CGXVisualAnswerView *v = [[CGXVisualAnswerView alloc] initWithFrame:CGRectZero];
+        id appData = _visual[@"appData"];
+        id results = [appData isKindOfClass:[NSDictionary class]] && [appData[@"opGenui"] isKindOfClass:[NSDictionary class]] ? appData[@"opGenui"][@"componentResults"] : nil;
+        v.components = [results isKindOfClass:[NSDictionary class]] ? results : nil;
+        v.widgets = [_visual[@"widgets"] isKindOfClass:[NSDictionary class]] ? _visual[@"widgets"] : nil;
+        v.script = script;
+        if (v.rendered) { _visualView = v; v.delegate = self; v.hidden = YES; [self addSubview:v]; }
+        else [v release];
+    }
+    [self refresh];
+}
+- (BOOL)showsVisual { return _visualView != nil && [self usesMarkdown] && (_state == CGXAnswerDone || _state == CGXAnswerCut); }
+- (void)visualAnswerView:(CGXVisualAnswerView *)view didSelectLinkURL:(NSURL *)url title:(NSString *)title {
+    if ([_delegate respondsToSelector:@selector(answerCard:didSelectLinkURL:title:)]) [_delegate answerCard:self didSelectLinkURL:url title:title];
+}
+- (void)visualAnswerViewDidChangeHeight:(CGXVisualAnswerView *)view {
+    [self setNeedsLayout];
+    if ([_delegate respondsToSelector:@selector(answerCardDidChangeHeight:)]) [_delegate answerCardDidChangeHeight:self];
+}
+- (void)themeChanged { [_md reload]; [_visualView reload]; [self refresh]; [self setNeedsLayout]; }
 - (BOOL)usesMarkdown { return _textMode == CGXAnswerTextMarkdown; }
 
 #pragma mark - Content
@@ -290,7 +322,12 @@ static CGFloat CGXViewHeight(UIView *v, CGFloat width) {
         // While thinking there is nothing under the row yet.
         y += rowH + stepsH + ([self showsBody] || _partViews.count ? 6 : 0);
     }
-    if ([self showsBody] && [self usesMarkdown]) {
+    BOOL visual = [self showsVisual];
+    if (visual) {
+        CGFloat vh = [_visualView heightForWidth:w];
+        if (apply) { _visualView.frame = CGRectMake(x, y, w, vh); [_visualView setNeedsLayout]; }
+        y += vh;
+    } else if ([self showsBody] && [self usesMarkdown]) {
         _md.markdown = _text ? _text : @"";
         _md.showsCursor = _state == CGXAnswerStreaming;
         CGFloat mh = [_md heightForWidth:w];
@@ -303,8 +340,9 @@ static CGFloat CGXViewHeight(UIView *v, CGFloat width) {
         if (apply) { _body.attributedText = at; _body.frame = CGRectMake(x, y, w, bh); [self updateTimers]; }
         y += bh;
     }
-    _body.hidden = ![self showsBody] || [self usesMarkdown];
-    _md.hidden = ![self showsBody] || ![self usesMarkdown];
+    _body.hidden = ![self showsBody] || [self usesMarkdown] || visual;
+    _md.hidden = ![self showsBody] || ![self usesMarkdown] || visual;
+    _visualView.hidden = !visual;
     if (_state != CGXAnswerThinking && _state != CGXAnswerStreaming) {
         for (UIView *v in _partViews) {
             CGFloat ph = CGXViewHeight(v, w);

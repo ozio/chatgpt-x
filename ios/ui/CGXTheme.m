@@ -266,6 +266,14 @@ static CGXAppearance gAppearance = CGXAppearanceLight;
 + (UIColor *)warningInkColor { return CGXHex(0xa26b00); }
 + (UIColor *)errorInkColor { return gAppearance == CGXAppearanceDark ? CGXHex(0xff7a6e) : CGXHex(0xa3261a); }
 + (UIColor *)attentionInkColor { return [self isDark] ? CGXHex(0x8fbaf0) : CGXHex(0x2d6db3); }
++ (UIColor *)successInkColor { return [self isDark] ? CGXHex(0x6fd39a) : CGXHex(0x1d7f46); }
++ (UIColor *)cautionInkColor { return [self isDark] ? CGXHex(0xf0b64e) : CGXHex(0xa26b00); }
++ (UIColor *)insetSurfaceColor { return [self isDark] ? CGXHex(0x2a2b2e) : CGXHex(0xf1f4f2); }
++ (UIColor *)trackColor { return [self isDark] ? CGXHex(0x3a3b3f) : CGXHex(0xdde4e0); }
++ (NSArray *)chartSeriesColors {
+    if ([self isDark]) return [NSArray arrayWithObjects:CGXHex(0x5fcf92), CGXHex(0x7fb2f0), CGXHex(0xf0b64e), CGXHex(0xe98bd0), CGXHex(0xa99bf2), CGXHex(0xff8a7a), nil];
+    return [NSArray arrayWithObjects:CGXHex(0x1f8a57), CGXHex(0x2d6db3), CGXHex(0xd08a00), CGXHex(0xb5428f), CGXHex(0x6a55c8), CGXHex(0xc8402f), nil];
+}
 + (UIColor *)cardBorderColor { return gAppearance == CGXAppearanceDark ? CGXHex(0x333438) : CGXHex(0xc7d2cc); }
 + (UIColor *)hairlineColor { return gAppearance == CGXAppearanceDark ? CGXHex(0x313236) : CGXHex(0xdfe6e2); }
 + (UIColor *)textShadowLight { return CGXHexA(0xffffff, .8); }

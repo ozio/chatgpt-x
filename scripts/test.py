@@ -31,6 +31,7 @@ def suites():
     found = {
         'dictation-streaming': lambda out: [sys.executable, 'tests/dictation-streaming/run.py', str(out)],
         'chat-ui-models': lambda out: [sys.executable, 'tests/chat-ui-models/run.py', str(out)],
+        'dil-script': lambda out: [sys.executable, 'tests/dil-script/run.py', str(out)],
         'codex-pair': lambda out: ['sh', 'tests/codex-pair/run.sh', str(out)],
         'voice-realtime': lambda out: ['sh', 'tests/voice-realtime/run.sh', str(out)],
     }

@@ -71,7 +71,15 @@ static NSString *CGXMDRestore(NSString *s) {
     return o;
 }
 
+// The service's math placeholders copy as the LaTeX they stand for.
+static NSString *CGXMDMathSource(NSString *md) {
+    if ([md rangeOfString:@"$begin:math:"].location == NSNotFound) return md;
+    NSString *t = [[NSRegularExpression regularExpressionWithPattern:@"\\$begin:math:text\\$([\\s\\S]*?)\\$end:math:text\\$" options:0 error:NULL] stringByReplacingMatchesInString:md options:0 range:NSMakeRange(0, md.length) withTemplate:@"\\\\($1\\\\)"];
+    return [[NSRegularExpression regularExpressionWithPattern:@"\\$begin:math:display\\$([\\s\\S]*?)\\$end:math:display\\$" options:0 error:NULL] stringByReplacingMatchesInString:t options:0 range:NSMakeRange(0, t.length) withTemplate:@"\\\\[$1\\\\]"];
+}
+
 NSString *CGXMarkdownPlainText(NSString *md) {
+    md = CGXMDMathSource(md ?: @"");
     NSMutableArray *lines = [NSMutableArray array]; BOOL fenced = NO;
     for (NSString *line in [(md ?: @"") componentsSeparatedByString:@"\n"]) { if ([line hasPrefix:@"```"]) fenced = !fenced; [lines addObject:(!fenced && CGXMarkdownIsRule(line)) ? @"" : line]; }
     NSString *source = [lines componentsJoinedByString:@"\n"], *s = CGXMDProtect(source, YES); BOOL protectedText = s != source; // restore only what was protected
@@ -85,6 +93,7 @@ NSString *CGXMarkdownPlainText(NSString *md) {
 }
 
 NSString *CGXMarkdownReadableText(NSString *md) {
+    md = CGXMDMathSource(md ?: @"");
     NSArray *lines = [(md ? md : @"") componentsSeparatedByString:@"\n"];
     NSMutableArray *out = [NSMutableArray array];
     NSRegularExpression *link = [NSRegularExpression regularExpressionWithPattern:@"\\[([^\\]]+)\\]\\(([^)]*)\\)" options:0 error:NULL];

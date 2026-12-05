@@ -3,6 +3,7 @@
 #import "CGXMarkdownText.h"
 #import "CGXTheme.h"
 #import "CGXTextStackView.h"
+#import "CGXSVGView.h"
 #import <QuartzCore/QuartzCore.h> // headers only (layer messages), no QuartzCore link
 
 static NSString *const CGXMDLinkAttribute = @"CGXMDLink";
@@ -17,7 +18,7 @@ static NSURL *CGXMDSafeURL(NSString *raw) {
     return u;
 }
 
-typedef enum { CGXMDPara, CGXMDHeading2, CGXMDHeading3, CGXMDList, CGXMDQuote, CGXMDTable, CGXMDCode, CGXMDRule } CGXMDKind;
+typedef enum { CGXMDPara, CGXMDHeading2, CGXMDHeading3, CGXMDList, CGXMDQuote, CGXMDTable, CGXMDCode, CGXMDRule, CGXMDFigure } CGXMDKind;
 
 #pragma mark - Inline
 
@@ -27,7 +28,14 @@ static NSDictionary *CGXMDBase(UIFont *font, UIColor *color, CGFloat lineHeight)
     return [NSDictionary dictionaryWithObjectsAndKeys:font, NSFontAttributeName, color, NSForegroundColorAttributeName, ps, NSParagraphStyleAttributeName, nil];
 }
 
-// `code`, **bold**, *italic*, [text](url)
+// "# " … "###### ": the level, or 0 for any other line.
+static NSUInteger CGXMDHeadingLevel(NSString *l) {
+    NSUInteger n = 0;
+    while (n < l.length && n < 7 && [l characterAtIndex:n] == '#') n++;
+    return n >= 1 && n <= 6 && n < l.length && [l characterAtIndex:n] == ' ' ? n : 0;
+}
+
+// `code`, **bold**, *italic*, ~~struck~~, [text](url)
 static NSRange CGXMDClosing(NSString*src,NSString*token,NSUInteger start) {
     for(NSUInteger i=start;i<src.length;i++){
         unichar c=[src characterAtIndex:i];
@@ -36,6 +44,63 @@ static NSRange CGXMDClosing(NSString*src,NSString*token,NSUInteger start) {
         if([src rangeOfString:token options:NSAnchoredSearch range:NSMakeRange(i,src.length-i)].location==i)return NSMakeRange(i,token.length);
     }
     return NSMakeRange(NSNotFound,0);
+}
+// LaTeX as readable text: the commands answers use most, without a math layout engine.
+NSString *CGXMathReadableText(NSString *tex) {
+    if (!tex.length) return @"";
+    NSMutableString *s = [[tex mutableCopy] autorelease];
+    NSRegularExpression *frac = [NSRegularExpression regularExpressionWithPattern:@"\\\\[dt]?frac\\{([^{}]*)\\}\\{([^{}]*)\\}" options:0 error:NULL];
+    NSCharacterSet *plain = [[NSCharacterSet alphanumericCharacterSet] invertedSet];
+    for (int pass = 0; pass < 4; pass++) {
+        NSArray *ms = [frac matchesInString:s options:0 range:NSMakeRange(0, s.length)];
+        if (!ms.count) break;
+        for (NSTextCheckingResult *m in [ms reverseObjectEnumerator]) {
+            NSMutableArray *parts = [NSMutableArray array];
+            for (NSUInteger k = 1; k <= 2; k++) { NSString *x = [s substringWithRange:[m rangeAtIndex:k]]; [parts addObject:[x rangeOfCharacterFromSet:plain].location == NSNotFound ? x : [NSString stringWithFormat:@"(%@)", x]]; }
+            [s replaceCharactersInRange:m.range withString:[parts componentsJoinedByString:@"/"]];
+        }
+    }
+    NSRegularExpression *sqrt = [NSRegularExpression regularExpressionWithPattern:@"\\\\sqrt\\{([^{}]*)\\}" options:0 error:NULL];
+    [sqrt replaceMatchesInString:s options:0 range:NSMakeRange(0, s.length) withTemplate:@"√($1)"];
+    NSRegularExpression *wrap = [NSRegularExpression regularExpressionWithPattern:@"\\\\(?:text|mathrm|mathbf|operatorname|textbf|mathit)\\{([^{}]*)\\}" options:0 error:NULL];
+    [wrap replaceMatchesInString:s options:0 range:NSMakeRange(0, s.length) withTemplate:@"$1"];
+    NSDictionary *map = @{@"\\times": @"×", @"\\cdot": @"·", @"\\div": @"÷", @"\\pm": @"±", @"\\approx": @"≈", @"\\neq": @"≠", @"\\ne": @"≠",
+                          @"\\leq": @"≤", @"\\le": @"≤", @"\\geq": @"≥", @"\\ge": @"≥", @"\\infty": @"∞", @"\\to": @"→", @"\\rightarrow": @"→",
+                          @"\\Rightarrow": @"⇒", @"\\leftarrow": @"←", @"\\sum": @"∑", @"\\prod": @"∏", @"\\int": @"∫", @"\\partial": @"∂",
+                          @"\\alpha": @"α", @"\\beta": @"β", @"\\gamma": @"γ", @"\\delta": @"δ", @"\\Delta": @"Δ", @"\\epsilon": @"ε", @"\\theta": @"θ",
+                          @"\\lambda": @"λ", @"\\mu": @"μ", @"\\pi": @"π", @"\\sigma": @"σ", @"\\Sigma": @"Σ", @"\\phi": @"φ", @"\\omega": @"ω", @"\\Omega": @"Ω",
+                          @"\\%": @"%", @"\\,": @" ", @"\\;": @" ", @"\\quad": @"  ", @"\\left": @"", @"\\right": @"", @"\\{": @"{", @"\\}": @"}", @"\\$": @"$"};
+    NSArray *keys = [[map allKeys] sortedArrayUsingComparator:^NSComparisonResult(NSString *a, NSString *b) { return a.length > b.length ? NSOrderedAscending : a.length < b.length ? NSOrderedDescending : NSOrderedSame; }];
+    for (NSString *k in keys) [s replaceOccurrencesOfString:k withString:map[k] options:0 range:NSMakeRange(0, s.length)];
+    // Powers and indices: Unicode super- and subscripts when every character has one, else ^(…) / _(…).
+    NSDictionary *sup = @{@"0": @"⁰", @"1": @"¹", @"2": @"²", @"3": @"³", @"4": @"⁴", @"5": @"⁵", @"6": @"⁶", @"7": @"⁷", @"8": @"⁸", @"9": @"⁹",
+                          @"n": @"ⁿ", @"i": @"ⁱ", @"+": @"⁺", @"-": @"⁻", @"=": @"⁼", @"(": @"⁽", @")": @"⁾", @"x": @"ˣ", @"k": @"ᵏ", @"t": @"ᵗ"};
+    NSDictionary *sub = @{@"0": @"₀", @"1": @"₁", @"2": @"₂", @"3": @"₃", @"4": @"₄", @"5": @"₅", @"6": @"₆", @"7": @"₇", @"8": @"₈", @"9": @"₉",
+                          @"i": @"ᵢ", @"j": @"ⱼ", @"n": @"ₙ", @"k": @"ₖ", @"m": @"ₘ", @"a": @"ₐ", @"e": @"ₑ", @"o": @"ₒ", @"x": @"ₓ", @"t": @"ₜ",
+                          @"+": @"₊", @"-": @"₋", @"=": @"₌", @"(": @"₍", @")": @"₎"};
+    for (NSString *mark in @[@"^", @"_"]) {
+        NSDictionary *map = [mark isEqual:@"^"] ? sup : sub;
+        NSRegularExpression *re = [NSRegularExpression regularExpressionWithPattern:[NSString stringWithFormat:@"\\%@(?:\\{([^{}]*)\\}|([A-Za-z0-9+\\-]))", mark] options:0 error:NULL];
+        NSArray *ms = [re matchesInString:s options:0 range:NSMakeRange(0, s.length)];
+        for (NSTextCheckingResult *m in [ms reverseObjectEnumerator]) {
+            NSRange r = [m rangeAtIndex:1].location != NSNotFound ? [m rangeAtIndex:1] : [m rangeAtIndex:2];
+            NSString *body = [[s substringWithRange:r] stringByReplacingOccurrencesOfString:@" " withString:@""];
+            NSMutableString *mapped = [NSMutableString string];
+            for (NSUInteger k = 0; k < body.length && mapped; k++) { NSString *ch = map[[body substringWithRange:NSMakeRange(k, 1)]]; if (ch) [mapped appendString:ch]; else mapped = nil; }
+            NSString *repl = mapped.length ? mapped : (body.length == 1 ? [mark stringByAppendingString:body] : [NSString stringWithFormat:@"%@(%@)", mark, body]);
+            [s replaceCharactersInRange:m.range withString:repl];
+        }
+    }
+    [s replaceOccurrencesOfString:@"{" withString:@"" options:0 range:NSMakeRange(0, s.length)];
+    [s replaceOccurrencesOfString:@"}" withString:@"" options:0 range:NSMakeRange(0, s.length)];
+    return [s stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+}
+
+// A display formula opens with $$, \[ or the service's $begin:math:display$; returns its opener.
+static NSString *CGXMDMathOpener(NSString *line) {
+    NSString *t = [line stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    for (NSString *o in @[@"$begin:math:display$", @"$$", @"\\["]) if ([t hasPrefix:o]) return o;
+    return nil;
 }
 static NSAttributedString *CGXMDInlineDepth(NSString *src, NSDictionary *base, BOOL forceBold,NSUInteger depth,NSSet *citationURLs) {
     if(depth>8)return [[[NSAttributedString alloc]initWithString:CGXMarkdownUnescape(src) attributes:base]autorelease];
@@ -55,6 +120,24 @@ static NSAttributedString *CGXMDInlineDepth(NSString *src, NSDictionary *base, B
     while (i < n) {
         unichar c = [src characterAtIndex:i];
         NSRange rest = NSMakeRange(i + 1, n - i - 1);
+        // Inline math: \( … \) and the service's $begin:math:text$ … $end:math:text$ placeholders.
+        NSRange mathBody = NSMakeRange(NSNotFound, 0); NSUInteger mathEnd = 0;
+        if (c == '\\' && i + 1 < n && [src characterAtIndex:i + 1] == '(') {
+            NSRange e = [src rangeOfString:@"\\)" options:0 range:NSMakeRange(i + 2, n - i - 2)];
+            if (e.location != NSNotFound) { mathBody = NSMakeRange(i + 2, e.location - i - 2); mathEnd = NSMaxRange(e); }
+        } else if (c == '$' && [src rangeOfString:@"$begin:math:" options:NSAnchoredSearch range:NSMakeRange(i, n - i)].location == i) {
+            NSRange opener = [src rangeOfString:@"$" options:0 range:NSMakeRange(i + 1, n - i - 1)];
+            NSRange e = opener.location == NSNotFound ? opener : [src rangeOfString:@"$end:math:" options:0 range:NSMakeRange(NSMaxRange(opener), n - NSMaxRange(opener))];
+            NSRange closer = e.location == NSNotFound ? e : [src rangeOfString:@"$" options:0 range:NSMakeRange(e.location + 1, n - e.location - 1)];
+            if (closer.location != NSNotFound) { mathBody = NSMakeRange(NSMaxRange(opener), e.location - NSMaxRange(opener)); mathEnd = NSMaxRange(closer); }
+        }
+        if (mathBody.location != NSNotFound) {
+            flush();
+            NSMutableDictionary *a = [[base mutableCopy] autorelease];
+            [a setObject:[UIFont italicSystemFontOfSize:size] forKey:NSFontAttributeName];
+            [out appendAttributedString:[[[NSAttributedString alloc] initWithString:CGXMathReadableText([src substringWithRange:mathBody]) attributes:a] autorelease]];
+            i = mathEnd; continue;
+        }
         // "\" before ASCII punctuation: the character itself, never a delimiter (\. \, \* \_ \\ \`).
         if (c == '\\' && i + 1 < n && CGXMarkdownEscapable([src characterAtIndex:i + 1])) { [run appendFormat:@"%C", [src characterAtIndex:i + 1]]; i += 2; continue; }
         if (c == '`') {
@@ -68,6 +151,16 @@ static NSAttributedString *CGXMDInlineDepth(NSString *src, NSDictionary *base, B
                 NSString *code = [src substringWithRange:NSMakeRange(i + 1, e.location - i - 1)];
                 [out appendAttributedString:[[[NSAttributedString alloc] initWithString:code attributes:a] autorelease]];
                 i = e.location + 1; continue;
+            }
+        }
+        if (c == '~' && i + 1 < n && [src characterAtIndex:i + 1] == '~') {
+            NSRange e = CGXMDClosing(src, @"~~", i+2);
+            if (e.location != NSNotFound && e.location > i + 2) {
+                flush();
+                NSMutableDictionary *a = [[base mutableCopy] autorelease];
+                [a setObject:[NSNumber numberWithInt:NSUnderlineStyleSingle] forKey:NSStrikethroughStyleAttributeName];
+                [out appendAttributedString:CGXMDInlineDepth([src substringWithRange:NSMakeRange(i+2,e.location-i-2)],a,NO,depth+1,citationURLs)];
+                i = e.location + 2; continue;
             }
         }
         if (c == '*' && i + 1 < n && [src characterAtIndex:i + 1] == '*') {
@@ -164,6 +257,12 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
 
 - (CGFloat)layout:(CGFloat)w apply:(BOOL)apply {
     if (_kind == CGXMDRule) return 9;
+    if (_kind == CGXMDFigure) { // a drawn picture (```svg): its own width, its own aspect
+        CGXSVGView *v = [_labels lastObject];
+        CGFloat h = [v heightForWidth:w];
+        if (apply) v.frame = CGRectMake(0, 0, [v preferredWidthForWidth:w], h);
+        return h;
+    }
     if (_kind == CGXMDCode) {
         CGXCodeBlockView *cb = [_labels lastObject];
         if (apply) cb.frame = CGRectMake(0, 0, w, self.bounds.size.height);
@@ -176,8 +275,10 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
         CGFloat y = 0;
         for (NSUInteger i = 0; i + 1 < _labels.count; i += 2) {
             UILabel *mark = [_labels objectAtIndex:i], *text = [_labels objectAtIndex:i + 1];
-            CGFloat h = CGXMDTextHeight(text.attributedText, w - mw - 4);
-            if (apply) { mark.frame = CGRectMake(0, y, mw, CGXMDTextHeight(mark.attributedText, mw)); text.frame = CGRectMake(mw + 4, y, w - mw - 4, h); }
+            NSUInteger level = i / 2 < _rows.count ? [[_rows objectAtIndex:i / 2] unsignedIntegerValue] : 0; // nested items step in
+            CGFloat x = MIN(level * 20.0, w / 3), tw = w - x - mw - 4;
+            CGFloat h = CGXMDTextHeight(text.attributedText, tw);
+            if (apply) { mark.frame = CGRectMake(x, y, mw, CGXMDTextHeight(mark.attributedText, mw)); text.frame = CGRectMake(x + mw + 4, y, tw, h); }
             y += h + (i + 2 < _labels.count ? 4 : 0);
         }
         return y;
@@ -187,22 +288,6 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
         CGFloat h = CGXMDTextHeight(l.attributedText, w - 13);
         if (apply) l.frame = CGRectMake(13, 2, w - 13, h);
         return h + 4;
-    }
-    if (_kind == CGXMDTable) {
-        NSUInteger cols = 0;
-        for (NSArray *r in _rows) cols = MAX(cols, r.count);
-        if (!cols) return 0;
-        CGFloat cw = floor(w / cols), y = 0;
-        NSUInteger li = 0;
-        for (NSArray *r in _rows) {
-            CGFloat rh = 0;
-            for (NSUInteger c = 0; c < r.count; c++) rh = MAX(rh, CGXMDTextHeight([[_labels objectAtIndex:li + c] attributedText], cw - 12));
-            rh += 8;
-            for (NSUInteger c = 0; c < r.count; c++) if (apply) [[_labels objectAtIndex:li + c] setFrame:CGRectMake(c * cw + 6, y + 4, cw - 12, rh - 8)];
-            li += r.count;
-            y += rh;
-        }
-        return y + 1;
     }
     UILabel *l = [_labels lastObject];
     CGFloat h = CGXMDTextHeight(l.attributedText, w);
@@ -220,37 +305,168 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
 - (id)initWithKind:(CGXMDKind)k { if ((self = [super initWithKind:k])) { self.opaque = NO; self.contentMode = UIViewContentModeRedraw; } return self; }
 - (void)drawRect:(CGRect)rect {
     CGContextRef ctx = UIGraphicsGetCurrentContext();
-    BOOL dark = [CGXTheme isDark];
     if (_kind == CGXMDRule) {
         CGContextSetFillColorWithColor(ctx, [CGXTheme cardStrokeColor].CGColor);
         CGContextFillRect(ctx, CGRectMake(0, 4, self.bounds.size.width, 1 / UIScreen.mainScreen.scale));
     } else if (_kind == CGXMDQuote) {
         CGContextSetFillColorWithColor(ctx, CGXHex(0x8fcdb0).CGColor);
         CGContextFillRect(ctx, CGRectMake(0, 0, 3, self.bounds.size.height));
-    } else if (_kind == CGXMDTable) {
-        NSUInteger cols = 0;
-        for (NSArray *r in _rows) cols = MAX(cols, r.count);
-        if (!cols) return;
-        CGFloat w = self.bounds.size.width, cw = floor(w / cols);
-        UIColor *line = CGXHex(dark ? 0x2c3d35 : 0xcfd9d4);
-        // header row gradient (th)
-        UILabel *first = _labels.count ? [_labels objectAtIndex:0] : nil;
-        CGFloat hh = first ? CGRectGetMaxY(first.frame) + 4 : 0;
-        CGXDrawVerticalGradient(ctx, CGRectMake(0, 0, cw * cols, hh), [NSArray arrayWithObjects:CGXHex(dark ? 0x2a3a33 : 0xf6f9f7), CGXHex(dark ? 0x22302a : 0xe4ebe7), nil], nil);
-        CGContextSetStrokeColorWithColor(ctx, line.CGColor);
-        CGContextSetLineWidth(ctx, 1);
-        CGContextStrokeRect(ctx, CGRectMake(.5, .5, cw * cols - 1, self.bounds.size.height - 1));
-        for (NSUInteger c = 1; c < cols; c++) { CGContextMoveToPoint(ctx, c * cw + .5, 0); CGContextAddLineToPoint(ctx, c * cw + .5, self.bounds.size.height); }
-        NSUInteger li = 0;
-        for (NSUInteger r = 0; r + 1 < _rows.count; r++) {
-            li += [[_rows objectAtIndex:r] count];
-            UILabel *l = [_labels objectAtIndex:li];
-            CGFloat y = l.frame.origin.y - 4 + .5;
-            CGContextMoveToPoint(ctx, 0, y); CGContextAddLineToPoint(ctx, cw * cols, y);
-        }
-        CGContextStrokePath(ctx);
     }
 }
+@end
+
+#pragma mark - Tables
+
+// Tables keep the body font. Each column takes the width its text needs, up to a
+// cap where it starts to wrap. When the columns fit, the table fills the answer;
+// when they fit after wrapping the long ones, those wrap; otherwise the table keeps
+// its widths and scrolls sideways inside the answer, with a fade on the cut edge.
+@interface CGXMDTableGrid : UIView { @public NSArray *_rows, *_labels; NSArray *_cols; CGFloat _headerHeight; }
+@end
+@implementation CGXMDTableGrid
+- (id)initWithFrame:(CGRect)f { if ((self = [super initWithFrame:f])) { self.opaque = NO; self.backgroundColor = [UIColor clearColor]; self.contentMode = UIViewContentModeRedraw; } return self; }
+- (void)dealloc { [_rows release]; [_labels release]; [_cols release]; [super dealloc]; }
+- (void)drawRect:(CGRect)rect {
+    if (!_cols.count) return;
+    CGContextRef ctx = UIGraphicsGetCurrentContext();
+    BOOL dark = [CGXTheme isDark];
+    CGFloat w = self.bounds.size.width, h = self.bounds.size.height;
+    CGXDrawVerticalGradient(ctx, CGRectMake(0, 0, w, _headerHeight), [NSArray arrayWithObjects:CGXHex(dark ? 0x2a3a33 : 0xf6f9f7), CGXHex(dark ? 0x22302a : 0xe4ebe7), nil], nil);
+    CGContextSetStrokeColorWithColor(ctx, CGXHex(dark ? 0x2c3d35 : 0xcfd9d4).CGColor);
+    CGContextSetLineWidth(ctx, 1);
+    CGContextStrokeRect(ctx, CGRectMake(.5, .5, w - 1, h - 1));
+    CGFloat x = 0;
+    for (NSUInteger c = 0; c + 1 < _cols.count; c++) { x += [[_cols objectAtIndex:c] floatValue]; CGContextMoveToPoint(ctx, x + .5, 0); CGContextAddLineToPoint(ctx, x + .5, h); }
+    NSUInteger li = 0;
+    for (NSUInteger r = 0; r + 1 < _rows.count; r++) {
+        li += [[_rows objectAtIndex:r] count];
+        if (li >= _labels.count) break;
+        CGFloat y = [[_labels objectAtIndex:li] frame].origin.y - 4 + .5;
+        CGContextMoveToPoint(ctx, 0, y); CGContextAddLineToPoint(ctx, w, y);
+    }
+    CGContextStrokePath(ctx);
+}
+@end
+
+static UIImage *CGXMDFadeImage(BOOL towardRight) {
+    CGFloat w = 28;
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(w, 1), NO, 0);
+    UIColor *card = [CGXTheme cardColor];
+    CGFloat r = 1, g = 1, b = 1, a = 1;
+    if (![card getRed:&r green:&g blue:&b alpha:&a]) { CGFloat white = 1; [card getWhite:&white alpha:&a]; r = g = b = white; }
+    for (int i = 0; i < (int)w; i++) {
+        CGFloat t = (i + .5) / w; t = towardRight ? t : 1 - t;
+        [[UIColor colorWithRed:r green:g blue:b alpha:t * t * .95] setFill];
+        UIRectFill(CGRectMake(i, 0, 1, 1));
+    }
+    UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return img;
+}
+
+@interface CGXMDTableBlock : CGXMDBlock <UIScrollViewDelegate> { UIScrollView *_scroll; CGXMDTableGrid *_grid; UIImageView *_fadeLeft, *_fadeRight; NSArray *_natural; }
+- (void)addCell:(UILabel *)l;
+@end
+@implementation CGXMDTableBlock
+- (id)initWithKind:(CGXMDKind)k {
+    if ((self = [super initWithKind:k])) {
+        _scroll = [[UIScrollView alloc] initWithFrame:CGRectZero];
+        _scroll.showsVerticalScrollIndicator = NO; _scroll.scrollsToTop = NO; _scroll.directionalLockEnabled = YES;
+        _scroll.backgroundColor = [UIColor clearColor]; _scroll.delegate = self;
+        _scroll.indicatorStyle = [CGXTheme isDark] ? UIScrollViewIndicatorStyleWhite : UIScrollViewIndicatorStyleDefault;
+        [self addSubview:_scroll];
+        _grid = [[CGXMDTableGrid alloc] initWithFrame:CGRectZero];
+        [_scroll addSubview:_grid];
+        _fadeLeft = [[UIImageView alloc] initWithImage:CGXMDFadeImage(NO)]; _fadeRight = [[UIImageView alloc] initWithImage:CGXMDFadeImage(YES)];
+        for (UIImageView *f in [NSArray arrayWithObjects:_fadeLeft, _fadeRight, nil]) { f.userInteractionEnabled = NO; f.hidden = YES; [self addSubview:f]; }
+    }
+    return self;
+}
+- (void)dealloc { _scroll.delegate = nil; [_scroll release]; [_grid release]; [_fadeLeft release]; [_fadeRight release]; [_natural release]; [super dealloc]; }
+- (void)addCell:(UILabel *)l { [_grid addSubview:l]; [_labels addObject:l]; }
+- (void)setRows:(NSArray *)rows { [_rows release]; _rows = [rows retain]; [_grid->_rows release]; _grid->_rows = [rows retain]; }
+
+static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
+
+// Single-line width of each column, capped where long text should wrap instead.
+- (NSArray *)natural {
+    if (_natural) return _natural;
+    NSUInteger cols = 0;
+    for (NSArray *r in _rows) cols = MAX(cols, r.count);
+    CGFloat cap = CGXIsPad() ? 300 : 210, *w = calloc(cols ? cols : 1, sizeof(CGFloat));
+    NSUInteger li = 0;
+    for (NSArray *r in _rows) {
+        for (NSUInteger c = 0; c < r.count && li < _labels.count; c++, li++) {
+            NSAttributedString *t = [[_labels objectAtIndex:li] attributedText];
+            CGFloat tw = t.length ? ceil([t boundingRectWithSize:CGSizeMake(100000, 100000) options:NSStringDrawingUsesLineFragmentOrigin context:nil].size.width) : 0;
+            w[c] = MAX(w[c], MIN(cap, tw + CGXMDTablePad + 1));
+        }
+    }
+    NSMutableArray *out = [NSMutableArray array];
+    for (NSUInteger c = 0; c < cols; c++) [out addObject:[NSNumber numberWithFloat:MAX(w[c], 36)]];
+    free(w);
+    _natural = [out copy];
+    return _natural;
+}
+
+- (NSArray *)columnsForWidth:(CGFloat)avail {
+    NSArray *nat = [self natural];
+    NSUInteger n = nat.count;
+    CGFloat total = 0, floorSum = 0, slack = 0, floorCap = CGXIsPad() ? 120 : 96;
+    for (NSNumber *v in nat) { CGFloat f = v.floatValue; total += f; floorSum += MIN(f, floorCap); slack += f - MIN(f, floorCap); }
+    NSMutableArray *out = [NSMutableArray arrayWithCapacity:n];
+    if (total <= avail) {           // fits: stretch every column in proportion
+        for (NSNumber *v in nat) [out addObject:[NSNumber numberWithFloat:floor(v.floatValue * avail / total)]];
+    } else if (floorSum <= avail && slack > 0) { // fits once the long columns wrap
+        CGFloat extra = avail - floorSum;
+        for (NSNumber *v in nat) { CGFloat f = MIN(v.floatValue, floorCap); [out addObject:[NSNumber numberWithFloat:floor(f + (v.floatValue - f) * extra / slack)]]; }
+    } else return nat;               // too wide: keep the widths and scroll
+    CGFloat used = 0; for (NSNumber *v in out) used += v.floatValue;
+    if (n) [out replaceObjectAtIndex:n - 1 withObject:[NSNumber numberWithFloat:[[out lastObject] floatValue] + (avail - used)]];
+    return out;
+}
+
+- (CGFloat)layout:(CGFloat)w apply:(BOOL)apply {
+    NSArray *cols = [self columnsForWidth:w];
+    if (!cols.count) return 0;
+    CGFloat y = 0, total = 0, header = 0;
+    for (NSNumber *v in cols) total += v.floatValue;
+    NSUInteger li = 0, ri = 0;
+    for (NSArray *r in _rows) {
+        CGFloat rh = 0;
+        for (NSUInteger c = 0; c < r.count && li + c < _labels.count; c++) rh = MAX(rh, CGXMDTextHeight([[_labels objectAtIndex:li + c] attributedText], [[cols objectAtIndex:c] floatValue] - CGXMDTablePad));
+        rh += 8;
+        CGFloat x = 0;
+        for (NSUInteger c = 0; c < r.count && li + c < _labels.count; c++) {
+            CGFloat cw = [[cols objectAtIndex:c] floatValue];
+            if (apply) [[_labels objectAtIndex:li + c] setFrame:CGRectMake(x + 6, y + 4, cw - CGXMDTablePad, rh - 8)];
+            x += cw;
+        }
+        li += r.count; y += rh;
+        if (ri++ == 0) header = y;
+    }
+    CGFloat h = y + 1;
+    if (apply) {
+        [_grid->_labels release]; _grid->_labels = [_labels copy];
+        [_grid->_cols release]; _grid->_cols = [cols retain];
+        _grid->_headerHeight = header;
+        _scroll.frame = CGRectMake(0, 0, w, h);
+        _grid.frame = CGRectMake(0, 0, total, h);
+        _scroll.contentSize = CGSizeMake(total, h);
+        if (_scroll.contentOffset.x > MAX(0, total - w)) _scroll.contentOffset = CGPointMake(MAX(0, total - w), 0);
+        _fadeLeft.frame = CGRectMake(0, 1, 28, h - 2); _fadeRight.frame = CGRectMake(w - 28, 1, 28, h - 2);
+        [_grid setNeedsDisplay];
+        [self updateFades];
+    }
+    return h;
+}
+- (void)updateFades {
+    CGFloat x = _scroll.contentOffset.x, max = _scroll.contentSize.width - _scroll.bounds.size.width;
+    _fadeLeft.hidden = x <= 1;
+    _fadeRight.hidden = max <= 1 || x >= max - 1;
+}
+- (void)scrollViewDidScroll:(UIScrollView *)s { [self updateFades]; }
+- (void)didMoveToWindow { [super didMoveToWindow]; if (self.window && _scroll.contentSize.width > _scroll.bounds.size.width + 1) [_scroll flashScrollIndicators]; }
 @end
 
 #pragma mark - View
@@ -300,7 +516,7 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
         CGFloat best = 10000;
         for (id l in b->_labels) {
             if (![l isKindOfClass:[UILabel class]]) continue;
-            CGRect f = CGRectInset([(UILabel *)l frame], -4, -6);
+            CGRect f = CGRectInset([b convertRect:[(UILabel *)l bounds] fromView:l], -4, -6); // table cells sit in a scroll view
             if (CGRectContainsPoint(f, p)) { hit = l; break; }
             CGFloat d = fabs(CGRectGetMidY(f) - p.y);
             if (d < best && p.y >= f.origin.y - 6 && p.y <= CGRectGetMaxY(f) + 6) { best = d; hit = l; }
@@ -333,8 +549,9 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
 + (NSString *)readableTextFromMarkdown:(NSString *)md { return CGXMarkdownReadableText(md); }
 
 - (CGXMDBlock *)addBlock:(CGXMDKind)kind top:(CGFloat)top bottom:(CGFloat)bottom {
-    BOOL draws = kind == CGXMDRule || kind == CGXMDQuote || kind == CGXMDTable;
-    CGXMDBlock *b = [[[(draws ? [CGXMDDrawnBlock class] : [CGXMDBlock class]) alloc] initWithKind:kind] autorelease];
+    BOOL draws = kind == CGXMDRule || kind == CGXMDQuote;
+    Class cls = kind == CGXMDTable ? [CGXMDTableBlock class] : draws ? [CGXMDDrawnBlock class] : [CGXMDBlock class];
+    CGXMDBlock *b = [[[cls alloc] initWithKind:kind] autorelease];
     b->_top = top; b->_bottom = bottom;
     [self addSubview:b];
     [_blocks addObject:b];
@@ -359,12 +576,12 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
     NSMutableArray *para = [NSMutableArray array];
     UILabel *lastText = nil;
     NSInteger codeBlocks = 0; // blockIndex: position among non-empty fences (content.copyCode)
-    NSRegularExpression *listRe = [NSRegularExpression regularExpressionWithPattern:@"^(- |\\d+\\. )" options:0 error:NULL];
+    NSRegularExpression *listRe = [NSRegularExpression regularExpressionWithPattern:@"^([ \\t]*)([-*+]|(\\d{1,9})[.)])[ \\t]+" options:0 error:NULL];
     NSUInteger i = 0;
     while (YES) {
         NSString *l = i < lines.count ? [lines objectAtIndex:i] : nil;
         BOOL isList = l && [listRe firstMatchInString:l options:0 range:NSMakeRange(0, l.length)] != nil;
-        BOOL special = !l || CGXMarkdownIsRule(l) || [l hasPrefix:@"```"] || [l hasPrefix:@"## "] || [l hasPrefix:@"### "] || [l hasPrefix:@"> "] || isList || [l hasPrefix:@"|"] || ![l stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]].length;
+        BOOL special = !l || CGXMDMathOpener(l) || CGXMarkdownIsRule(l) || [l hasPrefix:@"```"] || CGXMDHeadingLevel(l) || [l hasPrefix:@">"] || isList || [l hasPrefix:@"|"] || ![l stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]].length;
         if (special && para.count) {
             // A huge paragraph is cut into several labels (GPU texture limit on iPhone 5).
             NSArray *chunks = [CGXTextStackView chunksOfAttributedString:CGXMDInline([para componentsJoinedByString:@" "], base, NO, _citationURLs)];
@@ -377,13 +594,44 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
         }
         if (!l) break;
         if (CGXMarkdownIsRule(l)) { [self addBlock:CGXMDRule top:2 bottom:9]; lastText = nil; i++; continue; }
+        if (CGXMDMathOpener(l)) {
+            // Display math: centred, as readable text, up to its closing mark (or the end while it streams).
+            NSString *opener = CGXMDMathOpener(l);
+            NSString *closer = [opener isEqual:@"$$"] ? @"$$" : [opener isEqual:@"\\["] ? @"\\]" : @"$end:math:display$";
+            NSString *t = [l stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+            NSMutableString *tex = [NSMutableString stringWithString:[t substringFromIndex:opener.length]];
+            NSRange end = [tex rangeOfString:closer];
+            i++;
+            for (NSUInteger extra = 0; end.location == NSNotFound && i < lines.count && extra < 80; extra++, i++) { [tex appendFormat:@"\n%@", [lines objectAtIndex:i]]; end = [tex rangeOfString:closer]; }
+            if (end.location != NSNotFound) [tex deleteCharactersInRange:NSMakeRange(end.location, tex.length - end.location)];
+            NSString *shown = CGXMathReadableText(tex);
+            if (shown.length) {
+                NSMutableParagraphStyle *ps = [[[NSMutableParagraphStyle alloc] init] autorelease];
+                ps.alignment = NSTextAlignmentCenter; ps.minimumLineHeight = lh + 2; ps.maximumLineHeight = lh + 2;
+                NSDictionary *ma = @{NSFontAttributeName: [UIFont italicSystemFontOfSize:size + 1], NSForegroundColorAttributeName: ink, NSParagraphStyleAttributeName: ps};
+                CGXMDBlock *b = [self addBlock:CGXMDPara top:2 bottom:10];
+                UILabel *lab = CGXMDLabel([[[NSAttributedString alloc] initWithString:shown attributes:ma] autorelease]);
+                [b addSubview:lab]; [b->_labels addObject:lab]; lastText = lab;
+            }
+            continue;
+        }
         if ([l hasPrefix:@"```"]) {
             NSString *lang = [[l substringFromIndex:3] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
             NSMutableArray *code = [NSMutableArray array];
             i++;
             while (i < lines.count && ![[lines objectAtIndex:i] hasPrefix:@"```"]) { [code addObject:[lines objectAtIndex:i]]; i++; }
             i++;
-            CGXCodeBlockView *cb = [[[CGXCodeBlockView alloc] initWithCode:[code componentsJoinedByString:@"\n"] language:lang] autorelease];
+            // An SVG picture is drawn, not listed; one it cannot read stays code.
+            NSString *body = [code componentsJoinedByString:@"\n"];
+            BOOL svgish = [lang caseInsensitiveCompare:@"svg"] == NSOrderedSame || (([lang caseInsensitiveCompare:@"xml"] == NSOrderedSame || [lang caseInsensitiveCompare:@"html"] == NSOrderedSame || !lang.length) && [[body stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] hasPrefix:@"<svg"]);
+            CGXSVGView *picture = svgish && i <= lines.count ? [CGXSVGView viewWithSVG:body] : nil;
+            if (picture) {
+                CGXMDBlock *b = [self addBlock:CGXMDFigure top:4 bottom:12];
+                [b addSubview:picture]; [b->_labels addObject:picture];
+                lastText = nil;
+                continue;
+            }
+            CGXCodeBlockView *cb = [[[CGXCodeBlockView alloc] initWithCode:body language:lang] autorelease];
             cb.copyEnabled = _copyCodeEnabled;
             cb.delegate = _codeDelegate;
             cb.blockIndex = cb.code.length ? codeBlocks++ : -1;
@@ -392,36 +640,87 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
             lastText = nil;
             continue;
         }
-        if ([l hasPrefix:@"## "] || [l hasPrefix:@"### "]) {
-            BOOL h2 = [l hasPrefix:@"## "];
-            NSDictionary *hb = h2 ? CGXMDBase([UIFont boldSystemFontOfSize:size + 3], ink, lh + 2) : CGXMDBase([UIFont boldSystemFontOfSize:size], (dark ? ink : CGXHex(0x2c3d35)), lh - 1);
+        if (CGXMDHeadingLevel(l)) {
+            // # and ## are section titles (# a step larger); ### and deeper are run-in headings.
+            NSUInteger level = CGXMDHeadingLevel(l);
+            BOOL h2 = level <= 2;
+            NSDictionary *hb = level == 1 ? CGXMDBase([UIFont boldSystemFontOfSize:size + 5], ink, lh + 5) : h2 ? CGXMDBase([UIFont boldSystemFontOfSize:size + 3], ink, lh + 2) : CGXMDBase([UIFont boldSystemFontOfSize:(level == 3 ? size : size - 1)], (dark ? ink : CGXHex(0x2c3d35)), lh - 1);
             CGXMDBlock *b = [self addBlock:(h2 ? CGXMDHeading2 : CGXMDHeading3) top:(h2 ? 4 : 12) bottom:(h2 ? 8 : 6)];
-            UILabel *lab = CGXMDLabel(CGXMDInline([l substringFromIndex:(h2 ? 3 : 4)], hb, YES, _citationURLs));
+            NSString *title = [l substringFromIndex:level + 1];
+            NSRegularExpression *closing = [NSRegularExpression regularExpressionWithPattern:@"[ \\t]+#+[ \\t]*$" options:0 error:NULL];
+            title = [closing stringByReplacingMatchesInString:title options:0 range:NSMakeRange(0, title.length) withTemplate:@""];
+            UILabel *lab = CGXMDLabel(CGXMDInline(title, hb, YES, _citationURLs));
             [b addSubview:lab]; [b->_labels addObject:lab]; lastText = lab;
             i++; continue;
         }
-        if ([l hasPrefix:@"> "]) {
+        if ([l hasPrefix:@">"]) {
+            // Consecutive "> " lines are one quote; a bare ">" separates its paragraphs.
+            NSMutableArray *paras = [NSMutableArray array]; NSMutableArray *cur = [NSMutableArray array];
+            while (i < lines.count && [[lines objectAtIndex:i] hasPrefix:@">"]) {
+                NSString *q = [[[lines objectAtIndex:i] substringFromIndex:1] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+                if (q.length) [cur addObject:q]; else if (cur.count) { [paras addObject:[cur componentsJoinedByString:@" "]]; [cur removeAllObjects]; }
+                i++;
+            }
+            if (cur.count) [paras addObject:[cur componentsJoinedByString:@" "]];
+            if (!paras.count) continue;
             NSMutableDictionary *qb = [[CGXMDBase([UIFont italicSystemFontOfSize:size], (dark ? CGXHex(0xb8c9c0) : CGXHex(0x3f5249)), lh) mutableCopy] autorelease];
             CGXMDBlock *b = [self addBlock:CGXMDQuote top:0 bottom:9];
-            UILabel *lab = CGXMDLabel(CGXMDInline([l substringFromIndex:2], qb, NO, _citationURLs));
+            UILabel *lab = CGXMDLabel(CGXMDInline([paras componentsJoinedByString:@"\n"], qb, NO, _citationURLs));
             [b addSubview:lab]; [b->_labels addObject:lab]; lastText = lab;
-            i++; continue;
+            continue;
         }
         if (isList) {
-            BOOL ordered = isdigit([l characterAtIndex:0]);
+            // Items nest by indentation (up to four levels); an indented line under an item
+            // continues it; a blank line keeps the list going when the list goes on after it.
             CGXMDBlock *b = [self addBlock:CGXMDList top:0 bottom:9];
-            NSUInteger num = 1;
+            NSMutableArray *indents = [NSMutableArray array], *levels = [NSMutableArray array], *texts = [NSMutableArray array], *marks = [NSMutableArray array];
+            NSUInteger counters[8] = {0};
+            BOOL topNumbered = NO;
             while (i < lines.count) {
                 NSString *li = [lines objectAtIndex:i];
                 NSTextCheckingResult *m = [listRe firstMatchInString:li options:0 range:NSMakeRange(0, li.length)];
-                if (!m) break;
-                NSString *mark = ordered ? [NSString stringWithFormat:@"%lu.", (unsigned long)num++] : @"•";
-                UILabel *ml = CGXMDLabel([[[NSAttributedString alloc] initWithString:mark attributes:base] autorelease]);
+                BOOL blank = ![li stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]].length;
+                if (!m) {
+                    if (blank) {
+                        NSString *next = i + 1 < lines.count ? [lines objectAtIndex:i + 1] : nil;
+                        if (next && ([listRe firstMatchInString:next options:0 range:NSMakeRange(0, next.length)] || ([next hasPrefix:@"  "] && texts.count))) { i++; continue; }
+                        break;
+                    }
+                    if (([li hasPrefix:@" "] || [li hasPrefix:@"\t"]) && texts.count && !CGXMarkdownIsRule(li)) { // continuation of the last item
+                        NSString *more = [li stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+                        if ([more hasPrefix:@"```"] || [more hasPrefix:@"|"]) break;
+                        [texts replaceObjectAtIndex:texts.count - 1 withObject:[[texts lastObject] stringByAppendingFormat:@" %@", more]];
+                        i++; continue;
+                    }
+                    break;
+                }
+                NSString *lead = [li substringWithRange:[m rangeAtIndex:1]];
+                BOOL numbered = [m rangeAtIndex:3].location != NSNotFound;
+                if (!lead.length && texts.count && numbered != topNumbered) break; // "1." after "•" starts a new list
+                if (!lead.length) topNumbered = numbered;
+                NSUInteger indent = [[lead stringByReplacingOccurrencesOfString:@"\t" withString:@"    "] length];
+                while (indents.count && indent < [[indents lastObject] unsignedIntegerValue]) [indents removeLastObject];
+                if (!indents.count || indent > [[indents lastObject] unsignedIntegerValue] + 1) [indents addObject:[NSNumber numberWithUnsignedInteger:indent]];
+                NSUInteger level = MIN(indents.count - 1, (NSUInteger)3);
+                for (NSUInteger k = level + 1; k < 8; k++) counters[k] = 0;
+                NSString *mark;
+                if ([m rangeAtIndex:3].location != NSNotFound) {
+                    NSUInteger written = (NSUInteger)[[li substringWithRange:[m rangeAtIndex:3]] longLongValue];
+                    counters[level] = counters[level] ? counters[level] + 1 : written; // a list starts at its first number
+                    mark = [NSString stringWithFormat:@"%lu.", (unsigned long)counters[level]];
+                } else mark = level == 0 ? @"•" : level == 1 ? @"◦" : @"–"; // "▪" draws as an emoji on iOS 6
+                [levels addObject:[NSNumber numberWithUnsignedInteger:level]];
+                [marks addObject:mark];
+                [texts addObject:[li substringFromIndex:m.range.length]];
+                i++;
+            }
+            b->_rows = [levels copy];
+            for (NSUInteger k = 0; k < texts.count; k++) {
+                UILabel *ml = CGXMDLabel([[[NSAttributedString alloc] initWithString:[marks objectAtIndex:k] attributes:base] autorelease]);
                 ml.textAlignment = NSTextAlignmentRight;
-                UILabel *tl = CGXMDLabel(CGXMDInline([li substringFromIndex:m.range.length], base, NO, _citationURLs));
+                UILabel *tl = CGXMDLabel(CGXMDInline([texts objectAtIndex:k], base, NO, _citationURLs));
                 [b addSubview:ml]; [b addSubview:tl]; [b->_labels addObject:ml]; [b->_labels addObject:tl];
                 lastText = tl;
-                i++;
             }
             continue;
         }
@@ -437,15 +736,11 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
                 for (NSString *c in [inner componentsSeparatedByString:@"|"]) [cells addObject:[c stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]]];
                 [rows addObject:cells];
             }
-            CGXMDBlock *b = [self addBlock:CGXMDTable top:2 bottom:10];
-            b->_rows = [rows retain];
-            NSDictionary *tb = CGXMDBase([UIFont systemFontOfSize:13], ink, 17);
+            CGXMDTableBlock *b = (CGXMDTableBlock *)[self addBlock:CGXMDTable top:2 bottom:10];
+            [b setRows:rows];
             NSUInteger r = 0;
             for (NSArray *row in rows) {
-                for (NSString *c in row) {
-                    UILabel *lab = CGXMDLabel(CGXMDInline(c, tb, r == 0, _citationURLs));
-                    [b addSubview:lab]; [b->_labels addObject:lab];
-                }
+                for (NSString *c in row) [b addCell:CGXMDLabel(CGXMDInline(c, base, r == 0, _citationURLs))];
                 r++;
             }
             lastText = nil;

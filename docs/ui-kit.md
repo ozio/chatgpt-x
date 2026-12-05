@@ -1158,3 +1158,37 @@ width; `CGXCodeBlockView` uses rounded stretchable images instead of `cornerRadi
 `CGXActionBar`, `CGXUserMessageView` bubbles and `CGXDrawerController` rows and headers draw from shared
 cached images and skip unchanged setters; `CGXAnswerCardView -discardRenderedText` drops an off-screen
 card's text bitmaps; `CGXRevealController` hides the drawer and its shadow while it is closed.
+
+## Visual answers, wide tables, drawer refresh — 6 December 2026
+
+Answers that the service lays out itself ("visual answers": `metadata.model_dil_v2`, a compiled
+JSX-like script with constants and resolved components) are shown natively, as the official app
+does, instead of their fallback Markdown.
+
+| Class | What it is | States / variants |
+|---|---|---|
+| `CGXDILScript` (`ios/ui/dil`) | runs a `model_dil_v2` script: a JavaScript subset interpreter (no JavaScriptCore on iOS 6) | `-render` → element tree `{type, props, children}` or nil; `-invoke:arguments:` runs an `onChange`/`onClick` and says whether state changed; `copyHandler` for `GenUI.copy`; step, depth and size budgets |
+| `CGXVisualAnswerView` | the element tree laid out with frames | `text` (size xs…xl, weight, colour token or #hex, alignment, inline spans), `title` (sm…3xl), `caption`, bold/italic/code, `math` (LaTeX read as text), `box` (padding, gap, background token, radius, border, clip, width/height/size in px or %, flex, align), `row` (gap, align, justify, `spacer`), `grid` (columns), `card`, `divider`, `icon` (glyph names mapped to `CGXGlyph`, circled check/cross/alert drawn), `list` (bullet, number, none), `table` (rendered by `CGXMarkdownView`, so wide tables scroll), `blockquote`, `svg` (`CGXSVGView`), `checkbox` and `button` (handlers run in the script; the view re-renders and reports a height change), components `Link`, `Cite` (a compact "site +N" link; several sources ask which), `Entity` (its name), `__chatgptClientDefinedWidget` (a chart); unknown tags show their children; light/dark, text sizes, VoiceOver (labels, checkbox value, headers) |
+| `CGXChartView` | the answer's "charts" widget (recharts JSON) | line, area, bar; legend; the y ticks the answer gives or round ones; x labels thinned to fit; a touch shows the values at the nearest point (`formattedData`); adjustable for VoiceOver (swipe up/down reads point by point); colours `CGXTheme chartSeriesColors` |
+| `CGXSVGView` | an `svg` element or a ```` ```svg ```` block drawn natively | rect (rounded), circle, ellipse, line, polyline, polygon, path (all commands, arcs), text/tspan; fill, stroke, opacity, dashes, caps, joins, transforms; `currentColor` is the answer colour; nil for anything it cannot read (the block stays code) |
+
+`CGXAnswerCardView.visual` takes `{code, constants, appData, widgets}`; a finished answer in
+Markdown mode shows `CGXVisualAnswerView`, and when the script does not parse or fails the card
+keeps showing `text` (the fallback Markdown). Copy and Select always use `text`. A checkbox or
+button that changes the height calls `-answerCardDidChangeHeight:`.
+
+New theme colours: `successInkColor`, `cautionInkColor`, `insetSurfaceColor`, `trackColor`,
+`chartSeriesColors`.
+
+Tables in `CGXMarkdownView` use the answer's font size (they were 13 pt). Columns get their
+single-line width; when that does not fit, long columns wrap down to a floor, and when even that
+does not fit the table scrolls sideways inside the answer, with fades at the clipped edges and a
+flash of the scroll indicator when it appears. Markdown also gained `~~strike~~`, headings `#` to
+`######`, nested lists (three levels, numbering from the written number), and multi-paragraph quotes.
+
+`CGXDrawerController -setSections:animated:` applies a new list as row moves, inserts and deletes
+(fade) instead of a reload; the chat list refreshes in the background when the drawer opens.
+
+Gallery: Chat → Visual answers (`chatgptxkit://page/Visual`), Markdown and code (wide table,
+nested lists, picture), Side drawer → background refresh.
+

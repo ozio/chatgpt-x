@@ -1,0 +1,1022 @@
+#import "CGXVisualAnswerView.h"
+#import "CGXTheme.h"
+#import "CGXGlyph.h"
+#import "CGXHUD.h"
+#import "CGXButton.h"
+#import "CGXSVGView.h"
+#import "CGXChartView.h"
+#import "CGXMarkdownView.h"
+#import "dil/CGXDILScript.h"
+#import <QuartzCore/QuartzCore.h> // headers only (layer messages), no QuartzCore link
+
+// Link runs carry an array of {url, title}: one for a link, every source for a Cite.
+static NSString *const CGXVLinkAttribute = @"CGXVLink";
+static const NSUInteger CGXVMaxItems = 3000;
+
+typedef enum { CGXVStack = 0, CGXVRow, CGXVGrid, CGXVText, CGXVRule, CGXVSpace, CGXVIcon, CGXVLeaf, CGXVCheck, CGXVPress } CGXVKind;
+
+typedef struct { CGFloat size; BOOL bold, italic, mono; __unsafe_unretained UIColor *color; NSTextAlignment align; } CGXVStyle;
+
+#pragma mark - Values
+
+static NSDictionary *CGXVDict(id v) { return [v isKindOfClass:[NSDictionary class]] ? v : nil; }
+static NSArray *CGXVArray(id v) { return [v isKindOfClass:[NSArray class]] ? v : nil; }
+static NSString *CGXVStr(id v) { return [v isKindOfClass:[NSString class]] ? v : nil; }
+static BOOL CGXVTrue(id v) { return [v isKindOfClass:[NSNumber class]] ? [v boolValue] : [v isKindOfClass:[NSString class]] ? [v isEqual:@"true"] : NO; }
+static NSString *CGXVType(id node) { return CGXVStr(CGXVDict(node)[@"type"]); }
+static NSDictionary *CGXVProps(id node) { return CGXVDict(CGXVDict(node)[@"props"]) ?: @{}; }
+static NSArray *CGXVKids(id node) { return CGXVArray(CGXVDict(node)[@"children"]) ?: @[]; }
+
+// "12px", 12, "12" → 12 pt; "40%" → .4 of the parent. Returns NO for anything else.
+static BOOL CGXVLength(id v, CGFloat *pts, CGFloat *pct) {
+    if ([v isKindOfClass:[NSNumber class]]) { double d = [v doubleValue]; if (isnan(d) || d < 0 || d > 4000) return NO; *pts = (CGFloat)d; return YES; }
+    NSString *s = [CGXVStr(v) stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    if (!s.length) return NO;
+    double d = [s doubleValue];
+    if (isnan(d) || d < 0) return NO;
+    if ([s hasSuffix:@"%"]) { *pct = (CGFloat)MIN(d, 100) / 100; return YES; }
+    if ([s hasSuffix:@"px"] || [s hasSuffix:@"pt"] || [[NSCharacterSet decimalDigitCharacterSet] characterIsMember:[s characterAtIndex:s.length - 1]]) { if (d > 4000) return NO; *pts = (CGFloat)d; return YES; }
+    return NO;
+}
+// Spacing tokens: 1 unit = 4 pt (gap 3 = 12 pt); "12px" is literal.
+static CGFloat CGXVSpacing(id v, CGFloat fallback) {
+    if ([v isKindOfClass:[NSNumber class]]) return MAX(0, MIN(64, [v floatValue])) * 4;
+    CGFloat pts = -1, pct = -1;
+    if (CGXVStr(v) && CGXVLength(v, &pts, &pct) && pts >= 0) return [v hasSuffix:@"px"] ? MIN(pts, 200) : MIN(pts, 64) * 4;
+    NSString *s = CGXVStr(v);
+    if ([s isEqual:@"xs"]) return 4; if ([s isEqual:@"sm"]) return 8; if ([s isEqual:@"md"]) return 12; if ([s isEqual:@"lg"]) return 16; if ([s isEqual:@"xl"]) return 24;
+    return fallback;
+}
+static UIColor *CGXVHex(NSString *s) {
+    if (![s hasPrefix:@"#"]) return nil;
+    NSString *h = [s substringFromIndex:1];
+    if (h.length == 3) h = [NSString stringWithFormat:@"%C%C%C%C%C%C", [h characterAtIndex:0], [h characterAtIndex:0], [h characterAtIndex:1], [h characterAtIndex:1], [h characterAtIndex:2], [h characterAtIndex:2]];
+    if (h.length != 6 && h.length != 8) return nil;
+    if ([h rangeOfCharacterFromSet:[[NSCharacterSet characterSetWithCharactersInString:@"0123456789abcdefABCDEF"] invertedSet]].location != NSNotFound) return nil;
+    unsigned v = 0; [[NSScanner scannerWithString:[h substringToIndex:6]] scanHexInt:&v];
+    unsigned a = 255; if (h.length == 8) [[NSScanner scannerWithString:[h substringFromIndex:6]] scanHexInt:&a];
+    return CGXHexA(v, a / 255.0f);
+}
+// Text and icon colour tokens.
+static UIColor *CGXVInk(id token, UIColor *fallback) {
+    NSString *t = CGXVStr(token);
+    if (!t.length) return fallback;
+    UIColor *hex = CGXVHex(t); if (hex) return hex;
+    if ([t isEqual:@"primary"] || [t isEqual:@"default"]) return [CGXTheme answerTextColor];
+    if ([t isEqual:@"secondary"] || [t isEqual:@"muted"] || [t isEqual:@"tertiary"]) return [CGXTheme answerSecondaryColor];
+    if ([t isEqual:@"success"] || [t isEqual:@"positive"] || [t isEqual:@"green"]) return [CGXTheme successInkColor];
+    if ([t isEqual:@"danger"] || [t isEqual:@"error"] || [t isEqual:@"negative"] || [t isEqual:@"red"]) return [CGXTheme errorInkColor];
+    if ([t isEqual:@"warning"] || [t isEqual:@"caution"] || [t isEqual:@"orange"] || [t isEqual:@"yellow"]) return [CGXTheme cautionInkColor];
+    if ([t isEqual:@"info"] || [t isEqual:@"accent"] || [t isEqual:@"blue"] || [t isEqual:@"link"]) return [CGXTheme attentionInkColor];
+    return fallback;
+}
+// Background tokens.
+static UIColor *CGXVSurface(id token) {
+    NSString *t = CGXVStr(token);
+    if (!t.length) return nil;
+    UIColor *hex = CGXVHex(t); if (hex) return hex;
+    if ([t isEqual:@"surface"] || [t isEqual:@"surface-primary"]) return [CGXTheme cardColor];
+    if ([t hasPrefix:@"surface"] || [t isEqual:@"subtle"] || [t isEqual:@"muted"]) return [CGXTheme insetSurfaceColor];
+    if ([t isEqual:@"success"]) return [[CGXTheme successInkColor] colorWithAlphaComponent:.14f];
+    if ([t isEqual:@"danger"] || [t isEqual:@"error"]) return [[CGXTheme errorInkColor] colorWithAlphaComponent:.12f];
+    if ([t isEqual:@"warning"]) return [[CGXTheme cautionInkColor] colorWithAlphaComponent:.14f];
+    if ([t isEqual:@"info"] || [t isEqual:@"accent"]) return [[CGXTheme attentionInkColor] colorWithAlphaComponent:.12f];
+    return nil;
+}
+static CGFloat CGXVRadius(id v, CGFloat w, CGFloat h) {
+    NSString *t = CGXVStr(v);
+    if ([t isEqual:@"full"] || [t isEqual:@"pill"] || [t isEqual:@"circle"]) return floor(MIN(w, h) / 2);
+    if ([t isEqual:@"none"]) return 0;
+    if ([t isEqual:@"xs"]) return 2; if ([t isEqual:@"sm"]) return 4; if ([t isEqual:@"md"]) return 8; if ([t isEqual:@"lg"]) return 12; if ([t isEqual:@"xl"]) return 16; if ([t isEqual:@"2xl"]) return 20;
+    CGFloat pts = -1, pct = -1; if (v && CGXVLength(v, &pts, &pct) && pts >= 0) return MIN(pts, MIN(w, h) / 2);
+    return 0;
+}
+static CGFloat CGXVTextSize(NSString *token, CGFloat body) {
+    if ([token isEqual:@"xs"]) return body - 4; if ([token isEqual:@"sm"]) return body - 2; if ([token isEqual:@"lg"]) return body + 2;
+    if ([token isEqual:@"xl"]) return body + 4; if ([token isEqual:@"2xl"]) return body + 8; if ([token isEqual:@"3xl"]) return body + 13;
+    return body;
+}
+static CGFloat CGXVTitleSize(NSString *token, CGFloat body) {
+    if ([token isEqual:@"xs"]) return body - 2; if ([token isEqual:@"sm"]) return body; if ([token isEqual:@"lg"]) return body + 4;
+    if ([token isEqual:@"xl"]) return body + 7; if ([token isEqual:@"2xl"]) return body + 11; if ([token isEqual:@"3xl"]) return body + 16;
+    return body + 2; // md
+}
+static CGFloat CGXVIconSize(id v) {
+    NSString *t = CGXVStr(v);
+    if ([t isEqual:@"xs"]) return 12; if ([t isEqual:@"sm"]) return 16; if ([t isEqual:@"lg"]) return 24; if ([t isEqual:@"xl"]) return 28;
+    if ([t isEqual:@"2xl"]) return 32; if ([t isEqual:@"3xl"]) return 40;
+    CGFloat pts = -1, pct = -1; if (v && CGXVLength(v, &pts, &pct) && pts > 0) return MIN(pts, 96);
+    return 20;
+}
+
+
+// Glyphs for the icon names answers use (lucide-style names); marks the kit has no
+// glyph for are drawn.
+static NSString *CGXVGlyphName(NSString *name) {
+    static NSDictionary *map;
+    if (!map) map = [@{@"user": @"person", @"user-round": @"person", @"users": @"person", @"person": @"person", @"camera": @"camera",
+                       @"copy": @"copy", @"clipboard": @"copy", @"clock": @"clock", @"timer": @"clock", @"calendar": @"clock", @"history": @"clock",
+                       @"map-pin": @"pin", @"pin": @"pin", @"map": @"location", @"navigation": @"location", @"globe": @"globe", @"link": @"link",
+                       @"external-link": @"link", @"star": @"star", @"heart": @"star", @"mail": @"mail", @"search": @"search", @"file": @"file",
+                       @"file-text": @"file", @"image": @"photo", @"images": @"images", @"photo": @"photo", @"bar-chart": @"chart", @"chart": @"chart",
+                       @"bar-chart-2": @"chart", @"line-chart": @"chart", @"trending-up": @"chart", @"lock": @"lock", @"shield": @"shield",
+                       @"settings": @"gear", @"gear": @"gear", @"bell": @"bell", @"book": @"book", @"book-open": @"book", @"brain": @"brain",
+                       @"sun": @"sun", @"cloud": @"cloud", @"code": @"terminal", @"terminal": @"terminal", @"app-window": @"apps", @"apps": @"apps",
+                       @"layout-grid": @"apps", @"folder": @"folder", @"flag": @"flag", @"key": @"key", @"mic": @"mic", @"play": @"play",
+                       @"pause": @"pause", @"qr-code": @"scan", @"scan": @"scan", @"shopping-bag": @"bag", @"shopping-cart": @"bag", @"bag": @"bag",
+                       @"tag": @"bag", @"edit": @"edit", @"pencil": @"edit", @"trash": @"trash", @"share": @"share", @"plus": @"plus",
+                       @"check": @"check", @"thumbs-up": @"thumb", @"translate": @"translate", @"languages": @"translate", @"text": @"text",
+                       @"sliders": @"sliders", @"filter": @"sliders", @"zap": @"star", @"sparkles": @"star", @"gamepad-2": @"apps",
+                       @"smartphone": @"devices", @"laptop": @"devices", @"monitor": @"devices", @"wifi": @"globe", @"home": @"apps",
+                       @"volume-2": @"speaker", @"music": @"speaker", @"video": @"play", @"phone": @"devices", @"archive": @"archive",
+                       @"lightbulb": @"sun", @"rocket": @"star", @"target": @"pin", @"award": @"star", @"trophy": @"star", @"gift": @"bag",
+                       @"credit-card": @"bag", @"wallet": @"bag", @"building": @"apps", @"car": @"location", @"plane": @"location"} retain];
+    return map[name];
+}
+// Drawn marks: circled check / cross / info / alert, a cross, a triangle with "!".
+static UIImage *CGXVDrawnIcon(NSString *name, CGFloat size, UIColor *color) {
+    BOOL circle = [name hasSuffix:@"-circle"] || [name hasPrefix:@"circle-"];
+    NSString *base = [[name stringByReplacingOccurrencesOfString:@"-circle" withString:@""] stringByReplacingOccurrencesOfString:@"circle-" withString:@""];
+    BOOL triangle = [name rangeOfString:@"triangle"].location != NSNotFound || [name isEqual:@"warning"];
+    if (!(circle || triangle || [base isEqual:@"x"] || [base isEqual:@"close"] || [base isEqual:@"info"] || [base isEqual:@"alert"] || [base isEqual:@"minus"] || [base isEqual:@"dot"])) return nil;
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(size, size), NO, 0);
+    CGContextRef c = UIGraphicsGetCurrentContext();
+    CGFloat lw = MAX(1.5f, size / 12), inset = lw / 2 + size * .06f;
+    CGRect r = CGRectInset(CGRectMake(0, 0, size, size), inset, inset);
+    [color setStroke]; [color setFill];
+    CGContextSetLineWidth(c, lw); CGContextSetLineCap(c, kCGLineCapRound); CGContextSetLineJoin(c, kCGLineJoinRound);
+    if (triangle) {
+        CGContextMoveToPoint(c, CGRectGetMidX(r), r.origin.y + lw); CGContextAddLineToPoint(c, CGRectGetMaxX(r), CGRectGetMaxY(r) - lw * .5f);
+        CGContextAddLineToPoint(c, r.origin.x, CGRectGetMaxY(r) - lw * .5f); CGContextClosePath(c); CGContextStrokePath(c);
+        CGContextMoveToPoint(c, CGRectGetMidX(r), r.origin.y + r.size.height * .38f); CGContextAddLineToPoint(c, CGRectGetMidX(r), r.origin.y + r.size.height * .62f); CGContextStrokePath(c);
+        CGContextFillEllipseInRect(c, CGRectMake(CGRectGetMidX(r) - lw * .6f, r.origin.y + r.size.height * .76f, lw * 1.2f, lw * 1.2f));
+    } else {
+        if (circle) CGContextStrokeEllipseInRect(c, r);
+        CGRect in = circle ? CGRectInset(r, r.size.width * .28f, r.size.height * .28f) : CGRectInset(r, r.size.width * .12f, r.size.height * .12f);
+        if ([base isEqual:@"check"]) {
+            CGContextMoveToPoint(c, in.origin.x, CGRectGetMidY(in) + in.size.height * .02f); CGContextAddLineToPoint(c, in.origin.x + in.size.width * .38f, CGRectGetMaxY(in) - in.size.height * .12f);
+            CGContextAddLineToPoint(c, CGRectGetMaxX(in), in.origin.y + in.size.height * .12f); CGContextStrokePath(c);
+        } else if ([base isEqual:@"x"] || [base isEqual:@"close"]) {
+            CGContextMoveToPoint(c, in.origin.x, in.origin.y); CGContextAddLineToPoint(c, CGRectGetMaxX(in), CGRectGetMaxY(in));
+            CGContextMoveToPoint(c, CGRectGetMaxX(in), in.origin.y); CGContextAddLineToPoint(c, in.origin.x, CGRectGetMaxY(in)); CGContextStrokePath(c);
+        } else if ([base isEqual:@"minus"]) {
+            CGContextMoveToPoint(c, in.origin.x, CGRectGetMidY(in)); CGContextAddLineToPoint(c, CGRectGetMaxX(in), CGRectGetMidY(in)); CGContextStrokePath(c);
+        } else if ([base isEqual:@"info"] || [base isEqual:@"alert"]) {
+            BOOL info = [base isEqual:@"info"];
+            CGFloat top = info ? in.origin.y + in.size.height * .38f : in.origin.y, bottom = info ? CGRectGetMaxY(in) : in.origin.y + in.size.height * .62f;
+            CGContextMoveToPoint(c, CGRectGetMidX(in), top); CGContextAddLineToPoint(c, CGRectGetMidX(in), bottom); CGContextStrokePath(c);
+            CGFloat dotY = info ? in.origin.y - lw * .2f : CGRectGetMaxY(in) - lw * .6f;
+            CGContextFillEllipseInRect(c, CGRectMake(CGRectGetMidX(in) - lw * .6f, dotY, lw * 1.2f, lw * 1.2f));
+        } else if ([base isEqual:@"dot"] || circle) {
+            if (!circle) CGContextFillEllipseInRect(c, CGRectInset(r, r.size.width * .3f, r.size.height * .3f));
+        }
+    }
+    UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return img;
+}
+static UIImage *CGXVIconImage(NSString *name, CGFloat size, UIColor *color) {
+    if (!name.length) return nil;
+    UIImage *drawn = CGXVDrawnIcon(name, size, color);
+    if (drawn) return drawn;
+    NSString *g = CGXVGlyphName(name) ?: ([CGXGlyph hasGlyph:name] ? name : nil);
+    if (g) return [CGXGlyph imageNamed:g size:size color:color];
+    return CGXVDrawnIcon(@"dot", size, color); // an unknown name keeps its place
+}
+
+#pragma mark - Items
+
+@interface CGXVItem : NSObject {
+@public
+    CGXVKind kind;
+    NSDictionary *props;
+    NSMutableArray *kids;
+    UIView *view, *bar;          // bar: a quote's rule
+    NSAttributedString *text;    // text, and a checkbox's or button's label
+    UIEdgeInsets pad;
+    CGFloat gap, flex, fixedW, fixedH, pctW, pctH, iconSize;
+    NSUInteger columns;
+    BOOL stretch, card;
+    NSString *align, *justify;
+    id handler;
+    BOOL checked;
+}
+@end
+@implementation CGXVItem
+- (id)init { if ((self = [super init])) { kids = [[NSMutableArray alloc] init]; fixedW = fixedH = pctW = pctH = -1; stretch = YES; } return self; }
+- (void)dealloc { [props release]; [kids release]; [view release]; [bar release]; [text release]; [align release]; [justify release]; [handler release]; [super dealloc]; }
+@end
+
+@interface CGXVBoxView : UIView { @public NSString *radiusToken; } @end
+@implementation CGXVBoxView
+- (void)dealloc { [radiusToken release]; [super dealloc]; }
+- (void)layoutSubviews { [super layoutSubviews]; if (radiusToken) self.layer.cornerRadius = CGXVRadius(radiusToken, self.bounds.size.width, self.bounds.size.height); }
+@end
+
+static CGFloat CGXVTextHeight(NSAttributedString *s, CGFloat w) { return s.length ? ceil([s boundingRectWithSize:CGSizeMake(MAX(1, w), 100000) options:NSStringDrawingUsesLineFragmentOrigin context:nil].size.height) : 0; }
+// UILabel on iOS 6 breaks a line a little earlier than this measures: keep some slack.
+static CGFloat CGXVTextWidth(NSAttributedString *s) { return s.length ? ceil([s boundingRectWithSize:CGSizeMake(100000, 100000) options:NSStringDrawingUsesLineFragmentOrigin context:nil].size.width) + 4 : 0; }
+
+static CGFloat CGXVNatural(CGXVItem *it, CGFloat max);
+static CGFloat CGXVHeight(CGXVItem *it, CGFloat w);
+
+static CGFloat CGXVWidthIn(CGXVItem *it, CGFloat inner, BOOL stretch) {
+    if (it->fixedW >= 0) return MIN(it->fixedW, inner);
+    if (it->pctW >= 0) return floor(inner * it->pctW);
+    if (stretch && it->kind != CGXVIcon && it->kind != CGXVSpace) return inner;
+    return CGXVNatural(it, inner);
+}
+static BOOL CGXVStretches(CGXVItem *parent) { return !parent->align || [parent->align isEqual:@"stretch"]; }
+
+// Row: widths of the children; flexible ones (flex, spacer) share what is left,
+// text and boxes shrink when the fixed ones do not fit.
+static void CGXVRowWidths(CGXVItem *row, CGFloat inner, CGFloat *out) {
+    NSUInteger n = row->kids.count; if (!n) return;
+    CGFloat avail = MAX(0, inner - row->gap * (n - 1)), fixed = 0, weights = 0, shrinkable = 0;
+    for (NSUInteger i = 0; i < n; i++) {
+        CGXVItem *k = row->kids[i];
+        BOOL flexible = (k->flex > 0 || k->kind == CGXVSpace) && k->fixedW < 0 && k->pctW < 0;
+        if (flexible) { out[i] = -1; weights += k->flex > 0 ? k->flex : 1; continue; }
+        out[i] = k->pctW >= 0 ? floor(avail * k->pctW) : CGXVWidthIn(k, avail, NO);
+        fixed += out[i];
+        if (k->fixedW < 0 && k->pctW < 0 && (k->kind == CGXVText || k->kind == CGXVStack || k->kind == CGXVRow || k->kind == CGXVCheck)) shrinkable += out[i];
+    }
+    if (fixed > avail && shrinkable > 0) {
+        CGFloat over = fixed - avail;
+        for (NSUInteger i = 0; i < n; i++) {
+            CGXVItem *k = row->kids[i];
+            if (out[i] < 0 || k->fixedW >= 0 || k->pctW >= 0 || !(k->kind == CGXVText || k->kind == CGXVStack || k->kind == CGXVRow || k->kind == CGXVCheck)) continue;
+            out[i] = MAX(24, floor(out[i] - over * out[i] / shrinkable));
+        }
+        fixed = 0; for (NSUInteger i = 0; i < n; i++) if (out[i] >= 0) fixed += out[i];
+    }
+    CGFloat left = MAX(0, avail - fixed);
+    for (NSUInteger i = 0; i < n; i++) if (out[i] < 0) { CGXVItem *k = row->kids[i]; out[i] = weights > 0 ? floor(left * (k->flex > 0 ? k->flex : 1) / weights) : 0; }
+}
+
+static CGFloat CGXVNatural(CGXVItem *it, CGFloat max) {
+    if (max <= 0) return 0;
+    if (it->fixedW >= 0) return MIN(it->fixedW, max);
+    CGFloat padH = it->pad.left + it->pad.right, w = 0;
+    switch (it->kind) {
+        case CGXVText: return MIN(max, CGXVTextWidth(it->text));
+        case CGXVIcon: return MIN(max, it->iconSize);
+        case CGXVSpace: return 0;
+        case CGXVLeaf:
+            if ([it->view isKindOfClass:[CGXSVGView class]]) return MIN(max, [(CGXSVGView *)it->view preferredWidthForWidth:max]);
+            return max;
+        case CGXVPress: return CGXVTrue(it->props[@"block"]) ? max : MIN(max, CGXVTextWidth(it->text) + 34 + ([(UIButton *)it->view imageForState:UIControlStateNormal] ? 22 : 0));
+        case CGXVStack:
+            for (CGXVItem *k in it->kids) w = MAX(w, k->pctW >= 0 ? 0 : CGXVNatural(k, max - padH));
+            return MIN(max, w + padH);
+        case CGXVRow:
+            for (CGXVItem *k in it->kids) w += CGXVNatural(k, max - padH);
+            if (it->kids.count) w += it->gap * (it->kids.count - 1);
+            return MIN(max, w + padH);
+        default: return max;
+    }
+}
+
+static CGFloat CGXVHeight(CGXVItem *it, CGFloat w) {
+    if (it->fixedH >= 0) return it->fixedH;
+    CGFloat inner = MAX(0, w - it->pad.left - it->pad.right), h = 0;
+    switch (it->kind) {
+        case CGXVText: h = CGXVTextHeight(it->text, inner); break;
+        case CGXVRule: return 9;
+        case CGXVSpace: return 8;
+        case CGXVIcon: return it->iconSize;
+        case CGXVLeaf: return ceil([it->view respondsToSelector:@selector(heightForWidth:)] ? [(id)it->view heightForWidth:w] : [it->view sizeThatFits:CGSizeMake(w, 10000)].height);
+        case CGXVCheck: return MAX(28, CGXVTextHeight(it->text, w - 34) + 4);
+        case CGXVPress: return CGXVTrue(it->props[@"block"]) ? 44 : 30;
+        case CGXVStack: {
+            NSUInteger n = 0;
+            for (CGXVItem *k in it->kids) { if (k->pctH >= 0 && it->fixedH < 0) continue; h += CGXVHeight(k, CGXVWidthIn(k, inner, CGXVStretches(it))); n++; }
+            if (n > 1) h += it->gap * (n - 1);
+            break;
+        }
+        case CGXVRow: {
+            NSUInteger n = it->kids.count; CGFloat *ws = malloc(sizeof(CGFloat) * MAX(n, 1)); CGXVRowWidths(it, inner, ws);
+            for (NSUInteger i = 0; i < n; i++) { CGXVItem *k = it->kids[i]; if (k->pctH < 0) h = MAX(h, CGXVHeight(k, ws[i])); }
+            free(ws); break;
+        }
+        case CGXVGrid: {
+            NSUInteger cols = MAX((NSUInteger)1, it->columns), n = it->kids.count;
+            CGFloat cw = floor((inner - it->gap * (cols - 1)) / cols);
+            for (NSUInteger r = 0; r * cols < n; r++) {
+                CGFloat rh = 0; for (NSUInteger c = 0; c < cols && r * cols + c < n; c++) rh = MAX(rh, CGXVHeight(it->kids[r * cols + c], cw));
+                h += rh + (r ? it->gap : 0);
+            }
+            break;
+        }
+    }
+    h += it->pad.top + it->pad.bottom;
+    if (it->iconSize > 0 && it->kind == CGXVStack && !it->kids.count) h = MAX(h, it->iconSize); // box with size
+    return ceil(h);
+}
+
+static void CGXVPlace(CGXVItem *it, CGRect frame);
+
+static void CGXVLayoutInside(CGXVItem *it, CGFloat w, CGFloat h) {
+    CGFloat inner = MAX(0, w - it->pad.left - it->pad.right), innerH = MAX(0, h - it->pad.top - it->pad.bottom);
+    if (it->bar) it->bar.frame = CGRectMake(0, 0, 3, h);
+    switch (it->kind) {
+        case CGXVText: break; // the label is the item's own view: its parent placed it
+        case CGXVStack: {
+            CGFloat y = it->pad.top;
+            for (CGXVItem *k in it->kids) {
+                CGFloat cw = CGXVWidthIn(k, inner, CGXVStretches(it));
+                CGFloat ch = k->pctH >= 0 ? floor((it->fixedH >= 0 ? innerH : CGXVHeight(k, cw)) * (it->fixedH >= 0 ? k->pctH : 1)) : CGXVHeight(k, cw);
+                CGFloat x = it->pad.left;
+                if ([it->align isEqual:@"center"]) x += floor((inner - cw) / 2); else if ([it->align isEqual:@"end"]) x += inner - cw;
+                CGXVPlace(k, CGRectMake(x, y, cw, ch));
+                y += ch + it->gap;
+            }
+            break;
+        }
+        case CGXVRow: {
+            NSUInteger n = it->kids.count; if (!n) break;
+            CGFloat *ws = malloc(sizeof(CGFloat) * n); CGXVRowWidths(it, inner, ws);
+            CGFloat used = 0; for (NSUInteger i = 0; i < n; i++) used += ws[i];
+            used += it->gap * (n - 1);
+            CGFloat extra = MAX(0, inner - used), x = it->pad.left, between = it->gap;
+            NSString *j = it->justify;
+            if ([j isEqual:@"center"]) x += floor(extra / 2); else if ([j isEqual:@"end"]) x += extra;
+            else if (([j isEqual:@"between"] || [j isEqual:@"space-between"]) && n > 1) between += extra / (n - 1);
+            else if (([j isEqual:@"around"] || [j isEqual:@"space-around"] || [j isEqual:@"evenly"])) { between += extra / n; x += extra / n / 2; }
+            for (NSUInteger i = 0; i < n; i++) {
+                CGXVItem *k = it->kids[i];
+                BOOL fill = k->pctH >= 0 || [it->align isEqual:@"stretch"];
+                CGFloat ch = fill ? floor(innerH * (k->pctH >= 0 ? k->pctH : 1)) : MIN(innerH, CGXVHeight(k, ws[i]));
+                CGFloat y = it->pad.top;
+                if ([it->align isEqual:@"center"]) y += floor((innerH - ch) / 2); else if ([it->align isEqual:@"end"] || [it->align isEqual:@"bottom"]) y += innerH - ch;
+                CGXVPlace(k, CGRectMake(floor(x), y, ws[i], ch));
+                x += ws[i] + between;
+            }
+            free(ws); break;
+        }
+        case CGXVGrid: {
+            NSUInteger cols = MAX((NSUInteger)1, it->columns), n = it->kids.count;
+            CGFloat cw = floor((inner - it->gap * (cols - 1)) / cols), y = it->pad.top;
+            for (NSUInteger r = 0; r * cols < n; r++) {
+                CGFloat rh = 0; for (NSUInteger c = 0; c < cols && r * cols + c < n; c++) rh = MAX(rh, CGXVHeight(it->kids[r * cols + c], cw));
+                for (NSUInteger c = 0; c < cols && r * cols + c < n; c++) CGXVPlace(it->kids[r * cols + c], CGRectMake(it->pad.left + c * (cw + it->gap), y, cw, rh));
+                y += rh + it->gap;
+            }
+            break;
+        }
+        case CGXVCheck: {
+            UIView *v = it->view; NSArray *sv = v.subviews;
+            if (sv.count >= 2) { [sv[0] setFrame:CGRectMake(0, floor((MIN(h, 28) - 24) / 2) + 2, 24, 24)]; [sv[1] setFrame:CGRectMake(34, 2, w - 34, h - 4)]; }
+            break;
+        }
+        default: break;
+    }
+}
+
+static void CGXVPlace(CGXVItem *it, CGRect frame) {
+    it->view.frame = frame;
+    [it->view setNeedsLayout];
+    CGXVLayoutInside(it, frame.size.width, frame.size.height);
+}
+
+#pragma mark - View
+
+@interface CGXVisualAnswerView () <CGXMarkdownViewDelegate, UIActionSheetDelegate, UIGestureRecognizerDelegate> {
+    UITapGestureRecognizer *_tap;
+    CGXVItem *_root;
+    NSArray *_rendered;
+    NSUInteger _count;
+    CGFloat _measuredWidth, _measuredHeight;
+    NSMutableArray *_labels, *_markdowns, *_readable;
+    NSArray *_choice;
+    BOOL _failed, _dying;
+}
+@end
+
+@implementation CGXVisualAnswerView
+@synthesize script = _script, nodes = _nodes, components = _components, widgets = _widgets, delegate = _delegate;
+
+- (id)initWithFrame:(CGRect)frame {
+    if ((self = [super initWithFrame:frame])) {
+        self.backgroundColor = [UIColor clearColor];
+        _labels = [[NSMutableArray alloc] init]; _markdowns = [[NSMutableArray alloc] init]; _readable = [[NSMutableArray alloc] init];
+        _tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tapped:)];
+        _tap.delegate = self;
+        [self addGestureRecognizer:_tap];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(reload) name:CGXThemeAppearanceDidChangeNotification object:nil];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(reload) name:CGXThemeTextSizeDidChangeNotification object:nil];
+    }
+    return self;
+}
+
+- (void)dealloc {
+    _dying = YES;
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    for (CGXMarkdownView *m in _markdowns) m.linkDelegate = nil;
+    _script.copyHandler = nil;
+    _tap.delegate = nil; [_tap removeTarget:self action:NULL]; [self removeGestureRecognizer:_tap]; [_tap release];
+    [_script release]; [_nodes release]; [_components release]; [_widgets release]; [_root release]; [_rendered release];
+    [_labels release]; [_markdowns release]; [_readable release]; [_choice release];
+    [super dealloc];
+}
+
+- (BOOL)rendered { return !_failed && _rendered.count > 0 && _root != nil; }
+
+- (void)setScript:(CGXDILScript *)script {
+    if (script == _script) return;
+    _script.copyHandler = nil;
+    [_script release]; _script = [script retain];
+    __block CGXVisualAnswerView *me = self; // the view owns the script; the handler never outlives it
+    _script.copyHandler = ^(NSString *text) { [me copyText:text]; };
+    [self run];
+}
+- (void)setNodes:(NSArray *)nodes {
+    if (nodes == _nodes || [nodes isEqual:_nodes]) return;
+    [_nodes release]; _nodes = [nodes copy];
+    if (!_script) { [_rendered release]; _rendered = [_nodes copy]; _failed = !_rendered.count; [self rebuild]; }
+}
+- (void)setComponents:(NSDictionary *)c { if ([c isEqual:_components]) return; [_components release]; _components = [c copy]; [self rebuild]; }
+- (void)setWidgets:(NSDictionary *)w { if ([w isEqual:_widgets]) return; [_widgets release]; _widgets = [w copy]; [self rebuild]; }
+
+- (void)run {
+    NSArray *tree = [_script render];
+    [_rendered release]; _rendered = [tree copy];
+    _failed = tree == nil;
+    [self rebuild];
+}
+- (void)reload { if (!_dying) [self rebuild]; }
+
+#pragma mark Build
+
+- (CGXVStyle)bodyStyle {
+    CGXVStyle s; memset(&s, 0, sizeof s);
+    s.size = [CGXTheme bodyFont].pointSize; s.color = [CGXTheme answerTextColor]; s.align = NSTextAlignmentLeft;
+    return s;
+}
+- (NSDictionary *)attributes:(CGXVStyle)st {
+    UIFont *f = st.mono ? ([UIFont fontWithName:@"Menlo-Regular" size:st.size - 2] ?: [UIFont fontWithName:@"Courier" size:st.size - 1])
+              : st.bold && st.italic ? ([UIFont fontWithName:@"Helvetica-BoldOblique" size:st.size] ?: [UIFont boldSystemFontOfSize:st.size])
+              : st.bold ? [UIFont boldSystemFontOfSize:st.size] : st.italic ? [UIFont italicSystemFontOfSize:st.size] : [UIFont systemFontOfSize:st.size];
+    NSMutableParagraphStyle *ps = [[[NSMutableParagraphStyle alloc] init] autorelease];
+    CGFloat body = [CGXTheme bodyFont].pointSize, lh = round([CGXTheme bodyLineHeight:YES] * st.size / body);
+    ps.minimumLineHeight = lh; ps.maximumLineHeight = lh; ps.alignment = st.align; ps.lineBreakMode = NSLineBreakByWordWrapping;
+    return @{NSFontAttributeName: f, NSForegroundColorAttributeName: st.color ?: [CGXTheme answerTextColor], NSParagraphStyleAttributeName: ps};
+}
+- (CGXVStyle)style:(CGXVStyle)st withTextProps:(NSDictionary *)p body:(CGFloat)body {
+    if (CGXVStr(p[@"size"])) st.size = CGXVTextSize(p[@"size"], body);
+    NSString *w = CGXVStr(p[@"weight"]);
+    if ([w isEqual:@"medium"] || [w isEqual:@"semibold"] || [w isEqual:@"bold"] || [w isEqual:@"heavy"]) st.bold = YES; else if ([w isEqual:@"regular"] || [w isEqual:@"normal"]) st.bold = NO;
+    if (CGXVTrue(p[@"italic"])) st.italic = YES;
+    st.color = CGXVInk(p[@"color"], st.color);
+    NSString *a = CGXVStr(p[@"textAlign"]) ?: CGXVStr(p[@"align"]);
+    if ([a isEqual:@"center"]) st.align = NSTextAlignmentCenter; else if ([a isEqual:@"end"] || [a isEqual:@"right"]) st.align = NSTextAlignmentRight; else if ([a isEqual:@"start"] || [a isEqual:@"left"]) st.align = NSTextAlignmentLeft;
+    return st;
+}
+
+static BOOL CGXVInline(id node) {
+    if ([node isKindOfClass:[NSString class]]) return YES;
+    NSString *t = CGXVType(node);
+    if (!t) return NO;
+    static NSSet *inl; if (!inl) inl = [[NSSet alloc] initWithObjects:@"bold", @"strong", @"b", @"italic", @"em", @"i", @"code", @"Link", @"Cite", @"Entity", @"span", @"br", @"a", nil];
+    return [inl containsObject:t] || ([t isEqual:@"text"] && CGXVTrue(CGXVProps(node)[@"inline"]));
+}
+
+- (NSString *)citeLabel:(NSArray *)items {
+    NSDictionary *first = CGXVDict((items.count ? items[0] : nil));
+    NSString *name = CGXVStr(first[@"source_name"]);
+    NSURL *u = [NSURL URLWithString:CGXVStr(first[@"url"]) ?: @""];
+    NSString *host = [u.host hasPrefix:@"www."] ? [u.host substringFromIndex:4] : u.host;
+    if (!name.length || name.length > 22) name = host.length ? host : (name.length ? [[name substringToIndex:MIN(name.length, (NSUInteger)20)] stringByAppendingString:@"…"] : CGXKitL(@"Source"));
+    return items.count > 1 ? [NSString stringWithFormat:@"%@ +%lu", name, (unsigned long)(items.count - 1)] : name;
+}
+static NSURL *CGXVWebURL(NSString *s) {
+    NSURL *u = s.length && s.length < 4096 ? [NSURL URLWithString:s] : nil;
+    NSString *scheme = u.scheme.lowercaseString;
+    return ([scheme isEqual:@"http"] || [scheme isEqual:@"https"]) && u.host.length ? u : nil;
+}
+- (NSString *)plainOf:(id)node {
+    if ([node isKindOfClass:[NSString class]]) return node;
+    NSMutableString *s = [NSMutableString string];
+    for (id k in CGXVKids(node)) [s appendString:[self plainOf:k]];
+    return s;
+}
+
+- (void)appendInline:(id)node to:(NSMutableAttributedString *)out style:(CGXVStyle)st depth:(NSUInteger)depth {
+    if (depth > 40 || out.length > 200000) return;
+    if ([node isKindOfClass:[NSString class]]) { [out appendAttributedString:[[[NSAttributedString alloc] initWithString:CGXDisplayText(node) attributes:[self attributes:st]] autorelease]]; return; }
+    NSString *t = CGXVType(node); NSDictionary *p = CGXVProps(node);
+    if (!t) return;
+    CGFloat body = [CGXTheme bodyFont].pointSize;
+    if ([t isEqual:@"bold"] || [t isEqual:@"strong"] || [t isEqual:@"b"]) st.bold = YES;
+    else if ([t isEqual:@"italic"] || [t isEqual:@"em"] || [t isEqual:@"i"]) st.italic = YES;
+    else if ([t isEqual:@"code"]) st.mono = YES;
+    else if ([t isEqual:@"br"]) { [out appendAttributedString:[[[NSAttributedString alloc] initWithString:@"\n" attributes:[self attributes:st]] autorelease]]; return; }
+    else if ([t isEqual:@"text"] || [t isEqual:@"span"]) st = [self style:st withTextProps:p body:body];
+    else if ([t isEqual:@"math"]) { st.italic = YES; [self appendInline:CGXMathReadableText(CGXVStr(p[@"value"]) ?: [self plainOf:node]) to:out style:st depth:depth + 1]; return; }
+    else if ([t isEqual:@"Link"] || [t isEqual:@"a"]) {
+        NSDictionary *state = CGXVDict(CGXVDict(_components[CGXVStr(p[@"__resolutionId"]) ?: @""])[@"state"]);
+        NSURL *url = CGXVWebURL(CGXVStr(state[@"url"])) ?: CGXVWebURL(CGXVStr(p[@"url"]) ?: CGXVStr(p[@"href"]));
+        NSString *title = [self plainOf:node];
+        if (!title.length) title = CGXVStr(state[@"title"]) ?: url.host ?: @"";
+        CGXVStyle ls = st; ls.bold = YES; ls.color = [CGXTheme linkColor];
+        NSMutableDictionary *a = [[[self attributes:ls] mutableCopy] autorelease];
+        if (url) { a[NSUnderlineStyleAttributeName] = @(NSUnderlineStyleSingle); a[CGXVLinkAttribute] = @[@{@"url": url, @"title": title}]; }
+        [out appendAttributedString:[[[NSAttributedString alloc] initWithString:CGXDisplayText(title) attributes:a] autorelease]];
+        return;
+    }
+    else if ([t isEqual:@"Cite"]) {
+        NSDictionary *state = CGXVDict(CGXVDict(_components[CGXVStr(p[@"__resolutionId"]) ?: @""])[@"state"]);
+        NSMutableArray *links = [NSMutableArray array], *items = [NSMutableArray array];
+        for (NSDictionary *item in CGXVArray(state[@"items"])) {
+            NSURL *u = CGXVWebURL(CGXVStr(CGXVDict(item)[@"url"])); if (!u || links.count >= 20) continue;
+            [items addObject:item];
+            [links addObject:@{@"url": u, @"title": CGXVStr(item[@"title"]) ?: CGXVStr(item[@"source_name"]) ?: u.host}];
+        }
+        if (!links.count) return; // unresolved: nothing to point at
+        CGXVStyle cs = st; cs.bold = NO; cs.italic = NO; cs.size = MAX(10, st.size - 3); cs.color = [CGXTheme linkColor];
+        NSMutableDictionary *a = [[[self attributes:cs] mutableCopy] autorelease];
+        a[CGXVLinkAttribute] = links;
+        NSMutableDictionary *gapA = [[[self attributes:st] mutableCopy] autorelease];
+        [out appendAttributedString:[[[NSAttributedString alloc] initWithString:@" " attributes:gapA] autorelease]];
+        [out appendAttributedString:[[[NSAttributedString alloc] initWithString:[NSString stringWithFormat:@"(%@)", CGXDisplayText([self citeLabel:items])] attributes:a] autorelease]];
+        return;
+    }
+    else if ([t isEqual:@"Entity"]) {
+        NSString *v = [self plainOf:node];
+        if (!v.length) v = CGXVStr(p[@"value"]) ?: CGXVStr(p[@"name"]) ?: @"";
+        [self appendInline:v to:out style:st depth:depth + 1];
+        return;
+    }
+    else if ([t isEqual:@"icon"] || [t isEqual:@"svg"] || [t isEqual:@"__chatgptClientDefinedWidget"]) return; // block-only
+    for (id k in CGXVKids(node)) [self appendInline:k to:out style:st depth:depth + 1];
+}
+
+- (UILabel *)labelFor:(NSAttributedString *)s {
+    UILabel *l = [[[UILabel alloc] initWithFrame:CGRectZero] autorelease];
+    l.backgroundColor = [UIColor clearColor]; l.numberOfLines = 0; l.lineBreakMode = NSLineBreakByWordWrapping;
+    l.attributedText = s;
+    l.isAccessibilityElement = YES;
+    l.accessibilityLabel = s.string;
+    if ([self linksIn:s].count) { l.accessibilityTraits = UIAccessibilityTraitStaticText | UIAccessibilityTraitLink; l.accessibilityHint = CGXKitL(@"Opens the link"); }
+    [_labels addObject:l];
+    if (s.length) [_readable addObject:s.string];
+    return l;
+}
+
+- (CGXVItem *)textItem:(NSArray *)inlineNodes style:(CGXVStyle)st {
+    NSMutableAttributedString *s = [[[NSMutableAttributedString alloc] init] autorelease];
+    for (id n in inlineNodes) [self appendInline:n to:s style:st depth:0];
+    // Collapse what the source left around block breaks.
+    while (s.length && [[NSCharacterSet whitespaceAndNewlineCharacterSet] characterIsMember:[s.string characterAtIndex:s.length - 1]]) [s deleteCharactersInRange:NSMakeRange(s.length - 1, 1)];
+    if (!s.length) return nil;
+    CGXVItem *it = [[[CGXVItem alloc] init] autorelease];
+    it->kind = CGXVText; it->text = [s copy];
+    it->view = [[self labelFor:s] retain];
+    return it;
+}
+
+- (void)applyBoxProps:(NSDictionary *)p to:(CGXVItem *)it {
+    CGFloat pts = -1, pct = -1;
+    if (p[@"width"] && CGXVLength(p[@"width"], &pts, &pct)) { if (pts >= 0) it->fixedW = pts; else it->pctW = pct; }
+    pts = pct = -1;
+    if (p[@"height"] && CGXVLength(p[@"height"], &pts, &pct)) { if (pts >= 0) it->fixedH = pts; else it->pctH = pct; }
+    pts = pct = -1;
+    if (p[@"size"] && CGXVLength(p[@"size"], &pts, &pct) && pts >= 0) { it->fixedW = it->fixedH = pts; }
+    if (p[@"minHeight"] && CGXVLength(p[@"minHeight"], &pts, &pct) && pts >= 0 && it->fixedH < 0) it->iconSize = pts;
+    if (p[@"flex"]) { id f = p[@"flex"]; it->flex = [f isKindOfClass:[NSNumber class]] ? MAX(0, MIN(12, [f floatValue])) : (CGXVTrue(f) || [f isEqual:@"1"] ? 1 : 0); }
+    id padding = p[@"padding"];
+    CGFloat px = CGXVSpacing(p[@"paddingX"] ?: padding, 0), py = CGXVSpacing(p[@"paddingY"] ?: padding, 0);
+    it->pad = UIEdgeInsetsMake(py, px, py, px);
+    if (p[@"gap"]) it->gap = CGXVSpacing(p[@"gap"], it->gap);
+    NSString *a = CGXVStr(p[@"align"]);
+    if (a) { [it->align release]; it->align = [([a isEqual:@"left"] || [a isEqual:@"top"] ? @"start" : [a isEqual:@"right"] || [a isEqual:@"bottom"] ? @"end" : a) copy]; }
+    NSString *j = CGXVStr(p[@"justify"]);
+    if (j) { [it->justify release]; it->justify = [j copy]; }
+}
+
+- (CGXVBoxView *)boxViewFor:(NSDictionary *)p card:(BOOL)card {
+    CGXVBoxView *v = [[[CGXVBoxView alloc] initWithFrame:CGRectZero] autorelease];
+    UIColor *bg = CGXVSurface(p[@"background"]);
+    v.backgroundColor = bg ?: (card ? [CGXTheme cardColor] : [UIColor clearColor]);
+    id border = p[@"border"];
+    if (card || CGXVTrue(border) || CGXVStr(border).length) { v.layer.borderWidth = card ? 1 : 1 / [UIScreen mainScreen].scale; v.layer.borderColor = (CGXVInk(border, nil) ?: [CGXTheme cardStrokeColor]).CGColor; }
+    id radius = p[@"radius"] ?: (card ? @"lg" : nil);
+    if (radius) { v->radiusToken = [([radius isKindOfClass:[NSString class]] ? radius : [radius description]) copy]; }
+    v.clipsToBounds = CGXVTrue(p[@"clip"]);
+    return v;
+}
+
+// Children of a block container: runs of inline nodes become one paragraph.
+- (void)addChildren:(NSArray *)nodes to:(CGXVItem *)parent style:(CGXVStyle)st depth:(NSUInteger)depth {
+    NSMutableArray *run = [NSMutableArray array];
+    void (^flush)(void) = ^{
+        if (!run.count) return;
+        CGXVItem *t = [self textItem:run style:st];
+        if (t) { [parent->kids addObject:t]; [parent->view addSubview:t->view]; }
+        [run removeAllObjects];
+    };
+    for (id n in nodes) {
+        if (_count > CGXVMaxItems) break;
+        if (CGXVInline(n)) { if (![n isKindOfClass:[NSString class]] || [n length]) [run addObject:n]; continue; }
+        flush();
+        CGXVItem *k = [self item:n style:st depth:depth + 1];
+        if (k) { [parent->kids addObject:k]; [parent->view addSubview:k->view]; }
+    }
+    flush();
+}
+
+- (CGXVItem *)stackFor:(NSDictionary *)p kids:(NSArray *)kids style:(CGXVStyle)st depth:(NSUInteger)depth card:(BOOL)card gap:(CGFloat)gap {
+    CGXVItem *it = [[[CGXVItem alloc] init] autorelease];
+    it->kind = CGXVStack; it->gap = gap; it->card = card;
+    if (card) it->pad = UIEdgeInsetsMake(14, 16, 14, 16);
+    [self applyBoxProps:p to:it];
+    if (card && !p[@"padding"]) it->pad = UIEdgeInsetsMake(14, 16, 14, 16);
+    it->view = [[self boxViewFor:p card:card] retain];
+    [self addChildren:kids to:it style:st depth:depth];
+    return it;
+}
+
+- (CGXVItem *)item:(id)node style:(CGXVStyle)st depth:(NSUInteger)depth {
+    if (depth > 60 || ++_count > CGXVMaxItems) return nil;
+    NSString *t = CGXVType(node); NSDictionary *p = CGXVProps(node); NSArray *kids = CGXVKids(node);
+    if (!t) return nil;
+    CGFloat body = [CGXTheme bodyFont].pointSize;
+    CGXVItem *it = nil;
+    if ([t isEqual:@"text"] || [t isEqual:@"paragraph"] || [t isEqual:@"p"]) {
+        it = [self textItem:kids style:[self style:st withTextProps:p body:body]];
+    } else if ([t isEqual:@"title"] || [t isEqual:@"heading"] || [t isEqual:@"h1"] || [t isEqual:@"h2"] || [t isEqual:@"h3"]) {
+        CGXVStyle s = [self style:st withTextProps:@{} body:body];
+        s.size = CGXVTitleSize(CGXVStr(p[@"size"]) ?: ([t isEqual:@"h1"] ? @"xl" : [t isEqual:@"h2"] ? @"lg" : @"md"), body); s.bold = YES;
+        NSMutableDictionary *q = [[p mutableCopy] autorelease]; [q removeObjectForKey:@"size"];
+        s = [self style:s withTextProps:q body:body];
+        it = [self textItem:kids style:s];
+        if (it) ((UILabel *)it->view).accessibilityTraits |= UIAccessibilityTraitHeader;
+    } else if ([t isEqual:@"caption"] || [t isEqual:@"label"]) {
+        CGXVStyle s = st; s.size = MAX(11, body - 3); s.color = [CGXTheme answerSecondaryColor]; s.bold = NO;
+        it = [self textItem:kids style:[self style:s withTextProps:p body:body]];
+    } else if ([t isEqual:@"math"]) {
+        CGXVStyle s = st; s.italic = YES; s.align = NSTextAlignmentCenter; s.size = body + 1;
+        NSString *v = CGXMathReadableText(CGXVStr(p[@"value"]) ?: [self plainOf:node]);
+        it = v.length ? [self textItem:@[v] style:s] : nil;
+    } else if ([t isEqual:@"row"] || [t isEqual:@"hstack"] || [t isEqual:@"inline"]) {
+        it = [[[CGXVItem alloc] init] autorelease];
+        it->kind = CGXVRow; it->gap = 8;
+        [self applyBoxProps:p to:it];
+        it->view = [[self boxViewFor:p card:NO] retain];
+        [self addChildren:kids to:it style:st depth:depth];
+    } else if ([t isEqual:@"grid"]) {
+        it = [[[CGXVItem alloc] init] autorelease];
+        it->kind = CGXVGrid; it->gap = 12;
+        id c = p[@"columns"]; it->columns = [c isKindOfClass:[NSNumber class]] ? MAX(1, MIN(6, [c intValue])) : CGXVStr(c) ? MAX(1, MIN(6, [c intValue])) : 2;
+        if (!CGXIsPad() && it->columns > 3) it->columns = 3; // a narrow card: at most three across
+        [self applyBoxProps:p to:it];
+        it->view = [[self boxViewFor:p card:NO] retain];
+        [self addChildren:kids to:it style:st depth:depth];
+    } else if ([t isEqual:@"card"]) {
+        it = [self stackFor:p kids:kids style:st depth:depth card:YES gap:8];
+    } else if ([t isEqual:@"blockquote"] || [t isEqual:@"quote"]) {
+        CGXVStyle s = st; s.color = [CGXTheme answerSecondaryColor];
+        it = [self stackFor:p kids:kids style:s depth:depth card:NO gap:8];
+        it->pad.left = MAX(it->pad.left, 14);
+        it->bar = [[UIView alloc] initWithFrame:CGRectZero];
+        it->bar.backgroundColor = [CGXTheme cardStrokeColor];
+        [it->view addSubview:it->bar];
+    } else if ([t isEqual:@"divider"] || [t isEqual:@"hr"] || [t isEqual:@"separator"]) {
+        it = [[[CGXVItem alloc] init] autorelease]; it->kind = CGXVRule;
+        UIView *v = [[UIView alloc] initWithFrame:CGRectZero];
+        UIView *line = [[[UIView alloc] initWithFrame:CGRectZero] autorelease];
+        line.backgroundColor = CGXVInk(p[@"color"], nil) && ![p[@"color"] isEqual:@"subtle"] ? CGXVInk(p[@"color"], nil) : [CGXTheme hairlineColor];
+        line.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin;
+        line.frame = CGRectMake(0, 4, 100, 1); v.frame = CGRectMake(0, 0, 100, 9);
+        [v addSubview:line]; it->view = v;
+    } else if ([t isEqual:@"spacer"]) {
+        it = [[[CGXVItem alloc] init] autorelease]; it->kind = CGXVSpace;
+        [self applyBoxProps:p to:it];
+        it->view = [[UIView alloc] initWithFrame:CGRectZero];
+    } else if ([t isEqual:@"icon"]) {
+        it = [[[CGXVItem alloc] init] autorelease]; it->kind = CGXVIcon;
+        it->iconSize = CGXVIconSize(p[@"size"]);
+        UIImageView *iv = [[UIImageView alloc] initWithImage:CGXVIconImage(CGXVStr(p[@"name"]), it->iconSize, CGXVInk(p[@"color"], st.color ?: [CGXTheme answerTextColor]))];
+        iv.contentMode = UIViewContentModeCenter; iv.isAccessibilityElement = NO;
+        it->view = iv;
+    } else if ([t isEqual:@"list"] || [t isEqual:@"ul"] || [t isEqual:@"ol"]) {
+        it = [[[CGXVItem alloc] init] autorelease];
+        it->kind = CGXVStack; it->gap = 6;
+        [self applyBoxProps:p to:it];
+        it->view = [[self boxViewFor:@{} card:NO] retain];
+        NSString *marker = CGXVStr(p[@"marker"]) ?: ([t isEqual:@"ol"] ? @"number" : @"bullet");
+        NSUInteger number = 0;
+        for (id k in kids) {
+            if (_count > CGXVMaxItems) break;
+            NSString *kt = CGXVType(k);
+            if (!kt) continue;
+            if (![kt isEqual:@"list-item"] && ![kt isEqual:@"li"]) { CGXVItem *other = [self item:k style:st depth:depth + 1]; if (other) { [it->kids addObject:other]; [it->view addSubview:other->view]; } continue; }
+            number++;
+            CGXVItem *row = [[[CGXVItem alloc] init] autorelease];
+            row->kind = CGXVRow; row->gap = 6; row->align = [@"start" copy];
+            row->view = [[self boxViewFor:@{} card:NO] retain];
+            if (![marker isEqual:@"none"]) {
+                NSString *m = [marker isEqual:@"number"] || [marker isEqual:@"decimal"] || [marker isEqual:@"ordered"] ? [NSString stringWithFormat:@"%lu.", (unsigned long)number] : [marker isEqual:@"check"] ? @"✓" : [marker isEqual:@"dash"] ? @"–" : @"•";
+                CGXVStyle ms = st; ms.bold = NO; ms.color = [CGXTheme answerSecondaryColor];
+                CGXVItem *mi = [self textItem:@[m] style:ms];
+                if (mi) { mi->fixedW = [m length] > 1 ? MAX(18, CGXVTextWidth(mi->text)) : 14; mi->view.isAccessibilityElement = NO; [_readable removeLastObject]; [row->kids addObject:mi]; [row->view addSubview:mi->view]; }
+            }
+            CGXVItem *content = [self stackFor:CGXVProps(k) kids:CGXVKids(k) style:st depth:depth + 2 card:NO gap:4];
+            content->flex = 1;
+            [row->kids addObject:content]; [row->view addSubview:content->view];
+            [it->kids addObject:row]; [it->view addSubview:row->view];
+        }
+    } else if ([t isEqual:@"table"]) {
+        it = [self tableItem:node];
+    } else if ([t isEqual:@"svg"]) {
+        CGXSVGView *svg = [CGXSVGView viewWithElement:node];
+        if (svg) { it = [[[CGXVItem alloc] init] autorelease]; it->kind = CGXVLeaf; it->view = [svg retain]; }
+    } else if ([t isEqual:@"__chatgptClientDefinedWidget"]) {
+        NSDictionary *w = CGXVDict(_widgets[CGXVStr(p[@"invocationId"]) ?: @""]);
+        NSDictionary *content = CGXVDict(w[@"content"]);
+        if ([CGXChartView canShowChart:content]) {
+            CGXChartView *chart = [[CGXChartView alloc] initWithFrame:CGRectZero];
+            chart.chart = content;
+            it = [[[CGXVItem alloc] init] autorelease]; it->kind = CGXVLeaf; it->view = chart;
+            [_readable addObject:chart.accessibilityLabel ?: @""];
+        } else {
+            CGXVStyle s = st; s.color = [CGXTheme answerSecondaryColor]; s.size = MAX(11, body - 3);
+            it = [self textItem:@[CGXKitL(@"This part of the answer cannot be shown here.")] style:s];
+        }
+    } else if ([t isEqual:@"checkbox"]) {
+        it = [[[CGXVItem alloc] init] autorelease]; it->kind = CGXVCheck;
+        it->checked = CGXVTrue(p[@"checked"]); it->handler = [p[@"onChange"] retain];
+        NSMutableAttributedString *s = [[[NSMutableAttributedString alloc] init] autorelease];
+        for (id k in kids) [self appendInline:k to:s style:st depth:0];
+        if (!s.length && CGXVStr(p[@"label"])) [self appendInline:p[@"label"] to:s style:st depth:0];
+        it->text = [s copy];
+        UIControl *c = [[UIControl alloc] initWithFrame:CGRectZero];
+        UIImageView *box = [[[UIImageView alloc] initWithImage:[self checkImage:it->checked]] autorelease];
+        UILabel *l = [self labelFor:s]; l.isAccessibilityElement = NO; l.userInteractionEnabled = NO;
+        [c addSubview:box]; [c addSubview:l];
+        c.isAccessibilityElement = YES; c.accessibilityLabel = s.string;
+        c.accessibilityTraits = UIAccessibilityTraitButton | (it->checked ? UIAccessibilityTraitSelected : 0);
+        c.accessibilityValue = it->checked ? CGXKitL(@"Checked") : CGXKitL(@"Not checked");
+        c.enabled = it->handler != nil && _script != nil;
+        [c addTarget:self action:@selector(checkTapped:) forControlEvents:UIControlEventTouchUpInside];
+        it->view = c;
+    } else if ([t isEqual:@"button"]) {
+        it = [[[CGXVItem alloc] init] autorelease]; it->kind = CGXVPress; it->props = [p retain];
+        it->handler = [p[@"onClick"] ?: p[@"onPress"] retain];
+        NSString *title = [[self plainOf:node] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+        if (!title.length) title = CGXVStr(p[@"label"]) ?: @"";
+        BOOL block = CGXVTrue(p[@"block"]);
+        NSString *variant = CGXVStr(p[@"variant"]);
+        CGXButton *b = [CGXButton buttonWithStyle:(block ? ([variant isEqual:@"primary"] || [variant isEqual:@"solid"] ? CGXButtonStyleLargeGreen : CGXButtonStyleLarge) : ([variant isEqual:@"primary"] || [variant isEqual:@"solid"] ? CGXButtonStylePillGo : CGXButtonStylePill)) title:CGXDisplayText(title)];
+        NSString *iconName = nil; for (id k in kids) if ([CGXVType(k) isEqual:@"icon"]) { iconName = CGXVStr(CGXVProps(k)[@"name"]); break; }
+        if (iconName) { [b setImage:CGXVIconImage(iconName, block ? 18 : 14, [b titleColorForState:UIControlStateNormal] ?: [CGXTheme answerTextColor]) forState:UIControlStateNormal]; b.imageEdgeInsets = UIEdgeInsetsMake(0, -6, 0, 0); b.titleEdgeInsets = UIEdgeInsetsMake(0, 6, 0, 0); }
+        it->text = [[NSAttributedString alloc] initWithString:title attributes:@{NSFontAttributeName: b.titleLabel.font ?: [UIFont boldSystemFontOfSize:14]}];
+        b.enabled = it->handler != nil && _script != nil;
+        b.accessibilityLabel = title;
+        [b addTarget:self action:@selector(buttonTapped:) forControlEvents:UIControlEventTouchUpInside];
+        it->view = [b retain];
+        [_readable addObject:title];
+    } else if ([t isEqual:@"image"] || [t isEqual:@"img"] || [t isEqual:@"AsyncImage"]) {
+        CGXVStyle s = st; s.color = [CGXTheme answerSecondaryColor]; s.size = MAX(11, body - 3); s.italic = YES;
+        NSString *alt = CGXVStr(p[@"alt"]) ?: CGXKitL(@"Image");
+        it = [self textItem:@[[NSString stringWithFormat:@"[%@]", alt]] style:s];
+    } else {
+        // box, grid-item, list-item outside a list, stack, column, section and anything unknown: a column.
+        it = [self stackFor:p kids:kids style:st depth:depth card:NO gap:0];
+    }
+    if (it && !it->props) it->props = [p retain];
+    return it;
+}
+
+- (UIImage *)checkImage:(BOOL)on {
+    CGFloat s = 22;
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(24, 24), NO, 0);
+    CGContextRef c = UIGraphicsGetCurrentContext();
+    CGRect r = CGRectMake(1, 1, s, s);
+    CGPathRef path = CGXCreateRoundedRectPath(CGRectInset(r, .5f, .5f), 5);
+    if (on) {
+        CGContextSaveGState(c); CGContextAddPath(c, path); CGContextClip(c);
+        CGXDrawVerticalGradient(c, r, @[CGXHex(0x3cb878), CGXHex(0x1f8a57)], nil);
+        CGContextRestoreGState(c);
+        [CGXHex(0x17734a) setStroke]; CGContextAddPath(c, path); CGContextSetLineWidth(c, 1); CGContextStrokePath(c);
+        [[UIColor whiteColor] setStroke]; CGContextSetLineWidth(c, 2.4f); CGContextSetLineCap(c, kCGLineCapRound); CGContextSetLineJoin(c, kCGLineJoinRound);
+        CGContextMoveToPoint(c, 6.5f, 12.5f); CGContextAddLineToPoint(c, 10.5f, 16.5f); CGContextAddLineToPoint(c, 17.5f, 7.5f); CGContextStrokePath(c);
+    } else {
+        CGContextSaveGState(c); CGContextAddPath(c, path); CGContextClip(c);
+        CGXDrawVerticalGradient(c, r, @[[CGXTheme insetSurfaceColor], [CGXTheme cardColor]], nil);
+        CGContextRestoreGState(c);
+        [[CGXTheme cardStrokeColor] setStroke]; CGContextAddPath(c, path); CGContextSetLineWidth(c, 1); CGContextStrokePath(c);
+    }
+    CGPathRelease(path);
+    UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return img;
+}
+
+// A table is the Markdown table (same look, font and wide-table scrolling).
+- (NSString *)markdownOf:(id)node {
+    if ([node isKindOfClass:[NSString class]]) {
+        NSMutableString *s = [[node mutableCopy] autorelease];
+        for (NSString *c in @[@"\\", @"|", @"*", @"_", @"`", @"[", @"]"]) [s replaceOccurrencesOfString:c withString:[@"\\" stringByAppendingString:c] options:0 range:NSMakeRange(0, s.length)];
+        [s replaceOccurrencesOfString:@"\n" withString:@" " options:0 range:NSMakeRange(0, s.length)];
+        return s;
+    }
+    NSString *t = CGXVType(node); NSDictionary *p = CGXVProps(node);
+    NSMutableString *inner = [NSMutableString string];
+    for (id k in CGXVKids(node)) {
+        NSString *part = [self markdownOf:k];
+        if (inner.length && part.length && ![CGXVType(k) isEqual:@"Cite"] && CGXVType(k) && !CGXVInline(k)) [inner appendString:@" "];
+        [inner appendString:part];
+    }
+    if ([t isEqual:@"bold"] || [t isEqual:@"strong"] || [t isEqual:@"title"]) return inner.length ? [NSString stringWithFormat:@"**%@**", inner] : @"";
+    if ([t isEqual:@"italic"] || [t isEqual:@"em"]) return inner.length ? [NSString stringWithFormat:@"*%@*", inner] : @"";
+    if ([t isEqual:@"math"]) return [self markdownOf:CGXMathReadableText(CGXVStr(p[@"value"]) ?: @"")];
+    if ([t isEqual:@"Link"]) {
+        NSDictionary *state = CGXVDict(CGXVDict(_components[CGXVStr(p[@"__resolutionId"]) ?: @""])[@"state"]);
+        NSURL *u = CGXVWebURL(CGXVStr(state[@"url"])) ?: CGXVWebURL(CGXVStr(p[@"url"]));
+        NSString *title = inner.length ? inner : [self markdownOf:CGXVStr(state[@"title"]) ?: u.host ?: @""];
+        return u ? [NSString stringWithFormat:@"[%@](%@)", title, [[u absoluteString] stringByReplacingOccurrencesOfString:@")" withString:@"%29"]] : title;
+    }
+    if ([t isEqual:@"Cite"]) {
+        NSDictionary *state = CGXVDict(CGXVDict(_components[CGXVStr(p[@"__resolutionId"]) ?: @""])[@"state"]);
+        NSArray *items = CGXVArray(state[@"items"]); NSURL *u = CGXVWebURL(CGXVStr(CGXVDict((items.count ? items[0] : nil))[@"url"]));
+        return u ? [NSString stringWithFormat:@" [%@](%@)", [self markdownOf:[self citeLabel:items]], [[u absoluteString] stringByReplacingOccurrencesOfString:@")" withString:@"%29"]] : @"";
+    }
+    if ([t isEqual:@"Entity"] && !inner.length) return [self markdownOf:CGXVStr(p[@"value"]) ?: @""];
+    if ([t isEqual:@"icon"]) {
+        NSString *n = CGXVStr(p[@"name"]);
+        return [n hasPrefix:@"check"] ? @"✓" : [n hasPrefix:@"x"] ? @"✕" : @"";
+    }
+    return inner;
+}
+- (CGXVItem *)tableItem:(id)node {
+    NSMutableArray *rows = [NSMutableArray array]; NSUInteger cols = 0; BOOL header = NO; NSMutableArray *aligns = [NSMutableArray array];
+    for (id r in CGXVKids(node)) {
+        NSString *rt = CGXVType(r);
+        NSArray *rowNodes = ([rt isEqual:@"table-header"] || [rt isEqual:@"table-body"] || [rt isEqual:@"thead"] || [rt isEqual:@"tbody"]) ? CGXVKids(r) : @[r];
+        for (id row in rowNodes) {
+            NSMutableArray *cells = [NSMutableArray array]; BOOL allHeader = YES;
+            for (id c in CGXVKids(row)) {
+                if (!CGXVType(c)) continue;
+                NSDictionary *cp = CGXVProps(c);
+                if (!CGXVTrue(cp[@"header"])) allHeader = NO;
+                NSString *a = CGXVStr(cp[@"align"]);
+                while (aligns.count <= cells.count) [aligns addObject:@""];
+                if ([a isEqual:@"end"] || [a isEqual:@"right"]) aligns[cells.count] = @"r"; else if ([a isEqual:@"center"]) aligns[cells.count] = @"c";
+                [cells addObject:[[self markdownOf:c] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]];
+            }
+            if (!cells.count) continue;
+            if (!rows.count) header = allHeader;
+            cols = MAX(cols, cells.count);
+            [rows addObject:cells];
+        }
+    }
+    if (!rows.count || !cols) return nil;
+    NSMutableString *md = [NSMutableString string];
+    void (^line)(NSArray *) = ^(NSArray *cells) {
+        [md appendString:@"|"];
+        for (NSUInteger i = 0; i < cols; i++) [md appendFormat:@" %@ |", i < cells.count && [cells[i] length] ? cells[i] : @" "];
+        [md appendString:@"\n"];
+    };
+    NSArray *head = header ? rows[0] : [NSArray array];
+    line(head.count ? head : rows[0]);
+    [md appendString:@"|"];
+    for (NSUInteger i = 0; i < cols; i++) { NSString *a = i < aligns.count ? aligns[i] : @""; [md appendString:[a isEqual:@"r"] ? @" ---: |" : [a isEqual:@"c"] ? @" :---: |" : @" --- |"]; }
+    [md appendString:@"\n"];
+    for (NSUInteger r = 1; r < rows.count; r++) line(rows[r]); // the first row is the header either way
+    CGXMarkdownView *m = [[CGXMarkdownView alloc] initWithFrame:CGRectZero];
+    m.markdown = md; m.linkDelegate = self;
+    [_markdowns addObject:m];
+    [_readable addObject:[CGXMarkdownView readableTextFromMarkdown:md]];
+    CGXVItem *it = [[[CGXVItem alloc] init] autorelease]; it->kind = CGXVLeaf; it->view = m;
+    return it;
+}
+
+- (void)clear {
+    for (CGXMarkdownView *m in _markdowns) m.linkDelegate = nil;
+    if (_root) [_root->view removeFromSuperview];
+    [_root release]; _root = nil;
+    [_labels removeAllObjects]; [_markdowns removeAllObjects]; [_readable removeAllObjects];
+    _measuredWidth = 0;
+}
+
+- (void)rebuild {
+    if (_dying) return;
+    [self clear];
+    _count = 0;
+    if (!_rendered.count) { [self setNeedsLayout]; return; }
+    CGXVStyle st = [self bodyStyle];
+    _root = [[CGXVItem alloc] init];
+    _root->kind = CGXVStack; _root->gap = 12;
+    _root->view = [[UIView alloc] initWithFrame:self.bounds];
+    [self addChildren:_rendered to:_root style:st depth:0];
+    if (!_root->kids.count) { _failed = YES; [_root release]; _root = nil; return; }
+    [self addSubview:_root->view];
+    [self setNeedsLayout];
+}
+
+#pragma mark Layout
+
+- (CGFloat)heightForWidth:(CGFloat)width {
+    if (!_root) return 0;
+    if (width == _measuredWidth) return _measuredHeight;
+    CGFloat h = 0; NSUInteger n = 0;
+    for (CGXVItem *k in _root->kids) { h += CGXVHeight(k, CGXVWidthIn(k, width, YES)) + (n++ ? [self gapBefore:k] : 0); }
+    _measuredWidth = width; _measuredHeight = ceil(h);
+    return _measuredHeight;
+}
+// Paragraph rhythm at the top level: a little more air above titles.
+- (CGFloat)gapBefore:(CGXVItem *)k {
+    if (k->kind == CGXVText && ([(UILabel *)k->view accessibilityTraits] & UIAccessibilityTraitHeader)) return 18;
+    if (k->kind == CGXVRule) return 4;
+    return 12;
+}
+- (CGSize)sizeThatFits:(CGSize)size { CGFloat w = size.width > 0 ? size.width : 320; return CGSizeMake(w, [self heightForWidth:w]); }
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    if (_dying || !_root) return;
+    CGFloat w = self.bounds.size.width, y = 0; NSUInteger n = 0;
+    _root->view.frame = self.bounds;
+    for (CGXVItem *k in _root->kids) {
+        if (n++) y += [self gapBefore:k];
+        CGFloat cw = CGXVWidthIn(k, w, YES), ch = CGXVHeight(k, cw);
+        CGXVPlace(k, CGRectMake(0, y, cw, ch));
+        y += ch;
+    }
+}
+
+- (NSString *)readableText { return [_readable componentsJoinedByString:@"\n"]; }
+
+#pragma mark Interaction
+
+- (CGXVItem *)itemForView:(UIView *)v in:(CGXVItem *)it {
+    if (it->view == v) return it;
+    for (CGXVItem *k in it->kids) { CGXVItem *f = [self itemForView:v in:k]; if (f) return f; }
+    return nil;
+}
+- (void)invoke:(id)handler arguments:(NSArray *)args {
+    if (!handler || !_script) return;
+    CGFloat before = _measuredHeight, width = _measuredWidth;
+    if ([_script invoke:handler arguments:args]) {
+        [self run];
+        if (width > 0 && [self heightForWidth:width] != before && [_delegate respondsToSelector:@selector(visualAnswerViewDidChangeHeight:)]) [_delegate visualAnswerViewDidChangeHeight:self];
+        [self setNeedsLayout];
+    }
+}
+- (void)checkTapped:(UIControl *)c {
+    CGXVItem *it = _root ? [self itemForView:c in:_root] : nil;
+    if (it) [self invoke:it->handler arguments:@[@(!it->checked)]];
+}
+- (void)buttonTapped:(UIButton *)b {
+    CGXVItem *it = _root ? [self itemForView:b in:_root] : nil;
+    if (it) [self invoke:it->handler arguments:@[]];
+}
+- (void)copyText:(NSString *)text {
+    if (![text isKindOfClass:[NSString class]]) return;
+    if ([_delegate respondsToSelector:@selector(visualAnswerView:didCopyText:)]) { [_delegate visualAnswerView:self didCopyText:text]; return; }
+    [UIPasteboard generalPasteboard].string = text;
+    UIView *host = self.window ?: self;
+    [CGXHUD showText:CGXKitL(@"Copied") kind:CGXHUDDone inView:host seconds:0];
+}
+
+- (NSArray *)linksIn:(NSAttributedString *)s {
+    NSMutableArray *out = [NSMutableArray array];
+    if (!s.length) return out;
+    [s enumerateAttribute:CGXVLinkAttribute inRange:NSMakeRange(0, s.length) options:0 usingBlock:^(id value, NSRange range, BOOL *stop) {
+        for (NSDictionary *l in CGXVArray(value)) if (![out containsObject:l]) [out addObject:l];
+    }];
+    return out;
+}
+- (void)selectLink:(NSDictionary *)l { if ([_delegate respondsToSelector:@selector(visualAnswerView:didSelectLinkURL:title:)]) [_delegate visualAnswerView:self didSelectLinkURL:l[@"url"] title:l[@"title"]]; }
+
+// Taps on a paragraph with links; controls (checkboxes, buttons) and tables keep theirs.
+- (UILabel *)linkLabelAt:(UIGestureRecognizer *)g {
+    for (UILabel *l in _labels) {
+        if (!l.window || l.hidden || !CGRectContainsPoint(l.bounds, [g locationInView:l])) continue;
+        return [self linksIn:l.attributedText].count ? l : nil;
+    }
+    return nil;
+}
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)g shouldReceiveTouch:(UITouch *)touch {
+    for (UIView *v = touch.view; v && v != self; v = v.superview) if ([v isKindOfClass:[UIControl class]] || [v isKindOfClass:[CGXMarkdownView class]] || [v isKindOfClass:[CGXChartView class]]) return NO;
+    return YES;
+}
+- (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)g { return g != _tap || [self linkLabelAt:g] != nil; }
+- (void)tapped:(UITapGestureRecognizer *)g {
+    UILabel *l = [self linkLabelAt:g];
+    if (l) {
+        NSArray *links = [self linksIn:l.attributedText];
+        if (links.count == 1) { [self selectLink:links[0]]; return; }
+        [_choice release]; _choice = [links copy];
+        UIActionSheet *sheet = [[[UIActionSheet alloc] initWithTitle:CGXKitL(@"Links") delegate:self cancelButtonTitle:nil destructiveButtonTitle:nil otherButtonTitles:nil] autorelease];
+        for (NSDictionary *x in links) [sheet addButtonWithTitle:x[@"title"]];
+        sheet.cancelButtonIndex = [sheet addButtonWithTitle:CGXKitL(@"Cancel")];
+        [sheet showFromRect:[self convertRect:l.bounds fromView:l] inView:self animated:YES];
+    }
+}
+- (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {
+    if (index != sheet.cancelButtonIndex && index >= 0 && (NSUInteger)index < _choice.count) [self selectLink:_choice[(NSUInteger)index]];
+}
+- (void)markdownView:(CGXMarkdownView *)view didSelectLinkURL:(NSURL *)url title:(NSString *)title { [self selectLink:@{@"url": url, @"title": title ?: url.absoluteString}]; }
+@end
