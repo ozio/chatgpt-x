@@ -50,7 +50,7 @@
 #import "CGXCodeBlockView.h"
 #import "CGXDiffViewController.h"
 
-static NSString *CGXCxComputer(void) { return CGXKitL(@"MacBook Pro (Nikolai)"); }
+static NSString *CGXCxComputer(void) { return CGXKitL(@"MacBook Pro (Anna)"); }
 
 static UIBarButtonItem *CGXCxGlyphItem(NSString *glyph, id target, SEL action, NSString *label) {
     UIBarButtonItem *i = [[[UIBarButtonItem alloc] initWithImage:[CGXGlyph imageNamed:glyph size:20 color:[UIColor whiteColor]] style:UIBarButtonItemStyleBordered target:target action:action] autorelease];
@@ -816,7 +816,7 @@ static CGFloat CGXCxHeight(UIView *v, CGFloat w) {
 @implementation CGXGalleryCxProfileHeader
 - (id)initWithFrame:(CGRect)f {
     if ((self = [super initWithFrame:f])) {
-        _account = [[CGXAccountHeaderView alloc] initWithFrame:CGRectZero]; _account.name = @"Nikolai Solovev"; _account.email = CGXKitL(@"Codex since March 2026"); _account.planTitle = @"Pro";
+        _account = [[CGXAccountHeaderView alloc] initWithFrame:CGRectZero]; _account.name = CGXKitL(@"Anna Smirnova"); _account.email = CGXKitL(@"Codex since March 2026"); _account.planTitle = @"Pro";
         _stats = [[CGXStatsRowView alloc] initWithFrame:CGRectZero];
         _stats.items = [NSArray arrayWithObjects:[CGXStatItem itemWithValue:@"128" caption:CGXKitL(@"tasks") tint:CGXStatPlain], [CGXStatItem itemWithValue:@"9" caption:CGXKitL(@"days in a row") tint:CGXStatPlain], [CGXStatItem itemWithValue:@"+12 480" caption:CGXKitL(@"added") tint:CGXStatAdded], [CGXStatItem itemWithValue:@"−3 210" caption:CGXKitL(@"removed") tint:CGXStatRemoved], nil];
         _chart = [[CGXChartPartView alloc] initWithFrame:CGRectZero]; _chart.title = CGXKitL(@"Tokens this week, thousands");
