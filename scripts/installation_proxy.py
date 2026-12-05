@@ -50,6 +50,7 @@ class Proxy:
             'instproxy_client_free': ([p], C.c_int),
             'instproxy_lookup': ([p, C.POINTER(C.c_char_p), p, pp], C.c_int),
             'instproxy_browse': ([p, p, pp], C.c_int),
+            'instproxy_install': ([p, C.c_char_p, p, p, p], C.c_int),
             'instproxy_uninstall': ([p, C.c_char_p, p, p, p], C.c_int),
         }
         for name, (args, result) in declarations.items():
@@ -110,6 +111,15 @@ class Proxy:
         # Browse works on the accepted iOS6 installation proxy as well as newer
         # library versions, and requests only three public registration fields.
         return self.apps().get(BUNDLE)
+
+    def install(self, staging_path):
+        options = self.plist.plist_new_dict()
+        try:
+            self.check(self.plist.plist_dict_set_item(options, b'PackageType', self.plist.plist_new_string(b'Customer')))
+            self.check(self.lib.instproxy_install(self.client, staging_path.encode(), options, None, None))
+            return {'installed': True, 'stagingPath': staging_path}
+        finally:
+            self.plist.plist_free(options)
 
     def uninstall(self, expected_container):
         expected_container = container_path(expected_container)

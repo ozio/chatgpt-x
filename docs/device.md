@@ -27,8 +27,10 @@ make phone-restart    # one cold launch, keeping a supplied draft
   read it (`ios/api/codex/pair/CGXCodexPairAgent.h`). The key lives in the agent's
   memory: after the phone restarts, forget the local setup and pair again.
 
-The tool checks for one exact device identity, `iPhone5,2` / iOS 6.1.4 / 10B350,
-in `EXPECTED` in `scripts/phone.py`. Change it for your own phone.
+The tool matches USB devices against `SUPPORTED_DEVICES` in `scripts/phone.py`.
+It accepts `iPhone5,2` / iOS 6.1.4 / 10B350 and `iPad2,5` / iOS 6.1.3 / 10B329.
+Use `--udid` to select the intended device when multiple supported devices are
+connected.
 
 ## Private configuration
 
@@ -46,6 +48,11 @@ The SSH alias must point to loopback through a UDID-bound `iproxy`, use strict
 host-key checking and have no ProxyJump or ProxyCommand. Before any install, the
 tool reads the USB identity and checks that the phone-side helper reports the same
 UDID, hardware and OS.
+
+For the configured iPad, pass its separate profile with
+`make phone-doctor PHONE_ARGS='--profile .private/ipad.json'`. Run the
+UDID-bound USB forward to port 22 with the loopback port from that profile's
+SSH configuration. This profile uses local port 2225.
 
 ## What an update does
 

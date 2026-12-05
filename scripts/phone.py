@@ -7,8 +7,17 @@ from pathlib import Path
 from installation_proxy import Proxy
 R=Path(__file__).resolve().parents[1]
 BUNDLE='io.ozio.chatgptx'
-EXPECTED={'ProductType':'iPhone5,2','ProductVersion':'6.1.4','BuildVersion':'10B350'}
+SUPPORTED_DEVICES=[
+ {'ProductType':'iPhone5,2','ProductVersion':'6.1.4','BuildVersion':'10B350'},
+ {'ProductType':'iPad2,5','ProductVersion':'6.1.3','BuildVersion':'10B329'},
+]
+IDENTITY_KEYS=('ProductType','ProductVersion','BuildVersion')
 sha=lambda p:hashlib.sha256(Path(p).read_bytes()).hexdigest()
+
+def png_dimensions(path):
+ header=Path(path).read_bytes()[:24]
+ if len(header)<24 or header[:8]!=b'\x89PNG\r\n\x1a\n' or header[12:16]!=b'IHDR':raise RuntimeError('Invalid PNG screenshot')
+ return int.from_bytes(header[16:20],'big'),int.from_bytes(header[20:24],'big')
 
 def private_json(path,value):
  path=Path(path);path.parent.mkdir(parents=True,exist_ok=True,mode=0o700)
@@ -38,9 +47,9 @@ def device_identity(requested=None):
  devices=subprocess.check_output(['idevice_id','-l'],text=True).splitlines();found=[]
  for u in devices:
   if requested and u!=requested:continue
-  d={k:subprocess.check_output(['ideviceinfo','-u',u,'-k',k],text=True).strip() for k in EXPECTED}
-  if d==EXPECTED:found.append((u,d))
- if len(found)!=1:raise RuntimeError('Connect exactly one selected iPhone5,2 / iOS6.1.4 over USB')
+  d={k:subprocess.check_output(['ideviceinfo','-u',u,'-k',k],text=True).strip() for k in IDENTITY_KEYS}
+  if d in SUPPORTED_DEVICES:found.append((u,d))
+ if len(found)!=1:raise RuntimeError('Connect exactly one supported device (iPhone5,2/6.1.4 or iPad2,5/6.1.3) over USB (use --udid if multiple are connected)')
  return found[0]
 
 def build_helper(output):
@@ -62,7 +71,10 @@ def next_build():
  return max(numbers,default=0)+1
 
 def build(output=None):
- n=next_build();o=Path(output).resolve() if output else R/'.artifacts/phone-theos-20261110'/('ordinary'+str(n))
+ n=next_build();builds=R/'.artifacts/phone-theos-20261110'
+ # A leftover folder without a readable ChatGPTX.app (failed or foreign build) still owns its number.
+ while not output and (builds/('ordinary'+str(n))).exists():n+=1
+ o=Path(output).resolve() if output else builds/('ordinary'+str(n))
  subprocess.run([sys.executable,str(R/'scripts/build-chat.py'),'--output',str(o),'--build-number',str(n)],cwd=R,check=True)
  require_current(o);private_json(R/'.private/phone-latest-build.json',{'package':str(o)})
  return o
@@ -99,12 +111,12 @@ class Phone:
   if fence.exists():raise RuntimeError('An existing device operation is unresolved; inspect its checkpoint')
   with (lockdir/(hashlib.sha256(self.udid.encode()).hexdigest()+'.lock')).open('a') as lock:
    fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-   if self.remote(['uname','-m']).strip()!=EXPECTED['ProductType']:raise RuntimeError('SSH device differs from selected USB hardware')
+   if self.remote(['uname','-m']).strip()!=self.identity['ProductType']:raise RuntimeError('SSH device differs from selected USB hardware')
    self.remote(['mkdir','-m','700',self.stage]);self.save('connected')
    try:
     h=build_helper(self.output/'helper-build');self.copy(h,self.profile['host']+':'+self.stage+'/check');self.remote(['chmod','700',self.stage+'/check'])
     actual=self.helper('identity')
-    if actual.get('udid')!=self.udid.lower() or any(actual.get(k)!=v for k,v in EXPECTED.items()):raise RuntimeError('USB and SSH device identities differ')
+    if actual.get('udid')!=self.udid.lower() or any(actual.get(k)!=v for k,v in self.identity.items()):raise RuntimeError('USB and SSH device identities differ')
     yield self
    finally:
     self.remote(['rm','-rf','--',self.stage]);self.receipt['stageRemoved']=True
@@ -131,7 +143,8 @@ class Phone:
  def touch(self,observation,frames,coordinates):
   oldpath=Path(observation);old=json.loads(oldpath.read_text());shot=old.get('lastScreenshot',{})
   if old.get('udid')!=self.udid or shot.get('used') or not 0<=time.time()-shot.get('at',0)<=30:raise RuntimeError('A fresh unused screenshot observation is required')
-  if sha(shot['file'])!=shot['sha256'] or any(not(0<=c['x']<640 and 0<=c['y']<1136) for f in frames for c in f['contacts']):raise RuntimeError('Screenshot/coordinates invalid')
+  width,height=png_dimensions(shot['file'])
+  if sha(shot['file'])!=shot['sha256'] or any(not(0<=c['x']<width and 0<=c['y']<height) for f in frames for c in f['contacts']):raise RuntimeError('Screenshot/coordinates invalid')
   target=getattr(getattr(self,'args',None),'foreground_bundle',None)or BUNDLE
   if target not in [BUNDLE,'com.apple.mobilesafari','com.apple.mobilemail','com.apple.mobileslideshow']:raise RuntimeError('Unsupported foreground bundle')
   if self.helper('state')['frontmostBundle']!=target or (target!=BUNDLE and shot.get('frontmostBundle')!=target):raise RuntimeError('Observed app must still be foreground')
@@ -278,14 +291,29 @@ class Phone:
   digest=hashlib.sha256(text.encode()).hexdigest()
   if native.get('request',{}).get('textSHA256')!=digest:raise RuntimeError('Rejected request fingerprints differ')
   return {'schema':1,'conversationId':None,'text':text,'textSHA256':digest}
+ def install_ipa(self,package):
+  has_appinst=subprocess.run([*self.ssh,'test -x /usr/bin/appinst'],env=self.env,stdin=subprocess.DEVNULL,capture_output=True,timeout=15).returncode==0
+  if has_appinst:
+   remote=self.stage+'/app.ipa';self.copy(Path(package)/'ChatGPTX.ipa',self.profile['host']+':'+remote)
+   return self.remote(['/usr/bin/appinst',remote],timeout=150)
+  name='chatgptx-'+uuid.uuid4().hex+'.ipa'
+  staging_rel='PublicStaging/'+name
+  staging_abs='/var/mobile/Media/'+staging_rel
+  self.remote(['mkdir','-p','/var/mobile/Media/PublicStaging'])
+  self.copy(Path(package)/'ChatGPTX.ipa',self.profile['host']+':'+staging_abs)
+  self.remote(['chown','mobile:mobile',staging_abs])
+  try:
+   with Proxy(self.udid) as p:res=p.install(staging_rel)
+   return json.dumps(res)+'\n'
+  finally:
+   self.remote(['rm','-f','--',staging_abs])
  def first_install(self,package,meta):
   # First install of this bundle ID: there is no session, draft or private data to preserve.
   pending=R/'.private/phone-active-install.json'
-  remote=self.stage+'/app.ipa';self.copy(Path(package)/'ChatGPTX.ipa',self.profile['host']+':'+remote)
   require_current(package,allow_acceptance=bool(getattr(getattr(self,'args',None),'acceptance',False)))
   self.receipt.update(firstInstall=True,package=str(package),packageSHA256=meta['ipaSHA256'],installDispatched=True);self.save('install-dispatched')
   private_json(pending,{'checkpoint':str(self.output/'deployment.json'),'package':str(package),'udid':self.udid})
-  log=self.remote(['/usr/bin/appinst',remote],timeout=150);(self.output/'install.log').write_text(log)
+  log=self.install_ipa(package);(self.output/'install.log').write_text(log)
   current=self.own();self.verify_files(current,package,meta);pending.unlink();self.save('first-install-verified')
   self.remote(['su','mobile','-c',shlex.join(['/usr/bin/uiopen','chatgptx-auth://open'])]);time.sleep(4);self.capture('screen.png')
   return {'build':current['CFBundleVersion'],'firstInstall':True,'signInRequired':True,'screenshot':str(self.output/'screen.png')}
@@ -330,10 +358,9 @@ class Phone:
   backup=self.output/'private-data.tar';self.copy(self.profile['host']+':'+archive,backup);backup.chmod(0o600)
   self.receipt['privateDataBackup']={'archive':str(backup),'sha256':sha(backup),'bytes':backup.stat().st_size}
   self.save('private-data-backed-up')
-  remote=self.stage+'/app.ipa';self.copy(Path(package)/'ChatGPTX.ipa',self.profile['host']+':'+remote)
   require_current(package,allow_acceptance=bool(getattr(getattr(self,'args',None),'acceptance',False))) # Last check immediately before device mutation.
   self.receipt['installDispatched']=True;self.save('install-dispatched');private_json(pending,{'checkpoint':str(self.output/'deployment.json'),'package':str(package),'udid':self.udid})
-  log=self.remote(['/usr/bin/appinst',remote],timeout=150);(self.output/'install.log').write_text(log)
+  log=self.install_ipa(package);(self.output/'install.log').write_text(log)
   current=self.own();self.verify_files(current,package,meta);self.receipt['installerReturned']=True;self.save('installed-bytes-verified');pending.unlink()
   docs=current['Path'].removesuffix('/ChatGPTX.app')+'/Documents'
   if draft:
