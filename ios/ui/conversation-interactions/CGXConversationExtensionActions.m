@@ -31,6 +31,8 @@ static NSString *const kPlaybackChanged = @"CGXMediaPlaybackDidChangeNotificatio
         [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(playbackChanged:) name:kPlaybackChanged object:nil]; } return self;
 }
 - (void)say:(NSString *)text { UIViewController *p = [_host interactionPresenter]; CGXSay(p.view.window ?: p.view, text); }
+// A finished action ("Copied"): the check HUD, as every other copy in the app.
+- (void)sayDone:(NSString *)text { UIViewController *p = [_host interactionPresenter]; [CGXHUD showText:text kind:CGXHUDDone inView:(p.view.window ?: p.view) seconds:0]; }
 - (void)addPlusItems:(NSMutableArray *)items actions:(NSMutableArray *)actions {
     for (NSArray *entry in @[@[@"suggestions", @"compose.suggestions", CGXL(@"Conversation starters"), @"compose", @(CGXTileGreen)],
                             @[@"autocomplete", @"compose.autocomplete.get", CGXL(@"Complete my draft"), @"compose", @(CGXTileTeal)],
@@ -61,7 +63,7 @@ static NSString *const kPlaybackChanged = @"CGXMediaPlaybackDidChangeNotificatio
     NSUInteger life = _life, gen = CGXOperationContextGeneration(_core);
     [_core perform:@"chat.copyMarkdown" parameters:@{@"markdown":r[@"text"]} event:nil completion:^(NSDictionary *v, NSError *e) {
         if (!_host || life != _life || gen != CGXOperationContextGeneration(_core)) return;
-        if (e) [self say:CGXOperationErrorText(e)]; else if ([v[@"markdown"] isKindOfClass:NSString.class]) { UIPasteboard.generalPasteboard.string = v[@"markdown"]; [self say:CGXL(@"Copied")]; }
+        if (e) [self say:CGXOperationErrorText(e)]; else if ([v[@"markdown"] isKindOfClass:NSString.class]) { UIPasteboard.generalPasteboard.string = v[@"markdown"]; [self sayDone:CGXL(@"Copied")]; }
     }];
 }
 - (BOOL)performMore:(NSString *)title row:(NSDictionary *)r {
