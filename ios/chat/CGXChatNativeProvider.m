@@ -153,7 +153,7 @@ static BOOL PlanFilesMatch(NSArray*identifiers,NSDictionary*conversation,NSStrin
  if(![_preparation beginAttempt:_nonce context:pc]){[self finish:nil error:CGXAPIError(@"capability_unavailable",@"none")];return;}[self phase:@"preparing_sentinel"];
 }
 - (void)tick:(NSTimer*)t{
- (void)t;if(![self current]){if(_reply)[self finish:nil error:CGXAPIError(@"stale_context",_dispatched?@"possible":@"none")];return;}if(Clock()-_began>240){[self finish:nil error:CGXAPIError(@"timeout",_dispatched?@"possible":@"none")];return;}
+ (void)t;if(![self current]){if(_reply)[self finish:nil error:CGXAPIError(@"stale_context",_dispatched?@"possible":@"none")];return;}if(!_recoveringPartial&&Clock()-_began>240){[self finish:nil error:CGXAPIError(@"timeout",_dispatched?@"possible":@"none")];return;} // recovery has its own deadline
  if(_recoveringPartial){if(Clock()>=_recoveryDeadline){_timings[@"recoveryDeadlineExpired"]=@YES;[self finish:nil error:CGXAPIError(_readbackIssue,@"possible")];return;}if(!_readInFlight&&_nextReadbackAt>=0&&Clock()>=_nextReadbackAt){_nextReadbackAt=-1;[self readback];}return;}
  if(!_preparing&&!_dispatched&&!_networkTask)[self advance];if(![self current]||!_preparing||_networkTask)return;
  NSDictionary*s=[_preparation pollAttempt:_nonce context:[self preparationContext]];
