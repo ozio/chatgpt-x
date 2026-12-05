@@ -6,5 +6,6 @@
 // iOS 6 requires the native UITableViewController owner; addSubview alone does
 // not wire the gesture. Attaches a child controller once, preserving the app's
 // table, delegate/dataSource and placement. The parent owns the child.
+// Hosts the control through a child UITableViewController; a table that is the parent's own view is moved into a container first.
 - (void)attachToTableView:(UITableView*)table inViewController:(UIViewController*)parent;
 @end

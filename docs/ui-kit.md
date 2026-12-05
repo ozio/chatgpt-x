@@ -721,7 +721,9 @@ linked by the harness), unrelated to this change — every kit file compiled.
 `CGXRefreshControl` wraps the native iOS 6 `UIRefreshControl`: idle, refreshing,
 blocked during local mutations. It uses the kit jade tint, text-size font and
 localized English/Russian labels, updates on appearance/text-size changes, and
-reports pulls through `UIControlEventValueChanged`. The app owns requests and
+reports pulls through `UIControlEventValueChanged`. `attachToTableView:inViewController:`
+also takes a table that is the controller's own view (`CGXGridViewController`): it
+moves the table into a plain container first, since a view belongs to one controller. The app owns requests and
 calls `endRefreshing`; the kit performs no I/O. The conversation screen uses `attachToTableView:inViewController:`. This kit
 helper supplies a native child `UITableViewController`, required for the gesture
 on iOS 6; simply adding the control as a subview renders it but does not fire

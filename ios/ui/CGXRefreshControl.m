@@ -16,6 +16,12 @@
 - (void)attachToTableView:(UITableView*)table inViewController:(UIViewController*)parent {
     if(_attached||!table||!parent)return;
     id<UITableViewDelegate> delegate=table.delegate;id<UITableViewDataSource> source=table.dataSource;
+    // A view belongs to one controller: when the table is the parent's own view (CGXGridViewController),
+    // give the parent a plain container holding it before the hosting table controller takes the table.
+    if(parent.isViewLoaded&&parent.view==table){
+        UIView *box=[[[UIView alloc]initWithFrame:table.frame]autorelease];box.autoresizingMask=table.autoresizingMask;box.backgroundColor=table.backgroundColor;
+        parent.view=box;table.frame=box.bounds;table.autoresizingMask=UIViewAutoresizingFlexibleWidth|UIViewAutoresizingFlexibleHeight;[box addSubview:table];
+    }
     UITableViewController *host=[[[UITableViewController alloc]initWithStyle:table.style]autorelease];
     [parent addChildViewController:host];host.tableView=table;(void)host.view;
     table.delegate=delegate;table.dataSource=source;host.refreshControl=self;
