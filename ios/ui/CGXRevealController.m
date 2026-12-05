@@ -111,7 +111,7 @@ NSString *const CGXRevealControllerLayoutDidChangeNotification = @"CGXRevealCont
     BOOL pinned = sz.width > sz.height;
     if (pinned) {
         _open = NO;
-        _divider.hidden = NO;
+        _divider.alpha = 1;
         _divider.frame = CGRectMake(_drawerWidth, 0, 1, sz.height);
         _drawer.view.hidden = NO;
         _drawer.view.frame = CGRectMake(0, 0, _drawerWidth, sz.height);
@@ -122,10 +122,13 @@ NSString *const CGXRevealControllerLayoutDidChangeNotification = @"CGXRevealCont
         _front.view.userInteractionEnabled = YES;
         _front.view.accessibilityElementsHidden = NO;
     } else {
-        _divider.hidden = YES;
         _frontContainer.frame = CGRectMake(0, 0, sz.width, sz.height);
         _drawer.view.hidden = !_open;
         _drawer.view.frame = CGRectMake(_open ? 0 : -_drawerWidth - 12, 0, _drawerWidth, sz.height);
+        // The divider rides the column's edge and fades (alpha, not hidden, so a
+        // rotation animates it with the column instead of leaving it in place).
+        _divider.frame = CGRectMake(CGRectGetMaxX(_drawer.view.frame), 0, 1, sz.height);
+        _divider.alpha = 0;
         _drawer.view.layer.shadowOpacity = _open ? .65 : 0;
         _drawer.view.layer.shadowPath = [UIBezierPath bezierPathWithRect:_drawer.view.bounds].CGPath;
         _drawer.view.accessibilityElementsHidden = !_open;
