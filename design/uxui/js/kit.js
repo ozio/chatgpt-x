@@ -3,7 +3,10 @@
   'use strict';
   var K = window.K = {};
   K.touch = 'ontouchstart' in window;
-  K.pad = false;
+  /* ipad.html sets <html class="pad">: popovers, form sheets, split view */
+  K.pad = /\bpad\b/.test(document.documentElement.className);
+  K.dev = K.pad ? 'iPad' : 'iPhone'; /* device name in copy */
+  K.lastTap = null; /* the control that opened a sheet anchors its popover on iPad */
 
   /* ---------- DOM helpers ---------- */
   K.h = function (tag, cls, html) {
@@ -63,7 +66,7 @@
     if (el._hold) {
       active.hold = setTimeout(function () {
         if (!active || active.el !== el || active.moved) return;
-        var pt = { x: active.x, y: active.y }; clearTimeout(active.timer); active = null; el.classList.remove('pressed'); el._hold(el, pt);
+        var pt = { x: active.x, y: active.y }; clearTimeout(active.timer); active = null; el.classList.remove('pressed'); K.lastTap = el; el._hold(el, pt);
       }, 480);
     }
   }
@@ -91,6 +94,7 @@
       if (keep) a.el.classList.add('selected');
       a.el.classList.remove('pressed');
     }, keep ? 40 : 110);
+    K.lastTap = a.el;
     a.el._tap(a.el, a);
   }
   function cancel() { if (active) { clearTimeout(active.timer); clearTimeout(active.hold); active.el.classList.remove('pressed'); active = null; } }
@@ -150,7 +154,7 @@
   /* ---------- Bar buttons ---------- */
   K.bbtn = function (spec) {
     var cls = 'bbtn' + (spec.style ? ' ' + spec.style : '') + (spec.icon ? ' icon' : '') + (spec.back ? ' back' : '');
-    var b = K.h('div', cls, spec.icon ? spec.icon : '<span>' + K.esc(spec.title) + '</span>');
+    var b = K.h('div', cls, spec.icon ? spec.icon : '<span>' + (spec.html || K.esc(spec.title)) + '</span>');
     K.tap(b, function () { if (spec.action) spec.action(b); }, { instant: true });
     if (spec.disabled) K.disable(b, true);
     return b;
@@ -183,6 +187,8 @@
       if (bt.length > 11) bt = 'Назад';
       l.appendChild(K.bbtn({ title: bt, back: true, action: function () { self.pop(); } }));
     }
+    if (s.left2) l.appendChild(K.bbtn(s.left2)); /* iPad: a second left item, e.g. [☰][Авто ▾] */
+    if (s.right2) r.appendChild(K.bbtn(s.right2)); /* iPad: a second right item, e.g. [⋯][✎] */
     if (s.right) r.appendChild(K.bbtn(s.right));
     if (s.titleView) { t.innerHTML = ''; t.className += ' tv'; t.appendChild(s.titleView); }
     layer.appendChild(l); layer.appendChild(t); layer.appendChild(r);
@@ -456,7 +462,8 @@
 
   /* Action sheet; on iPad with an anchor it becomes a popover. */
   K.sheet = function (opts) {
-        var ov = K.overlay();
+    if (K.pad) return K.popSheet(opts);
+    var ov = K.overlay();
     var dim = K.h('div', 'dim plain');
     var sh = K.h('div', 'sheet');
     if (opts.title) sh.appendChild(K.h('div', 's-title', opts.title));
@@ -511,6 +518,7 @@
 
   /* Activity grid (UIActivityViewController look): items {icon, title, on, action}. */
   K.actGrid = function (opts) {
+    if (K.pad) return K.popGrid(opts);
     var ov = K.overlay();
     var dim = K.h('div', 'dim plain');
     var g = K.h('div', 'actgrid');
@@ -533,6 +541,96 @@
     return { close: close };
   };
 
+  /* ---------- iPad: UIPopoverController (stock iOS 6 navy frame) ---------- */
+  /* Anchor: opts.anchor, else the control just tapped, else centred without an arrow
+     (UIActionSheet -showInView: on iPad). content: element. */
+  function anchorOf(a) {
+    a = a || K.lastTap;
+    if (!a || !K.inDoc(a)) return null;
+    var r = a.getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    if (K.closest(a, 'alert') || K.closest(a, 'popover')) return null;
+    return r;
+  }
+  K.popover = function (anchor, content, opts) {
+    opts = opts || {};
+    var ov = K.overlay();
+    var catcher = K.h('div', 'dim clear');
+    var p = K.h('div', 'popover' + (opts.cls ? ' ' + opts.cls : ''));
+    var arrow = K.h('div', 'arrow');
+    if (opts.title) p.appendChild(K.h('div', 'pop-bar', K.esc(opts.title)));
+    var inner = K.h('div', 'pop-inner');
+    inner.appendChild(content);
+    p.appendChild(inner); p.appendChild(arrow);
+    p.style.width = (opts.width || 320) + 'px';
+    ov.appendChild(catcher); ov.appendChild(p);
+    var o = ov.getBoundingClientRect(), W = ov.offsetWidth, H = ov.offsetHeight;
+    var maxH = H - 40 - (opts.title ? 40 : 0);
+    if (inner.offsetHeight > maxH) { inner.style.height = maxH + 'px'; inner.classList.add('scroll-y'); }
+    var w = p.offsetWidth, h = p.offsetHeight, r = anchorOf(anchor), left, top, side = 'none', M = 10, A = 13;
+    if (r) {
+      var ax = r.left - o.left + r.width / 2, ay = r.top - o.top + r.height / 2;
+      var room = { down: H - (r.bottom - o.top) - A - M, up: r.top - o.top - A - M - 20, right: W - (r.right - o.left) - A - M };
+      if (r.width > 200 && room.right >= w && r.height < 80) side = 'left';       /* table row: to its right */
+      else if (room.down >= h) side = 'up';
+      else if (room.up >= h) side = 'down';
+      else if (room.right >= w) side = 'left';
+      else side = 'up';
+      if (side === 'up' || side === 'down') {
+        left = Math.max(M, Math.min(W - w - M, ax - w / 2));
+        top = side === 'up' ? r.bottom - o.top + A : r.top - o.top - A - h;
+        arrow.style.left = Math.max(22, Math.min(w - 22, ax - left)) + 'px';
+      } else {
+        left = Math.max(M, Math.min(W - w - M, r.right - o.left + A - (r.width > 200 ? 40 : 0)));
+        top = Math.max(M + 20, Math.min(H - h - M, ay - h / 2));
+        arrow.style.top = Math.max(22, Math.min(h - 22, ay - top)) + 'px';
+      }
+    } else { left = Math.round((W - w) / 2); top = Math.round((H - h) / 2); }
+    p.style.left = Math.round(left) + 'px'; p.style.top = Math.round(Math.max(M, top)) + 'px';
+    arrow.className = 'arrow ' + side;
+    if (side === 'up' && opts.title) arrow.className += ' on-bar';
+    K.reflow(p);
+    p.classList.add('show');
+    var closed = false;
+    function close(cb) {
+      if (closed) return; closed = true;
+      p.classList.remove('show');
+      setTimeout(function () { if (p.parentNode) ov.removeChild(p); if (catcher.parentNode) ov.removeChild(catcher); if (cb) cb(); if (opts.onClose) opts.onClose(); }, 200);
+    }
+    K.tap(catcher, function () { close(opts.onCancel); }, { instant: true });
+    return { close: close, el: p };
+  };
+  /* UIActionSheet on iPad: its buttons inside a popover, no Cancel (tap outside cancels).
+     A sheet whose buttons carry checkmarks is a picker: a white table in the popover. */
+  K.popSheet = function (opts) {
+    var pop, list = (opts.buttons || []).some(function (b) { return b.check != null; });
+    var box = K.h('div', list ? 'pop-list' : 'pop-sheet');
+    if (opts.title && !list) box.appendChild(K.h('div', 's-title', opts.title));
+    (opts.buttons || []).forEach(function (b) {
+      var be = list
+        ? K.h('div', 'pl-row' + (b.check ? ' checked' : ''), K.esc(b.title) + '<span class="check"></span>')
+        : K.h('div', 's-btn' + (b.red ? ' red' : ''), K.esc(b.title));
+      K.tap(be, function () { pop.close(); if (b.action) setTimeout(b.action, 120); }, { instant: true });
+      box.appendChild(be);
+    });
+    if (opts.title && list) box.appendChild(K.h('div', 'pl-foot', opts.title));
+    pop = K.popover(opts.anchor, box, { width: opts.width || (list ? 320 : 300), title: list ? (opts.popTitle || null) : null, onCancel: opts.onCancel, cls: list ? 'has-list' : 'has-sheet' });
+    return pop;
+  };
+  /* UIActivityViewController on iPad: the icon grid sits on the popover glass. */
+  K.popGrid = function (opts) {
+    var pop, g = K.h('div', 'pop-grid');
+    if (opts.title) g.appendChild(K.h('div', 'ag-title', K.esc(opts.title)));
+    opts.items.forEach(function (it) {
+      var e = K.h('div', 'ag-item' + (it.on ? ' on' : ''), it.icon + '<div>' + K.esc(it.title) + '</div>');
+      K.tap(e, function () { pop.close(); if (it.action) setTimeout(it.action, 200); }, { instant: true });
+      g.appendChild(e);
+    });
+    var n = Math.min(4, opts.items.length);
+    pop = K.popover(opts.anchor, g, { width: Math.max(260, n * 80 + 28), cls: 'has-grid' });
+    return pop;
+  };
+
   /* HUD: transient confirmation, or a busy HUD that later resolves. */
   K.hud = function (text, kind, ms) {
     var ov = K.overlay();
@@ -551,20 +649,47 @@
     };
   };
 
-  /* Modal presentation: full-screen slide-up (or fade) on iPhone. */
+  /* Modal presentation: full-screen slide-up (or fade) on iPhone; form sheet on iPad
+     (opts.full / opts.fade keep it full-screen: voice, lightbox, scanner). */
   K.present = function (nav, opts) {
     opts = opts || {};
     var main = K.main();
-    var box = K.h('div', 'modal' + (opts.fade ? ' fade' : ''));
-    box.appendChild(nav.el || nav);
-    main.appendChild(box);
-    K.reflow(box);
-    box.classList.add('show');
+    var box, wrap, dim = null;
+    if (K.pad && opts.popover) {
+      /* a navigation controller inside a popover (UIImagePickerController's photo library on iPad) */
+      var holder = K.h('div', 'pop-nav');
+      holder.style.height = (opts.height || 480) + 'px';
+      holder.appendChild(nav.el || nav);
+      var pp = K.popover(opts.popover === true ? null : opts.popover, holder, { width: opts.width || 320, cls: 'has-nav' });
+      var t = nav.el ? nav : { el: nav };
+      t.dismiss = function (cb) { pp.close(function () { if (opts.onDismiss) opts.onDismiss(); if (cb) cb(); }); };
+      return t;
+    }
+    if (K.pad && !opts.full && !opts.fade) {
+      /* UIModalPresentationFormSheet: 540 × 620, slides up over a dimmed app */
+      wrap = K.h('div', 'formsheet-wrap');
+      dim = K.h('div', 'dim plain');
+      box = K.h('div', 'formsheet');
+      if (opts.width) { box.style.width = opts.width + 'px'; box.style.marginLeft = -opts.width / 2 + 'px'; }
+      if (opts.height) { box.style.height = opts.height + 'px'; box.style.marginTop = -opts.height / 2 + 'px'; }
+      box.appendChild(nav.el || nav);
+      wrap.appendChild(dim); wrap.appendChild(box);
+      main.appendChild(wrap);
+      K.reflow(box);
+      dim.classList.add('show'); box.classList.add('show');
+    } else {
+      wrap = box = K.h('div', 'modal' + (opts.fade ? ' fade' : ''));
+      box.appendChild(nav.el || nav);
+      main.appendChild(box);
+      K.reflow(box);
+      box.classList.add('show');
+    }
     var target = nav.el ? nav : { el: nav };
     target.dismiss = function (cb) {
       box.classList.remove('show');
+      if (dim) dim.classList.remove('show');
       setTimeout(function () {
-        if (box.parentNode) main.removeChild(box);
+        if (wrap.parentNode) main.removeChild(wrap);
         if (target.stack) target.stack.forEach(function (s) { if (s.destroy) s.destroy(); });
         if (opts.onDismiss) opts.onDismiss();
         if (cb) cb();

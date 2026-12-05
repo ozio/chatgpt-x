@@ -15,6 +15,10 @@
 /* Task list */
 .cell.cx-row .t { padding-right: 70px; }
 .cell.cx-row .s b.cx-need { color: #1a5fc4; }
+.group-head small .cx-need { color: #1a5fc4; font-weight: bold; }
+/* a selected or pressed row turns all its text white, as UITableViewCell does */
+.cell.cx-row.selected .s b.cx-need, .cell.cx-row.pressed .s b.cx-need, .cell.cx-row.selected .cx-pm i, .cell.cx-row.pressed .cx-pm i { color: #fff; }
+#app.dark .group-head small .cx-need { color: #8fb8ff; }
 .cell.cx-row .v { top: 13px; font-size: 12px; }
 .cell.cx-row .lamp { width: 8px; height: 8px; vertical-align: 1px; }
 .cell.cx-host .s .lamp { width: 7px; height: 7px; margin-right: 4px; }
@@ -170,18 +174,169 @@
 .cx-mono { font-family: Menlo, Courier, monospace; font-size: 11px; word-break: break-all; }
 
 /* Dark appearance */
-#app.dark .cx-files, #app.dark .cx-approve, #app.dark .cx-plan, #app.dark .cx-mcp, #app.dark .cx-rich, #app.dark .cx-goal { background: #1d2a24; border-color: #2c3d35; box-shadow: none; color: #e3ece7; }
-#app.dark .cx-files .fh, #app.dark .cx-plan .ph2 { background-image: -webkit-linear-gradient(top, #26352e, #1f2c26); border-bottom-color: #2c3d35; color: #cfe0d7; text-shadow: none; }
-#app.dark .cx-approve .ah { background-image: -webkit-linear-gradient(top, #22334a, #1b2a3d); border-bottom-color: #2c3d35; color: #e3ece7; text-shadow: none; }
-#app.dark .cx-files .fr, #app.dark .cx-plan .ps { border-top-color: #2a3a33; }
-#app.dark .cx-files .fr .fp, #app.dark .cx-rich .rb b, #app.dark .cx-mcp .mr { color: #e3ece7; }
-#app.dark .cx-strip { background-image: -webkit-linear-gradient(top, #26352e, #1d2a24); border-color: #2c3d35; color: #cfe0d7; box-shadow: none; }
-#app.dark .cx-gap { background: rgba(0,0,0,.35); color: #b8c9c0; }
-#app.dark .cx-working, #app.dark .cx-hook, #app.dark .cx-fb, #app.dark .cx-setup h2, #app.dark .cx-setup p, #app.dark .cx-prof > b, #app.dark .cx-prof .st span, #app.dark .cx-prof .st b { color: #b8c9c0; text-shadow: 0 -1px 0 #000; }
-#app.dark .cx-diff .dl { color: #e3ece7; }
-#app.dark .screen.paper.cx-diff { background: #141d19; }
+#app.dark .cx-files, #app.dark .cx-approve, #app.dark .cx-plan, #app.dark .cx-mcp, #app.dark .cx-rich, #app.dark .cx-goal { background: #232427; border-color: #333438; box-shadow: none; color: #e8e8ea; }
+#app.dark .cx-files .fh, #app.dark .cx-plan .ph2 { background-image: -webkit-linear-gradient(top, #2b2c2f, #222326); border-bottom-color: #333438; color: #d4d5d9; text-shadow: none; }
+#app.dark .cx-approve .ah { background-image: -webkit-linear-gradient(top, #22334a, #1b2a3d); border-bottom-color: #333438; color: #e8e8ea; text-shadow: none; }
+#app.dark .cx-files .fr, #app.dark .cx-plan .ps { border-top-color: #2f3033; }
+#app.dark .cx-files .fr .fp, #app.dark .cx-rich .rb b, #app.dark .cx-mcp .mr { color: #e8e8ea; }
+#app.dark .cx-strip { background-image: -webkit-linear-gradient(top, #2b2c2f, #232427); border-color: #333438; color: #d4d5d9; box-shadow: none; }
+#app.dark .cx-gap { background: rgba(0,0,0,.35); color: #a9aaaf; }
+#app.dark .cx-working, #app.dark .cx-hook, #app.dark .cx-fb, #app.dark .cx-setup h2, #app.dark .cx-setup p, #app.dark .cx-prof > b, #app.dark .cx-prof .st span, #app.dark .cx-prof .st b { color: #a9aaaf; text-shadow: 0 -1px 0 #000; }
+#app.dark .cx-diff .dl { color: #e8e8ea; }
+#app.dark .screen.paper.cx-diff { background: #151618; }
 #app.dark .cx-diff .dl.add { background: #173326; } #app.dark .cx-diff .dl.add .no { background: #1c3b2d; }
 #app.dark .cx-diff .dl.del { background: #3a1d1a; } #app.dark .cx-diff .dl.del .no { background: #44221e; }
-#app.dark .cx-diff .dfh { background-image: -webkit-linear-gradient(top, #26352e, #1d2a24); border-bottom-color: #2c3d35; color: #cfe0d7; text-shadow: none; }
+#app.dark .cx-diff .dfh { background-image: -webkit-linear-gradient(top, #2b2c2f, #232427); border-bottom-color: #333438; color: #d4d5d9; text-shadow: none; }
 .tv-inner.cx-tv { margin: 0 14px; }
 .cx-plan .ph2 svg, .cx-item .who svg { display: inline-block; }
+
+/* ---------- iPad: Codex in the sidebar's material (S.codexSide) ---------- */
+.dr .dh { position: relative; }
+.dr .dh .dhr { position: absolute; right: 14px; top: 0; letter-spacing: 0; text-transform: none; font-weight: normal; }
+.dr .dh .dhr b { color: #9cc7ff; }
+.dr .row.task { height: 52px; line-height: normal; padding: 8px 12px 0 30px; font-weight: normal; }
+.dr .row.task .lamp { position: absolute; left: 13px; top: 13px; width: 8px; height: 8px; }
+.dr .row.task > b { display: block; font-size: 15px; line-height: 19px; font-weight: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dr .row.task > i { display: block; font-style: normal; font-size: 12px; line-height: 16px; color: rgba(230,242,236,.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dr .row.task.has-pm > i { padding-right: 70px; }
+.dr .row.task > i.need { color: #9cc7ff; font-weight: bold; }
+.dr .row.task .pm { position: absolute; right: 12px; top: 26px; white-space: nowrap; }
+.dr .row.task .pm .a { color: #7fdcab; } .dr .row.task .pm .d { color: #ff9d92; }
+.dr .row.task.past > b { color: rgba(230,242,236,.8); }
+.dr .row.task.pressed > i, .dr .row.task.pressed > i.need, .dr .row.task.pressed .pm i { color: #fff; }
+.dr .foot.cx-host .cx-av { border-radius: 7px; background-image: -webkit-linear-gradient(top, #4f6d61, #163328); }
+.dr .foot.cx-host .cx-av svg { margin: 7px auto 0; }
+.dr .foot.cx-host .em .lamp { width: 7px; height: 7px; margin-right: 3px; }
+#app.dark .dr .row.task > i { color: rgba(236,236,240,.55); }
+#app.dark .dr .row.task > i.need { color: #9cc7ff; }
+#app.dark .dr .row.task.past > b { color: rgba(236,236,240,.78); }
+#app.dark .dr .foot.cx-host .cx-av { background-image: -webkit-linear-gradient(top, #6a6b70, #2c2d30); }
+
+/* =================== Codex in the app's own design (docs/codex-ui.md) =================== */
+/* bottom toolbar: [glyph] · two-line status · [⋯] (UIToolbar of Mail's mailboxes) */
+.screen.has-tb .scroll { bottom: 44px; }
+.screen.has-tb.tb-off .scroll { bottom: 0; } .screen.tb-off .cx-tb { display: none; }
+.cx-tb { z-index: 4; }
+.cx-tb .bbtn.l { position: absolute; left: 6px; top: 7px; } .cx-tb .bbtn.r { position: absolute; right: 6px; top: 7px; }
+.cx-tbs { position: absolute; left: 60px; right: 60px; top: 0; height: 43px; padding-top: 7px; text-align: center; color: #fff; font-size: 11px; line-height: 14px; font-weight: bold; text-shadow: 0 -1px 0 rgba(0,0,0,.45); }
+.cell.cx-mb .s { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 60px; }
+.cell .v .lamp { width: 8px; height: 8px; margin-right: 5px; vertical-align: 1px; }
+
+/* empty / blocked state on linen (CGXEmptyStateView) */
+.cx-empty { padding: 34px 28px 4px; text-align: center; }
+.cx-empty .eg svg { margin: 0 auto 12px; -webkit-filter: drop-shadow(0 1px 0 rgba(255,255,255,.9)); filter: drop-shadow(0 1px 0 rgba(255,255,255,.9)); }
+.cx-empty h2 { margin: 0 0 6px; font-size: 20px; color: #3d5046; text-shadow: 0 1px 0 rgba(255,255,255,.85); }
+.cx-empty p { margin: 0 0 18px; font-size: 15px; line-height: 20px; color: #5f6f67; text-shadow: 0 1px 0 rgba(255,255,255,.8); }
+.cx-empty .button + .button { margin-top: 10px; }
+
+/* Mail inbox: plain list on white */
+.screen.cx-inbox .searchbar { border-bottom-color: #9aaaa2; }
+.cx-lh { position: relative; height: 23px; line-height: 22px; padding: 0 12px; font-size: 17px; font-weight: bold; color: #fff; text-shadow: 0 1px 0 #5f7468; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background-image: -webkit-linear-gradient(top, #98ada2, #b8c6be); border-top: 1px solid #82998d; border-bottom: 1px solid #a3b3aa; }
+.cx-lh small { position: absolute; right: 12px; top: 0; font-size: 14px; }
+.cx-tc { position: relative; padding: 8px 28px 9px 26px; border-bottom: 1px solid #dde3df; background: #fff; }
+.cx-tc .mk { position: absolute; left: 0; top: 13px; width: 26px; text-align: center; }
+.cx-tc .mk .dot { display: inline-block; width: 10px; height: 10px; border-radius: 5px; background-image: -webkit-linear-gradient(top, #6db8ff, #1a6fd6); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 0 0 1px rgba(10,60,140,.35); }
+.cx-tc .mk .lamp { width: 8px; height: 8px; }
+.cx-tc .r1 { position: relative; height: 21px; padding-right: 60px; }
+.cx-tc .r1 b { display: block; font-size: 17px; line-height: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #1d2924; }
+.cx-tc .r1 .tm { position: absolute; right: 0; top: 2px; font-size: 14px; color: #6b7a72; }
+.cx-tc.attention .r1 .tm { color: #1a5fc4; }
+.cx-tc .r2 { position: relative; height: 18px; font-size: 14px; line-height: 18px; color: #1d2924; padding-right: 70px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cx-tc .r2 .pm { position: absolute; right: 0; top: 0; }
+.cx-tc .ev { margin-top: 1px; font-size: 14px; line-height: 18px; color: #6b7a72; max-height: 36px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.cx-tc.attention .ev { color: #1a5fc4; } .cx-tc.failed .ev { color: #b3261e; }
+.cx-tc .chev { position: absolute; right: 10px; top: 50%; margin-top: -7px; width: 10px; height: 14px; }
+.cx-tc .chev:before { content: ""; position: absolute; left: -1px; top: 2px; width: 7px; height: 7px; border-right: 3px solid #a6b2ac; border-top: 3px solid #a6b2ac; -webkit-transform: rotate(45deg); transform: rotate(45deg); }
+.cx-tc.archived { opacity: .6; }
+.cx-tc.pressed, .cx-tc.selected { background: #cfe8da; }
+.cx-none { padding: 30px 20px; text-align: center; font-size: 15px; font-weight: bold; color: #6b7a72; }
+
+/* Settings › Wi-Fi rows: check on the left, detail button on the right */
+.cell.cx-wifi { padding-left: 34px; padding-right: 48px; }
+.cell.cx-wifi.plain-t { padding-right: 28px; } .cell.cx-wifi.plain-t .t { font-weight: normal; color: #1d6f4a; }
+.cell.cx-wifi .lck { position: absolute; left: 10px; top: 14px; width: 16px; height: 16px; }
+.cell.cx-wifi.on .lck:before { content: ""; position: absolute; left: 4px; top: -1px; width: 6px; height: 13px; border-right: 3px solid #1f7d52; border-bottom: 3px solid #1f7d52; -webkit-transform: rotate(40deg); transform: rotate(40deg); }
+.cell.cx-wifi.on .t { color: #1f6e48; }
+.cell.cx-wifi .s .lamp { width: 7px; height: 7px; margin-right: 4px; }
+.cx-detail { position: absolute; right: 10px; top: 50%; width: 29px; height: 29px; margin-top: -15px; border-radius: 15px; border: 1px solid #0f5c37;
+  background-image: -webkit-linear-gradient(top, #7fdcab, #35b06f 50%, #22a05e 51%, #1e9656); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 1px 1px rgba(0,0,0,.25); }
+.cx-detail i { position: absolute; left: 8px; top: 9px; width: 7px; height: 7px; border-right: 3px solid #fff; border-top: 3px solid #fff; -webkit-transform: rotate(45deg); transform: rotate(45deg); }
+.cx-detail.pressed { -webkit-filter: brightness(.8); }
+
+/* a computer's card (CGXDeviceHeaderView) */
+.cx-devh { padding: 22px 20px 6px; text-align: center; }
+.cx-devh .ic { display: block; margin: 0 auto 10px; }
+.cx-devh b { display: block; font-size: 20px; color: #22362c; text-shadow: 0 1px 0 rgba(255,255,255,.85); }
+.cx-devh span { display: block; margin-top: 3px; font-size: 14px; color: #5f6f67; text-shadow: 0 1px 0 rgba(255,255,255,.8); }
+.cx-devh span .lamp { display: inline-block; width: 7px; height: 7px; margin: 0 4px 0 0; }
+.cell.note-cell .t { white-space: normal; font-weight: normal; font-size: 14px; line-height: 18px; color: #5f6f67; }
+.cell.note-cell .t .lamp { width: 7px; height: 7px; margin-right: 4px; }
+
+/* Setup Assistant steps (CGXSetupStepsView) */
+.cx-steps { margin: 6px 40px 22px; }
+.cx-steps .st { position: relative; padding: 2px 0 0 36px; min-height: 28px; margin-bottom: 14px; }
+.cx-steps .st .mk { position: absolute; left: 0; top: 0; width: 24px; height: 24px; }
+.cx-steps .n { display: block; width: 24px; height: 24px; border-radius: 12px; text-align: center; line-height: 23px; font-size: 13px; font-weight: bold; color: #4b5d55;
+  background-image: -webkit-linear-gradient(top, #fff, #d9e1dd); border: 1px solid #9eaba5; box-shadow: 0 1px 0 rgba(255,255,255,.8); }
+.cx-steps .n.done { border-color: #135f3a; background-image: -webkit-linear-gradient(top, #45c07f, #1f8a57); }
+.cx-steps .n.done:before { content: ""; position: absolute; left: 8px; top: 4px; width: 5px; height: 10px; border-right: 3px solid #fff; border-bottom: 3px solid #fff; -webkit-transform: rotate(40deg); transform: rotate(40deg); }
+.cx-steps .n.fail { color: #fff; border-color: #7d1a10; background-image: -webkit-linear-gradient(top, #e2574a, #a3261a); }
+.cx-steps .st .spinner { margin: 2px 0 0 2px; }
+.cx-steps .st b { display: block; font-size: 16px; line-height: 20px; color: #22362c; text-shadow: 0 1px 0 rgba(255,255,255,.8); }
+.cx-steps .st .dt { display: block; font-size: 13px; line-height: 17px; color: #6b7a72; margin-top: 2px; }
+.cx-steps.dim .st.pending b { color: #8a9891; }
+.cx-btns { margin: 0 28px; } .cx-btns .button + .button { margin-top: 12px; }
+.cx-pillrow { text-align: center; margin-top: 14px; }
+
+/* pairing code boxes (CGXCodeEntryView) */
+.cx-code { position: relative; margin: 4px auto 0; text-align: center; white-space: nowrap; }
+.cx-code .bx { display: inline-block; vertical-align: top; width: 32px; height: 46px; margin: 0 2px; border-radius: 6px; background: #fff; border: 1px solid #9eaba5; box-shadow: inset 0 1px 2px rgba(0,0,0,.2); font-size: 24px; font-weight: bold; line-height: 45px; color: #1d2924; }
+.cx-code .bx.cur { border-color: #2ea96a; box-shadow: 0 0 0 2px rgba(46,169,106,.55), inset 0 1px 2px rgba(0,0,0,.2); }
+.cx-code .dash { display: inline-block; vertical-align: top; width: 18px; line-height: 46px; font-size: 22px; font-weight: bold; color: #4b5d55; }
+.cx-code .cx-ci { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; border: 0; }
+
+/* Mail compose */
+.screen.cx-compose, .screen.cx-compose .scroll { background: #fff; }
+.cx-cf { position: relative; height: 44px; line-height: 43px; padding: 0 30px 0 10px; border-bottom: 1px solid #d5ddd8; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #1d2924; }
+.cx-cf label { color: #8a9891; margin-right: 6px; }
+.cx-cf .cv.ph { color: #a3b0a9; }
+.cx-cf .cv .lamp { width: 8px; height: 8px; margin-right: 5px; vertical-align: 1px; }
+.cx-cf .chev { position: absolute; right: 11px; top: 50%; margin-top: -7px; width: 10px; height: 14px; }
+.cx-cf .chev:before { content: ""; position: absolute; left: -1px; top: 2px; width: 7px; height: 7px; border-right: 3px solid #a6b2ac; border-top: 3px solid #a6b2ac; -webkit-transform: rotate(45deg); transform: rotate(45deg); }
+.cx-cf.pressed { background: #e6f1eb; }
+.cx-cf.sw .switch { position: absolute; right: 8px; top: 8px; }
+.cx-ct { display: block; width: 100%; min-height: 220px; border: 0; outline: none; resize: none; padding: 12px 10px; font-size: 16px; line-height: 21px; color: #1d2924; background: transparent; }
+.cx-att { padding: 0 10px 14px; }
+
+/* iPad sidebar: task rows with time, project rows with a folder */
+.dr .row.task .tm { position: absolute; right: 12px; top: 8px; font-size: 12px; color: rgba(230,242,236,.55); }
+.dr .row.task > b { padding-right: 46px; }
+.dr .row.task > i.fail { color: #ff9d92; }
+.dr .row.task.proj { padding-left: 38px; }
+.dr .row.task.proj .gl { position: absolute; left: 12px; top: 10px; opacity: .9; }
+.dr .row.task.proj > b { font-weight: bold; padding-right: 50px; }
+.dr .row.task.proj > i { padding-right: 50px; }
+.dr .row .cnt .lamp { width: 7px; height: 7px; margin-right: 5px; vertical-align: 0; }
+.dr .row.task.proj .cnt { top: 16px; line-height: 18px; white-space: nowrap; }
+
+/* dark appearance (graphite, jade accent) */
+#app.dark .cx-empty h2, #app.dark .cx-devh b, #app.dark .cx-steps .st b { color: #e8e8ea; text-shadow: 0 -1px 0 #000; }
+#app.dark .cx-empty p, #app.dark .cx-devh span, #app.dark .cx-steps .st .dt { color: #a3a4a9; text-shadow: 0 -1px 0 #000; }
+#app.dark .cx-empty .eg svg { -webkit-filter: drop-shadow(0 -1px 0 #000); filter: drop-shadow(0 -1px 0 #000); }
+#app.dark .cx-lh { background-image: -webkit-linear-gradient(top, #3a3b3f, #2a2b2e); border-top-color: #48494e; border-bottom-color: #18191b; text-shadow: 0 -1px 0 #000; }
+#app.dark .cx-tc { background: #232427; border-bottom-color: #313236; }
+#app.dark .cx-tc .r1 b, #app.dark .cx-tc .r2 { color: #ececee; }
+#app.dark .cx-tc .r1 .tm, #app.dark .cx-tc .ev { color: #9a9ba0; }
+#app.dark .cx-tc.attention .r1 .tm, #app.dark .cx-tc.attention .ev { color: #8fb8ff; } #app.dark .cx-tc.failed .ev { color: #ff8a7a; }
+#app.dark .cx-tc.pressed, #app.dark .cx-tc.selected { background: #24533c; }
+#app.dark .cx-none { color: #9a9ba0; }
+#app.dark .screen.cx-inbox, #app.dark .screen.cx-inbox .scroll, #app.dark .screen.cx-compose, #app.dark .screen.cx-compose .scroll { background: #1f2023; }
+#app.dark .cx-cf { color: #ececee; border-bottom-color: #313236; } #app.dark .cx-cf.pressed { background: #2a2b2e; }
+#app.dark .cx-ct { color: #ececee; }
+#app.dark .cell.note-cell .t { color: #a3a4a9; }
+#app.dark .cx-steps .n:not(.done):not(.fail) { color: #c9cacf; border-color: #111; background-image: -webkit-linear-gradient(top, #4a4b4f, #2c2d30); }
+#app.dark .cx-code .bx { background: #e4e4e7; border-color: #000; }
+#app.dark .cell.cx-wifi.on .t { color: #7fdcab; }
+#app.dark .cell.cx-wifi.plain-t .t { color: #7fdcab; }
+#app.dark .dr .row.task .tm { color: rgba(236,236,240,.5); }

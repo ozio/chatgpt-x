@@ -89,7 +89,12 @@
     size = size || 29;
     return '<span class="ic s' + size + '" style="background-image:-webkit-linear-gradient(top,' + c[0] + ',' + c[1] + ')">' + K.glyph(name, 24, '#fff') + '</span>';
   };
+  /* Brand art. iPad uses the kit's current marks (ios/ui/Resources, the installed app icon). */
+  K.logoSrc = function (kind) {
+    if (!K.pad) return kind === 'small' ? 'img/icon-58.png' : 'img/icon-114.png';
+    return { small: 'img/pad/rc-app-icon-57@2x.png', tile: 'img/pad/rc-app-icon-72@2x.png', deboss: 'img/pad/rc-mark-debossed-light@2x.png', debossDark: 'img/pad/rc-mark-debossed-dark@2x.png', emboss: 'img/pad/rc-mark-embossed-white@2x.png' }[kind];
+  };
   K.appIcon = function (size) {
-    return '<span class="ic s' + size + ' flat"><img src="img/icon-' + (size <= 29 ? 58 : 114) + '.png" alt=""></span>';
+    return '<span class="ic s' + size + ' flat"><img src="' + K.logoSrc(size <= 29 ? 'small' : 'tile') + '" alt=""></span>';
   };
 })();

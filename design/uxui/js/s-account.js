@@ -28,7 +28,7 @@
     b.appendChild(K.h('div', 'hero', '<div class="av">' + M.user.initials + '</div><div class="nm">' + K.esc(M.user.name) + '</div><div class="em">' + K.esc(M.user.email) + '</div>' + (on('subscription.plans') ? '<span class="badge-plan">' + M.user.plan + '</span>' : '')));
 
     /* 10: session restore / renew */
-    var g = K.group(b, 'Сессия', 'Сессия хранится в Связке ключей этого iPhone и восстанавливается при запуске без входа. Пароль приложение не хранит.');
+    var g = K.group(b, 'Сессия', 'Сессия хранится в Связке ключей этого ' + K.dev + ' и восстанавливается при запуске без входа. Пароль приложение не хранит.');
     var st = K.cell(g, { title: 'Состояние', plain: true, value: '' });
     var rn = K.cell(g, { title: 'Обновлена', plain: true, value: '' });
     function draw() {
@@ -40,7 +40,7 @@
       if (M.session.state !== 'active') { S.signIn({ reauth: true, done: function () { M.session.state = 'active'; M.session.renewed = Date.now(); M.emit('session'); draw(); } }); return; }
       var h = K.hud('Проверяю…', 'busy');
       setTimeout(function () {
-        if (M.scenario.renewFail) { h.hide(); M.session.state = 'expired'; M.emit('session'); draw(); K.alert({ title: 'Сессия истекла', message: 'Сервис попросил войти снова. Чаты и черновики на iPhone сохранены.', buttons: [{ title: 'Позже', cancel: true }, { title: 'Войти', action: function () { S.signIn({ reauth: true, done: function () { M.session.state = 'active'; M.session.renewed = Date.now(); M.emit('session'); draw(); } }); } }] }); return; }
+        if (M.scenario.renewFail) { h.hide(); M.session.state = 'expired'; M.emit('session'); draw(); K.alert({ title: 'Сессия истекла', message: 'Сервис попросил войти снова. Чаты и черновики на ' + K.dev + ' сохранены.', buttons: [{ title: 'Позже', cancel: true }, { title: 'Войти', action: function () { S.signIn({ reauth: true, done: function () { M.session.state = 'active'; M.session.renewed = Date.now(); M.emit('session'); draw(); } }); } }] }); return; }
         M.session.renewed = Date.now(); draw(); h.done('Сессия активна');
       }, 1200);
     } });
@@ -76,12 +76,12 @@
       var row = K.h('div', 'btn-row', '<div class="button red">Выйти</div>');
       b.appendChild(row);
       K.tap(row.firstChild, function () {
-        K.sheet({ title: 'Выйти из аккаунта на этом iPhone? Сессия и кэш будут удалены с устройства. Чаты останутся в аккаунте.', buttons: [{ title: 'Выйти', red: true, action: function () { var h = K.hud('Выхожу…', 'busy'); setTimeout(function () { h.hide(); S.command('signout'); }, 900); } }] });
+        K.sheet({ title: 'Выйти из аккаунта на этом ' + K.dev + '? Сессия и кэш будут удалены с устройства. Чаты останутся в аккаунте.', buttons: [{ title: 'Выйти', red: true, action: function () { var h = K.hud('Выхожу…', 'busy'); setTimeout(function () { h.hide(); S.command('signout'); }, 900); } }] });
       });
     }
     var gx = K.group(b, null);
     K.cell(gx, { title: 'Прототип: набор функций и сценарии', icon: K.appIcon(29), action: function () { push(s, S.prototypeScreen(false)); } });
-    b.appendChild(K.h('div', 'group-foot', 'ChatGPT X 1.0 · прототип интерфейса · iPhone 5, iOS 6.1.4'));
+    b.appendChild(K.h('div', 'group-foot', 'ChatGPT X 1.0 · прототип интерфейса · ' + (K.pad ? 'iPad, iOS 6.1.3' : 'iPhone 5, iOS 6.1.4')));
     var nav = S.modalNav(s);
     M.on_('session', function () { if (K.inDoc(st)) draw(); });
     return nav;
@@ -91,7 +91,7 @@
     var s = K.screen('Размер текста');
     var box = K.h('div', 'sizes', '<div class="preview">Так будут выглядеть ответы ChatGPT и ваши сообщения.</div><div class="slider"><span class="a1">A</span><span class="a2">A</span><div class="rail"></div><div class="fill"></div><div class="knob"></div><div class="ticks"></div></div>');
     s.body.appendChild(box);
-    s.body.appendChild(K.h('div', 'group-foot', 'Работает вместе с «Крупным текстом» из Настроек iPhone › Основные › Универсальный доступ.'));
+    s.body.appendChild(K.h('div', 'group-foot', 'Работает вместе с «Крупным текстом» из Настроек ' + K.dev + ' › Основные › Универсальный доступ.'));
     var sizes = [14, 15, 16, 19, 22], slider = box.querySelector('.slider'), knob = box.querySelector('.knob'), fill = box.querySelector('.fill'), pv = box.querySelector('.preview'), ticks = box.querySelector('.ticks');
     function set(i) {
       M.prefs.textSize = i; M.emit('prefs');
@@ -207,7 +207,7 @@
     var g2 = K.group(s.body, 'Чаты');
     K.cell(g2, { title: 'Архив', value: String(M.chats.filter(function (c) { return c.archived; }).length), action: function () { push(s, archive()); } });
     K.cell(g2, { title: 'Общие ссылки', value: String(M.sharedLinks.length), action: function () { push(s, links()); } });
-    var g3 = K.group(s.body, 'На этом iPhone', 'Удаляются только временные копии: чаты и файлы библиотеки остаются в аккаунте.');
+    var g3 = K.group(s.body, 'На этом ' + K.dev + '', 'Удаляются только временные копии: чаты и файлы библиотеки остаются в аккаунте.');
     var cache = K.cell(g3, { title: 'Кэш изображений и превью', plain: true, value: '38,4 МБ' });
     K.cell(g3, { title: 'Очистить кэш', cls: 'link center', noArrow: true, action: function () { var h = K.hud('Очищаю…', 'busy'); setTimeout(function () { cache.querySelector('.v').textContent = '0 КБ'; h.done('Очищено'); }, 900); } });
     if (on('privacy.export')) {
@@ -258,8 +258,8 @@
     K.cell(g2, { title: 'Приложение-аутентификатор', plain: true, value: 'Вкл.', action: function () { push(s, mfa()); } });
     K.cell(g2, { title: 'Нет доступа к коду?', cls: 'link', action: function () { K.alert({ title: 'Восстановление доступа', message: 'Используйте резервный код или пройдите восстановление на сайте.', buttons: [{ title: 'Отмена', cancel: true }, { title: 'Открыть сайт' }] }); } });
     if (on('account.security.incoming_approval')) {
-      var g3 = K.group(s.body, 'Запросы входа', 'Подтверждать вход на других устройствах с этого iPhone.');
-      var c = K.cell(g3, { title: 'Подтверждения на этом iPhone', cls: 'has-switch' }); c.querySelector('.t').classList.add('plain'); c.appendChild(K.toggle(true));
+      var g3 = K.group(s.body, 'Запросы входа', 'Подтверждать вход на других устройствах с этого ' + K.dev + '.');
+      var c = K.cell(g3, { title: 'Подтверждения на этом ' + K.dev + '', cls: 'has-switch' }); c.querySelector('.t').classList.add('plain'); c.appendChild(K.toggle(true));
       K.cell(g3, { title: 'Показать пример запроса', cls: 'link', action: function () { K.alert({ title: 'Это вы входите?', message: 'Mac · Safari · Казань<br>Сравните число на том экране:', list: [{ v: '47' }], buttons: [{ title: 'Нет', cancel: true, action: function () { K.hud('Вход отклонён'); } }, { title: 'Да, это я', action: function () { K.hud('Вход подтверждён'); } }] }); } });
     }
     return s;
@@ -283,7 +283,7 @@
         K.cell(g, { title: d.name, sub: d.where + ' · ' + (d.current ? 'это устройство' : K.ago(d.t)), noArrow: d.current, action: d.current ? null : function () { K.sheet({ title: d.name, buttons: [{ title: 'Выйти на этом устройстве', red: true, action: function () { M.devices.splice(M.devices.indexOf(d), 1); draw(); K.hud('Сеанс завершён'); } }] }); } });
       });
       var r = K.h('div', 'btn-row', '<div class="button red">Выйти на всех устройствах</div>'); s.body.appendChild(r);
-      K.tap(r.firstChild, function () { K.sheet({ title: 'Выйти везде, включая этот iPhone? Понадобится войти заново.', buttons: [{ title: 'Выйти везде', red: true, action: function () { S.command('signout'); } }] }); });
+      K.tap(r.firstChild, function () { K.sheet({ title: 'Выйти везде, включая этот ' + K.dev + '? Понадобится войти заново.', buttons: [{ title: 'Выйти везде', red: true, action: function () { S.command('signout'); } }] }); });
     }
     draw();
     return s;
@@ -326,7 +326,7 @@
   }
   function location() {
     var s = K.screen('Местоположение');
-    var g = K.group(s.body, null, 'Используется только для вопросов вроде «кафе рядом». iPhone спросит разрешение при первом использовании.');
+    var g = K.group(s.body, null, 'Используется только для вопросов вроде «кафе рядом». ' + K.dev + ' спросит разрешение при первом использовании.');
     sw(g, 'Учитывать местоположение', 'location');
     var c = K.cell(g, { title: 'Точное', cls: 'has-switch' }); c.querySelector('.t').classList.add('plain'); c.appendChild(K.toggle(false));
     return s;

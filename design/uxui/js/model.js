@@ -23,6 +23,14 @@
     if (!FEAT[id]) { if (window.console) console.warn('unknown feature', id); return false; }
     return P.has('chat', M.preset, id);
   };
+  /* ipad.html loads js/ready.js: show exactly the functions the real app has, no stages. */
+  if (window.READY) {
+    M.ready = true;
+    M.on = function (id) {
+      if (!FEAT[id]) { if (window.console) console.warn('unknown feature', id); return false; }
+      return !!window.READY.features[id];
+    };
+  }
   M.any = function () { for (var i = 0; i < arguments.length; i++) if (M.on(arguments[i])) return true; return false; };
 
   /* ---------- Events ---------- */

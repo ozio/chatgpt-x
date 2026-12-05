@@ -1,0 +1,226 @@
+/* ChatGPT X for iPad (iPad 2/3/4, iPad mini) on iOS 6 — loaded only by ipad.html.
+   Stock iPad idioms of 2012: black status bar (iOS 6 tints it only on iPhone),
+   UISplitViewController (320-pt master; landscape keeps it, portrait slides it over),
+   UIPopoverController with the stock navy frame (action sheets, pickers, the activity
+   grid and the photo library live in popovers), form sheets 540 × 620, wider insets of
+   iPad grouped tables. Same iOS 6-safe CSS rules as kit.css: -webkit- only, no flexbox. */
+
+/* ---------- Status bar and screen ---------- */
+.pad #statusbar, .pad #app.temp #statusbar, .pad #app.dark #statusbar { background: #000; }
+.pad #statusbar .sb-left { left: 8px; }
+.pad #statusbar .sb-right { right: 8px; }
+.pad #main { border-radius: 5px 5px 0 0; } /* the black rounded top corners of every iOS 6 screen */
+
+/* ---------- Split view ---------- */
+.pad-shell #drawer { width: 320px; z-index: 3; background: #000; }
+.pad-shell .split-divider { position: absolute; left: 320px; top: 0; bottom: 0; width: 1px; background: #000; z-index: 4; display: none; }
+.pad-shell #front { box-shadow: none; }
+.pad-shell .dr { width: 100%; }
+.pad-shell .menu-host { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+
+/* landscape: master column stays */
+.pad-shell.land #front { left: 321px; -webkit-transform: none !important; }
+.pad-shell.land .split-divider { display: block; }
+.pad-shell.land #front .front-catch { display: none !important; }
+.pad-shell.land .bbtn.menu-btn, .pad-shell.land .bbtn.compose-btn { display: none; }
+/* portrait: the master slides over the detail (iOS 5.1+ split view), detail stays put */
+.pad-shell.port #drawer { -webkit-transform: translate3d(-332px,0,0); -webkit-transition: -webkit-transform .3s ease-out; z-index: 45; box-shadow: 2px 0 14px rgba(0,0,0,.65); border-right: 1px solid #000; }
+.pad-shell.port.drawer-open #drawer { -webkit-transform: translate3d(0,0,0); }
+#app.pad-shell.port.drawer-open #front { -webkit-transform: none; transform: none; }
+
+/* master navigation bar: dark jade glass, the drawer's material */
+.navbar.side {
+  background-color: #1a3b2e;
+  background-image: -webkit-linear-gradient(top, #56806e, #2d5646 50%, #1f4537 51%, #173729);
+  border-bottom: 1px solid #06140d;
+  box-shadow: inset 0 1px 0 rgba(200,255,225,.28), 0 1px 2px rgba(0,0,0,.4);
+}
+.navbar.side .nb-title { text-shadow: 0 -1px 0 rgba(0,0,0,.65); }
+.navbar.side .bbtn, .navbar.side .bbtn.back:before { background-color: #234b3b; border-color: rgba(0,10,5,.8); }
+.nav.side .page.shadowed { box-shadow: -6px 0 12px rgba(0,0,0,.5); }
+.nav.side .screen.linen .group { margin-left: 9px; margin-right: 9px; }
+
+/* ---------- Detail pane: comfortable measure on a 703/768-pt column ---------- */
+.pad .chat .inner { max-width: 700px; margin: 0 auto; padding: 18px 22px 20px; }
+.pad .msg { margin: 0 0 14px; }
+.pad .msg.user { padding-left: 22%; }
+.pad .bubble { font-size: 17px; line-height: 22px; padding: 8px 14px 9px; border-radius: 18px; border-bottom-right-radius: 0; }
+.pad .md { font-size: 17px; line-height: 24px; }
+.pad .md h2 { font-size: 21px; line-height: 26px; }
+.pad .md h3 { font-size: 17px; line-height: 22px; }
+.pad .code pre { font-size: 13px; line-height: 18px; }
+.pad .msg.asst .card { padding: 12px 16px 12px; }
+.pad .actions { margin: 12px -16px -12px; height: 40px; }
+.pad .actions .ab { width: 44px; height: 39px; padding-top: 10px; }
+.pad .actions .src, .pad .actions .pager { height: 39px; line-height: 39px; }
+.pad .imgcard .art { height: 360px; }
+.pad .chart .b { width: 64px; } .pad .chart .lbl span { width: 64px; }
+.pad .chat.large .md, .pad .chat.large .bubble { font-size: 20px; line-height: 27px; }
+.pad .chat.xlarge .md, .pad .chat.xlarge .bubble { font-size: 24px; line-height: 31px; }
+
+/* composer: Messages for iPad — one long field across the pane */
+.pad .composer { padding-left: 10px; padding-right: 10px; }
+.pad .composer .fieldwrap { margin-right: 72px; }
+.pad .composer .send { min-width: 64px; }
+
+/* empty chat: the bare debossed mark in the linen, no tile or shadow */
+.pad .empty-chat { padding-top: 150px; }
+.pad .empty-chat .logo { width: 112px; height: 112px; margin-bottom: 18px; border-radius: 0; box-shadow: none; overflow: visible; }
+.pad .empty-chat .logo img { width: 112px; height: 112px; }
+.pad .empty-chat.temp .logo { -webkit-filter: grayscale(1); opacity: .75; }
+.pad .empty-chat h2 { font-size: 26px; }
+.pad .empty-chat p { font-size: 16px; line-height: 21px; max-width: 420px; margin-left: auto; margin-right: auto; }
+.pad .empty-chat .group { max-width: 360px; margin: 30px auto 0; }
+.pad-shell.land .empty-chat { padding-top: 110px; }
+
+/* iPad grouped tables: 44-pt insets in the detail pane, 30 pt in form sheets */
+.pad #front .group, .pad #front .seg-wrap, .pad #front .btn-row, .pad #front .sizes, .pad #front .tr-box { margin-left: 44px; margin-right: 44px; }
+.pad #front .group-head { margin-left: 54px; margin-right: 54px; }
+.pad #front .group-foot, .pad #front .note { margin-left: 56px; margin-right: 56px; }
+.pad-shell.land #front .group, .pad-shell.land #front .seg-wrap, .pad-shell.land #front .btn-row, .pad-shell.land #front .sizes, .pad-shell.land #front .tr-box { margin-left: 32px; margin-right: 32px; }
+.pad-shell.land #front .group-head { margin-left: 42px; margin-right: 42px; }
+.pad-shell.land #front .group-foot, .pad-shell.land #front .note { margin-left: 44px; margin-right: 44px; }
+.pad #front .chat .group, .pad .empty-chat .group { margin-left: auto; margin-right: auto; }
+.pad .formsheet .group, .pad .formsheet .seg-wrap, .pad .formsheet .btn-row, .pad .formsheet .sizes, .pad .formsheet .tr-box { margin-left: 30px; margin-right: 30px; }
+.pad .formsheet .group-head { margin-left: 40px; margin-right: 40px; }
+.pad .formsheet .group-foot, .pad .formsheet .note { margin-left: 42px; margin-right: 42px; }
+.pad #front .group:first-child, .pad .formsheet .group:first-child, .pad #front .tr-box:first-child { margin-top: 20px; }
+.pad .grid { padding: 10px 14px 0 18px; }
+.pad .grid .gi { width: 128px; height: 128px; margin: 0 6px 6px 0; }
+.pad .grid .gi .art { height: 128px; }
+.pad .formsheet .grid .gi { width: 120px; height: 120px; } .pad .formsheet .grid .gi .art { height: 120px; }
+.pad .pop-nav .grid { padding: 4px 0 0 4px; } .pad .pop-nav .grid .gi { width: 72px; height: 72px; margin: 0 3px 3px 0; border-radius: 0; } .pad .pop-nav .grid .gi .art { height: 72px; }
+.pad .empty.pad-ph { padding-top: 200px; max-width: 420px; margin: 0 auto; }
+/* portrait: while the master slides over, the placeholder moves into the visible part */
+.pad .empty.pad-ph { -webkit-transition: -webkit-transform .3s ease-out; }
+#app.pad-shell.port.drawer-open .empty.pad-ph { -webkit-transform: translate3d(160px,0,0); transform: translate3d(160px,0,0); max-width: 400px; }
+/* segmented controls keep a phone-like width, centred (iPad toolbars of 2012) */
+.pad #front .seg.light, .pad .formsheet .seg.light { max-width: 460px; margin-left: auto; margin-right: auto; }
+.pad .empty.pad-ph .ic { margin-bottom: 4px; }
+
+/* ---------- Popover (UIPopoverController, stock iOS 6 navy) ---------- */
+.popover {
+  position: absolute; z-index: 5; padding: 8px; border-radius: 9px;
+  border: 1px solid #000;
+  background-color: #1a2131;
+  background-image: -webkit-linear-gradient(top, #6c7689, #2f3a52 22px, #1d2536 40px, #141a28);
+  box-shadow: 0 6px 24px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.4), inset 0 0 0 1px rgba(255,255,255,.08);
+  opacity: 0; -webkit-transition: opacity .2s;
+}
+.popover.show { opacity: 1; }
+.popover .pop-inner { position: relative; border-radius: 4px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.7); }
+.popover .pop-inner.scroll-y { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.popover .pop-bar { height: 36px; line-height: 30px; margin: -4px 0 0; text-align: center; color: #fff; font-size: 18px; font-weight: bold; text-shadow: 0 -1px 0 rgba(0,0,0,.6); }
+.popover .arrow { position: absolute; width: 30px; height: 15px; overflow: hidden; }
+.popover .arrow:before { content: ""; position: absolute; left: 5px; width: 19px; height: 19px; border: 1px solid #000; -webkit-transform: rotate(45deg); }
+.popover .arrow.up { top: -15px; margin-left: -15px; }
+.popover .arrow.up:before { top: 7px; background: #7a8497; box-shadow: inset 1px 1px 0 rgba(255,255,255,.4); }
+.popover .arrow.down { bottom: -15px; margin-left: -15px; }
+.popover .arrow.down:before { top: -11px; background: #141a28; }
+.popover .arrow.left { left: -15px; width: 15px; height: 30px; margin-top: -15px; }
+.popover .arrow.left:before { left: 7px; top: 5px; background: #222b3e; }
+.popover .arrow.none { display: none; }
+
+/* UIActionSheet in a popover: its glossy buttons straight on the navy glass */
+.popover.has-sheet .pop-inner, .popover.has-grid .pop-inner { background: transparent; box-shadow: none; border-radius: 0; }
+.popover.has-sheet { padding: 12px 12px 4px; }
+.pop-sheet { text-align: center; }
+.pop-sheet .s-title { font-size: 14px; line-height: 18px; color: rgba(255,255,255,.88); text-shadow: 0 -1px 0 #000; margin: 0 4px 12px; }
+.pop-sheet .s-btn {
+  height: 44px; line-height: 42px; border-radius: 9px; font-size: 18px; font-weight: bold; color: #1b1b1b; text-shadow: 0 1px 0 rgba(255,255,255,.7);
+  border: 1px solid #000; margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px;
+  background-image: -webkit-linear-gradient(top, #fff, #e8e8ea 50%, #d6d7da 51%, #e2e3e6); box-shadow: inset 0 1px 0 #fff, 0 1px 0 rgba(255,255,255,.2);
+}
+.pop-sheet .s-btn.red { color: #fff; text-shadow: 0 -1px 0 rgba(0,0,0,.5); background-image: -webkit-linear-gradient(top, #f0877c, #da3523 50%, #c91e0d 51%, #d42917); }
+.pop-sheet .s-btn.pressed { background-image: -webkit-linear-gradient(top, #2f8bf1, #0d5ad9); color: #fff; text-shadow: 0 -1px 0 rgba(0,0,0,.5); }
+
+/* picker in a popover: a plain white table with the jade checkmark */
+.pop-list .pl-row { position: relative; height: 44px; line-height: 44px; padding: 0 40px 0 14px; border-top: 1px solid #e0e0e0; font-size: 18px; font-weight: bold; color: #1d2924; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pop-list .pl-row:first-child { border-top: 0; }
+.pop-list .pl-row .check { position: absolute; right: 14px; top: 13px; width: 16px; height: 16px; display: none; }
+.pop-list .pl-row .check:before { content: ""; position: absolute; left: 4px; top: -1px; width: 6px; height: 13px; border-right: 3px solid #1f7d52; border-bottom: 3px solid #1f7d52; -webkit-transform: rotate(40deg); }
+.pop-list .pl-row.checked { color: #1f6e48; }
+.pop-list .pl-row.checked .check { display: block; }
+.pop-list .pl-row.pressed { color: #fff; background-image: -webkit-linear-gradient(top, #3fb276, #1f8a57); }
+.pop-list .pl-row.pressed .check:before { border-color: #fff; }
+.pop-list .pl-foot { padding: 10px 14px 12px; border-top: 1px solid #e0e0e0; font-size: 13px; line-height: 17px; color: #6b7a72; background: #f4f6f5; }
+
+/* UIActivityViewController in a popover: icon grid on the glass */
+.pop-grid { padding: 10px 4px 0; text-align: center; }
+.pop-grid .ag-title { color: rgba(255,255,255,.85); font-size: 13px; margin: -2px 0 12px; text-shadow: 0 -1px 0 #000; }
+.pop-grid .ag-item { display: inline-block; width: 76px; vertical-align: top; margin-bottom: 14px; color: #fff; font-size: 11px; font-weight: bold; line-height: 13px; text-shadow: 0 -1px 0 #000; }
+.pop-grid .ag-item .ic { margin-bottom: 5px; }
+.pop-grid .ag-item.pressed .ic { -webkit-filter: brightness(.7); }
+.pop-grid .ag-item.on .ic { box-shadow: 0 0 0 2px #fff, 0 0 10px rgba(120,255,170,.9); }
+
+/* a navigation controller in a popover (photo library): its bar takes the frame's navy */
+.pop-nav { position: relative; width: 100%; }
+.popover.has-nav .pop-inner { background: #f9fbf9; }
+.popover.has-nav { padding-top: 4px; }
+.popover.has-nav .navbar { background-color: transparent; background-image: none; border-bottom: 0; box-shadow: none; }
+.popover.has-nav .navbar .bbtn, .popover.has-nav .navbar .bbtn.back:before { background-color: #2a3550; border-color: rgba(0,0,0,.75); }
+.popover.has-nav .navbar .bbtn.done { background-color: #2a5fc0; }
+.popover.has-nav .nav { background: transparent; }
+.popover.has-nav .pages { border-radius: 4px; overflow: hidden; box-shadow: 0 0 0 1px rgba(0,0,0,.7); }
+.popover.has-nav .pop-inner { background: transparent; box-shadow: none; overflow: visible; }
+
+/* ---------- Form sheet (UIModalPresentationFormSheet) ---------- */
+.formsheet-wrap { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 60; }
+.formsheet-wrap .dim.plain { background-color: rgba(0,0,0,.42); }
+.formsheet {
+  position: absolute; left: 50%; top: 50%; width: 540px; height: 620px; margin: -310px 0 0 -270px;
+  border-radius: 6px; overflow: hidden; background: #000;
+  box-shadow: 0 10px 40px rgba(0,0,0,.75), 0 0 0 1px rgba(0,0,0,.6);
+  -webkit-transform: translate3d(0,1100px,0); -webkit-transition: -webkit-transform .4s ease-out;
+}
+.formsheet.show { -webkit-transform: translate3d(0,0,0); }
+.pad-shell.land .formsheet { margin-top: -322px; }
+
+/* ---------- Alerts, HUD: same size as on iPhone (iOS 6 kept them) ---------- */
+/* ---------- Welcome and launch: the iPhone composition, centred ---------- */
+.pad .welcome .wl-logo { width: 150px; height: 150px; margin-top: 210px; border-radius: 0; overflow: visible; box-shadow: none; }
+.pad .welcome .wl-logo img { width: 150px; height: 150px; }
+.pad-shell.land .welcome .wl-logo { margin-top: 120px; }
+.pad .welcome h1 { font-size: 34px; margin-top: 22px; }
+.pad .welcome p { font-size: 18px; line-height: 24px; }
+.pad .welcome .wl-btns { left: 50%; right: auto; width: 360px; margin-left: -180px; bottom: 150px; }
+.pad-shell.land .welcome .wl-btns { bottom: 110px; }
+.pad .welcome .wl-foot { left: 50%; right: auto; width: 480px; margin-left: -240px; bottom: 40px; font-size: 13px; line-height: 18px; }
+.pad .restoring { top: 420px; }
+.pad-shell.land .restoring { top: 320px; }
+
+/* ---------- Full-screen media: voice and lightbox centre their content ---------- */
+.pad .vscreen .orb { top: 200px; width: 220px; height: 220px; margin-left: -110px; border-radius: 110px; }
+.pad .vscreen .vstate { top: 450px; font-size: 22px; }
+.pad .vscreen .vhint { top: 484px; font-size: 15px; line-height: 20px; }
+.pad .vscreen .vtrans, .pad .vscreen .vlimit { top: 530px; left: 50%; right: auto; width: 520px; margin-left: -260px; }
+.pad .vscreen .vbtns { bottom: 70px; }
+.pad .vscreen .vb { width: 80px; margin: 0 24px; } .pad .vscreen .vb .c { width: 80px; height: 80px; border-radius: 40px; } .pad .vscreen .vb .c svg { margin-top: 27px; }
+.pad-shell.land .vscreen .orb { top: 120px; } .pad-shell.land .vscreen .vstate { top: 360px; } .pad-shell.land .vscreen .vhint { top: 394px; }
+.pad-shell.land .vscreen .vtrans, .pad-shell.land .vscreen .vlimit { top: 436px; } .pad-shell.land .vscreen .vbtns { bottom: 40px; }
+.pad .lightbox .art { top: 120px; height: 600px; }
+.pad-shell.land .lightbox .art { top: 70px; height: 520px; left: 140px; right: 140px; }
+
+/* PIN keypad inside a form sheet: the passcode screen's proportions */
+/* PIN on iPad: title, boxes and a 390-pt keypad as one block centred in its pane
+   (detail 960 / 704 pt tall, form sheet 576 pt); the keypad is a rounded panel, not a
+   full-width strip, like the passcode pad of the iPad lock screen */
+.pad .pin .ptitle { font-size: 19px; }
+.pad .pin .keypad { left: 50%; right: auto; bottom: auto; width: 390px; margin-left: -195px; border-radius: 8px; overflow: hidden; border: 1px solid #0c0d0e; box-shadow: 0 3px 12px rgba(0,0,0,.45); }
+.pad-shell.port #front .pin .ptitle { margin-top: 293px; } .pad-shell.port #front .pin .keypad { top: 451px; }
+.pad-shell.land #front .pin .ptitle { margin-top: 165px; } .pad-shell.land #front .pin .keypad { top: 323px; }
+.pad .formsheet .pin .ptitle { margin-top: 101px; } .pad .formsheet .pin .keypad { top: 259px; }
+
+/* ---------- Navigation bar items on iPad ---------- */
+/* two items in one corner sit 6 pt apart, like UIBarButtonItems in a UINavigationItem */
+.pad .nb-left .bbtn + .bbtn, .pad .nb-right .bbtn + .bbtn { margin-left: 6px; }
+/* the model is a bordered text button with a caret; its popover hangs from it */
+.pad .bbtn.model-btn { font-size: 13px; padding: 0 9px 0 11px; max-width: 150px; }
+.pad .bbtn.model-btn .caret svg { display: inline-block; vertical-align: 0; margin-left: 2px; }
+/* the title gets the room between the corners: one line when nothing needs reporting */
+.pad #front .nb-title.tv { left: 160px; right: 160px; }
+.pad #front .tv-inner.solo .tt { font-size: 20px; }
+
+/* dark appearance: the master bar is black glass over the graphite menu */
+#app.dark .navbar.side { background-color: #111; background-image: -webkit-linear-gradient(top, #4a4a4c, #2a2a2c 50%, #1c1c1e 51%, #111); border-bottom-color: #000; box-shadow: inset 0 1px 0 rgba(255,255,255,.2), 0 1px 2px rgba(0,0,0,.5); }
+#app.dark .navbar.side .bbtn, #app.dark .navbar.side .bbtn.back:before { background-color: #3a3a3c; border-color: rgba(0,0,0,.8); }

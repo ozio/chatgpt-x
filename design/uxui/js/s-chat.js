@@ -88,8 +88,10 @@
     el.appendChild(composer.el);
 
     /* ----- navbar ----- */
-    s.left = (opts.readOnly || opts.pushed) ? null : { icon: K.barGlyph('menu'), action: function () { S.toggleDrawer(); } };
-    s.right = opts.readOnly ? null : { icon: K.barGlyph('compose'), action: function () { S.openChat(null); } };
+    s.left = (opts.readOnly || opts.pushed) ? null : { icon: K.barGlyph('menu'), style: 'menu-btn', action: function () { S.toggleDrawer(); } };
+    s.right = opts.readOnly ? null : { icon: K.barGlyph('compose'), style: 'compose-btn', action: function () { S.openChat(null); } };
+    /* iPad: the chat's own actions (rename, share, project, archive…) as a popover from ⋯ */
+    if (K.pad && chat && !opts.readOnly && S.chatMenu && M.any('chat.rename', 'chat.share_link', 'chat.archive', 'chat.delete')) s.right2 = { icon: K.barGlyph('more'), style: 'more-btn', action: function () { S.chatMenu(chat); } };
     var tv = K.h('div', 'tv-inner');
     s.titleView = tv;
     function title() {
@@ -99,14 +101,29 @@
       if (opts.readOnly) st = 'Общий разговор · только чтение';
       else if (c.state === 'offline' || M.scenario.offline) st = '<span class="lamp err"></span>Нет сети';
       else if (c.state === 'preparing') st = '<span class="lamp busy"></span>Подготовка отправки… ' + c.left + ' с';
+      else if (c.state === 'ready' && on('tools.model_picker') && modelBtn) solo = true; /* iPad: the model has its own bar button */
       else if (c.state === 'ready' && on('tools.model_picker')) st = M.models[M.prefs.model].name + '<span class="caret">' + K.glyph('down', 10, '#fff') + '</span>';
       else if (c.state === 'ready') st = '<span class="lamp ok"></span>Готов к отправке';
       else solo = true;
       tv.innerHTML = '<span class="tt">' + K.esc(name) + '</span>' + (solo ? '' : '<span class="st">' + st + '</span>');
       K.cls(tv, 'solo', solo);
+      if (modelBtn) {
+        var lbl = M.models[M.prefs.model].name;
+        if (lbl !== modelBtn.shown || modelBtn.disabled !== (c.state !== 'ready')) {
+          modelBtn.shown = lbl; modelBtn.disabled = c.state !== 'ready';
+          modelBtn.html = K.esc(lbl) + ' <span class="caret">' + K.glyph('down', 9, '#fff') + '</span>';
+          if (s.nav) s.nav.refreshBar(s);
+        }
+      }
+    }
+    /* iPad: the model is a bordered bar button in the left corner (where chatgpt.com keeps it),
+       not squeezed under the title; its popover hangs from the button */
+    var modelBtn = null;
+    if (K.pad && !opts.readOnly && on('tools.model_picker')) {
+      modelBtn = s.left2 = { style: 'model-btn', html: '', action: function () { if (M.conn.state === 'ready') S.modelPicker(function () { title(); }); } };
     }
     s.onTitleTap = function () {
-      if (opts.readOnly || M.conn.state !== 'ready' || !on('tools.model_picker')) return;
+      if (modelBtn || opts.readOnly || M.conn.state !== 'ready' || !on('tools.model_picker')) return;
       S.modelPicker(function () { title(); });
     };
     function navTint() {
@@ -150,7 +167,7 @@
     }
     function emptyState() {
       var e = K.h('div', 'empty-chat' + (temp ? ' temp' : ''));
-      e.innerHTML = '<div class="logo"><img src="img/icon-114.png" alt=""></div><h2>' + (temp ? 'Временный чат' : 'Чем могу помочь?') + '</h2>' +
+      e.innerHTML = '<div class="logo"><img src="' + K.logoSrc(document.getElementById('app').classList.contains('dark') ? 'debossDark' : 'deboss') + '" alt=""></div><h2>' + (temp ? 'Временный чат' : 'Чем могу помочь?') + '</h2>' +
         '<p>' + (temp ? 'Этот чат не попадёт в историю и память. Копия может храниться на серверах до 30 дней.' : (opts.project ? 'Новый чат в проекте «' + K.esc(M.project(opts.project).name) + '». Учитываются его файлы и инструкции.' : 'Спросите что угодно. Ответ появится по мере написания.')) + '</p>';
       if (on('chat.temporary') && !opts.project) {
         var cells = K.group(e, null, null);
@@ -211,7 +228,7 @@
     }
     function curMd(m) { return m.versions ? m.versions[m.vi] : m.md; }
     function fillCard(m) {
-      var card = m._card, html = '<div class="who"><img src="img/icon-58.png" alt="">ChatGPT</div>';
+      var card = m._card, html = '<div class="who"><img src="' + K.logoSrc('small') + '" alt="">ChatGPT</div>';
       if (on('tools.reasoning_status') && (m.think || m.state === 'thinking')) {
         var running = m.state === 'thinking';
         html += '<div class="think' + (m._thinkOpen ? ' open' : '') + '">' + (running ? '<span class="lamp busy"></span>' : '') +
@@ -490,7 +507,7 @@
     }, { instant: true });
     K.tap(mic, function () { S.dictation(c, ta, function (t) { ta.value = (ta.value ? ta.value + ' ' : '') + t; c.refresh(); }); }, { instant: true });
     K.tap(expand, function () { S.editor({ title: 'Сообщение', text: ta.value, done: 'Готово', action: function (t) { ta.value = t; c.refresh(); } }); }, { instant: true });
-    K.tap(plus, function () { plusMenu(); }, { instant: true });
+    K.tap(plus, function () { K.plusAnchor = plus; plusMenu(); }, { instant: true });
     c.row = row; c.ta = ta;
 
     /* modes and attachments */
@@ -564,7 +581,7 @@
     var ph = PH[p.type];
     if (ph && !on(ph[3])) {
       /* graceful fallback: the account's history may hold content this preset cannot show yet */
-      return K.h('div', 'part ph', K.tile(ph[0], ph[1], 29) + '<b>' + ph[2] + '</b>Этот элемент ответа пока не показывается на iPhone — он сохранён в разговоре.');
+      return K.h('div', 'part ph', K.tile(ph[0], ph[1], 29) + '<b>' + ph[2] + '</b>Этот элемент ответа пока не показывается на ' + K.dev + ' — он сохранён в разговоре.');
     }
     var w = K.h('div', 'part');
     if (p.type === 'image') {

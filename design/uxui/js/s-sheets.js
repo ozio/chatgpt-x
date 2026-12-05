@@ -9,7 +9,7 @@
   S.modelPicker = function (done) {
     var b = M.models.map(function (m, i) { return { title: m.name, check: i === M.prefs.model, action: function () { M.prefs.model = i; M.emit('prefs'); done(); } }; });
     if (M.any('tools.reasoning_effort', 'tools.model_version', 'tools.model_auto_switch')) b.push({ title: 'Настройки модели…', action: function () { S.modelSettings(done); } });
-    K.sheet({ title: 'Модель для разговора: «' + M.models[M.prefs.model].name + '» — ' + M.models[M.prefs.model].sub.toLowerCase() + '. Список берётся из вашего аккаунта.', buttons: b });
+    K.sheet({ popTitle: 'Модель', title: 'Модель для разговора: «' + M.models[M.prefs.model].name + '» — ' + M.models[M.prefs.model].sub.toLowerCase() + '. Список берётся из вашего аккаунта.', buttons: b });
   };
   S.modelSettings = function (done) {
     var s = K.screen('Модель');
@@ -44,12 +44,13 @@
   /* ---------- Share a conversation ---------- */
   S.shareChat = function (chat) {
     if (!chat) return;
+    var anchor = K.lastTap; /* iPad: the share sheet points at the control that asked for it */
     K.alert({ title: 'Поделиться ссылкой', message: 'Любой, у кого есть ссылка, сможет прочитать этот разговор. Новые сообщения после создания ссылки в неё не попадут. Ваше имя не показывается.', buttons: [{ title: 'Отмена', cancel: true }, { title: 'Создать', action: function () {
       var h = K.hud('Создаю ссылку…', 'busy');
       setTimeout(function () {
         h.hide();
         if (!M.sharedLinks.some(function (l) { return l.chat === chat.id; })) M.sharedLinks.unshift({ chat: chat.id, title: chat.title, t: Date.now() });
-        K.actGrid({ title: 'chatgpt.com/share/6f2e…a91c', items: [
+        K.actGrid({ anchor: anchor, title: 'chatgpt.com/share/6f2e…a91c', items: [
           { icon: K.tile('mail', 'blue', 57), title: 'Почта', action: function () { K.hud('Открываю «Почту»'); } },
           { icon: K.tile('compose', 'green', 57), title: 'Сообщение', action: function () { K.hud('Открываю «Сообщения»'); } },
           { icon: K.tile('link', 'gray', 57), title: 'Скопировать', action: function () { K.hud('Ссылка скопирована'); } }
@@ -220,7 +221,7 @@
       ['Сосна', 'Река', 'Янтарь', 'Ветер'].forEach(function (n) { var c = K.cell(g, { title: n, plain: true, check: M.prefs.voice === n, noArrow: true, action: function () { M.prefs.voice = n; var a = g.querySelectorAll('.cell'); for (var i = 0; i < a.length; i++) K.cls(a[i], 'checked', a[i] === c); K.hud('▶ «Привет! Я ' + n + '»', 'none', 1000); } }); });
     }
     if (on('voice.choose_model')) {
-      var g2 = K.group(s.body, 'Режим', 'На iPhone 5 разговор идёт по очереди: запись, ответ, озвучивание.');
+      var g2 = K.group(s.body, 'Режим', 'На ' + (K.pad ? 'iPad' : 'iPhone 5') + ' разговор идёт по очереди: запись, ответ, озвучивание.');
       ['Обычный', 'Расширенный'].forEach(function (n, i) { var c = K.cell(g2, { title: n, plain: true, check: M.prefs.voiceMode === i, noArrow: true, action: function () { M.prefs.voiceMode = i; var a = g2.querySelectorAll('.cell'); for (var k = 0; k < a.length; k++) K.cls(a[k], 'checked', a[k] === c); } }); });
     }
     if (on('voice.language')) { var g3 = K.group(s.body, 'Язык речи'); ['Определять автоматически', 'Русский', 'English'].forEach(function (n, i) { var c = K.cell(g3, { title: n, plain: true, check: M.prefs.voiceLang === i, noArrow: true, action: function () { M.prefs.voiceLang = i; var a = g3.querySelectorAll('.cell'); for (var k = 0; k < a.length; k++) K.cls(a[k], 'checked', a[k] === c); } }); }); }
@@ -231,7 +232,7 @@
   S.cameraSim = function (done) {
     var s = K.screen('', { cls: 'scanner' });
     s.el.innerHTML = '<div class="vf" style="top:0;bottom:96px"><div class="docshape" style="left:30px;right:30px;top:60px;bottom:60px;background:-webkit-linear-gradient(top,#9cbfae,#3f6b55)"></div></div><div class="shutter"></div><div class="sbtn l">Отмена</div>';
-    var nav = K.present(s.el);
+    var nav = K.present(s.el, { full: true });
     K.tap(s.el.querySelector('.shutter'), function () { nav.dismiss(); setTimeout(done, 300); }, { instant: true });
     K.tap(s.el.querySelector('.sbtn'), function () { nav.dismiss(); }, { instant: true });
   };
@@ -247,7 +248,7 @@
       g.appendChild(it);
     });
     s.body.appendChild(g);
-    S.modalScreen(s, 'Готово', { cancel: true, onDone: function () { done(sel.map(function (i) { return arts[i]; })); } });
+    S.modalScreen(s, 'Готово', { cancel: true, popover: K.pad ? (K.plusAnchor && K.inDoc(K.plusAnchor) ? K.plusAnchor : true) : null, onDone: function () { done(sel.map(function (i) { return arts[i]; })); } });
   };
   S.filePicker = function (done) {
     var s = K.screen('Файл');
@@ -277,7 +278,7 @@
     s.innerHTML = '<div class="vf" style="top:0"><div class="docshape"></div><div class="frame"></div></div><div class="strip"></div><div class="shutter"></div><div class="sbtn l"></div><div class="sbtn r"></div>';
     nav.push(scr, false);
     nav.bar.classList.add('dark');
-    var pres = K.present(nav);
+    var pres = K.present(nav, { full: true });
     function strip() {
       var st = s.querySelector('.strip'); st.innerHTML = '';
       for (var i = 0; i < pages; i++) (function (i) { var p = K.h('span', 'pg' + (i === sel ? ' sel' : ''), '<b>' + (i + 1) + '</b>'); K.tap(p, function () { sel = i; strip(); pageMenu(i); }, { instant: true }); st.appendChild(p); })(i);
@@ -360,7 +361,7 @@
   S.welcome = function () {
     var w = K.h('div', 'welcome linen-dark');
     w.style.zIndex = 55;
-    w.innerHTML = '<div class="wl-logo"><img src="img/icon-114.png" alt=""></div><h1>ChatGPT X</h1><div class="wl-btns"><div class="button green">Войти</div>' + (on('account.signup') ? '<div class="button dark">Создать аккаунт</div>' : '') + '</div>' +
+    w.innerHTML = '<div class="wl-logo"><img src="' + K.logoSrc('emboss') + '" alt=""></div><h1>ChatGPT X</h1><div class="wl-btns"><div class="button green">Войти</div>' + (on('account.signup') ? '<div class="button dark">Создать аккаунт</div>' : '') + '</div>' +
       '<div class="wl-foot">Неофициальное приложение. Не связано с OpenAI.</div>';
     K.main().appendChild(w);
     var bs = w.querySelectorAll('.button');
@@ -474,7 +475,7 @@
     });
     var a = K.group(s.body, 'Действия');
     K.cell(a, { title: 'Открыть ссылку на общий чат', action: function () { if (s.nav.dismiss) s.nav.dismiss(function () { S.sharedLink(); }); else S.sharedLink(); } });
-    if (window.C) K.cell(a, { title: 'Codex: пройти проверку iPhone заново', action: function () { try { localStorage.removeItem('rc-cx-verified'); } catch (e) {} location.replace(location.pathname + '?preset=' + M.preset + '&open=codex'); } });
+    if (window.C) K.cell(a, { title: 'Codex: пройти проверку ' + K.dev + ' заново', action: function () { try { localStorage.removeItem('rc-cx-verified'); } catch (e) {} location.replace(location.pathname + '?preset=' + M.preset + '&open=codex'); } });
     K.cell(a, { title: 'Перезапустить приложение', action: function () { location.reload(); } });
     K.cell(a, { title: M.signedIn ? 'Начать с экрана входа' : 'Войти сразу', action: function () { S.command(M.signedIn ? 'signout' : 'signin'); } });
     if (modal) return S.modalScreen(s, 'Готово');
