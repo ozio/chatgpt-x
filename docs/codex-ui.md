@@ -86,6 +86,14 @@ own worktree (`~/.codex/worktrees/<id>/<repo>`, automation runs) to the project 
 repository folder with that name. Lists (`CGXCodexTasks`) filter the latest 100 tasks
 on the phone; inside a project rows show the branch or «Автоматизация».
 
+Lists are split by project (build 179). Inside one project a list keeps Mail's
+status sections («Ждут вас / Выполняются / Сегодня / Раньше»); every other list —
+«Ждут вас», «Выполняются», «Все задачи», «Без проекта», «Архив» and a search — has one
+section per project (`ProjectOf`), or for a task outside every project per folder it
+runs in, in the order of the project's newest task; inside a section the tasks that
+wait for you come first, then the running ones, then the rest. The section header
+names the project, so a row's second line shows only the branch or «Автоматизация».
+
 Automations are local to the computer: ChatGPT.app (Codex) keeps them in
 `$CODEX_HOME/automations/<id>/automation.toml` and its own `codex.db`, runs them
 itself, and the app-server has no automation methods (found with REA in

@@ -316,9 +316,35 @@ static NSString *UpdatedText(NSDate *d) {
     }];
 }
 
-// Mail-like sections: waiting for you, running, today, earlier.
+// Sections. Inside one project, Mail-like: waiting for you, running, today, earlier.
+// Every other list (waiting, running, all, archive, no project, a search) is split by
+// project: the project whose roots hold the task, or for a task outside every project
+// the folder it runs in; a project's section comes in the order of its newest task, and
+// inside it the tasks that wait for you come first, then the running ones, then the rest
+// by the list's order.
+- (BOOL)byProject { return ![_kind isEqual:@"project"]; }
 - (void)group {
     [_sections removeAllObjects];
+    if ([self byProject]) {
+        NSMutableArray *keys = [NSMutableArray array]; NSMutableDictionary *titles = [NSMutableDictionary dictionary], *lists = [NSMutableDictionary dictionary];
+        BOOL archive = [_kind isEqual:@"archive"];
+        for (NSDictionary *t in _items) {
+            NSDictionary *p = ProjectOf(t, _projects); NSString *folder = S(t[@"cwd"]).lastPathComponent;
+            NSString *key = p ? [@"p:" stringByAppendingString:S(p[@"id"])] : folder.length ? [@"f:" stringByAppendingString:folder] : @"none";
+            if (!lists[key]) { [keys addObject:key]; lists[key] = [NSMutableArray array]; titles[key] = p ? S(p[@"name"]) : folder.length ? folder : CGXL(@"No Project"); }
+            [lists[key] addObject:t];
+        }
+        for (NSString *key in keys) {
+            NSMutableArray *wait = [NSMutableArray array], *run = [NSMutableArray array], *rest = [NSMutableArray array];
+            for (NSDictionary *t in lists[key]) {
+                CGXTaskState st = archive ? CGXTaskIdle : TaskState(t, NULL);
+                [(st == CGXTaskAttention ? wait : st == CGXTaskRunning ? run : rest) addObject:t];
+            }
+            [wait addObjectsFromArray:run]; [wait addObjectsFromArray:rest];
+            [_sections addObject:@[titles[key], wait]];
+        }
+        return;
+    }
     NSMutableArray *wait = [NSMutableArray array], *run = [NSMutableArray array], *today = [NSMutableArray array], *earlier = [NSMutableArray array];
     NSCalendar *cal = [NSCalendar currentCalendar];
     NSDate *midnight = [cal dateFromComponents:[cal components:NSYearCalendarUnit | NSMonthCalendarUnit | NSDayCalendarUnit fromDate:[NSDate date]]];
@@ -405,12 +431,10 @@ static NSString *UpdatedText(NSDate *d) {
     if (!c) c = [[[CGXTaskCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:[CGXTaskCell reuseIdentifier]] autorelease];
     NSDictionary *task = [self taskAt:p]; NSString *summary = nil; CGXTaskState st = TaskState(task, &summary);
     c.summary = AutomationRun(task) && st == CGXTaskIdle ? nil : summary; c.taskTitle = TaskTitle(task);
-    // Second line: the project (inside a project only the branch) or «Automation» for a run.
+    // Second line: the branch, or «Automation» for a run; the project is the section header.
     NSString *branch = [task[@"gitInfo"] isKindOfClass:NSDictionary.class] ? S(task[@"gitInfo"][@"branch"]) : @"";
-    NSString *where = _project ? @"" : S(ProjectOf(task, _projects)[@"name"]);
-    if (!_project && !where.length) where = S(task[@"cwd"]).lastPathComponent;
     NSString *what = AutomationRun(task) ? CGXL(@"Automation") : branch;
-    c.project = where.length && what.length ? [NSString stringWithFormat:@"%@ · %@", where, what] : where.length ? where : what;
+    c.project = what;
     c.time = When(task[@"updatedAt"]); c.added = -1; c.removed = -1; c.state = st; c.archived = [_kind isEqual:@"archive"];
     c.accessibilityIdentifier = @"chat.codex.task";
     return c;
