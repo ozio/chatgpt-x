@@ -44,8 +44,18 @@
 }
 @end
 
+// The sheet shown as an iPad popover, if any (not retained here: it retains itself while open).
+static CGXActivitySheet *gPopoverSheet;
+
 @implementation CGXActivitySheet
 @synthesize delegate = _delegate, items = _items;
+
++ (void)dismissPresentedSheet {
+    CGXActivitySheet *s = gPopoverSheet;
+    if (!s) return;
+    s.delegate = nil; // its owner may be going away: no callback
+    [s dismiss];
+}
 
 + (UIImage *)cancelImage:(BOOL)pressed {
     return [CGXTheme imageForKey:(pressed ? @"sheet-cancel-p" : @"sheet-cancel") size:CGSizeMake(24, 44) capInsets:UIEdgeInsetsMake(20, 11, 20, 11) drawing:^(CGContextRef ctx, CGRect r) {
@@ -201,6 +211,7 @@
     [_popover release];
     _popover = [[self makePopover] retain];
     [self retain]; // kept alive until popover closes
+    [[self class] dismissPresentedSheet]; gPopoverSheet = self;
     [_popover presentPopoverFromRect:rect inView:view permittedArrowDirections:UIPopoverArrowDirectionAny animated:YES];
 }
 
@@ -209,6 +220,7 @@
     [_popover release];
     _popover = [[self makePopover] retain];
     [self retain];
+    [[self class] dismissPresentedSheet]; gPopoverSheet = self;
     [_popover presentPopoverFromBarButtonItem:item permittedArrowDirections:UIPopoverArrowDirectionAny animated:YES];
 }
 
@@ -218,6 +230,7 @@
     _dismissing = YES;
     _popover.delegate = nil;
     [_popover release]; _popover = nil;
+    if (gPopoverSheet == self) gPopoverSheet = nil;
     if ([_delegate respondsToSelector:@selector(activitySheetDidCancel:)]) [_delegate activitySheetDidCancel:self];
     [self release];
 }
@@ -240,6 +253,7 @@
     if (_popover) {
         UIPopoverController *pop = _popover;
         _popover = nil;
+        if (gPopoverSheet == self) gPopoverSheet = nil;
         pop.delegate = nil;
         [pop dismissPopoverAnimated:YES];
         [pop release];

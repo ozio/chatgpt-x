@@ -28,4 +28,7 @@
 - (void)showFromRect:(CGRect)rect inView:(UIView *)view; // iPad: UIPopoverController anchored to rect
 - (void)showFromBarButtonItem:(UIBarButtonItem *)item inView:(UIView *)fallbackView; // iPad: UIPopoverController from bar button
 - (void)dismiss;
+// Closes the sheet open as an iPad popover, without delegate callbacks. Call it before replacing
+// the screen that owns it in code: the popover outlives that screen, and the delegate is not retained.
++ (void)dismissPresentedSheet;
 @end

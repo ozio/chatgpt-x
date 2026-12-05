@@ -111,7 +111,7 @@ through the kit, so feature code rarely checks it.
 | `[CGXTheme presentFormSheet:fromViewController:animated:completion:]` | full screen | `UIModalPresentationFormSheet`, 540 × 620 pt |
 | `[CGXShareLinkSheet navigationControllerWithSheet:]` | full screen | form sheet (the controller comes back with that style set) |
 | `[CGXTheme presentActivityController:fromViewController:anchorView:]` | modal | `UIPopoverController` from the anchor view; it outlives its presenter, so close it with `dismissActivityPopoverAnimated:` before replacing that screen in code |
-| `CGXActivitySheet showFromRect:inView:` / `showFromBarButtonItem:inView:` | slides up over a dim | popover from the rect or bar button, without Cancel |
+| `CGXActivitySheet showFromRect:inView:` / `showFromBarButtonItem:inView:` | slides up over a dim | popover from the rect or bar button, without Cancel; `+dismissPresentedSheet` closes it without callbacks before code replaces the screen that owns it (the delegate is not retained) |
 
 Gallery: **iPad layout** (`chatgptxkit://page/Pad`, `open=1` the form sheet,
 `open=3` sharing), the side-column bar on **Title and lamp**, the "+" popover on

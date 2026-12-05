@@ -31,6 +31,7 @@
 #import "../ui/library/CGXLibraryManagement.h"
 #import "CGXHUD.h"
 #import "CGXTheme.h"
+#import "CGXActivitySheet.h"
 #import "CGXGlyph.h"
 #import "CGXRevealController.h"
 #import "CGXDrawerController.h"
@@ -117,7 +118,8 @@
 }
 - (UINavigationController*)frontNavigationController{return[self wantsWelcome]?_welcomeNav:_nav;}
 - (void)setFront:(CGXChatConversationController*)c{
- if(_conversation!=c){_initialConversation=NO;[_conversation prepareForBackground];_conversation.host=nil;[_conversation release];_conversation=[c retain];_conversation.host=self;}
+ if(_conversation!=c){[CGXActivitySheet dismissPresentedSheet];[CGXTheme dismissActivityPopoverAnimated:NO]; // iPad popovers would outlive the conversation (their delegate)
+ _initialConversation=NO;[_conversation prepareForBackground];_conversation.host=nil;[_conversation release];_conversation=[c retain];_conversation.host=self;}
  [_conversation applySessionSummary:_summary];[_conversation applySessionReady:[self sessionReady]];
  [_nav setViewControllers:@[_conversation]animated:NO];[_reveal setDrawerOpen:NO animated:YES];[self renderDrawer];
 }

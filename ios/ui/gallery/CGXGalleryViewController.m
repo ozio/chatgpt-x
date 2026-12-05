@@ -1,6 +1,7 @@
 #import "CGXGallery.h"
 #import "CGXGalleryPages.h"
 #import "CGXTheme.h"
+#import "CGXActivitySheet.h"
 #import "CGXGlyph.h"
 
 @interface CGXGalleryViewController : UITableViewController {
@@ -254,7 +255,8 @@ BOOL CGXGalleryOpenURL(UIViewController *root, NSURL *url) {
     CGXGallerySetScenario([CGXGalleryScenarioIDs() containsObject:scenario] ? scenario : legacyScenario);
     UINavigationController *nav = (UINavigationController *)root;
     [nav dismissViewControllerAnimated:NO completion:nil];
-    [CGXTheme dismissActivityPopoverAnimated:NO]; // the iPad share popover outlives the page it came from
+    [CGXTheme dismissActivityPopoverAnimated:NO]; // iPad popovers outlive the page they came from
+    [CGXActivitySheet dismissPresentedSheet];
     for (UIView *v in [[nav.view.window.subviews copy] autorelease]) if ([v isKindOfClass:NSClassFromString(@"CGXActivitySheet")]) [v removeFromSuperview];
     [nav popToRootViewControllerAnimated:NO];
     [nav.topViewController.view setNeedsLayout];
