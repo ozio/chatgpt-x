@@ -68,7 +68,10 @@ enum { CGXSheetRetry = 1, CGXSheetCheck, CGXSheetLink, CGXSheetMore, CGXSheetSou
 @implementation CGXChatMessageCell
 @synthesize item=_item;
 - (id)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString*)identifier{if((self=[super initWithStyle:style reuseIdentifier:identifier])){self.selectionStyle=UITableViewCellSelectionStyleNone;self.backgroundColor=UIColor.clearColor;self.contentView.backgroundColor=UIColor.clearColor;self.backgroundView=[[[UIView alloc]init]autorelease];self.backgroundView.backgroundColor=UIColor.clearColor;}return self;}
-- (void)setItem:(UIView*)item{if(item==_item)return;[_item removeFromSuperview];[_item release];_item=[item retain];if(item)[self.contentView addSubview:item];[self setNeedsLayout];}
+// Answer cards move between cells as rows shift, so the item this cell remembers may
+// already sit in another cell: remove it only from this cell, and re-add an item that
+// was taken away. Removing it blindly blanked the answer in the cell now showing it.
+- (void)setItem:(UIView*)item{if(item==_item&&(!item||item.superview==self.contentView))return;if(_item!=item&&_item.superview==self.contentView)[_item removeFromSuperview];UIView*old=_item;_item=[item retain];[old release];if(item&&item.superview!=self.contentView){[item removeFromSuperview];[self.contentView addSubview:item];}[self setNeedsLayout];}
 - (void)layoutSubviews{[super layoutSubviews];_item.frame=self.contentView.bounds;}
 - (void)dealloc{[_item release];[super dealloc];}
 @end
