@@ -41,6 +41,10 @@ toolchain-doctor:
 .PHONY: test
 test: deps
 	$(PYTHON) scripts/test.py $(if $(ONLY),--only $(ONLY))
+# End-to-end on the device: acceptance build with offline fixtures, then the ordinary build again (see docs/e2e.md).
+.PHONY: e2e
+e2e: deps
+	$(PYTHON) scripts/e2e.py $(PHONE_ARGS) $(foreach s,$(ONLY),--only $(s))
 # Kit gallery (ChatGPTXKit): build the IPA; install it and open a page on the device.
 .PHONY: gallery gallery-install gallery-open gallery-sweep
 gallery:
