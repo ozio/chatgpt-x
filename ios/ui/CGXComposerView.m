@@ -285,6 +285,7 @@ static NSArray *CGXGloss4(void) { return [NSArray arrayWithObjects:[NSNumber num
         _note.lineBreakMode = NSLineBreakByWordWrapping;
         [self addSubview:_note];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(appearanceChanged) name:CGXThemeAppearanceDidChangeNotification object:nil];
+        [self appearanceChanged]; // a composer made in the dark appearance needs its glyph colours too
         [self refresh];
     }
     return self;
