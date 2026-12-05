@@ -614,8 +614,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Создана задача #212</string>
 	<key>Created research plan</key>
 	<string>Составил план исследования</string>
-	<key>Creating</key>
-	<string>Создаётся</string>
+	<key>Creating: develops like an instant photo, then the shutter opens</key>
+	<string>Создаётся: проявляется как моментальное фото, затем открывается затвор</string>
 	<key>Creating image…</key>
 	<string>Создаю изображение…</string>
 	<key>Creating link…</key>

@@ -87,6 +87,26 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
 
 #pragma mark - Rich parts
 
+// A made-up picture for the image parts: a sunset over hills and a lake.
+static UIImage *CGXGallerySunset(void) {
+    static UIImage *picture;
+    if (picture) return picture;
+    CGSize size = CGSizeMake(320, 240);
+    UIGraphicsBeginImageContextWithOptions(size, YES, 0);
+    CGContextRef ctx = UIGraphicsGetCurrentContext();
+    CGXDrawVerticalGradient(ctx, CGRectMake(0, 0, 320, 150), [NSArray arrayWithObjects:CGXHex(0x3b3f78), CGXHex(0xc4627a), CGXHex(0xf4a85e), CGXHex(0xfbe0a0), nil], nil);
+    [CGXHex(0xfff1c4) setFill]; CGContextFillEllipseInRect(ctx, CGRectMake(190, 92, 64, 64));
+    CGXDrawVerticalGradient(ctx, CGRectMake(0, 150, 320, 90), [NSArray arrayWithObjects:CGXHex(0xe4a070), CGXHex(0x5a4a7a), nil], nil);
+    [CGXHexA(0xfff1c4, .5) setFill]; for (int i = 0; i < 6; i++) CGContextFillRect(ctx, CGRectMake(204 + (i % 2) * 6, 158 + i * 10, 36 - i * 5, 2));
+    CGPoint far[] = { {0, 150}, {0, 118}, {60, 96}, {120, 122}, {170, 104}, {230, 136}, {320, 112}, {320, 150} };
+    CGContextAddLines(ctx, far, 8); [CGXHex(0x4b3d63) setFill]; CGContextFillPath(ctx);
+    CGPoint near[] = { {0, 150}, {0, 136}, {90, 126}, {150, 146}, {150, 150} };
+    CGContextAddLines(ctx, near, 5); [CGXHex(0x2c2840) setFill]; CGContextFillPath(ctx);
+    picture = [UIGraphicsGetImageFromCurrentImageContext() retain];
+    UIGraphicsEndImageContext();
+    return picture;
+}
+
 @interface CGXGalleryPartsPage () <CGXClarifyPartViewDelegate> {
     NSTimer *_timer; CGXImagePartView *_making, *_offer; CGXTaskPartView *_research; CGXFilePartView *_file; int _tick;
 }
@@ -121,8 +141,9 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
         [img.saveButton addTarget:self action:@selector(saved) forControlEvents:UIControlEventTouchUpInside];
         [self addPart:img caption:CGXKitL(@"Image") text:CGXKitL(@"Here is the image based on your description:")];
         _making = [[CGXImagePartView alloc] init];
+        _making.image = CGXGallerySunset();
         _making.making = YES;
-        [self addPart:_making caption:CGXKitL(@"Creating") text:nil];
+        [self addPart:_making caption:CGXKitL(@"Creating: develops like an instant photo, then the shutter opens") text:nil];
         // Tap-to-show preview: the app downloads only after a tap; the view shows its state.
         _offer = [[CGXImagePartView alloc] init];
         _offer.actionsEnabled = YES; _offer.previewState = CGXImagePreviewOffer;
@@ -224,8 +245,10 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
 
 - (void)animate {
     _tick++;
-    CGFloat p = (_tick % 8) / 7.0;
-    [_making setProgress:p];
+    // Develops over eight ticks, the shutter shows the picture, it rests, and starts again.
+    int t = _tick % 13;
+    if (t <= 7) { if (t == 0) { _making.making = YES; [_making setProgress:0]; } else [_making setProgress:t / 7.0]; }
+    else if (t == 8) _making.making = NO;
     if (_research && _tick % 3 == 0) { CGFloat before = [_research heightForWidth:276]; [self researchStep]; if ([_research heightForWidth:276] != before) [self relayout]; }
     if (_file.state == CGXFileDownloading) {
         _file.progress = MIN(1, _file.progress + .25);
@@ -238,7 +261,7 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
 - (void)saved { CGXGalleryHUD(self.view, CGXKitL(@"Saved to Photos")); }
 - (void)previewTapped:(UIButton *)b { if (b != _offer.artButton || _offer.previewState != CGXImagePreviewOffer) { CGXGalleryHUD(self.view, CGXKitL(@"The app would retry the download")); return; } _offer.previewState = CGXImagePreviewLoading; [self performSelector:@selector(previewLoaded) withObject:nil afterDelay:1.5]; }
 - (void)openShownImage:(UIButton *)sender { (void)sender; [self presentViewController:[CGXImageViewerController navigationControllerWithImage:[CGXTheme appIconImage:57] caption:CGXKitL(@"Image") delegate:nil] animated:YES completion:nil]; }
-- (void)previewLoaded { _offer.image = [CGXTheme appIconImage:57]; _offer.previewState = CGXImagePreviewShown; }
+- (void)previewLoaded { _offer.image = CGXGallerySunset(); _offer.previewState = CGXImagePreviewShown; }
 // Footer buttons are removed on the next run-loop turn, never inside their own action.
 - (void)settle:(CGXTaskPartView *)t { t.footerButtons = nil; [self relayout]; }
 - (void)approve:(UIButton *)b { CGXTaskPartView *t = (CGXTaskPartView *)b.superview; t.subtitle = CGXKitL(@"Allowed — event created"); [self performSelector:@selector(settle:) withObject:t afterDelay:0]; CGXGalleryHUD(self.view, CGXKitL(@"Event created")); }
