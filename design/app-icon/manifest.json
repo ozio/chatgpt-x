@@ -1,8 +1,8 @@
 {
-  "name": "ChatGPT iOS 6 \u2014 Tumblr glass with pronounced logo shadow",
-  "revision": 4,
-  "selectedVariant": "02-tumblr-strong-shadow",
-  "master": "ChatGPT-iOS6.vectorcraft",
+  "name": "ChatGPT X iOS 6 \u2014 mark engraved into emerald lacquer glass",
+  "revision": 6,
+  "selectedVariant": "06-engraved",
+  "master": "ChatGPTX-icon.vectorcraft",
   "bareMaster": "marks/Bare-marks.vectorcraft",
   "renderer": "VectorCraft MCP",
   "exports": [
@@ -12,7 +12,8 @@
         29,
         29
       ],
-      "sha256": "8cda18fb1207e15b926aac4c4d37d4c1aa07b32d2b66f236cc7de8d09c3d8294",
+      "master": "small",
+      "sha256": "ae489db76c4168882782068057c70cf1c448d4b893550e1ab652bd3e6815d411",
       "opaque": true
     },
     {
@@ -21,7 +22,8 @@
         57,
         57
       ],
-      "sha256": "615e4bb1daadcc24599d411c5186f32b30dd01b449771f699b53a4587e270297",
+      "master": "small",
+      "sha256": "17b62476ae30fcd3b4128e55e0dfc2592d93f70305ea944d3ffbd157fac0b726",
       "opaque": true
     },
     {
@@ -30,7 +32,18 @@
         58,
         58
       ],
-      "sha256": "ba7837026fc95f63fe2c5b192e02b24ea7a845af4de3ae4b059b55cee80cd8e7",
+      "master": "small",
+      "sha256": "01a46232a646455abac1189330b4b39a23d809daa8cc4b73a7dc300fb123ace2",
+      "opaque": true
+    },
+    {
+      "file": "icon-80.png",
+      "pixels": [
+        80,
+        80
+      ],
+      "master": "small",
+      "sha256": "f8aca81469f23b76e9a49dfd1ff29140742ba6a4b967085ae41d806b7537ea6a",
       "opaque": true
     },
     {
@@ -39,7 +52,18 @@
         114,
         114
       ],
-      "sha256": "c173e88d147b6cd7599b9f98856e188c0766a001f2c0a288e6f626ab712716ab",
+      "master": "regular",
+      "sha256": "28663aa5a721a2eac31a40e8c70c29d67b034300c5d5ce02c1fe57f55eeaef07",
+      "opaque": true
+    },
+    {
+      "file": "icon-120.png",
+      "pixels": [
+        120,
+        120
+      ],
+      "master": "regular",
+      "sha256": "6d4e3adfdbd562d5de3fdef98c2baa27c0597a14a86512f27d64a0ce9cde0e42",
       "opaque": true
     },
     {
@@ -48,7 +72,8 @@
         144,
         144
       ],
-      "sha256": "960efe7db02642f4718113fe215288f3723f3608bf8a42d70625c87e98e08aa4",
+      "master": "regular",
+      "sha256": "eb72009aaa5273397aa01e216bedd5ef955b1f3e73fa1d6b2912609c785a6964",
       "opaque": true
     },
     {
@@ -57,7 +82,18 @@
         192,
         192
       ],
-      "sha256": "629ae6d456ce07d3365d3f131257b967ca06967d60b241a3f0d9e39c3d2a44c6",
+      "master": "regular",
+      "sha256": "ea6f7c2110e1d0d9b925e3e4fc546f6935c2dfe97908e3ee892974a1895281cc",
+      "opaque": true
+    },
+    {
+      "file": "icon-256.png",
+      "pixels": [
+        256,
+        256
+      ],
+      "master": "regular",
+      "sha256": "5ad3d607b1e3e05f2f1964ef5ee8fdc0038670ec87a782853d329bfd50899c69",
       "opaque": true
     },
     {
@@ -66,7 +102,8 @@
         512,
         512
       ],
-      "sha256": "4074a311d0c086b20ec170efab634ee7228994c303ab4e6b70b5b9c9a3e46902",
+      "master": "regular",
+      "sha256": "e6c548f7fe8e3eab2ccc177e3f9a35e9906fc314c42034575fd39697fc13f5ef",
       "opaque": true
     },
     {
@@ -75,13 +112,15 @@
         1024,
         1024
       ],
-      "sha256": "8fa9e2c184aa26f3a52bf9dc4bd4030b181ad2ccc1b8af5c3fa7b54155f1e13c",
+      "master": "regular",
+      "sha256": "362db57261c91e02c7fe6679a74f536303e876247157fcc4ac938fd475f7634a",
       "opaque": true
     }
   ],
   "bundleIcons": {
     "57": "Icon-Tumblr.png",
     "114": "Icon-Tumblr@2x.png",
+    "144": "Icon-Tumblr-72@2x.png",
     "29": "Icon-Tumblr-Small.png",
     "58": "Icon-Tumblr-Small@2x.png"
   },
@@ -122,5 +161,7 @@
       "sha256": "5535fe0e457694902eb65ee048104b6d870d8c35ed8224b914dea2e3aee4613c",
       "transparent": true
     }
-  ]
+  ],
+  "source": "build.py writes ChatGPTX-icon.svg and ChatGPTX-icon-small.svg from knot.d",
+  "smallMaster": "ChatGPTX-icon-small.vectorcraft"
 }

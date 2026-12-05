@@ -15,4 +15,4 @@ The app loads them through `CGXTheme brandMarkImage:size:grey:` and
   gallery).
 
 `rc-app-icon-*` are the small rounded-tile icons used in app headers.
-`Tumblr-strong-shadow.vectorcraft` is the master of the selected Home Screen icon.
+`Tumblr-strong-shadow.vectorcraft` is the master of the previous (flat glass) Home Screen icon; the current one is `../ChatGPTX-icon.vectorcraft` (engraved).
