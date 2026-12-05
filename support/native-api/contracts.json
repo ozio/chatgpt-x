@@ -1338,7 +1338,8 @@
             "asset",
             "unsupported",
             "reasoning",
-            "context"
+            "context",
+            "visual"
           ]
         },
         "text": {

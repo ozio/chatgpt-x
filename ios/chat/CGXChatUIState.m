@@ -90,6 +90,7 @@ static NSDictionary*CGXChatMessageExtras(id parts){
    else if(!pointer&&CGXChatFileID(d[@"id"])){if(![fileIDs containsObject:d[@"id"]]&&files.count<16){[fileIDs addObject:d[@"id"]];[files addObject:@{@"fileId":d[@"id"],@"name":CGXChatPartString(d,@"name",240)?:@"",@"mediaType":CGXChatPartString(d,@"mime_type",128)?:@"application/octet-stream",@"bytes":[d[@"size"]isKindOfClass:NSNumber.class]?d[@"size"]:@0}];}}
    else if(unsupported.count<16)[unsupported addObject:@"image_asset_pointer"];
   }
+  else if([kind isEqual:@"visual"]){if([d[@"code"]isKindOfClass:NSString.class]&&[d[@"code"]length])context[@"visual"]=d;} // a visual answer's script: the card runs it (fallback Markdown otherwise)
   else if([kind isEqual:@"unsupported"]){NSString*type=CGXChatPartString(p,@"type",100000)?:CGXChatPartString(d,@"type",100000)?:@"unknown";if(unsupported.count<16)[unsupported addObject:[type substringToIndex:MIN(type.length,(NSUInteger)64)]];}
  }
  NSMutableArray*plain=[NSMutableArray array];for(NSDictionary*f in files)if(![imageIDs containsObject:f[@"fileId"]])[plain addObject:f]; // an image's attachment entry is the same file

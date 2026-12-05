@@ -840,6 +840,29 @@ static void MemoryCitations(void) {
     UCheck([CGXContentStripMemoryCitations(@"```\n<MemoryCite />\n```") isEqual:@"```\n<MemoryCite />\n```"]);
     UCheck([CGXContentResolveCitations(@"Hi<MemoryCite />", @[]) isEqual:@"Hi"]);
     UCheck(CGXContentUsesMemory(@"Hi<MemoryCite />") && !CGXContentUsesMemory(@"Hi"));
+    UCheck([CGXContentResolveCitations(@"- \uE200url\uE202METI guide\uE202https://www.meti.go.jp/a.html\uE201\\.", @[]) isEqual:@"- [METI guide](https://www.meti.go.jp/a.html)\\."]);
+    UCheck([CGXContentResolveCitations(@"\uE200url\uE202Bad\uE202javascript:alert(1)\uE201", @[]) isEqual:@"Bad"]);
+}
+
+// Visual answers: the server's Markdown fallback replaces the raw layout markup (iOS 6 cannot run DIL).
+static void VisualFallback(void) {
+    NSString *root = @"55555555-5555-4555-8555-555555555555";
+    NSDictionary *(^convo)(NSDictionary *) = ^NSDictionary *(NSDictionary *meta) {
+        NSDictionary *user = @{@"id": UID, @"author": @{@"role": @"user"}, @"content": @{@"content_type": @"text", @"parts": @[@"q"]}, @"status": @"finished_successfully"};
+        NSDictionary *assistant = @{@"id": AID, @"author": @{@"role": @"assistant"}, @"content": @{@"content_type": @"text", @"parts": @[@"<box gap={3}>{#each [1,2] as i}<text>{i}</text>{/each}</box>"]}, @"status": @"finished_successfully", @"end_turn": @YES, @"metadata": meta};
+        return CGXAPIWireConversation(J(@{@"conversation_id": CID, @"title": @"V", @"current_node": AID, @"mapping": @{root: @{@"id": root, @"parent": [NSNull null], @"children": @[UID], @"message": [NSNull null]}, UID: @{@"id": UID, @"parent": root, @"children": @[AID], @"message": user}, AID: @{@"id": AID, @"parent": UID, @"children": @[], @"message": assistant}}}), CID, NULL);
+    };
+    NSString *(^answer)(NSDictionary *) = ^NSString *(NSDictionary *c) { for (NSDictionary *m in c[@"messages"]) if ([m[@"role"] isEqual:@"assistant"]) return m[@"text"]; return nil; };
+    UCheck([answer(convo(@{@"model_dil_v2": @{@"code": @"DIL.render()", @"fallbackMarkdown": @"**1**\n\n2", @"fallbackMarkdownVersion": @1}})) isEqual:@"**1**\n\n2"]);
+    UCheck([answer(convo(@{@"model_dil_v2": @{@"code": @"DIL.render()", @"fallbackMarkdown": @"new", @"fallbackMarkdownVersion": @2}})) hasPrefix:@"<box"]); // unknown format: keep
+    UCheck([answer(convo(@{})) hasPrefix:@"<box"]);
+    // The script goes along as a "visual" part with the charts it embeds (refIndex into content_references).
+    NSDictionary *(^visual)(NSDictionary *) = ^NSDictionary *(NSDictionary *c) { for (NSDictionary *m in c[@"messages"]) for (NSDictionary *p in m[@"parts"]) if ([p[@"kind"] isEqual:@"visual"]) return p[@"data"]; return nil; };
+    NSDictionary *chart = @{@"widget_type": @"charts_widget_v2", @"content": @{@"chartType": @"line"}};
+    NSDictionary *v = visual(convo(@{@"model_dil_v2": @{@"code": @"DIL.render(1)", @"constants": @{@"0": @"a"}, @"appData": @{@"opGenui": @{}}, @"fallbackMarkdown": @"f", @"clientDefinedWidgets": @{@"w1": @{@"refIndex": @0}, @"w2": @{@"refIndex": @5}}},
+                                     @"content_references": @[@{@"type": @"client_defined_widget", @"matched_text": @"x", @"start_idx": @0, @"end_idx": @1, @"data": chart}, @{@"type": @"hidden", @"matched_text": @"y", @"start_idx": @1, @"end_idx": @2}]}));
+    UCheck([v[@"code"] isEqual:@"DIL.render(1)"] && [v[@"constants"][@"0"] isEqual:@"a"] && [v[@"widgets"][@"w1"] isEqual:chart] && !v[@"widgets"][@"w2"]);
+    UCheck(visual(convo(@{@"model_dil_v2": @{@"fallbackMarkdown": @"f"}})) == nil);
 }
 
 int main(int argc, char **argv) {
@@ -848,6 +871,7 @@ int main(int argc, char **argv) {
         NSDictionary *registry = [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:[NSString stringWithUTF8String:argv[1]]] options:0 error:NULL];
         NSString *dir = [NSString stringWithUTF8String:argv[2]]; ui8Operations = [NSMutableSet new];
         MemoryCitations();
+        VisualFallback();
         Run(registry, [dir stringByAppendingPathComponent:@"nine-regression"]); // API9 contract fixtures stay green under the UI8 build
         U8Stack s = Compose8(registry, [dir stringByAppendingPathComponent:@"stack"]);
         if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Features\n"); Features(registry, s, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Ordinary\n"); Ordinary(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Temporary\n"); Temporary(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> EditRegenerate\n"); EditRegenerate(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Status\n"); Status(); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> SourcesAndScale\n"); SourcesAndScale(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Models\n"); Models(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Translation\n"); Translation(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> WebSearch\n"); WebSearch(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> HistorySearch\n"); HistorySearch(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Downloads\n"); Downloads(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Attachments\n"); Attachments(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Dictation\n"); Dictation(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Login\n"); Login(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> RetryLock\n"); RetryLock(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> NoReplay\n"); NoReplay(Compose8(registry, [dir stringByAppendingPathComponent:@"no-replay"]), registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> StopSignals\n"); StopSignals(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> DeploymentDraft\n"); DeploymentDraft(dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> CatalogWithoutDefault\n"); CatalogWithoutDefault(registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> ModelChoices\n"); ModelChoices(registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> EffortRequests\n"); EffortRequests(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Owner\n"); Owner(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Stop\n"); Stop(s);

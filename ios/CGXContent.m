@@ -299,6 +299,13 @@ NSString *CGXContentResolveCitations(NSString *source, NSArray *sources) {
                 [out appendFormat:@"[\u00a0%@\u00a0](%@)",label,url];
             }
         } else if ([body hasPrefix:@"entity\uE202"]) { NSString *name = CGXContentEntityName(body); if (name) [out appendString:name]; }
+        else if ([body hasPrefix:@"url\uE202"]) { // url<E202>title<E202>address: a plain link
+            NSArray *f = [body componentsSeparatedByString:@"\uE202"];
+            NSString *title = f.count > 1 ? [f[1] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet] : nil, *url = f.count > 2 ? CGXContentSafeURL(f[2], NO) : nil;
+            if (url) url = [[url stringByReplacingOccurrencesOfString:@"(" withString:@"%28"] stringByReplacingOccurrencesOfString:@")" withString:@"%29"];
+            NSString *label = [[title ?: @"" stringByReplacingOccurrencesOfString:@"[" withString:@"\\["] stringByReplacingOccurrencesOfString:@"]" withString:@"\\]"];
+            if (url && label.length) [out appendFormat:@"[%@](%@)", label, url]; else if (label.length) [out appendString:label]; else if (url) [out appendString:url];
+        }
         // Other private control blocks have no readable prose.
         at = NSMaxRange(close);
     }

@@ -245,6 +245,29 @@ static NSDictionary *WMessage(id message,NSString *nodeID,NSError **error) {
                 for(id item in items){if(!WDict(item))return WFail(error,1);NSMutableDictionary *source=[[item mutableCopy]autorelease];if(raw[@"matched_text"])source[@"matched_text"]=raw[@"matched_text"];NSDictionary *nested=WReference(source,kind,error);if(!nested)return nil;[parts addObject:nested];}
             }else [parts addObject:part];}
     }
+    // "Visual" answers: their layout arrives as a compiled DIL script (metadata.model_dil_v2.code)
+    // that iOS 6 cannot run, so the text holds raw layout and template markup. The server also
+    // sends the same answer as Markdown for such clients; it replaces the text parts.
+    NSDictionary *dil=WDict(metadata[@"model_dil_v2"])?metadata[@"model_dil_v2"]:nil;id fallback=dil[@"fallbackMarkdown"];
+    if([role isEqual:@"assistant"]&&text.length&&WString(fallback,WTEXT)&&[fallback length]&&(!dil[@"fallbackMarkdownVersion"]||[dil[@"fallbackMarkdownVersion"]isEqual:@1])) {
+        NSMutableArray *kept=[NSMutableArray array];BOOL put=NO;
+        for(NSDictionary *p in parts){if([p[@"kind"]isEqual:@"text"]){if(!put)[kept addObject:@{@"kind":@"text",@"text":fallback}];put=YES;}else [kept addObject:p];}
+        [parts setArray:kept];[text setString:fallback];
+    }
+    // The script itself goes along as a "visual" part: the kit runs it natively (CGXDILScript) and
+    // shows the fallback above when it cannot. Charts it embeds are content references
+    // (clientDefinedWidgets[id].refIndex → content_references[refIndex].data).
+    if([role isEqual:@"assistant"]&&WString(dil[@"code"],400000)&&[dil[@"code"] length]) {
+        NSMutableDictionary *visual=[NSMutableDictionary dictionaryWithObject:dil[@"code"] forKey:@"code"];
+        if(WDict(dil[@"constants"])&&[dil[@"constants"] count]<=20000)visual[@"constants"]=dil[@"constants"];
+        if(WDict(dil[@"appData"]))visual[@"appData"]=dil[@"appData"];
+        NSArray *references=WArray(metadata[@"content_references"])?metadata[@"content_references"]:nil;NSMutableDictionary *widgets=[NSMutableDictionary dictionary];
+        if(WDict(dil[@"clientDefinedWidgets"]))for(id key in dil[@"clientDefinedWidgets"]){NSDictionary *w=WDict(dil[@"clientDefinedWidgets"][key])?dil[@"clientDefinedWidgets"][key]:nil;id index=w[@"refIndex"];
+            if(!WString(key,128)||![index isKindOfClass:NSNumber.class]||[index integerValue]<0||(NSUInteger)[index integerValue]>=references.count||widgets.count>=32)continue;
+            NSDictionary *reference=references[(NSUInteger)[index integerValue]];if(WDict(reference)&&[reference[@"type"] isEqual:@"client_defined_widget"]&&WDict(reference[@"data"]))widgets[key]=reference[@"data"];}
+        if(widgets.count)visual[@"widgets"]=widgets;
+        [parts addObject:@{@"kind":@"visual",@"data":visual}];
+    }
     if(parts.count>1000)return WFail(error,2);
     NSMutableDictionary *out=[NSMutableDictionary dictionaryWithDictionary:@{@"id":message[@"id"],@"role":role,@"type":type,@"text":text,@"parts":parts,
         @"status":WOptional(message[@"status"]),@"endTurn":WOptional(message[@"end_turn"]),@"finished":@([message[@"status"] isEqual:@"finished_successfully"]),
