@@ -647,7 +647,7 @@ static CGXFormRow *AutomationRow(NSDictionary *a, NSArray *projects) {
 - (void)viewDidLoad {
     [super viewDidLoad];
     self.tableView.accessibilityIdentifier = @"chat.codex.home";
-    _titleView = [[CGXTitleView alloc] initWithFrame:CGRectMake(0, 0, 200, 44)];
+    _titleView = [[CGXTitleView alloc] initWithFrame:CGRectMake(0, 0, [CGXTitleView defaultWidth], 44)];
     [_titleView addTarget:self action:@selector(where) forControlEvents:UIControlEventTouchUpInside];
     _titleView.accessibilityIdentifier = @"chat.codex.where";
     self.navigationItem.titleView = _titleView;

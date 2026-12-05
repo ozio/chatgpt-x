@@ -199,7 +199,7 @@ static CGFloat CGXCxHeight(UIView *v, CGFloat w) {
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    _titleView = [[CGXTitleView alloc] initWithFrame:CGRectMake(0, 0, 200, 44)];
+    _titleView = [[CGXTitleView alloc] initWithFrame:CGRectMake(0, 0, [CGXTitleView defaultWidth], 44)];
     [_titleView addTarget:self action:@selector(where) forControlEvents:UIControlEventTouchUpInside];
     self.navigationItem.titleView = _titleView;
     self.navigationItem.rightBarButtonItem = CGXCxGlyphItem(@"compose", self, @selector(compose), CGXKitL(@"New task"));
@@ -573,7 +573,7 @@ static CGFloat CGXCxHeight(UIView *v, CGFloat w) {
 - (void)dealloc { [_titleView release]; [_taskTitle release]; [super dealloc]; }
 - (void)setVariantNumber:(NSNumber *)n { _variant = [n intValue]; }
 - (void)viewDidLoad {
-    _titleView = [[CGXTitleView alloc] initWithFrame:CGRectMake(0, 0, 200, 44)];
+    _titleView = [[CGXTitleView alloc] initWithFrame:CGRectMake(0, 0, [CGXTitleView defaultWidth], 44)];
     self.navigationItem.titleView = _titleView;
     [super viewDidLoad];
 }

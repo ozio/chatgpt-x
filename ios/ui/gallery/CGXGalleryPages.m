@@ -430,7 +430,7 @@ static UIImage *CGXSampleArt(unsigned top, unsigned bottom) {
 }
 
 - (CGXTitleView *)title:(NSString *)t sub:(NSString *)s lamp:(CGXLampState)l showsLamp:(BOOL)sl caret:(BOOL)c {
-    CGXTitleView *tv = [[[CGXTitleView alloc] initWithFrame:CGRectMake(0, 0, 200, 44)] autorelease];
+    CGXTitleView *tv = [[[CGXTitleView alloc] initWithFrame:CGRectMake(0, 0, [CGXTitleView defaultWidth], 44)] autorelease];
     tv.animatesSubtitleAppearance = YES;
     [tv setTitle:t subtitle:s lamp:l showsLamp:sl caret:c];
     return tv;
@@ -915,7 +915,7 @@ static NSString *kAnswerText(void) { return CGXKitL(@"Kazan in a weekend: on Sat
 
 - (void)viewDidLoad {
     [super viewDidLoad];
-    _titleView = [[CGXTitleView alloc] initWithFrame:CGRectMake(0, 0, 200, 44)];
+    _titleView = [[CGXTitleView alloc] initWithFrame:CGRectMake(0, 0, [CGXTitleView defaultWidth], 44)];
     BOOL model = CGXGalleryHas(CGXGalleryCapModelPicker);
     [_titleView setTitle:CGXKitL(@"Trip plan") subtitle:(model ? @"GPT-5" : CGXKitL(@"Ready to send")) lamp:CGXLampOK showsLamp:!model caret:model];
     self.navigationItem.titleView = _titleView;

@@ -108,6 +108,7 @@ through the kit, so feature code rarely checks it.
 | text sizes (`CGXTextSize`) | 14–22 pt body | one notch larger, 15–24 pt |
 | `CGXRevealController` | drawer 270 pt over the screen | drawer 320 pt; in landscape the chat list is pinned beside the conversation (`masterPinned`, `CGXRevealControllerLayoutDidChangeNotification` on rotation) |
 | `CGXBarVariantSide` | — | dark jade glass bar of the pinned chat list (black glass in dark) |
+| `[CGXTitleView defaultWidth]` | 200 pt | 340 pt: iOS 6 keeps a title view's width, so make it with this one |
 | `[CGXTheme presentFormSheet:fromViewController:animated:completion:]` | full screen | `UIModalPresentationFormSheet`, 540 × 620 pt |
 | `[CGXShareLinkSheet navigationControllerWithSheet:]` | full screen | form sheet (the controller comes back with that style set) |
 | `[CGXTheme presentActivityController:fromViewController:anchorView:]` | modal | `UIPopoverController` from the anchor view; it outlives its presenter, so close it with `dismissActivityPopoverAnimated:` before replacing that screen in code |

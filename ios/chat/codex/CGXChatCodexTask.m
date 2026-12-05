@@ -96,7 +96,7 @@ static NSString*Short(id p){NSString*s=T(p);return[s hasPrefix:@"/"]?s.lastPathC
 // Two-line title with the task's state lamp (running, waits for you, done) and its project folder.
 - (void)renderTitle{
  if(_readOnly||!self.isViewLoaded)return;CGXTitleView*v=[self.navigationItem.titleView isKindOfClass:CGXTitleView.class]?(CGXTitleView*)self.navigationItem.titleView:nil;
- if(!v){v=[[[CGXTitleView alloc]initWithFrame:CGRectMake(0,0,200,44)]autorelease];self.navigationItem.titleView=v;}
+ if(!v){v=[[[CGXTitleView alloc]initWithFrame:CGRectMake(0,0,[CGXTitleView defaultWidth],44)]autorelease];self.navigationItem.titleView=v;}
  BOOL waiting=NO;for(NSDictionary*r in _rows)if([@[@"approval",@"input",@"form"]containsObject:r[@"kind"]])waiting=YES;
  BOOL running=[self activeTurn]!=nil;NSString*cwd=[_model.data[@"metadata"][@"thread"][@"cwd"]isKindOfClass:NSString.class]?[_model.data[@"metadata"][@"thread"][@"cwd"]lastPathComponent]:nil;
  NSString*state=_model.stale?CGXL(@"Not connected"):waiting?CGXL(@"waits for you"):running?CGXL(@"running"):CGXL(@"done");

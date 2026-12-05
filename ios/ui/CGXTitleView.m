@@ -9,6 +9,7 @@
 @end
 
 @implementation CGXTitleView
++ (CGFloat)defaultWidth { return CGXIsPad() ? 340 : 200; }
 @synthesize title = _title, subtitle = _subtitle, animatesSubtitleAppearance = _animatesSubtitleAppearance, showsLamp = _showsLamp, showsCaret = _showsCaret, variant = _variant;
 
 - (id)initWithFrame:(CGRect)frame {

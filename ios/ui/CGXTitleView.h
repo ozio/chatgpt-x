@@ -14,4 +14,6 @@
 @property (nonatomic, assign) BOOL showsCaret;      // model picker affordance
 @property (nonatomic, assign) CGXBarVariant variant; // text shadow follows the bar
 - (void)setTitle:(NSString *)title subtitle:(NSString *)subtitle lamp:(CGXLampState)lamp showsLamp:(BOOL)showsLamp caret:(BOOL)caret;
+// Width for a navigation bar title view: 200 pt on iPhone, 340 pt on iPad (iOS 6 does not widen it).
++ (CGFloat)defaultWidth;
 @end
