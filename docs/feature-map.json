@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "reference": "ChatGPT for iOS 1.2026.300",
+ "reference": "ChatGPT for iOS 1.2026.328",
  "groups": {
   "chat": "Chats, history and messaging",
   "compose": "Message input",
@@ -840,6 +840,14 @@
    "statusLabel": "Client API only, no screen"
   },
   {
+   "id": "tools.work_browser_tabs",
+   "group": "tools",
+   "title": "Work Browser tabs and control",
+   "scenario": "View browser tabs and snapshots in Work and request control from the current viewer.",
+   "status": "open",
+   "statusLabel": "Not implemented"
+  },
+  {
    "id": "search.history",
    "group": "search",
    "title": "Search chat history",
@@ -1376,6 +1384,22 @@
    "statusLabel": "Not implemented"
   },
   {
+   "id": "library.restore_file_version",
+   "group": "library",
+   "title": "Restore a library file version",
+   "scenario": "Restore a previous version of a library file.",
+   "status": "open",
+   "statusLabel": "Not implemented"
+  },
+  {
+   "id": "library.sites_annotations",
+   "group": "library",
+   "title": "Site annotations and Space document selections",
+   "scenario": "Add annotations in Sites and open actions for a selection in a Space document.",
+   "status": "open",
+   "statusLabel": "Not implemented"
+  },
+  {
    "id": "gpts.explore",
    "group": "gpts",
    "title": "GPT catalog",
@@ -1654,6 +1678,14 @@
    "scenario": "Play pronunciation and change speed in language blocks and flashcards.",
    "status": "api",
    "statusLabel": "Client API only, no screen"
+  },
+  {
+   "id": "audio.read_aloud_opus",
+   "group": "audio",
+   "title": "Opus source for read aloud",
+   "scenario": "Receive and decode read-aloud audio from an Opus source observed in the official package.",
+   "status": "open",
+   "statusLabel": "Not implemented"
   },
   {
    "id": "media.camera_photo",
@@ -2016,6 +2048,14 @@
    "statusLabel": "Not implemented"
   },
   {
+   "id": "images.composer_presets",
+   "group": "images",
+   "title": "Image generation presets",
+   "scenario": "Choose image templates, style, subject, aspect ratio and output count.",
+   "status": "open",
+   "statusLabel": "Not implemented"
+  },
+  {
    "id": "integration.siri_ask",
    "group": "integration",
    "title": "Siri and Shortcuts: ask",
@@ -2294,6 +2334,30 @@
    "scenario": "With permission, share location for more relevant responses, show when it is unavailable and manage accuracy.",
    "status": "api",
    "statusLabel": "Client API only, no screen"
+  },
+  {
+   "id": "integration.local_alarms",
+   "group": "integration",
+   "title": "System alarms and timers",
+   "scenario": "Manage local alarms and timers through the AlarmKit integration.",
+   "status": "blocked",
+   "statusLabel": "Not possible on iOS 6"
+  },
+  {
+   "id": "integration.local_homekit",
+   "group": "integration",
+   "title": "HomeKit integration",
+   "scenario": "Use the system integration for scenes and supported home accessories.",
+   "status": "blocked",
+   "statusLabel": "Not possible on iOS 6"
+  },
+  {
+   "id": "integration.spotify_callback",
+   "group": "integration",
+   "title": "Spotify app callback",
+   "scenario": "Return to ChatGPT from the Spotify integration through its registered app link.",
+   "status": "open",
+   "statusLabel": "Not implemented"
   },
   {
    "id": "accessibility.voiceover_messages",
@@ -2630,6 +2694,14 @@
    "scenario": "Show that regular MFA settings depend on enhanced protection.",
    "status": "done",
    "statusLabel": "Native, when the account allows"
+  },
+  {
+   "id": "account.security.qr_login",
+   "group": "account",
+   "title": "Confirm sign-in by QR",
+   "scenario": "Scan a sign-in QR code and handle confirmation, rejection and expiry.",
+   "status": "open",
+   "statusLabel": "Not implemented"
   },
   {
    "id": "workspace.select",
@@ -3736,6 +3808,14 @@
    "statusLabel": "Not implemented"
   },
   {
+   "id": "companion.orbit_studio",
+   "group": "companion",
+   "title": "Orbit character studio",
+   "scenario": "Choose and customize an Orbit character from the studio.",
+   "status": "open",
+   "statusLabel": "Not implemented"
+  },
+  {
    "id": "codex.home",
    "group": "codex",
    "title": "Codex section",
@@ -4040,6 +4120,22 @@
    "statusLabel": "Not possible on iOS 6"
   },
   {
+   "id": "codex.side_conversation",
+   "group": "codex",
+   "title": "Codex Cloud side conversation",
+   "scenario": "Follow a linked conversation and its waiting state from a cloud task.",
+   "status": "open",
+   "statusLabel": "Not implemented"
+  },
+  {
+   "id": "codex.read_aloud",
+   "group": "codex",
+   "title": "Read a Codex task aloud",
+   "scenario": "Play spoken audio for a reply in a Codex task.",
+   "status": "open",
+   "statusLabel": "Not implemented"
+  },
+  {
    "id": "health.entry",
    "group": "health",
    "title": "Health section",
@@ -4247,5 +4343,20 @@
    "status": "blocked",
    "statusLabel": "Not possible on iOS 6"
   }
- ]
+ ],
+ "referenceReview": {
+  "build": "46184797945",
+  "previousVersion": "1.2026.300",
+  "reviewedHistoricalCount": 527,
+  "addedScenarioCount": 12,
+  "unresolvedEvidence": [
+   "library.filter_sort_layout",
+   "images.download_without_logo",
+   "images.video_generation_candidate",
+   "integration.calendar_create",
+   "shopping.visual_search",
+   "companion.custom_rules",
+   "companion.delete"
+  ]
+ }
 }

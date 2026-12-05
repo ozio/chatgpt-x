@@ -68,8 +68,8 @@ is no API key, no OpenAI developer account and no Mac or proxy in between.
 - **Codex:** connect a computer over SSH or pairing, or use a cloud environment.
   Run and review tasks, approve actions, read diffs and browse files.
 
-The [feature map](docs/feature-map.md) lists all 527 features of the current
-official iOS app and shows which ones ChatGPT X covers.
+The [feature map](docs/feature-map.md) tracks 539 scenarios from the
+official iOS app through version 1.2026.328 and shows which ones ChatGPT X covers.
 
 ## How it works
 

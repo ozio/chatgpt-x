@@ -1,9 +1,12 @@
 # Feature map
 
-This is a map, not a roadmap. It lists every user-facing feature of the current
-official ChatGPT iOS app (reference: version 1.2026.300) and shows what ChatGPT X
-does with each one today. Use it to find open work and to compare behaviour with
-the real app (see [CONTRIBUTING](../CONTRIBUTING.md)).
+This map tracks ChatGPT X coverage against the reviewed ChatGPT iOS reference,
+**1.2026.328 (build 46184797945)**. It carries forward 527 scenarios from the
+1.2026.300 audit and adds 12 scenarios found in the new package. The package
+review identifies features and candidates. Account availability and live
+behaviour are verified separately. Seven carried scenarios have unresolved
+package evidence and retain their ChatGPT X status. Their IDs are listed in the
+machine-readable map. [Update workflow](official-ipa-updates.md)
 
 A machine-readable copy is in [feature-map.json](feature-map.json). When you change
 what a feature does, update both files in the same commit.
@@ -29,27 +32,27 @@ what a feature does, update both files in the same commit.
 | 🌐 Opens the website | 14 |
 | ⚪ Written, not exposed | 6 |
 | 🔧 Client API only | 157 |
-| ⬜ Not implemented | 120 |
-| ⛔ Not possible on iOS 6 | 38 |
-| **All** | **527** |
+| ⬜ Not implemented | 130 |
+| ⛔ Not possible on iOS 6 | 40 |
+| **All** | **539** |
 
 ## Groups
 
 - [Chats, history and messaging](#chats-history-and-messaging) (48)
 - [Message input](#message-input) (7)
-- [Models, Work and tools](#models-work-and-tools) (46)
+- [Models, Work and tools](#models-work-and-tools) (47)
 - [Search and places](#search-and-places) (7)
 - [Tasks and schedules](#tasks-and-schedules) (13)
 - [Projects](#projects) (15)
-- [Library, Spaces and Sites](#library-spaces-and-sites) (32)
+- [Library, Spaces and Sites](#library-spaces-and-sites) (34)
 - [GPTs](#gpts) (6)
 - [Voice conversations](#voice-conversations) (18)
-- [Dictation and read aloud](#dictation-and-read-aloud) (11)
+- [Dictation and read aloud](#dictation-and-read-aloud) (12)
 - [Files, camera and documents](#files-camera-and-documents) (17)
-- [Images and creativity](#images-and-creativity) (28)
-- [System integrations](#system-integrations) (35)
+- [Images and creativity](#images-and-creativity) (29)
+- [System integrations](#system-integrations) (38)
 - [Accessibility](#accessibility) (3)
-- [Sign-in, sessions and security](#sign-in-sessions-and-security) (39)
+- [Sign-in, sessions and security](#sign-in-sessions-and-security) (40)
 - [Workspaces](#workspaces) (5)
 - [Subscriptions and limits](#subscriptions-and-limits) (10)
 - [Getting started](#getting-started) (4)
@@ -58,8 +61,8 @@ what a feature does, update both files in the same commit.
 - [Privacy and data controls](#privacy-and-data-controls) (23)
 - [Family, age and support](#family-age-and-support) (17)
 - [Shopping, business and ads](#shopping-business-and-ads) (16)
-- [Orbit / dot](#orbit--dot) (32)
-- [Codex and remote work](#codex-and-remote-work) (38)
+- [Orbit / dot](#orbit--dot) (33)
+- [Codex and remote work](#codex-and-remote-work) (40)
 - [Health](#health) (12)
 - [Finances](#finances) (14)
 
@@ -178,6 +181,7 @@ what a feature does, update both files in the same commit.
 | 🔧 | Rate a translation | Send positive or negative feedback on a translation, or turn this block off for yourself. | `tools.translate_feedback` |
 | 🔧 | Language learning block | See a phrase's translation and pronunciation in a special response block. | `tools.language_block` |
 | 🔧 | Add a phrase to flashcards | Save a phrase from the language block to flashcards and open the deck. | `tools.language_flashcards` |
+| ⬜ | Work Browser tabs and control | View browser tabs and snapshots in Work and request control from the current viewer. | `tools.work_browser_tabs` |
 
 ## Search and places
 
@@ -265,6 +269,8 @@ what a feature does, update both files in the same commit.
 | ⬜ | Publish a site | Publish a site and see publishing, preparing or paused states. | `library.sites_publish` |
 | ⬜ | Custom site domain | Open domain settings, DNS records and connection status. | `library.sites_domain` |
 | ⬜ | Site variables and secrets | Configure environment variables and secrets for a site project. | `library.sites_environment` |
+| ⬜ | Restore a library file version | Restore a previous version of a library file. | `library.restore_file_version` |
+| ⬜ | Site annotations and Space document selections | Add annotations in Sites and open actions for a selection in a Space document. | `library.sites_annotations` |
 
 ## GPTs
 
@@ -315,6 +321,7 @@ what a feature does, update both files in the same commit.
 | ✅ | Read a response aloud | Read a text response aloud with a network audio player. | `audio.read_aloud` |
 | ✅ | Playback controls | Pause audio, retry after a failure and change speed. | `audio.playback_controls` |
 | 🔧 | Pronunciation and learning audio | Play pronunciation and change speed in language blocks and flashcards. | `audio.pronunciation` |
+| ⬜ | Opus source for read aloud | Receive and decode read-aloud audio from an Opus source observed in the official package. | `audio.read_aloud_opus` |
 
 ## Files, camera and documents
 
@@ -370,6 +377,7 @@ what a feature does, update both files in the same commit.
 | ⬜ | Create stickers | Choose up to eight emoji and a custom style to generate stickers. | `images.sticker_create` |
 | ⬜ | Save stickers | Select several stickers and save them to Photos. | `images.sticker_save` |
 | ⬜ | WhatsApp sticker pack | Name a pack and export it to WhatsApp, with a minimum count limit. | `images.sticker_whatsapp` |
+| ⬜ | Image generation presets | Choose image templates, style, subject, aspect ratio and output count. | `images.composer_presets` |
 
 ## System integrations
 
@@ -410,6 +418,9 @@ what a feature does, update both files in the same commit.
 | ⬜ | Search Apple Contacts | Find a person and contact details with address book read permission. | `integration.contacts_read` |
 | ⬜ | Add, change and delete contacts | Create, change or delete contacts through approved actions and open the card. | `integration.contacts_mutate` |
 | 🔧 | Location for responses | With permission, share location for more relevant responses, show when it is unavailable and manage accuracy. | `integration.location` |
+| ⛔ | System alarms and timers | Manage local alarms and timers through the AlarmKit integration. | `integration.local_alarms` |
+| ⛔ | HomeKit integration | Use the system integration for scenes and supported home accessories. | `integration.local_homekit` |
+| ⬜ | Spotify app callback | Return to ChatGPT from the Spotify integration through its registered app link. | `integration.spotify_callback` |
 
 ## Accessibility
 
@@ -462,6 +473,7 @@ what a feature does, update both files in the same commit.
 | ⬜ | Push as a verification method | Manage sign-in requests on already signed-in trusted devices. | `account.security.push_factor` |
 | 🌐 | Recover access after losing MFA | Go to an account recovery option when the second factor is unavailable. | `account.security.recovery` |
 | ✅ | MFA settings unavailable under Advanced Security | Show that regular MFA settings depend on enhanced protection. | `account.security.mfa_policy` |
+| ⬜ | Confirm sign-in by QR | Scan a sign-in QR code and handle confirmation, rejection and expiry. | `account.security.qr_login` |
 
 ## Workspaces
 
@@ -645,6 +657,7 @@ what a feature does, update both files in the same commit.
 | ⬜ | Wallet in the dot profile | Open the assistant's wallet with cards, addresses and enrollment status. | `companion.wallet` |
 | 🔧 | Delete dot | Confirm deleting the assistant with all conversations, memory and tasks, handling an unconfirmed outcome. | `companion.delete` |
 | ⬜ | Rate a dot result | Feedback categories are provided: good or bad result, error, research or safety check. | `companion.feedback` |
+| ⬜ | Orbit character studio | Choose and customize an Orbit character from the studio. | `companion.orbit_studio` |
 
 ## Codex and remote work
 
@@ -688,6 +701,8 @@ what a feature does, update both files in the same commit.
 | ⬜ | Codex profile and stats | View activity and token charts, streaks, tasks, skills and plugins, and share a profile card. | `codex.profile` |
 | ⛔ | Codex local lock | Unlock Codex through system local authentication. | `codex.local-lock` |
 | ⛔ | Codex device check | Complete secure device setup; the package has a refusal for devices without the required secure key. | `codex.secure-setup` |
+| ⬜ | Codex Cloud side conversation | Follow a linked conversation and its waiting state from a cloud task. | `codex.side_conversation` |
+| ⬜ | Read a Codex task aloud | Play spoken audio for a reply in a Codex task. | `codex.read_aloud` |
 
 ## Health
 
