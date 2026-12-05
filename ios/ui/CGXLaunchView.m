@@ -3,14 +3,15 @@
 #import "CGXWelcomeViewController.h"
 
 // Layout and light, shared with ios/ui/tools/render-launch.swift (keep in sync):
-// only the logo canvas 108×110 (CGXWelcomeViewController +logoImage), its mark
-// (104 pt at 2, 0; centre 54, 52) centred on the middle of the view — no text;
+// only the logo canvas (CGXWelcomeViewController +logoImage), its mark centre on the
+// middle of the view — no text. iPhone: canvas 108×110, mark 104 pt at 2, 0 (centre
+// 54, 52); iPad: canvas 154×156, mark 150 pt at 2, 0 (centre 77, 75);
 // light: ONE radial gradient from the mark centre to the corners (radius = half
 // the diagonal, so it scales with the screen, iPhone or iPad). Along it a jade
 // glow #3fd08a .28 eases out by 60 % while black eases in from 25 % to .45 at the
 // corners; both are composited into the same stops (smoothstep easing, no
 // plateau or ring between them).
-static const CGFloat CGXLaunchMarkCentre = 52;
+static CGFloat CGXLaunchMarkCentre(void) { return CGXIsPad() ? 75 : 52; }
 
 @interface CGXLaunchView () {
     UIImageView *_light, *_logo;
@@ -22,7 +23,7 @@ static const CGFloat CGXLaunchMarkCentre = 52;
 @implementation CGXLaunchView
 @synthesize appTitle = _appTitle, statusText = _statusText, finishing = _finishing;
 
-+ (CGFloat)logoTopForHeight:(CGFloat)height { return round(height / 2) - CGXLaunchMarkCentre; }
++ (CGFloat)logoTopForHeight:(CGFloat)height { return round(height / 2) - CGXLaunchMarkCentre(); }
 
 static CGFloat CGXLaunchEase(CGFloat x) { x = x < 0 ? 0 : (x > 1 ? 1 : x); return x * x * (3 - 2 * x); }
 
@@ -42,7 +43,7 @@ static CGFloat CGXLaunchEase(CGFloat x) { x = x < 0 ? 0 : (x > 1 ? 1 : x); retur
     CGContextRef ctx = UIGraphicsGetCurrentContext();
     CGColorSpaceRef cs = CGColorSpaceCreateDeviceRGB();
     CGGradientRef g = CGGradientCreateWithColorComponents(cs, comps, locs, N);
-    CGPoint c = CGPointMake(size.width / 2, [self logoTopForHeight:size.height] + CGXLaunchMarkCentre);
+    CGPoint c = CGPointMake(size.width / 2, [self logoTopForHeight:size.height] + CGXLaunchMarkCentre());
     CGFloat radius = sqrt(size.width * size.width + size.height * size.height) / 2;
     CGContextDrawRadialGradient(ctx, g, c, 0, c, radius, kCGGradientDrawsAfterEndLocation);
     CGGradientRelease(g);
@@ -99,7 +100,7 @@ static CGFloat CGXLaunchEase(CGFloat x) { x = x < 0 ? 0 : (x > 1 ? 1 : x); retur
     if (!CGSizeEqualToSize(s, _lightSize)) { _lightSize = s; _light.image = [CGXLaunchView lightImageForSize:s]; }
     _light.frame = self.bounds;
     CGSize ls = _logo.image ? _logo.image.size : CGSizeMake(108, 110);
-    CGFloat top = round((s.height - ls.height) / 2);
+    CGFloat top = [CGXLaunchView logoTopForHeight:s.height]; // the same spot as in the launch image
     _logo.transform = CGAffineTransformIdentity;
     _logo.frame = CGRectMake(round((s.width - ls.width) / 2), top, ls.width, ls.height);
 }

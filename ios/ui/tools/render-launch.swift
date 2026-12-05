@@ -32,7 +32,10 @@ func put(_ c: CGContext, _ img: CGImage, _ r: CGRect) {
     c.draw(img, in: CGRect(origin: .zero, size: r.size)); c.restoreGState()
 }
 
-func render(width: CGFloat, height: CGFloat, scale: CGFloat, name: String, statusBar: CGFloat = 20) {
+// iPhone: canvas 108×110, mark 104 pt (centre 54, 52); iPad: canvas 154×156, mark
+// 150 pt (centre 77, 75), as CGXWelcomeViewController +logoImage draws them.
+func render(width: CGFloat, height: CGFloat, scale: CGFloat, name: String, statusBar: CGFloat = 20, pad: Bool = false) {
+    let canvasW: CGFloat = pad ? 154 : 108, mark: CGFloat = pad ? 150 : 104, markCentre: CGFloat = pad ? 75 : 52
     let pw = Int(width * scale), ph = Int(height * scale)
     let space = CGColorSpaceCreateDeviceRGB()
     guard let c = CGContext(data: nil, width: pw, height: ph, bitsPerComponent: 8, bytesPerRow: 0, space: space, bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { fatalError() }
@@ -50,8 +53,8 @@ func render(width: CGFloat, height: CGFloat, scale: CGFloat, name: String, statu
     // light: one radial gradient from the mark centre to the corners (radius = half
     // the diagonal): jade glow .28 eases out by 60 %, black eases in from 25 % to .45;
     // CGXLaunchView +lightImageForSize: builds the same 13 stops.
-    // CGXLaunchView +logoTopForHeight: puts the mark centre (canvas 54, 52) on the middle of the view
-    let top = (h / 2).rounded() - 52
+    // CGXLaunchView +logoTopForHeight: puts the mark centre on the middle of the view
+    let top = (h / 2).rounded() - markCentre
     func ease(_ x: CGFloat) -> CGFloat { let x = min(max(x, 0), 1); return x * x * (3 - 2 * x) }
     let r = CGFloat(0x3f) / 255, g = CGFloat(0xd0) / 255, b = CGFloat(0x8a) / 255
     var comps: [CGFloat] = [], locs: [CGFloat] = []
@@ -62,13 +65,13 @@ func render(width: CGFloat, height: CGFloat, scale: CGFloat, name: String, statu
         locs.append(u); comps += [r * k, g * k, b * k, a]
     }
     let light = CGGradient(colorSpace: space, colorComponents: comps, locations: locs, count: 13)!
-    let centre = CGPoint(x: w / 2, y: top + 52)
+    let centre = CGPoint(x: w / 2, y: top + markCentre)
     c.drawRadialGradient(light, startCenter: centre, startRadius: 0, endCenter: centre, endRadius: (w * w + h * h).squareRoot() / 2, options: [.drawsAfterEndLocation])
 
-    // logo: CGXWelcomeViewController +logoImage (108×110 canvas): the bare white embossed
-    // mark, 104 pt at (2, 0), no tile, clip, stroke or drop shadow (the artwork has its own)
-    let canvas = CGPoint(x: ((w - 108) / 2).rounded(), y: top)
-    put(c, markArt, CGRect(x: canvas.x + 2, y: canvas.y, width: 104, height: 104))
+    // logo: CGXWelcomeViewController +logoImage: the bare white embossed mark at (2, 0)
+    // of its canvas, no tile, clip, stroke or drop shadow (the artwork has its own)
+    let canvas = CGPoint(x: ((w - canvasW) / 2).rounded(), y: top)
+    put(c, markArt, CGRect(x: canvas.x + 2, y: canvas.y, width: mark, height: mark))
 
     let url = outDir.appendingPathComponent(name)
     guard let img = c.makeImage(), let dst = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else { fatalError() }
@@ -82,7 +85,7 @@ render(width: 320, height: 480, scale: 2, name: "Default@2x.png")
 render(width: 320, height: 568, scale: 2, name: "Default-568h@2x.png")
 // iPad launch images leave the status bar out (768×1004, 1024×748), so the image is
 // the root view itself.
-render(width: 768, height: 1004, scale: 1, name: "Default-Portrait~ipad.png", statusBar: 0)
-render(width: 768, height: 1004, scale: 2, name: "Default-Portrait@2x~ipad.png", statusBar: 0)
-render(width: 1024, height: 748, scale: 1, name: "Default-Landscape~ipad.png", statusBar: 0)
-render(width: 1024, height: 748, scale: 2, name: "Default-Landscape@2x~ipad.png", statusBar: 0)
+render(width: 768, height: 1004, scale: 1, name: "Default-Portrait~ipad.png", statusBar: 0, pad: true)
+render(width: 768, height: 1004, scale: 2, name: "Default-Portrait@2x~ipad.png", statusBar: 0, pad: true)
+render(width: 1024, height: 748, scale: 1, name: "Default-Landscape~ipad.png", statusBar: 0, pad: true)
+render(width: 1024, height: 748, scale: 2, name: "Default-Landscape@2x~ipad.png", statusBar: 0, pad: true)
