@@ -403,10 +403,19 @@ static void CGXDemoDismiss(UIViewController *vc) {
 
 #pragma mark - Voice
 
-@interface CGXGalleryVoicePage () <CGXVoiceViewControllerDelegate> { CGXVoiceViewController *_voice; NSTimer *_timer; NSUInteger _turn; }
+@interface CGXGalleryVoicePage () <CGXVoiceViewControllerDelegate> { CGXVoiceViewController *_voice; NSTimer *_timer, *_levels; NSUInteger _turn; double _t; }
 @end
 @implementation CGXGalleryVoicePage
-- (void)dealloc { [_timer invalidate]; [_voice release]; [super dealloc]; }
+- (void)dealloc { [_timer invalidate]; [_levels invalidate]; [_voice release]; [super dealloc]; }
+// A made-up voice for the orb: syllables about four a second under a slower phrase
+// swell, quieter for the user than for the answer, silent in the other states.
+- (void)levelTick {
+    if (!_voice.presentingViewController && _t > 1) { [_levels invalidate]; _levels = nil; return; } // closed by any route
+    _t += 1.0 / 30;
+    BOOL speaking = _voice.state == CGXVoiceSpeaking;
+    double syllable = pow(MAX(0, sin(_t * 2 * M_PI * 4.3)), 2), phrase = .55 + .45 * sin(_t * 2 * M_PI * .6);
+    _voice.level = (speaking || _voice.state == CGXVoiceListening) ? (speaking ? .9 : .6) * syllable * phrase + .05 * (double)arc4random_uniform(100) / 100 : 0;
+}
 - (void)build {
     BOOL voice = CGXGalleryHas(CGXGalleryCapVoice);
     [self addCaption:voice ? CGXKitL(@"Turn-by-turn voice") : [NSString stringWithFormat:CGXKitL(@"%@ — not in this scenario"), CGXKitL(@"Voice")]];
@@ -429,6 +438,8 @@ static void CGXDemoDismiss(UIViewController *vc) {
     _turn = 0;
     if (s == CGXVoiceSpeaking || s == CGXVoiceThinking) { [_voice appendTranscriptLine:CGXKitL(@"What is the weather in Kazan tomorrow?") speaker:CGXKitL(@"You")]; if (s == CGXVoiceSpeaking) [_voice appendTranscriptLine:CGXKitL(@"Around freezing and sleet tomorrow.") speaker:@"ChatGPT"]; }
     _voice.modalTransitionStyle = UIModalTransitionStyleCrossDissolve;
+    [_levels invalidate]; _t = 0;
+    _levels = [NSTimer scheduledTimerWithTimeInterval:1.0 / 30 target:self selector:@selector(levelTick) userInfo:nil repeats:YES];
     [self presentViewController:_voice animated:YES completion:nil];
 }
 - (void)open { [self showVoice:CGXVoiceListening]; }
@@ -453,7 +464,7 @@ static void CGXDemoDismiss(UIViewController *vc) {
     else if (v.state == CGXVoiceSpeaking) { [_timer invalidate]; _timer = nil; v.state = CGXVoiceListening; }
     else if (v.state == CGXVoiceReconnecting) v.state = CGXVoiceListening;
 }
-- (void)voiceDidEnd:(CGXVoiceViewController *)v { [_timer invalidate]; _timer = nil; [self dismissViewControllerAnimated:YES completion:^{ CGXGalleryHUD(self.view, CGXKitL(@"Conversation saved in chat")); }]; }
+- (void)voiceDidEnd:(CGXVoiceViewController *)v { [_timer invalidate]; _timer = nil; [_levels invalidate]; _levels = nil; [self dismissViewControllerAnimated:YES completion:^{ CGXGalleryHUD(self.view, CGXKitL(@"Conversation saved in chat")); }]; }
 - (void)voiceDidTapSettings:(CGXVoiceViewController *)v { CGXGalleryHUD(v.view, CGXKitL(@"Voice and language")); }
 @end
 

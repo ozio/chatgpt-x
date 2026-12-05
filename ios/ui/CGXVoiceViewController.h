@@ -35,6 +35,11 @@ typedef enum {
 @property (nonatomic, assign) BOOL showsSettings;         // sliders glyph at top right
 @property (nonatomic, copy) NSString *stateText, *hintText; // override the default lines (nil: defaults)
 @property (nonatomic, copy) NSString *noticeText;         // box instead of the transcript (limit reached)
+// Loudness, 0…1: the microphone while listening, the answer while speaking. Set it
+// about 30 times a second; the orb then breathes with the voice (grows up to 12 %,
+// its glow brightens) instead of the fixed speaking pulse. Never set, or set below
+// 0 (no audio to measure): the fixed pulse.
+@property (nonatomic, assign) CGFloat level;
 @property (nonatomic, assign) id<CGXVoiceViewControllerDelegate> delegate;
 - (void)appendTranscriptLine:(NSString *)text speaker:(NSString *)speaker; // «Вы», «ChatGPT»
 - (void)clearTranscript;

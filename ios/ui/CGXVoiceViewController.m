@@ -106,6 +106,8 @@ static UIImage *CGXOrbImage(BOOL amber) {
     UIButton *_textButton, *_settingsButton;
     CGXVoiceButton *_mic, *_sound, *_end;
     NSMutableArray *_lines;
+    CGFloat _level, _shownLevel;
+    BOOL _hasLevel;
 }
 @end
 
@@ -250,11 +252,33 @@ static UIButton *CGXVoiceBarButton(NSString *title, UIImage *image, id target, S
     [self.view setNeedsLayout];
 }
 
+- (BOOL)followsLevel { return _hasLevel && (_state == CGXVoiceListening || _state == CGXVoiceSpeaking) && !(_state == CGXVoiceListening && _muted); }
+
+- (CGFloat)level { return _level; }
+// Fast to swell, slow to settle, like a VU needle; the shown level then scales the
+// orb and brightens its glow. Plain property sets: no animation to fight.
+- (void)setLevel:(CGFloat)v {
+    if (v < 0) { _level = 0; if (_hasLevel) { _hasLevel = NO; if ([self isViewLoaded]) [self animateOrb]; } return; }
+    v = v > 1 ? 1 : v;
+    BOOL first = !_hasLevel;
+    _hasLevel = YES; _level = v;
+    if (first && [self isViewLoaded]) [self animateOrb];
+    if (![self isViewLoaded] || ![self followsLevel]) return;
+    _shownLevel += (v - _shownLevel) * (v > _shownLevel ? .55 : .18);
+    CGFloat k = 1 + .12 * _shownLevel;
+    _orb.transform = CGAffineTransformMakeScale(k, k);
+    _orb.layer.shadowOpacity = .45 + .4 * _shownLevel;
+    _orb.layer.shadowRadius = 20 + 10 * _shownLevel;
+}
+
 - (void)animateOrb {
     // UIView repeat/autoreverse only: QuartzCore is not linked (no CAAnimation classes).
     [_orb.layer removeAllAnimations];
     _orb.transform = CGAffineTransformIdentity;
+    _orb.layer.shadowOpacity = .45; _orb.layer.shadowRadius = 20;
+    _shownLevel = 0;
     if (!self.view.window && ![self isViewLoaded]) return;
+    if ([self followsLevel]) return; // -setLevel: moves the orb
     if (_state != CGXVoiceThinking && _state != CGXVoiceSpeaking && _state != CGXVoiceReconnecting) return;
     BOOL speak = _state == CGXVoiceSpeaking;
     CGFloat from = speak ? .96 : 1, to = speak ? 1.08 : 1.06;
