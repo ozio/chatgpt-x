@@ -34,17 +34,20 @@
     if(_model.stale){self.sections=@[[CGXFormSection sectionWithTitle:nil rows:rows]];return;}
     // The device key lives in OpenSSH's ssh-agent (Cydia), never in the app.
     BOOL agent=CGXCodexPairAgentInstalled();
+    BOOL keyLost=[status[@"deviceKeyLost"]boolValue];
     if(!agent){[rows addObject:[self note:CGXL(@"Pairing needs OpenSSH from Cydia. Its ssh-agent keeps this iPhone's device key so that the app cannot read it. You can also connect over SSH.")]];[rows addObject:[self button:CGXL(@"Install OpenSSH in Cydia")action:@"cydia"]];}
-    else if([status[@"deviceKeyLost"]boolValue])[rows addObject:[self note:CGXL(@"The device key was lost, probably after a restart. Forget local setup and pair again.")]];
+    else if(keyLost)[rows addObject:[self note:CGXL(@"The device key was lost, probably after a restart. Forget local setup and pair again.")]];
     else [rows addObject:[self note:CGXL(@"This iPhone's device key is kept by OpenSSH's ssh-agent, not by the app. It is lost when the iPhone restarts; then pair again.")]];
-    [rows addObject:[self note:CGXL(@"On your computer, open ChatGPT Settings → Connections → Control this Mac or PC → Add. Scan the QR code or enter its connection code.")]];
-    CGXFormRow *field=[CGXFormRow rowWithKind:CGXFormRowText title:CGXL(@"Connection code")];field.text=_code?:@"";field.placeholder=CGXL(@"Connection code");field.maxLength=2048;field.identifier=@"chat.codex.pair.code";field.userInfo=@"code";[rows addObject:field];
-    [rows addObject:[self button:CGXKitL(@"Scan QR code")action:@"scan"]];
-    if([status[@"claimUncertain"]boolValue]||_model.uncertain)[rows addObject:[self note:CGXL(@"The previous pairing result is unconfirmed. Read connected computers before trying another code. The same code will not be sent again.")]];
-    [rows addObject:[self button:CGXL(@"Connect")action:@"connect"]];
+    if(!keyLost){
+        [rows addObject:[self note:CGXL(@"On your computer, open ChatGPT Settings → Connections → Control this Mac or PC → Add. Scan the QR code or enter its connection code.")]];
+        CGXFormRow *field=[CGXFormRow rowWithKind:CGXFormRowText title:CGXL(@"Connection code")];field.text=_code?:@"";field.placeholder=CGXL(@"Connection code");field.maxLength=2048;field.identifier=@"chat.codex.pair.code";field.userInfo=@"code";[rows addObject:field];
+        [rows addObject:[self button:CGXKitL(@"Scan QR code")action:@"scan"]];
+        if([status[@"claimUncertain"]boolValue]||_model.uncertain)[rows addObject:[self note:CGXL(@"The previous pairing result is unconfirmed. Read connected computers before trying another code. The same code will not be sent again.")]];
+        [rows addObject:[self button:CGXL(@"Connect")action:@"connect"]];
+    }
     NSMutableArray *recovery=[NSMutableArray array];if([status[@"hasClient"]boolValue]||[status[@"enrolled"]boolValue]){
         [recovery addObject:[self button:CGXL(@"Read connected computers")action:@"read"]];
-        [recovery addObject:[self button:CGXL(@"Refresh connection authorization")action:@"refresh"]];
+        if(!keyLost)[recovery addObject:[self button:CGXL(@"Refresh connection authorization")action:@"refresh"]];
     }
     for(NSDictionary *host in _model.data[@"hosts"][@"data"]){CGXFormRow *r=[CGXFormRow rowWithKind:CGXFormRowNote title:host[@"name"]];[recovery addObject:r];}
     id cursor=_model.data[@"hosts"][@"nextCursor"];if(cursor&&cursor!=NSNull.null)[recovery addObject:[self button:CGXL(@"Show more")action:@"more"]];

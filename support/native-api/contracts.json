@@ -61,6 +61,8 @@
             "expired",
             "unsupported_media",
             "permission_denied",
+            "dependency_missing",
+            "device_key_unavailable",
             "invalid_response",
             "stale_context",
             "unavailable",

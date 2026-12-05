@@ -136,6 +136,7 @@ NSData *CGXCodexPairAgentCreateKey(NSString *comment){
 }
 
 static NSData *Fixed32(NSData *mpint){
+    if(!mpint.length)return nil; // a truncated signature blob must not become zeros
     const unsigned char *p=mpint.bytes;NSUInteger n=mpint.length;while(n&&*p==0){p++;n--;}
     if(n>32)return nil;NSMutableData *d=[NSMutableData dataWithLength:32];memcpy((char*)d.mutableBytes+32-n,p,n);return d;
 }

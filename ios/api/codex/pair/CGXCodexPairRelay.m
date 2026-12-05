@@ -118,7 +118,7 @@ invalid:CGXCodexPairDebugLog([NSString stringWithFormat:@"relay envelope invalid
         _refresher(^(NSDictionary *grant,NSError *e){
             if(grant){[_grant release];_grant=[grant copy];}
             CGXCodexPairDebugLog(grant?@"relay: token refreshed":[NSString stringWithFormat:@"relay: refresh failed (%@)",e.userInfo[@"code"]?:@"?"]);
-            if(!grant&&[_grant[@"expiry"]doubleValue]<=[NSDate.date timeIntervalSince1970]+15){_refreshing=NO;if(d)d(e?:CGXCodexError(@"expired",NO));[self release];return;}
+            if(!grant&&([e.userInfo[@"code"]isEqual:@"device_key_unavailable"]||[_grant[@"expiry"]doubleValue]<=[NSDate.date timeIntervalSince1970]+15)){_refreshing=NO;if(d)d(e?:CGXCodexError(@"expired",NO));[self release];return;}
             [self openRelay:r closed:c ready:d];_refreshing=NO;[self release];
         });return;
     }
@@ -150,7 +150,9 @@ invalid:CGXCodexPairDebugLog([NSString stringWithFormat:@"relay envelope invalid
     @synchronized(self){if(_outgoing.count+segments.count>32){if(error)*error=CGXCodexError(@"size_limit",NO);return NO;}for(NSDictionary *segment in segments){if(![super send:segment error:error])return NO;CGXCodexPairDebugLog([NSString stringWithFormat:@"relay → %@ seq=%@%@",segment[@"type"],segment[@"seq_id"],[message[@"method"]isKindOfClass:NSString.class]?[@" method=" stringByAppendingString:message[@"method"]]:message[@"id"]?@" response":@""]);}}
     return YES;
 }
-- (void)close {[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(heartbeat)object:nil];[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(challengeTimedOut)object:nil];_relayReady=NO;[super close];}
+- (void)close {[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(heartbeat)object:nil];[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(challengeTimedOut)object:nil];_relayReady=NO;
+    // An owner-initiated close before the proof must not leave the next openRelay answering "conflict".
+    [_relayOpened release];_relayOpened=nil;[_relayClosed release];_relayClosed=nil;[super close];}
 - (NSString *)description {return @"<CGXCodexPairRelay private>";}
 - (void)dealloc {[self close];[_refresher release];[_relayOpened release];[_relayClosed release];[_source release];[_snapshot release];[_grant release];[_identity release];[_scalar release];[_codec release];[super dealloc];}
 @end

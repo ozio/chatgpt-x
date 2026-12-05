@@ -84,6 +84,29 @@ int main(int argc,const char **argv){NSAutoreleasePool *pool=[NSAutoreleasePool 
      A(CGXCodexPairAgentHasKey(CGXCodexPairDecode64(body[@"device_identity"][@"public_key_spki_der_base64"])));A([vault->value[@"accountUserId"]isEqual:@"user"]);}A([body[@"step_up_token"]isEqual:stepUp]);A([vault->value[@"phase"]isEqual:@"enroll_finish_pending"]);[io result:Finish()error:nil];A(!issue&&[last[@"enrolled"]boolValue]);
     Call(pair,@"codex.pair.claim",@{@"code":@"ABCDEF-1234",@"operationID":@"claim-1"});A([io->calls.lastObject[@"parameters"]isEqual:@{@"pairing_code":@"ABCDEF-1234",@"client_id":@"client"}]);A(![[vault->value description]containsString:@"ABCDEF-1234"]);
     [io result:@{@"client_id":@"client",@"server_id":@"server",@"environment_id":@"environment"}error:nil];A(!issue&&[last[@"confirmed"]boolValue]);Call(pair,@"codex.pair.claim",@{@"code":@"ABCDEF-1234",@"operationID":@"claim-1"});A([issue.userInfo[@"code"]isEqual:@"duplicate_operation"]);
+    {
+        // The enrollment and token survived, but the process holding the key did not.
+        CGXCodexPairAgentConfigure(@"/usr/bin",[@(argv[3]) stringByAppendingString:@"-missing"]);
+        NSDictionary *saved=[[vault->value copy]autorelease];
+        NSUInteger requestCount=io->calls.count;
+        A([[pair status][@"deviceKeyLost"]boolValue]&&[[pair status][@"tokenCurrent"]boolValue]);
+        Call(pair,@"codex.pair.refresh",@{@"operationID":@"refresh-without-key"});
+        A([issue.userInfo[@"code"]isEqual:@"device_key_unavailable"]&&[issue.userInfo[@"dispatch"]isEqual:@"none"]);
+        A(io->calls.count==requestCount&&[vault->value isEqual:saved]);
+
+        NSError *factoryError=nil;
+        CGXCodexAPI *api=[pair newAPIForEnvironment:@"environment" error:&factoryError];
+        A(api&&!factoryError);
+        __block BOOL stopped=NO;
+        [api perform:@"codex.session.connect" parameters:@{} event:nil completion:^(NSDictionary *r,NSError *e){
+            A(!r&&[e.userInfo[@"code"]isEqual:@"device_key_unavailable"]&&[e.userInfo[@"dispatch"]isEqual:@"none"]);
+            stopped=YES;
+        }];
+        A(stopped&&io->calls.count==requestCount&&[vault->value isEqual:saved]);
+        [api deactivate];[api release];
+        CGXCodexPairAgentConfigure(@"/usr/bin",@(argv[3]));
+        A(![[pair status][@"deviceKeyLost"]boolValue]);
+    }
     Call(pair,@"codex.pair.environments",@{});A([io->calls.lastObject[@"endpoint"]isEqual:@"environments"]);A([io->calls.lastObject[@"parameters"][@"clientId"]isEqual:@"client"]);[io result:@{@"items":@[@{@"env_id":@"environment",@"display_name":@"Mac"}],@"cursor":NSNull.null}error:nil];A(!issue&&[last[@"data"][0][@"name"]isEqual:@"Mac"]);
     Call(pair,@"codex.pair.claim",@{@"code":@"SECOND-1234",@"manual":@YES,@"operationID":@"claim-2"});A([io->calls.lastObject[@"parameters"]isEqual:@{@"manual_pairing_code":@"SECOND-1234",@"client_id":@"client"}]);[io result:nil error:CGXCodexError(@"network_unavailable",YES)];A([vault->value[@"phase"]isEqual:@"uncertain"]);NSUInteger requests=io->calls.count;Call(pair,@"codex.pair.claim",@{@"code":@"SECOND-1234",@"operationID":@"claim-3"});A(issue&&io->calls.count==requests);
     [pair invalidate];[pair release];[io release];io=[IO new];pair=New(io,vault,contracts,@(argv[2]));A([[pair status][@"state"]isEqual:@"uncertain"]);Call(pair,@"codex.pair.refresh",@{@"operationID":@"refresh-1"});A([io->calls.lastObject[@"endpoint"]isEqual:@"refresh.start"]);[io result:Start(vault,YES)error:nil];A([io->calls.lastObject[@"endpoint"]isEqual:@"refresh.finish"]);[io result:Finish()error:nil];A(!issue&&[[pair status][@"state"]isEqual:@"paired"]);

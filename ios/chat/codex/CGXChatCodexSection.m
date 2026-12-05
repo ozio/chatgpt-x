@@ -200,9 +200,10 @@ static CGXEmptyStateView *CodexEmpty(id target, CGXChatCodexModel *model, NSDict
         empty = [[[CGXEmptyStateView alloc] initWithFrame:CGRectZero] autorelease]; empty.glyph = @"devices";
         empty.title = HostName(host);
         empty.message = connecting ? CGXL(@"Connecting…") : model.error ? CGXChatCodexError(model.error) : CGXL(@"Not connected. Codex must be open on the computer.");
-        empty.primaryTitle = connecting ? CGXL(@"Connecting…") : CGXL(@"Connect"); empty.primaryButton.enabled = !connecting;
+        BOOL keyUnavailable = [model.error.userInfo[@"code"] isEqual:@"device_key_unavailable"];
+        empty.primaryTitle = connecting ? CGXL(@"Connecting…") : keyUnavailable ? CGXL(@"Recovery") : CGXL(@"Connect"); empty.primaryButton.enabled = !connecting;
         empty.secondaryTitle = CGXL(@"Other Computer");
-        [empty.primaryButton addTarget:target action:@selector(connect) forControlEvents:UIControlEventTouchUpInside];
+        [empty.primaryButton addTarget:target action:keyUnavailable ? @selector(pairRecovery) : @selector(connect) forControlEvents:UIControlEventTouchUpInside];
         [empty.secondaryButton addTarget:target action:@selector(where) forControlEvents:UIControlEventTouchUpInside];
     }
     return empty;
@@ -428,6 +429,7 @@ static NSString *UpdatedText(NSDate *d) {
 - (void)rebind { [_model rebind]; [self load]; }
 - (void)where { [self presentViewController:Sheet(CGXChatCodexWhere(_model.backend)) animated:YES completion:nil]; }
 - (void)add { [self presentViewController:Sheet(CGXChatCodexAddComputer(_model.backend)) animated:YES completion:nil]; }
+- (void)pairRecovery { [self.navigationController pushViewController:CGXChatCodexPairScreen(_model.backend, nil, NO) animated:YES]; }
 - (void)compose {
     // A new task from a project starts in the project's first folder.
     NSString *root = [_project[@"roots"] count] ? _project[@"roots"][0] : nil;
@@ -789,6 +791,7 @@ static CGXFormRow *AutomationRow(NSDictionary *a, NSArray *projects) {
 - (void)rebind { [_model rebind]; [self load]; }
 - (void)where { [self presentViewController:Sheet(CGXChatCodexWhere(_model.backend)) animated:YES completion:nil]; }
 - (void)add { [self presentViewController:Sheet(CGXChatCodexAddComputer(_model.backend)) animated:YES completion:nil]; }
+- (void)pairRecovery { [self.navigationController pushViewController:CGXChatCodexPairScreen(_model.backend, nil, NO) animated:YES]; }
 - (void)compose { [self presentViewController:Sheet(CGXChatCodexCompose(_model.backend)) animated:YES completion:nil]; }
 - (void)recovery { [self.navigationController pushViewController:CGXChatCodexForm(_model.backend, @"recovery", @{}, nil) animated:YES]; }
 - (void)more {

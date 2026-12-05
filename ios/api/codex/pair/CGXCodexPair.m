@@ -106,6 +106,15 @@ corrupt:if(error)*error=CGXCodexError(@"storage_failure",NO);[self release];retu
     if(!p){cb(nil,CGXCodexError(@"invalid_request",NO));return nil;}
     if([@[@"codex.pair.capability",@"codex.pair.status"]containsObject:op]){cb(p.count?nil:[self status],p.count?CGXCodexError(@"invalid_request",NO):nil);return nil;}
     if(_calls.count){cb(nil,CGXCodexError(@"conflict",NO));return nil;}
+    BOOL refresh=[op isEqual:@"codex.pair.refresh"];
+    BOOL setup=refresh||[op isEqual:@"codex.pair.enroll"];
+    if(setup){
+        if(!CGXCodexKeys(p,@[@"operationID"],@[])||!CGXCodexID(p[@"operationID"])){cb(nil,CGXCodexError(@"invalid_request",NO));return nil;}
+        if([_record[@"lastSetup"][@"operationID"]isEqual:p[@"operationID"]]){cb(nil,CGXCodexError(@"duplicate_operation",NO));return nil;}
+        if(refresh&&(!_record[@"clientId"]||!_record[@"identity"])){cb(nil,CGXCodexError(@"not_found",NO));return nil;}
+        // Check before starting a refresh or touching the saved pairing record.
+        if(refresh&&[self keyLost]){cb(nil,CGXCodexError(@"device_key_unavailable",NO));return nil;}
+    }
     CGXCodexOperation *c=[[[CGXCodexOperation alloc]init]autorelease];[_calls addObject:c];NSUInteger epoch=_epoch;
     BOOL mutation=[@[@"codex.pair.enroll",@"codex.pair.refresh",@"codex.pair.claim",@"codex.pair.callback"]containsObject:op];
     c->reply=[^(NSDictionary *r,NSError *e){[_calls removeObject:c];if(epoch!=_epoch||![self current]){r=nil;e=CGXCodexError(@"stale_context",NO);}else if(e&&mutation){BOOL possible=[e.userInfo[@"dispatch"]isEqual:@"possible"];if([_record[@"phase"]hasSuffix:@"_pending"]){_record[@"phase"]=possible?@"uncertain":@"rejected";}_record[@"issue"]=e.userInfo[@"code"]?:@"unavailable";
@@ -134,11 +143,7 @@ corrupt:if(error)*error=CGXCodexError(@"storage_failure",NO);[self release];retu
     if([op isEqual:@"codex.pair.cancel-authorization"]) {
         if(p.count)goto invalid;[_authorization release];_authorization=nil;[_stepUp release];_stepUp=nil;[c finish:@{}error:nil];return c;
     }
-    if([op isEqual:@"codex.pair.enroll"]||[op isEqual:@"codex.pair.refresh"]) {
-        if(!CGXCodexKeys(p,@[@"operationID"],@[])||!CGXCodexID(p[@"operationID"]))goto invalid;
-        BOOL refresh=[op isEqual:@"codex.pair.refresh"];
-        if([_record[@"lastSetup"][@"operationID"]isEqual:p[@"operationID"]]){[c finish:nil error:CGXCodexError(@"duplicate_operation",NO)];return c;}
-        if(refresh&&(!_record[@"clientId"]||!_record[@"identity"])){[c finish:nil error:CGXCodexError(@"not_found",NO)];return c;}
+    if(setup) {
         // A rejected enrollment never produced a grant: start over with a new client.
         if(!refresh&&!_record[@"grant"]&&[_record[@"phase"]isEqual:@"rejected"]){[_record removeObjectForKey:@"clientId"];[_record removeObjectForKey:@"accountUserId"];}
         if(!refresh&&(_record[@"clientId"]||[_record[@"phase"]isEqual:@"uncertain"])) { [c finish:nil error:CGXCodexError(@"uncertain_outcome",NO)];return c; }
