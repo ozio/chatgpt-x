@@ -254,6 +254,7 @@ BOOL CGXGalleryOpenURL(UIViewController *root, NSURL *url) {
     CGXGallerySetScenario([CGXGalleryScenarioIDs() containsObject:scenario] ? scenario : legacyScenario);
     UINavigationController *nav = (UINavigationController *)root;
     [nav dismissViewControllerAnimated:NO completion:nil];
+    [CGXTheme dismissActivityPopoverAnimated:NO]; // the iPad share popover outlives the page it came from
     for (UIView *v in [[nav.view.window.subviews copy] autorelease]) if ([v isKindOfClass:NSClassFromString(@"CGXActivitySheet")]) [v removeFromSuperview];
     [nav popToRootViewControllerAnimated:NO];
     [nav.topViewController.view setNeedsLayout];

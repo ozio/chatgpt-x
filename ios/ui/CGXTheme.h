@@ -86,6 +86,8 @@ typedef enum {
 + (void)presentFormSheet:(UIViewController *)controller fromViewController:(UIViewController *)presenter animated:(BOOL)animated completion:(void (^)(void))completion;
 // Present UIActivityViewController safely on iOS 6 (UIPopoverController on iPad, modal on iPhone).
 + (void)presentActivityController:(UIActivityViewController *)activity fromViewController:(UIViewController *)presenter anchorView:(UIView *)anchor;
+// Close that popover, if one is open: call it before replacing the screen it points at (a popover outlives its presenter).
++ (void)dismissActivityPopoverAnimated:(BOOL)animated;
 
 // Text size step for message/answer bodies (persisted by the caller, not here).
 + (CGXTextSize)textSize;

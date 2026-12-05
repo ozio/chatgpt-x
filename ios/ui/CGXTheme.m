@@ -167,7 +167,7 @@ static CGXAppearance gAppearance = CGXAppearanceLight;
     if (!activity || !presenter) return;
     if (CGXIsPad()) {
         CGXThemeActivityPopoverHolder *h = [CGXThemeActivityPopoverHolder shared];
-        if (h.popover) { h.popover.delegate = nil; [h.popover dismissPopoverAnimated:NO]; h.popover = nil; }
+        [self dismissActivityPopoverAnimated:NO];
         UIPopoverController *pop = [[[UIPopoverController alloc] initWithContentViewController:activity] autorelease];
         pop.delegate = h;
         h.popover = pop;
@@ -177,6 +177,11 @@ static CGXAppearance gAppearance = CGXAppearanceLight;
         return;
     }
     [presenter presentViewController:activity animated:YES completion:nil];
+}
++ (void)dismissActivityPopoverAnimated:(BOOL)animated {
+    CGXThemeActivityPopoverHolder *h = [CGXThemeActivityPopoverHolder shared];
+    if (!h.popover) return;
+    h.popover.delegate = nil; [h.popover dismissPopoverAnimated:animated]; h.popover = nil;
 }
 
 #pragma mark - Text sizes

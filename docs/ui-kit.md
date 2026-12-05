@@ -110,7 +110,7 @@ through the kit, so feature code rarely checks it.
 | `CGXBarVariantSide` | — | dark jade glass bar of the pinned chat list (black glass in dark) |
 | `[CGXTheme presentFormSheet:fromViewController:animated:completion:]` | full screen | `UIModalPresentationFormSheet`, 540 × 620 pt |
 | `[CGXShareLinkSheet navigationControllerWithSheet:]` | full screen | form sheet (the controller comes back with that style set) |
-| `[CGXTheme presentActivityController:fromViewController:anchorView:]` | modal | `UIPopoverController` from the anchor view |
+| `[CGXTheme presentActivityController:fromViewController:anchorView:]` | modal | `UIPopoverController` from the anchor view; it outlives its presenter, so close it with `dismissActivityPopoverAnimated:` before replacing that screen in code |
 | `CGXActivitySheet showFromRect:inView:` / `showFromBarButtonItem:inView:` | slides up over a dim | popover from the rect or bar button, without Cancel |
 
 Gallery: **iPad layout** (`chatgptxkit://page/Pad`, `open=1` the form sheet,
