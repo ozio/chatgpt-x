@@ -129,7 +129,6 @@ void CGXPresentConversationShare(UIViewController *host, CGXAPICore *core, NSDic
     NSString *title = [v[@"title"] isKindOfClass:NSString.class] && [v[@"title"] length] ? v[@"title"] : CGXL(@"Chat");
     c->sheet.delegate = c; c->sheet.chatTitle = title; c->sheet.showsNameSwitch = NO; c->sheet.title = CGXL(@"Share link"); c->sheet.state = CGXShareLinkPreparing;
     UINavigationController *nav = [CGXShareLinkSheet navigationControllerWithSheet:c->sheet]; CGXShareLinkSheet *sheet = c->sheet;
-    if (CGXIsPad()) nav.modalPresentationStyle = UIModalPresentationFormSheet;
     [host presentViewController:nav animated:YES completion:^{
         UIWindow *w = nav.view.window; CGRect f = nav.view.frame;
         ShareNote(@{@"completed": @YES, @"presentedInWindow": @(w != nil), @"presentedWindowIsKey": @(w != nil && w.isKeyWindow), @"sheetLoaded": @(sheet.isViewLoaded), @"sheetInWindow": @(sheet.isViewLoaded && sheet.view.window != nil),

@@ -25,6 +25,7 @@
 + (UINavigationController *)navigationControllerWithSheet:(CGXShareLinkSheet *)sheet {
     UINavigationController *nav = [[[UINavigationController alloc] initWithRootViewController:sheet] autorelease];
     [CGXTheme styleNavigationBar:nav.navigationBar variant:CGXBarVariantJade];
+    if (CGXIsPad()) nav.modalPresentationStyle = UIModalPresentationFormSheet; // a form sheet on iPad, full screen on iPhone
     return nav;
 }
 

@@ -111,6 +111,7 @@ through the kit, so feature code rarely checks it.
 | `CGXRevealController` | drawer 270 pt over the screen | drawer 320 pt; in landscape the chat list is pinned beside the conversation (`masterPinned`, `CGXRevealControllerLayoutDidChangeNotification` on rotation) |
 | `CGXBarVariantSide` | — | dark jade glass bar of the pinned chat list (black glass in dark) |
 | `[CGXTheme presentFormSheet:fromViewController:animated:completion:]` | full screen | `UIModalPresentationFormSheet`, 540 × 620 pt |
+| `[CGXShareLinkSheet navigationControllerWithSheet:]` | full screen | form sheet (the controller comes back with that style set) |
 | `[CGXTheme presentActivityController:fromViewController:anchorView:]` | modal | `UIPopoverController` from the anchor view |
 | `CGXActivitySheet showFromRect:inView:` / `showFromBarButtonItem:inView:` | slides up over a dim | popover from the rect or bar button, without Cancel |
 

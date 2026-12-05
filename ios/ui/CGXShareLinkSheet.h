@@ -34,5 +34,6 @@ typedef enum { CGXShareLinkIdle = 0, CGXShareLinkCreating, CGXShareLinkCreated, 
 @property (nonatomic, assign) BOOL openAvailable;      // Created: read-only snapshot of the link
 @property (nonatomic, assign) BOOL revokeAvailable;    // Created: red «Удалить ссылку»
 @property (nonatomic, assign) id<CGXShareLinkSheetDelegate> delegate;
+// A jade navigation controller around the sheet; a form sheet on iPad.
 + (UINavigationController *)navigationControllerWithSheet:(CGXShareLinkSheet *)sheet;
 @end
