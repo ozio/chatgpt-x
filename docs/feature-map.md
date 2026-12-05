@@ -27,11 +27,11 @@ what a feature does, update both files in the same commit.
 
 | Status | Features |
 |---|---:|
-| ✅ Native | 173 |
+| ✅ Native | 172 |
 | 🟡 Partial | 19 |
 | 🌐 Opens the website | 14 |
 | ⚪ Written, not exposed | 6 |
-| 🔧 Client API only | 157 |
+| 🔧 Client API only | 158 |
 | ⬜ Not implemented | 130 |
 | ⛔ Not possible on iOS 6 | 40 |
 | **All** | **539** |
@@ -108,7 +108,7 @@ what a feature does, update both files in the same commit.
 | 🔧 | Message reply threads | Open replies to a message and the related conversation. | `chat.dm_threads` |
 | 🔧 | Block a contact | Block and unblock a user, limiting invitations and profile search. | `chat.dm_block` |
 | 🔧 | Chat profile | Edit your name, bio and details visible to other participants. | `chat.profile` |
-| ✅ | Regenerate a response | Request another version of the response to the same prompt. | `chat.regenerate` |
+| 🔧 | Regenerate a response | Request another version of the response to the same prompt. | `chat.regenerate` |
 | 🔧 | React to a message | Add a reaction to a message in a conversation. | `chat.message_reaction` |
 | ✅ | Report a conversation | Report conversation content, with a warning about the context shared. | `chat.report` |
 | 🔧 | Rename a group | Change the display name of a group conversation. | `chat.group_rename` |

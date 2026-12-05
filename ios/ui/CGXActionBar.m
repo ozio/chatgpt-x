@@ -35,7 +35,6 @@
         [_sources addTarget:self action:@selector(tapSources) forControlEvents:UIControlEventTouchUpInside];
         [self addSubview:_sources];
         _memory = [[UIButton buttonWithType:UIButtonTypeCustom] retain];
-        _memory.titleLabel.font = [UIFont boldSystemFontOfSize:12];
         _memory.adjustsImageWhenHighlighted = NO;
         [_memory setBackgroundImage:[CGXActionBar pressedImage] forState:UIControlStateHighlighted];
         [_memory addTarget:self action:@selector(tapMemory) forControlEvents:UIControlEventTouchUpInside];
@@ -103,11 +102,8 @@
         _sources.adjustsImageWhenHighlighted = NO;
     }
     _memory.hidden = !_memoryShown;
-    if (_memoryShown) {
-        [_memory setTitleColor:link forState:UIControlStateNormal];
-        [_memory setImage:[CGXGlyph imageNamed:@"brain" size:14 color:link] forState:UIControlStateNormal];
-        [_memory setTitle:CGXKitL(@" Memory") forState:UIControlStateNormal];
-    }
+    // Kept quiet on purpose: the brain alone, in the colour of the other action glyphs.
+    if (_memoryShown) [_memory setImage:[CGXGlyph imageNamed:@"brain" size:18 color:([CGXTheme isDark] ? CGXHex(0x9a9ba0) : CGXHex(0x5d6f66))] forState:UIControlStateNormal];
     _pager.hidden = _pagerCount < 2;
     if (_pagerCount >= 2) [_pager setTitle:[NSString stringWithFormat:@"‹  %lu / %lu  ›", (unsigned long)_pagerIndex + 1, (unsigned long)_pagerCount] forState:UIControlStateNormal];
     _bg.image = [CGXActionBar backgroundImage];
@@ -115,13 +111,12 @@
 }
 
 - (void)applyTitles:(BOOL)compact {
-    if (_memoryShown) [_memory setTitle:(compact ? nil : CGXKitL(@" Memory")) forState:UIControlStateNormal]; // compact: the brain alone
     if (_sourcesCount) [_sources setTitle:(compact ? [NSString stringWithFormat:@" %lu", (unsigned long)_sourcesCount] : [NSString stringWithFormat:CGXKitL(@" Sources %lu"), (unsigned long)_sourcesCount]) forState:UIControlStateNormal];
     if (_pagerCount >= 2) [_pager setTitle:(compact ? [NSString stringWithFormat:@"%lu/%lu", (unsigned long)_pagerIndex + 1, (unsigned long)_pagerCount] : [NSString stringWithFormat:@"‹  %lu / %lu  ›", (unsigned long)_pagerIndex + 1, (unsigned long)_pagerCount]) forState:UIControlStateNormal];
 }
 
 - (CGFloat)sourcesWidth { return ceil([[_sources titleForState:UIControlStateNormal] sizeWithFont:_sources.titleLabel.font].width) + 26 + 16; }
-- (CGFloat)memoryWidth { NSString *t = [_memory titleForState:UIControlStateNormal]; return (t.length ? ceil([t sizeWithFont:_memory.titleLabel.font].width) : 0) + 14 + 16; }
+- (CGFloat)memoryWidth { return [CGXActionBar buttonWidth]; }
 - (CGFloat)pagerWidth { return ceil([[_pager titleForState:UIControlStateNormal] sizeWithFont:_pager.titleLabel.font].width) + 10; }
 
 // Bounds and centre, not frame: -reveal scales the slots while they may be laid out.

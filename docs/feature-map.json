@@ -340,8 +340,8 @@
    "group": "chat",
    "title": "Regenerate a response",
    "scenario": "Request another version of the response to the same prompt.",
-   "status": "done",
-   "statusLabel": "Native"
+   "status": "api",
+   "statusLabel": "Client API only, no screen"
   },
   {
    "id": "chat.message_reaction",
