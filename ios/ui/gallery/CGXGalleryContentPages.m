@@ -328,3 +328,52 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
     [h performSelector:@selector(finishWithText:) withObject:CGXKitL(@"PDF saved") afterDelay:1.5];
 }
 @end
+
+#pragma mark - iPad layout
+
+// The form sheet the iPad page presents: a gallery page with Done.
+@interface CGXGalleryPadSheet : CGXGalleryPage @end
+@implementation CGXGalleryPadSheet
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.title = CGXKitL(@"Form sheet");
+    self.navigationItem.rightBarButtonItem = [[[UIBarButtonItem alloc] initWithTitle:CGXKitL(@"Done") style:UIBarButtonItemStyleDone target:self action:@selector(done)] autorelease];
+}
+- (void)build {
+    [self addCaption:CGXKitL(@"Form sheet")];
+    [self addNote:CGXKitL(@"Account, settings and other secondary screens open like this on the iPad: 540 × 620 pt over a dim, with the conversation still behind. On the iPhone the same call presents full screen.")];
+}
+- (void)done { [self dismissViewControllerAnimated:YES completion:nil]; }
+@end
+
+@interface CGXGalleryPadPage () { UIView *_shareButton; } // weak: rebuilt with the page
+@end
+@implementation CGXGalleryPadPage
+- (void)build {
+    BOOL pad = [CGXTheme isPad];
+    [self addCaption:CGXKitL(@"Reading column")];
+    CGXAnswerCardView *card = [[[CGXAnswerCardView alloc] initWithFrame:CGRectZero] autorelease];
+    card.text = CGXKitL(@"On the iPad, messages and answers keep to a 700 pt column in the middle of the screen, so lines stay short enough to read in landscape. On the iPhone they use the full width.");
+    [self addView:card];
+    [self addNote:[NSString stringWithFormat:CGXKitL(@"This device: %@, column %@."), pad ? @"iPad" : @"iPhone", pad ? CGXKitL(@"700 pt") : CGXKitL(@"full width")]];
+    [self addCaption:CGXKitL(@"Presentation")];
+    CGXButton *sheet = [CGXButton buttonWithStyle:CGXButtonStyleLargeGreen title:CGXKitL(@"Form sheet")];
+    [sheet addTarget:self action:@selector(open) forControlEvents:UIControlEventTouchUpInside];
+    [self addInsetView:sheet height:44];
+    [self addSpace:10];
+    CGXButton *share = [CGXButton buttonWithStyle:CGXButtonStyleLarge title:CGXKitL(@"Share")];
+    [share addTarget:self action:@selector(share:) forControlEvents:UIControlEventTouchUpInside];
+    [self addInsetView:share height:44];
+    _shareButton = share;
+    [self addNote:CGXKitL(@"CGXTheme presentFormSheet: and presentActivityController: pick the iPad or iPhone form. The “+” menu and action sheets open as popovers from their button on the iPad. The chat list column is on the “Side drawer” page in landscape, its bar on “Title and lamp”.")];
+}
+- (void)open {
+    UINavigationController *nav = [[[UINavigationController alloc] initWithRootViewController:[[[CGXGalleryPadSheet alloc] init] autorelease]] autorelease];
+    [CGXTheme presentFormSheet:nav fromViewController:self animated:YES completion:nil];
+}
+- (void)share:(UIView *)anchor {
+    UIActivityViewController *a = [[[UIActivityViewController alloc] initWithActivityItems:[NSArray arrayWithObject:CGXKitL(@"Kazan in a weekend")] applicationActivities:nil] autorelease];
+    [CGXTheme presentActivityController:a fromViewController:self anchorView:anchor];
+}
+- (void)openVariant:(NSNumber *)n { if ([n intValue] == 3) [self share:_shareButton]; } // chatgptxkit://page/Pad?open=3
+@end

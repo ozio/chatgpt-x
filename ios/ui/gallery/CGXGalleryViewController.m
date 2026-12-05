@@ -22,7 +22,8 @@
                          [NSArray arrayWithObjects:CGXKitL(@"Theme and buttons"), CGXKitL(@"colors, linen, CGXButton"), @"CGXGalleryThemePage", nil],
                          [NSArray arrayWithObjects:CGXKitL(@"System controls"), CGXKitL(@"UIAppearance: bars, UISwitch, tables"), @"CGXGalleryStockPage", nil],
                          [NSArray arrayWithObjects:CGXKitL(@"Glyphs and tiles"), CGXKitL(@"CGXGlyph from the prototype"), @"CGXGalleryGlyphPage", nil],
-                         [NSArray arrayWithObjects:CGXKitL(@"HUD and progress"), @"CGXHUD, CGXProgressView", @"CGXGalleryHUDPage", nil], nil];
+                         [NSArray arrayWithObjects:CGXKitL(@"HUD and progress"), @"CGXHUD, CGXProgressView", @"CGXGalleryHUDPage", nil],
+                         [NSArray arrayWithObjects:CGXKitL(@"iPad layout"), CGXKitL(@"reading column, form sheet, popovers"), @"CGXGalleryPadPage", nil], nil];
         NSArray *nav = [NSArray arrayWithObjects:
                         [NSArray arrayWithObjects:CGXKitL(@"Title and lamp"), @"CGXTitleView, CGXLampView", @"CGXGalleryTitlePage", nil],
                         [NSArray arrayWithObjects:CGXKitL(@"Banners"), @"CGXBannerView: warn, err", @"CGXGalleryBannerPage", nil],
@@ -97,6 +98,8 @@
 }
 
 - (void)appearanceChanged {
+    // The gallery's one navigation bar follows the appearance, as the app's bars do: jade or black glass.
+    if (self.navigationController) [CGXTheme styleNavigationBar:self.navigationController.navigationBar variant:[CGXTheme defaultBarVariant]];
     if (!self.isViewLoaded) return;
     [CGXTheme styleGroupedTableView:self.tableView];
     for (UILabel *l in _engraved) [self styleEngraved:l];
@@ -161,6 +164,7 @@
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
     [self.navigationController setToolbarHidden:YES animated:animated];
+    [CGXTheme styleNavigationBar:self.navigationController.navigationBar variant:[CGXTheme defaultBarVariant]];
     [self scenarioChanged];
     _size.selectedSegmentIndex = [CGXTheme textSize];
     _look.selectedSegmentIndex = [CGXTheme appearance];
@@ -262,10 +266,12 @@ BOOL CGXGalleryOpenURL(UIViewController *root, NSURL *url) {
     [nav pushViewController:vc animated:NO];
     if (scrollY > 0 && [vc respondsToSelector:@selector(scrollView)]) {
         UIViewController *page = vc; BOOL late = ![vc isKindOfClass:[CGXGalleryPage class]]; // Codex screens rebuild for open= first
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((late ? 1.2 : .4) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-            UIScrollView *sv = [page performSelector:@selector(scrollView)];
-            [sv setContentOffset:CGPointMake(0, MIN(scrollY, MAX(0, sv.contentSize.height - sv.bounds.size.height))) animated:NO];
-        });
+        // Applied twice: content that grows after the first pass (images, streams) moves the end of the page.
+        for (int pass = 0; pass < 2; pass++)
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(((late ? 1.2 : .4) + pass) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                UIScrollView *sv = [page performSelector:@selector(scrollView)];
+                [sv setContentOffset:CGPointMake(0, MIN(scrollY, MAX(0, sv.contentSize.height - sv.bounds.size.height))) animated:NO];
+            });
     }
     SEL action = NSSelectorFromString(open == 2 ? @"openWithDrawer" : ([cls isSubclassOfClass:NSClassFromString(@"CGXGalleryActivityPage")] ? @"openPlain" : @"open"));
     if (open >= 3 && [vc respondsToSelector:@selector(openVariant:)]) [vc performSelector:@selector(openVariant:) withObject:[NSNumber numberWithInt:open] afterDelay:.6]; // shell pages: open=3…9 variants

@@ -109,7 +109,8 @@
 }
 - (void)bind {
     if (!CGXGalleryHas(CGXGalleryCapModelPicker)) {
-        self.sections = [NSArray array];
+        // An empty section carries the footer: the checklist shows footer text under its last section.
+        self.sections = [NSArray arrayWithObject:[CGXChecklistSection sectionWithTitle:nil rows:[NSArray array]]];
         self.footerText = CGXKitL(@"Model choice is not in this scenario.");
         return;
     }

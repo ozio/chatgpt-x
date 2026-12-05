@@ -76,25 +76,47 @@ disabled "coming soon" controls.
 ## Dark appearance
 
 `[CGXTheme setAppearance:CGXAppearanceDark]` follows the prototype's `#app.dark`
-(the "Оформление: Тёмное" setting). It posts
-`CGXThemeAppearanceDidChangeNotification` and sets the iOS 6 status bar to
-`UIStatusBarStyleBlackOpaque`. The answer card, action bar, composer, user
-meta line, placeholder and grouped-table backgrounds and headers recolour live.
+(the "Appearance: Dark" setting): black glass bars, graphite linen, cards and
+cells, with jade only as the accent. It posts
+`CGXThemeAppearanceDidChangeNotification`, sets the iOS 6 status bar to
+`UIStatusBarStyleBlackOpaque` and updates the appearance proxies; open bars,
+sheets, cards, the composer and grouped tables recolour live. The values below
+are the `CGXTheme` accessors (see `CGXTheme.h`).
 
 | Element | Light | Dark |
 |---|---|---|
-| content background | light linen | dark linen (`rc-linen-dark.png`; the PNG is opaque, as in the prototype) |
-| answer card | `#fff`, border `#c7d2cc`, shadow | `#1d2a24`, border `#2c3d35`, no shadow |
-| answer text / "ChatGPT" | `#1d2924` / `#6b7a72` | `#e3ece7` / `#8fa39a` |
-| action bar | `#fbfcfb→#f0f4f2`, top `#e3e9e6` | `#22302a→#1a2621`, top `#2c3d35` |
-| composer / field | `#f3f6f4→#d3ddd8` / `#fff` | `#2a332f→#161c19`, top `#000` / `#e6ece9` |
-| meta, group heads, notes | `#6b7a72`, `#4b5d55`, `#5f6f67`, white shadow | `#b8c9c0`, black shadow |
+| navigation bars (`defaultBarVariant`) | jade glass | black glass |
+| content background | light linen (`rc-linen-light.png`) | deep graphite linen (`rc-linen-graphite-deep.png` on `#18191b`) |
+| side menu | dark green linen | graphite linen (`rc-linen-graphite.png` on `#252629`) |
+| paper, grouped cells, separators | `#fff`, `#fff`, `#c6d1cb` | `#1a1b1d`, `#232427`, `#313236` |
+| answer card, held card, stroke | `#fff`, `#eef5f1`, `#c7d2cc` | `#232427`, `#2c2d30`, `#333438` |
+| answer text / "ChatGPT" | `#1d2924` / `#6b7a72` | `#e8e8ea` / `#9a9ba0` |
+| group heads, notes, meta | `#4b5d55`, `#5f6f67`, `#6b7a72`, white shadow | `#a9aaaf`, black shadow |
+| links | `#1c7449` | `#7fdcab` |
 
-These stay the same in both appearances: jade navigation bars, bubbles,
-banners, lamps, buttons, drawer, "+" sheet, and white grouped cells.
-Kit extensions where the prototype has no dark rule: action-bar glyphs `#8fa39a`
-and links `#7fdcab`, the composer tray note `#ff8c7f`, and the placeholder card
-(`#22302a`, dashed `#3d5248`, text `#e3ece7` / `#b8c9c0`).
+Bubbles, banners, lamps, buttons and the "+" sheet keep their colours in both
+appearances. The gallery shows every page in both: `&dark=1` in a route, or the
+appearance switch on the gallery list.
+
+## iPad
+
+ChatGPT X and ChatGPTXKit are universal iOS 6 apps (`UIDeviceFamily` 1 and 2).
+`CGXIsPad()` and `[CGXTheme isPad]` tell the idiom; everything else adapts
+through the kit, so feature code rarely checks it.
+
+| API | iPhone | iPad |
+|---|---|---|
+| `[CGXTheme readingColumnMaxWidth]` | no limit | 700 pt: user messages and answer cards centre themselves in it (`CGXUserMessageView`, `CGXAnswerCardView`) |
+| text sizes (`CGXTextSize`) | 14–22 pt body | one notch larger, 15–24 pt |
+| `CGXRevealController` | drawer 270 pt over the screen | drawer 320 pt; in landscape the chat list is pinned beside the conversation (`masterPinned`, `CGXRevealControllerLayoutDidChangeNotification` on rotation) |
+| `CGXBarVariantSide` | — | dark jade glass bar of the pinned chat list (black glass in dark) |
+| `[CGXTheme presentFormSheet:fromViewController:animated:completion:]` | full screen | `UIModalPresentationFormSheet`, 540 × 620 pt |
+| `[CGXTheme presentActivityController:fromViewController:anchorView:]` | modal | `UIPopoverController` from the anchor view |
+| `CGXActivitySheet showFromRect:inView:` / `showFromBarButtonItem:inView:` | slides up over a dim | popover from the rect or bar button, without Cancel |
+
+Gallery: **iPad layout** (`chatgptxkit://page/Pad`, `open=1` the form sheet,
+`open=3` sharing), the side-column bar on **Title and lamp**, the "+" popover on
+**"+" menu**, and the pinned column on **Side drawer** in landscape.
 
 ## Opening the gallery
 

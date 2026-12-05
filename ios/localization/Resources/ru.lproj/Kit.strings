@@ -2586,5 +2586,31 @@ plt.title("Выручка, млн ₽")</string>
 	<string>… ещё %lu стр.</string>
 	<key>☰ or swiping the navbar right opens the drawer; tapping or swiping the screen back closes it. “Close showcase” or the account row at the bottom returns here.</key>
 	<string>☰ или сдвиг навбара вправо открывает меню; касание или сдвиг экрана назад — закрывает. Строка «Закрыть витрину» или аккаунт внизу возвращают сюда.</string>
+	<key>Form sheet</key>
+	<string>Форма поверх экрана</string>
+	<key>Account, settings and other secondary screens open like this on the iPad: 540 × 620 pt over a dim, with the conversation still behind. On the iPhone the same call presents full screen.</key>
+	<string>На iPad аккаунт, настройки и другие второстепенные экраны открываются так: 540 × 620 pt поверх затемнения, разговор остаётся позади. На iPhone тот же вызов открывает экран целиком.</string>
+	<key>Reading column</key>
+	<string>Колонка для чтения</string>
+	<key>On the iPad, messages and answers keep to a 700 pt column in the middle of the screen, so lines stay short enough to read in landscape. On the iPhone they use the full width.</key>
+	<string>На iPad сообщения и ответы держатся в колонке шириной 700 pt посередине экрана, чтобы строки в горизонтальной ориентации оставались удобными для чтения. На iPhone они занимают всю ширину.</string>
+	<key>This device: %@, column %@.</key>
+	<string>Это устройство: %@, колонка %@.</string>
+	<key>700 pt</key>
+	<string>700 pt</string>
+	<key>full width</key>
+	<string>во всю ширину</string>
+	<key>Presentation</key>
+	<string>Показ экранов</string>
+	<key>CGXTheme presentFormSheet: and presentActivityController: pick the iPad or iPhone form. The “+” menu and action sheets open as popovers from their button on the iPad. The chat list column is on the “Side drawer” page in landscape, its bar on “Title and lamp”.</key>
+	<string>CGXTheme presentFormSheet: и presentActivityController: сами выбирают вид для iPad или iPhone. Меню «+» и списки действий на iPad открываются поповером от своей кнопки. Колонка со списком чатов — на странице «Боковое меню» в горизонтальной ориентации, её панель — на странице «Заголовок и лампа».</string>
+	<key>Kazan in a weekend</key>
+	<string>Казань за выходные</string>
+	<key>iPad layout</key>
+	<string>Раскладка iPad</string>
+	<key>reading column, form sheet, popovers</key>
+	<string>колонка чтения, форма, поповеры</string>
+	<key>iPad chat list column: dark jade</key>
+	<string>Колонка чатов на iPad: тёмный нефрит</string>
 </dict>
 </plist>

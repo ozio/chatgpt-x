@@ -44,8 +44,8 @@ static UIImage *CGXSampleArt(unsigned top, unsigned bottom) {
 
 @interface CGXGalleryPage () {
     UIScrollView *_scroll;
-    NSMutableArray *_items; // [view, NSNumber height (-1 = dynamic)]
-    CGFloat _y;
+    NSMutableArray *_items; // [view, NSNumber height (-1 = dynamic, -2 = note text), inset]
+    CGFloat _y, _laidOutWidth;
 }
 @end
 
@@ -99,17 +99,25 @@ static UIImage *CGXSampleArt(unsigned top, unsigned bottom) {
 
 - (CGFloat)width { return self.view.bounds.size.width; }
 
+// Rotation (iPad) and form sheets change the width after -build: lay the items out again.
+- (void)viewWillLayoutSubviews {
+    [super viewWillLayoutSubviews];
+    if ([self width] != _laidOutWidth) [self relayout];
+}
+
 - (void)relayout {
     CGFloat y = 4, w = [self width];
     for (NSArray *it in _items) {
         UIView *v = [it objectAtIndex:0];
         CGFloat h = [[it objectAtIndex:1] floatValue];
         CGFloat x = [[it objectAtIndex:2] floatValue];
-        if (h < 0) h = [v respondsToSelector:@selector(heightForWidth:)] ? [(id)v heightForWidth:w - 2 * x] : v.frame.size.height;
+        if (h == -2) h = CGXMeasureText([(UILabel *)v text], [(UILabel *)v font], w - 2 * x).height + 8;
+        else if (h < 0) h = [v respondsToSelector:@selector(heightForWidth:)] ? [(id)v heightForWidth:w - 2 * x] : v.frame.size.height;
         v.frame = CGRectMake(x, y, w - 2 * x, h);
         y += h;
     }
     _y = y;
+    _laidOutWidth = w;
     _scroll.contentSize = CGSizeMake(w, y + 24);
 }
 
@@ -141,8 +149,7 @@ static UIImage *CGXSampleArt(unsigned top, unsigned bottom) {
     l.shadowOffset = [CGXTheme engravedShadowOffset];
     l.numberOfLines = 0; l.lineBreakMode = NSLineBreakByWordWrapping;
     CGXLabelSetText(l, note);
-    CGFloat h = CGXMeasureText(note, l.font, 280).height;
-    [self add:l height:h + 8 inset:20];
+    [self add:l height:-2 inset:20]; // measured at the page width in -relayout
 }
 
 - (void)addView:(UIView *)view { [self add:view height:-1 inset:0]; }
@@ -460,6 +467,8 @@ static UIImage *CGXSampleArt(unsigned top, unsigned bottom) {
     }
     [self addCaption:CGXKitL(@"Dark variant")];
     [self addView:[self barWithTitle:[self title:CGXKitL(@"Image") sub:nil lamp:CGXLampOff showsLamp:NO caret:NO] variant:CGXBarVariantDark] height:44];
+    [self addCaption:CGXKitL(@"iPad chat list column: dark jade")];
+    [self addView:[self barWithTitle:[self title:CGXKitL(@"Chats") sub:nil lamp:CGXLampOff showsLamp:NO caret:NO] variant:CGXBarVariantSide] height:44];
     [self addNote:CGXKitL(@"Tapping the title with ▾ opens the model picker. iOS 6 takes the status bar tint from the navigation bar.")];
 }
 
@@ -796,7 +805,7 @@ static NSString *kAnswerText(void) { return CGXKitL(@"Kazan in a weekend: on Sat
 
 #pragma mark - Activity sheet
 
-@interface CGXGalleryActivityPage () <CGXActivitySheetDelegate> { UILabel *_result; }
+@interface CGXGalleryActivityPage () <CGXActivitySheetDelegate> { UILabel *_result; UIView *_plainButton, *_titledButton; } // buttons: weak, rebuilt with the page
 @end
 
 @implementation CGXGalleryActivityPage
@@ -830,10 +839,12 @@ static NSString *kAnswerText(void) { return CGXKitL(@"Kazan in a weekend: on Sat
     CGXButton *open = [CGXButton buttonWithStyle:CGXButtonStyleLargeGreen title:CGXKitL(@"Open “+”")];
     [open addTarget:self action:@selector(openPlain) forControlEvents:UIControlEventTouchUpInside];
     [self addInsetView:open height:44];
+    _plainButton = open;
     [self addSpace:10];
     CGXButton *titled = [CGXButton buttonWithStyle:CGXButtonStyleLarge title:CGXKitL(@"With title")];
     [titled addTarget:self action:@selector(openTitled) forControlEvents:UIControlEventTouchUpInside];
     [self addInsetView:titled height:44];
+    _titledButton = titled;
     [self addSpace:6];
     [_result release];
     _result = [[UILabel alloc] initWithFrame:CGRectZero];
@@ -846,13 +857,15 @@ static NSString *kAnswerText(void) { return CGXKitL(@"Kazan in a weekend: on Sat
     [self addNote:CGXKitL(@"The active mode (here “Web search”) is marked with a glowing white ring. Tapping the dim background or “Cancel” closes the menu.")];
 }
 
-- (void)show:(NSString *)title {
+// On the iPad the sheet is a popover pointing at the button; on the iPhone it slides up.
+- (void)show:(NSString *)title from:(UIView *)anchor {
     CGXActivitySheet *s = [[[CGXActivitySheet alloc] initWithTitle:title items:[CGXGalleryActivityPage scenarioItems]] autorelease];
     s.delegate = self;
-    [s showInView:self.view.window];
+    if (anchor.window) [s showFromRect:anchor.bounds inView:anchor];
+    else [s showInView:self.view.window];
 }
-- (void)openPlain { [self show:nil]; }
-- (void)openTitled { [self show:CGXKitL(@"Add to message")]; }
+- (void)openPlain { [self show:nil from:_plainButton]; }
+- (void)openTitled { [self show:CGXKitL(@"Add to message") from:_titledButton]; }
 - (void)activitySheet:(CGXActivitySheet *)sheet didSelectItemAtIndex:(NSUInteger)index {
     _result.text = [NSString stringWithFormat:CGXKitL(@"Selected: %@"), [[sheet.items objectAtIndex:index] title]];
 }
@@ -865,11 +878,13 @@ static NSString *kAnswerText(void) { return CGXKitL(@"Kazan in a weekend: on Sat
     UIScrollView *_list;
     CGXComposerView *_composer;
     CGXTitleView *_titleView;
+    CGXUserMessageView *_user;
+    CGXAnswerCardView *_answer;
 }
 @end
 
 @implementation CGXGalleryMiniChat
-- (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; _composer.delegate = nil; [_list release]; [_composer release]; [_titleView release]; [super dealloc]; }
+- (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; _composer.delegate = nil; [_list release]; [_composer release]; [_titleView release]; [_user release]; [_answer release]; [super dealloc]; }
 
 - (void)loadView {
     UIView *v = [[[UIView alloc] initWithFrame:[UIScreen mainScreen].applicationFrame] autorelease];
@@ -878,27 +893,23 @@ static NSString *kAnswerText(void) { return CGXKitL(@"Kazan in a weekend: on Sat
     _list = [[UIScrollView alloc] initWithFrame:v.bounds];
     _list.alwaysBounceVertical = YES;
     [v addSubview:_list];
-    _composer = [[CGXComposerView alloc] initWithFrame:CGRectMake(0, 0, 320, 46)];
+    // Laid out at the view's width: the message views keep the iPad reading column themselves.
+    _composer = [[CGXComposerView alloc] initWithFrame:CGRectMake(0, v.bounds.size.height - 46, v.bounds.size.width, 46)];
     _composer.showsPlus = CGXGalleryHas(CGXGalleryCapAttachments); _composer.showsMic = CGXGalleryHas(CGXGalleryCapDictation); _composer.stopAvailable = CGXGalleryHas(CGXGalleryCapStop);
     _composer.voiceAvailable = CGXGalleryHas(CGXGalleryCapVoice); _composer.expandAvailable = CGXGalleryHas(CGXGalleryCapExpandComposer);
     _composer.delegate = self;
     [v addSubview:_composer];
-    CGFloat y = 10;
-    CGXUserMessageView *u = [[[CGXUserMessageView alloc] initWithFrame:CGRectZero] autorelease];
+    CGXUserMessageView *u = _user = [[CGXUserMessageView alloc] initWithFrame:CGRectZero];
     u.text = CGXKitL(@"Make a weekend trip plan for Kazan");
-    u.frame = CGRectMake(0, y, 320, [u heightForWidth:320]);
     [_list addSubview:u];
-    y += u.frame.size.height;
-    CGXAnswerCardView *a = [[[CGXAnswerCardView alloc] initWithFrame:CGRectZero] autorelease];
+    CGXAnswerCardView *a = _answer = [[CGXAnswerCardView alloc] initWithFrame:CGRectZero];
     a.text = kAnswerText();
     NSUInteger miniActions = 0;
     if (CGXGalleryHas(CGXGalleryCapAnswerActions)) miniActions |= CGXAnswerActionCopy | CGXAnswerActionRegenerate;
     if (CGXGalleryHas(CGXGalleryCapReadAloud)) miniActions |= CGXAnswerActionSpeak;
     if (CGXGalleryHas(CGXGalleryCapSharing)) miniActions |= CGXAnswerActionShare;
     if (miniActions) a.actionBar.actions = miniActions;
-    a.frame = CGRectMake(0, y, 320, [a heightForWidth:320]);
     [_list addSubview:a];
-    _list.contentSize = CGSizeMake(320, y + a.frame.size.height + 10);
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(keyboard:) name:UIKeyboardWillChangeFrameNotification object:nil];
 }
 
@@ -917,9 +928,13 @@ static NSString *kAnswerText(void) { return CGXKitL(@"Kazan in a weekend: on Sat
     [self layoutComposer:self.view.bounds.size.height];
 }
 - (void)layoutComposer:(CGFloat)bottom {
-    CGFloat h = [_composer heightForWidth:320];
-    _composer.frame = CGRectMake(0, bottom - h, 320, h);
-    _list.frame = CGRectMake(0, 0, 320, bottom - h);
+    CGFloat w = self.view.bounds.size.width, h = [_composer heightForWidth:w], y = 10;
+    _composer.frame = CGRectMake(0, bottom - h, w, h);
+    _list.frame = CGRectMake(0, 0, w, bottom - h);
+    _user.frame = CGRectMake(0, y, w, [_user heightForWidth:w]);
+    y = CGRectGetMaxY(_user.frame);
+    _answer.frame = CGRectMake(0, y, w, [_answer heightForWidth:w]);
+    _list.contentSize = CGSizeMake(w, CGRectGetMaxY(_answer.frame) + 10);
 }
 - (void)keyboard:(NSNotification *)n {
     CGRect kb = [self.view convertRect:[[n.userInfo objectForKey:UIKeyboardFrameEndUserInfoKey] CGRectValue] fromView:nil];

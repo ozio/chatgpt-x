@@ -2586,5 +2586,31 @@ plt.title("Revenue, M RUB")</string>
 	<string>… %lu more lines</string>
 	<key>☰ or swiping the navbar right opens the drawer; tapping or swiping the screen back closes it. “Close showcase” or the account row at the bottom returns here.</key>
 	<string>☰ or swiping the navbar right opens the drawer; tapping or swiping the screen back closes it. “Close showcase” or the account row at the bottom returns here.</string>
+	<key>Form sheet</key>
+	<string>Form sheet</string>
+	<key>Account, settings and other secondary screens open like this on the iPad: 540 × 620 pt over a dim, with the conversation still behind. On the iPhone the same call presents full screen.</key>
+	<string>Account, settings and other secondary screens open like this on the iPad: 540 × 620 pt over a dim, with the conversation still behind. On the iPhone the same call presents full screen.</string>
+	<key>Reading column</key>
+	<string>Reading column</string>
+	<key>On the iPad, messages and answers keep to a 700 pt column in the middle of the screen, so lines stay short enough to read in landscape. On the iPhone they use the full width.</key>
+	<string>On the iPad, messages and answers keep to a 700 pt column in the middle of the screen, so lines stay short enough to read in landscape. On the iPhone they use the full width.</string>
+	<key>This device: %@, column %@.</key>
+	<string>This device: %@, column %@.</string>
+	<key>700 pt</key>
+	<string>700 pt</string>
+	<key>full width</key>
+	<string>full width</string>
+	<key>Presentation</key>
+	<string>Presentation</string>
+	<key>CGXTheme presentFormSheet: and presentActivityController: pick the iPad or iPhone form. The “+” menu and action sheets open as popovers from their button on the iPad. The chat list column is on the “Side drawer” page in landscape, its bar on “Title and lamp”.</key>
+	<string>CGXTheme presentFormSheet: and presentActivityController: pick the iPad or iPhone form. The “+” menu and action sheets open as popovers from their button on the iPad. The chat list column is on the “Side drawer” page in landscape, its bar on “Title and lamp”.</string>
+	<key>Kazan in a weekend</key>
+	<string>Kazan in a weekend</string>
+	<key>iPad layout</key>
+	<string>iPad layout</string>
+	<key>reading column, form sheet, popovers</key>
+	<string>reading column, form sheet, popovers</string>
+	<key>iPad chat list column: dark jade</key>
+	<string>iPad chat list column: dark jade</string>
 </dict>
 </plist>

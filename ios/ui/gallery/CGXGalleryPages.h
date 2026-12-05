@@ -36,6 +36,7 @@ void CGXGalleryHUD(UIView *anyView, NSString *text);
 @interface CGXGalleryMarkdownPage : CGXGalleryPage @end
 @interface CGXGalleryEmptyPage : CGXGalleryPage @end
 @interface CGXGalleryHUDPage : CGXGalleryPage @end
+@interface CGXGalleryPadPage : CGXGalleryPage @end // iPad layout: reading column, form sheet, popovers
 // Shell screens and small elements (CGXGalleryScreenPages.m)
 @interface CGXGalleryControlsPage : CGXGalleryPage @end
 @interface CGXGallerySelectPage : CGXGalleryPage @end
