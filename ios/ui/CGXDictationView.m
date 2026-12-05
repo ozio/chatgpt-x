@@ -86,6 +86,7 @@ static const int kBars = 18;
     BOOL dark = [CGXTheme isDark];
     UIColor *ink = dark ? CGXHex(0xd8e4de) : CGXHex(0x3f5249);
     _time.textColor = ink; _live.textColor = ink;
+    _spin.activityIndicatorViewStyle = dark ? UIActivityIndicatorViewStyleWhite : UIActivityIndicatorViewStyleGray; // grey is lost on graphite
     BOOL rec = _state == CGXDictationRecording, failed = _state == CGXDictationFailed;
     _busy.textColor = failed ? (dark ? CGXHex(0xff8c7f) : CGXHex(0xa3261a)) : ink;
     _dot.hidden = _time.hidden = !rec;

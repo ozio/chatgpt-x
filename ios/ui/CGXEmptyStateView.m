@@ -43,10 +43,11 @@
 
 - (void)refresh {
     BOOL dark = [CGXTheme isDark];
-    // Debossed: the glyph in a dim linen tone over a 1 pt highlight below (light) or above (dark).
-    _icon.image = _glyph.length ? [CGXGlyph imageNamed:_glyph size:64 color:CGXHex(dark ? 0x0f2219 : 0x9fb0a7)] : nil;
-    _shadow.image = _glyph.length ? [CGXGlyph imageNamed:_glyph size:64 color:dark ? CGXHex(0x3a5c4b) : [UIColor colorWithWhite:1 alpha:.85]] : nil;
-    _titleL.textColor = dark ? CGXHex(0xb8c9c0) : CGXHex(0x3d5046);
+    // Debossed: a dim glyph over a 1 pt edge, white below on light linen, black above on graphite
+    // (the old dark-green values vanished on the graphite linen).
+    _icon.image = _glyph.length ? [CGXGlyph imageNamed:_glyph size:64 color:CGXHex(dark ? 0x4a4b50 : 0x9fb0a7)] : nil;
+    _shadow.image = _glyph.length ? [CGXGlyph imageNamed:_glyph size:64 color:dark ? [UIColor blackColor] : [UIColor colorWithWhite:1 alpha:.85]] : nil;
+    _titleL.textColor = dark ? [CGXTheme engravedTextColor] : CGXHex(0x3d5046);
     _messageL.textColor = [CGXTheme noteTextColor];
     _titleL.shadowColor = _messageL.shadowColor = [CGXTheme engravedShadowColor];
     _titleL.shadowOffset = _messageL.shadowOffset = [CGXTheme engravedShadowOffset];

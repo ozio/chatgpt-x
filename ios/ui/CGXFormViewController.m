@@ -131,7 +131,7 @@ static UIImage *CGXFormLeadingCheck(BOOL on) {
     for (UIView *l in v.subviews) l.accessibilityTraits = UIAccessibilityTraitHeader;
     if ([self sectionAt:s].busy) {
         UILabel *label = nil; for (UIView *l in v.subviews) if ([l isKindOfClass:[UILabel class]]) label = (UILabel *)l;
-        UIActivityIndicatorView *spin = [[[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray] autorelease];
+        UIActivityIndicatorView *spin = [[[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:([CGXTheme isDark] ? UIActivityIndicatorViewStyleWhite : UIActivityIndicatorViewStyleGray)] autorelease];
         CGFloat x = label ? CGRectGetMinX(label.frame) + MIN(label.frame.size.width, [label sizeThatFits:label.frame.size].width) + 8 : 30;
         spin.frame = CGRectMake(x, label ? floor(CGRectGetMidY(label.frame) - 10) : 14, 20, 20); [spin startAnimating]; [v addSubview:spin];
     }
@@ -215,7 +215,7 @@ static UIImage *CGXFormLeadingCheck(BOOL on) {
     switch (row.kind) {
         case CGXFormRowValue: {
             c.detailTextLabel.numberOfLines = twoLines ? 0 : 1; if (twoLines) CGXLabelSetText(c.detailTextLabel, row.subtitle); else c.detailTextLabel.text = row.value;
-            if (row.busy) { UIActivityIndicatorView *s = [[[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray] autorelease]; [s startAnimating]; c.accessoryView = s; }
+            if (row.busy) { UIActivityIndicatorView *s = [[[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:([CGXTheme isDark] ? UIActivityIndicatorViewStyleWhite : UIActivityIndicatorViewStyleGray)] autorelease]; [s startAnimating]; c.accessoryView = s; }
             else if (row.showsLamp || (twoLines && row.value.length)) {
                 UIView *box = [[[UIView alloc] initWithFrame:CGRectZero] autorelease]; CGFloat x = 0;
                 if (row.showsLamp) { CGXLampView *l = [[[CGXLampView alloc] initWithDiameter:9] autorelease]; l.state = row.lamp; l.center = CGPointMake(5, 11); [box addSubview:l]; x = 14; }
@@ -244,7 +244,7 @@ static UIImage *CGXFormLeadingCheck(BOOL on) {
         case CGXFormRowButton: {
             c.textLabel.textAlignment = NSTextAlignmentCenter; c.detailTextLabel.text = nil;
             c.textLabel.textColor = !enabled ? [CGXTheme secondaryInkColor] : row.destructive ? [CGXTheme errorInkColor] : [CGXTheme linkColor];
-            if (row.busy) { UIActivityIndicatorView *s = [[[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray] autorelease]; [s startAnimating]; c.accessoryView = s; }
+            if (row.busy) { UIActivityIndicatorView *s = [[[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:([CGXTheme isDark] ? UIActivityIndicatorViewStyleWhite : UIActivityIndicatorViewStyleGray)] autorelease]; [s startAnimating]; c.accessoryView = s; }
             if (enabled) c.selectionStyle = UITableViewCellSelectionStyleBlue;
             traits |= UIAccessibilityTraitButton;
             break; }

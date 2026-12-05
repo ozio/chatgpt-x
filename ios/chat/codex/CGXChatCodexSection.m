@@ -370,7 +370,7 @@ static NSString *UpdatedText(NSDate *d) {
     if (empty || (!ready && !cloud)) {
         UIView *bg = [[[UIView alloc] initWithFrame:self.tableView.bounds] autorelease]; bg.backgroundColor = [CGXTheme contentBackgroundColor];
         if (empty) { CGFloat w = self.tableView.bounds.size.width ? self.tableView.bounds.size.width : 320; empty.frame = CGRectMake(0, 10, w, [empty heightForWidth:w]); empty.autoresizingMask = UIViewAutoresizingFlexibleWidth; [bg addSubview:empty]; }
-        else { UIActivityIndicatorView *s = [[[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleGray] autorelease]; s.center = CGPointMake(160, 120); s.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin; [s startAnimating]; [bg addSubview:s]; }
+        else { UIActivityIndicatorView *s = [[[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:([CGXTheme isDark] ? UIActivityIndicatorViewStyleWhite : UIActivityIndicatorViewStyleGray)] autorelease]; s.center = CGPointMake(floor(bg.bounds.size.width / 2), 120); s.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleRightMargin; [s startAnimating]; [bg addSubview:s]; }
         self.tableView.backgroundView = bg; self.tableView.tableHeaderView = nil; self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
         _list = NO; [_sections removeAllObjects]; [self.tableView reloadData];
         [self.navigationController setToolbarHidden:YES animated:NO];

@@ -23,28 +23,34 @@ static UIImage *CGXLangPill(BOOL fixed, BOOL pressed) {
     }];
 }
 
-// White box with a footer strip (.tr-box / .tf).
-@interface CGXTranslateBox : UIView { @public UIView *footer; UILabel *footLabel; }
+// White box with a footer strip (.tr-box / .tf); graphite card in dark.
+@interface CGXTranslateBox : UIView { @public UIView *footer; UILabel *footLabel; UIView *line; }
+- (void)applyAppearance;
 @end
 @implementation CGXTranslateBox
 - (id)initWithFrame:(CGRect)f {
     if ((self = [super initWithFrame:f])) {
-        self.backgroundColor = [UIColor whiteColor];
-        self.layer.cornerRadius = 9; self.layer.borderWidth = 1; self.layer.borderColor = CGXHex(0xaebbb4).CGColor;
+        self.layer.cornerRadius = 9; self.layer.borderWidth = 1;
         self.clipsToBounds = YES;
         footer = [[UIView alloc] initWithFrame:CGRectZero];
-        footer.backgroundColor = CGXHex(0xf3f6f4);
-        UIView *line = [[[UIView alloc] initWithFrame:CGRectMake(0, 0, 1000, 1)] autorelease];
-        line.backgroundColor = CGXHex(0xe0e7e3);
+        line = [[[UIView alloc] initWithFrame:CGRectMake(0, 0, 1000, 1)] autorelease];
         [footer addSubview:line];
         footLabel = [[UILabel alloc] initWithFrame:CGRectZero];
         footLabel.backgroundColor = [UIColor clearColor];
         footLabel.font = [UIFont boldSystemFontOfSize:12];
-        footLabel.textColor = CGXHex(0x6b7a72);
         [footer addSubview:footLabel];
         [self addSubview:footer];
+        [self applyAppearance];
     }
     return self;
+}
+- (void)applyAppearance {
+    BOOL dark = [CGXTheme isDark];
+    self.backgroundColor = [CGXTheme cardColor];
+    self.layer.borderColor = (dark ? [CGXTheme cardStrokeColor] : CGXHex(0xaebbb4)).CGColor;
+    footer.backgroundColor = dark ? [CGXTheme cardHeldColor] : CGXHex(0xf3f6f4);
+    line.backgroundColor = dark ? [CGXTheme groupedSeparatorColor] : CGXHex(0xe0e7e3);
+    footLabel.textColor = [CGXTheme metaTextColor];
 }
 - (void)dealloc { [footer release]; [footLabel release]; [super dealloc]; }
 @end
@@ -167,6 +173,10 @@ static UIImage *CGXLangPill(BOOL fixed, BOOL pressed) {
 - (void)themeChanged {
     if (![self isViewLoaded]) return;
     self.view.backgroundColor = [CGXTheme contentBackgroundColor];
+    _spinner.activityIndicatorViewStyle = [CGXTheme isDark] ? UIActivityIndicatorViewStyleWhite : UIActivityIndicatorViewStyleGray;
+    [_sourceBox applyAppearance]; [_resultBox applyAppearance];
+    _input.textColor = [CGXTheme inkColor];
+    _placeholder.textColor = [CGXTheme isDark] ? CGXHex(0x707177) : CGXHex(0xa9b6af);
     _note.textColor = [CGXTheme noteTextColor];
     _note.shadowColor = [CGXTheme engravedShadowColor]; _note.shadowOffset = [CGXTheme engravedShadowOffset];
     CGXLabelSetText(_note, CGXKitL(@"Translations are not saved in the chat history."));
