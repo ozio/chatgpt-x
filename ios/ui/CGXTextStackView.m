@@ -70,11 +70,17 @@ static CGFloat CGXChunkHeight(NSAttributedString *s, CGFloat w) {
     return ceil([s boundingRectWithSize:CGSizeMake(w, 100000) options:NSStringDrawingUsesLineFragmentOrigin context:nil].size.height);
 }
 
+// On iOS 6 a UILabel wraps a little earlier than -boundingRectWithSize: measures, so a
+// line that just fits the measured width ("STAHP" in a bubble sized to it) moved its
+// last word to a second line that the measured height then cut off. The labels get a
+// few points beyond the measured width; the text still wraps where it was measured.
+static const CGFloat CGXLabelSlack = 4;
+
 - (CGFloat)layout:(CGFloat)w apply:(BOOL)apply {
     CGFloat y = 0;
     for (NSUInteger i = 0; i < _chunks.count; i++) {
         CGFloat h = CGXChunkHeight([_chunks objectAtIndex:i], w);
-        if (apply) [[_labels objectAtIndex:i] setFrame:CGRectMake(0, y, w, h)];
+        if (apply) [[_labels objectAtIndex:i] setFrame:CGRectMake(0, y, w + CGXLabelSlack, h)];
         y += h;
     }
     return y;
