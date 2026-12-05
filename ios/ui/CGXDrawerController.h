@@ -43,6 +43,9 @@ typedef enum {
 
 @interface CGXDrawerController : UIViewController <UITableViewDataSource, UITableViewDelegate, UISearchBarDelegate>
 @property (nonatomic, copy) NSArray *sections; // CGXDrawerSection
+// Animated: rows that stay slide to their new place, new ones fade in, gone ones fade out
+// (a background history refresh). Falls back to a plain reload off screen or for big changes.
+- (void)setSections:(NSArray *)sections animated:(BOOL)animated;
 @property (nonatomic, assign) BOOL showsSearch;
 @property (nonatomic, copy) NSString *searchPlaceholder; // "Поиск по чатам"
 @property (nonatomic, copy) NSString *accountName, *accountEmail, *accountInitials;

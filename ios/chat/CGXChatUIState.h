@@ -19,6 +19,9 @@ NSDictionary*CGXChatReadDeploymentDraft(NSString*path,NSString**status);
 - (void)reset;
 - (BOOL)updateTitle:(NSString*)title conversation:(NSString*)identifier;
 - (BOOL)acceptPage:(NSDictionary*)page token:(NSString*)token;
+// The first page read again while the list stays shown: its rows replace the head of the list;
+// rows from later pages that are older than the page stay, so "Show more" keeps its place.
+- (BOOL)refreshFirstPage:(NSDictionary*)page;
 @end
 // Message rows: {id, role, text, sources?, unsupported?, files?, images?, attachments?, note?}.
 // Local rows of a running operation have IDs with the "local-" prefix.

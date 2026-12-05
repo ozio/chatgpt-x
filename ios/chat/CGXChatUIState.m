@@ -115,6 +115,20 @@ static NSArray*CGXChatSourceRows(id dtos){NSMutableArray*out=[NSMutableArray arr
  if(merged.count>1000||(next!=NSNull.null&&![page[@"items"]count]))return NO;
  [_items setArray:merged];if(token)[_tokens addObject:token];if(next!=NSNull.null)[_tokens addObject:next];[_nextToken release];_nextToken=next==NSNull.null?nil:[next copy];_loaded=YES;return YES;
 }
+- (BOOL)refreshFirstPage:(NSDictionary*)page{
+ if(!_loaded)return[self acceptPage:page token:nil];
+ if(![page isKindOfClass:NSDictionary.class]||![page[@"items"]isKindOfClass:NSArray.class])return NO;
+ id next=page[@"nextToken"];if(next!=NSNull.null&&!String(next))return NO;if(next!=NSNull.null&&![page[@"items"]count])return NO;
+ NSMutableArray*fresh=[NSMutableArray array];NSMutableSet*pageIDs=[NSMutableSet set];double oldest=INFINITY;
+ for(id row in page[@"items"]){if(![row isKindOfClass:NSDictionary.class]||!String(row[@"id"])||![row[@"title"]isKindOfClass:NSString.class]||[pageIDs containsObject:row[@"id"]])return NO;[pageIDs addObject:row[@"id"]];[fresh addObject:row];
+  if([row[@"updatedAt"]isKindOfClass:NSNumber.class])oldest=MIN(oldest,[row[@"updatedAt"]doubleValue]);}
+ BOOL deeper=_tokens.count>1; // "Show more" was used: keep what it loaded below the fresh page
+ if(deeper)for(NSDictionary*row in _items)if(![pageIDs containsObject:row[@"id"]]&&[row[@"updatedAt"]isKindOfClass:NSNumber.class]&&[row[@"updatedAt"]doubleValue]<oldest)[fresh addObject:row];
+ if(fresh.count>1000)return NO;
+ [_items setArray:fresh];
+ if(!deeper){[_tokens removeAllObjects];if(next!=NSNull.null)[_tokens addObject:next];[_nextToken release];_nextToken=next==NSNull.null?nil:[next copy];}
+ return YES;
+}
 - (void)dealloc{[_items release];[_tokens release];[_nextToken release];[super dealloc];}
 @end
 @implementation CGXChatConversationState

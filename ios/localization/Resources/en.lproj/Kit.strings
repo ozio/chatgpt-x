@@ -796,6 +796,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Draw the task list, where-to-run and pairing screens</string>
 	<key>Drawer sections</key>
 	<string>Drawer sections</string>
+	<key>Drawer with background refresh</key>
+	<string>Drawer with background refresh</string>
 	<key>Drawer: press and hold a row</key>
 	<string>Drawer: press and hold a row</string>
 	<key>Earlier</key>
@@ -842,6 +844,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Escaped punctuation</string>
 	<key>Event created</key>
 	<string>Event created</string>
+	<key>Every 3 s the history “arrives again”: a new chat fades in, one moves up to Today, one disappears. Nothing reloads or blinks.</key>
+	<string>Every 3 s the history “arrives again”: a new chat fades in, one moves up to Today, one disappears. Nothing reloads or blinks.</string>
 	<key>Expand</key>
 	<string>Expand</string>
 	<key>Expanded</key>
@@ -2450,6 +2454,8 @@ A formula copies as its LaTeX source.</string>
 	<string>Watercolor: lighthouse on a cliff at sunset</string>
 	<key>We</key>
 	<string>We</string>
+	<key>Weather in Kazan</key>
+	<string>Weather in Kazan</string>
 	<key>Web search</key>
 	<string>Web search</string>
 	<key>Wed</key>

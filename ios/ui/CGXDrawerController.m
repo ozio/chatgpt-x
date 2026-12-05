@@ -321,6 +321,78 @@ typedef enum { CGXRowBgNormal, CGXRowBgPressed, CGXRowBgCurrent } CGXRowBg;
 
 - (NSArray *)sections { return _sections; }
 - (void)setSections:(NSArray *)s { [_sections release]; _sections = [s copy]; if (_headers.count > 24) [_headers removeAllObjects]; [_table reloadData]; }
+
+// A stable key per row: a chat by its ID, a destination by its key, otherwise its title.
+// Repeats (a chat both pinned and in its day) get "#n" so each key names one row.
+static NSArray *CGXDrawerKeys(NSArray *sections, NSMutableArray *sectionKeys) {
+    NSMutableArray *rows = [NSMutableArray array];
+    NSMutableDictionary *seen = [NSMutableDictionary dictionary];
+    NSString *(^unique)(NSString *) = ^NSString *(NSString *k) {
+        NSUInteger n = [[seen objectForKey:k] unsignedIntegerValue];
+        [seen setObject:[NSNumber numberWithUnsignedInteger:n + 1] forKey:k];
+        return n ? [NSString stringWithFormat:@"%@#%lu", k, (unsigned long)n] : k;
+    };
+    for (CGXDrawerSection *sec in sections) {
+        NSString *sk = unique([@"section:" stringByAppendingString:sec.title.length ? sec.title : @""]);
+        [sectionKeys addObject:sk];
+        NSMutableArray *keys = [NSMutableArray array];
+        if (!sec.items.count) { if (sec.emptyText.length) [keys addObject:unique([@"empty:" stringByAppendingString:sec.emptyText])]; }
+        else for (CGXDrawerItem *i in sec.items) {
+            id u = i.userInfo; NSString *k;
+            if ([u isKindOfClass:[NSDictionary class]] && [[u objectForKey:@"id"] isKindOfClass:[NSString class]]) k = [@"chat:" stringByAppendingString:[u objectForKey:@"id"]];
+            else if ([u isKindOfClass:[NSString class]]) k = [@"key:" stringByAppendingString:u];
+            else k = [@"title:" stringByAppendingString:i.title ? i.title : @""];
+            [keys addObject:unique(k)];
+        }
+        [rows addObject:keys];
+    }
+    return rows;
+}
+
+- (void)setSections:(NSArray *)s animated:(BOOL)animated {
+    NSArray *old = [[_sections retain] autorelease];
+    if (!animated || !_table.window || !old.count || !s.count) { [self setSections:s]; return; }
+    NSMutableArray *oldSec = [NSMutableArray array], *newSec = [NSMutableArray array];
+    NSArray *oldRows = CGXDrawerKeys(old, oldSec), *newRows = CGXDrawerKeys(s, newSec);
+    // Sections that stay must keep their order; otherwise a plain reload.
+    NSMutableArray *keptOld = [NSMutableArray array], *keptNew = [NSMutableArray array];
+    for (NSString *k in oldSec) if ([newSec containsObject:k]) [keptOld addObject:k];
+    for (NSString *k in newSec) if ([oldSec containsObject:k]) [keptNew addObject:k];
+    if (![keptOld isEqualToArray:keptNew]) { [self setSections:s]; return; }
+    NSMutableIndexSet *delSec = [NSMutableIndexSet indexSet], *insSec = [NSMutableIndexSet indexSet];
+    for (NSUInteger i = 0; i < oldSec.count; i++) if (![newSec containsObject:[oldSec objectAtIndex:i]]) [delSec addIndex:i];
+    for (NSUInteger i = 0; i < newSec.count; i++) if (![oldSec containsObject:[newSec objectAtIndex:i]]) [insSec addIndex:i];
+    // Rows in sections that stay: moved (every kept row, so UIKit knows each one's place), deleted, inserted.
+    NSMutableDictionary *oldAt = [NSMutableDictionary dictionary], *newAt = [NSMutableDictionary dictionary];
+    for (NSUInteger si = 0; si < oldRows.count; si++) if (![delSec containsIndex:si]) { NSArray *r = [oldRows objectAtIndex:si]; for (NSUInteger ri = 0; ri < r.count; ri++) [oldAt setObject:[NSIndexPath indexPathForRow:(NSInteger)ri inSection:(NSInteger)si] forKey:[r objectAtIndex:ri]]; }
+    for (NSUInteger si = 0; si < newRows.count; si++) if (![insSec containsIndex:si]) { NSArray *r = [newRows objectAtIndex:si]; for (NSUInteger ri = 0; ri < r.count; ri++) [newAt setObject:[NSIndexPath indexPathForRow:(NSInteger)ri inSection:(NSInteger)si] forKey:[r objectAtIndex:ri]]; }
+    NSMutableArray *del = [NSMutableArray array], *ins = [NSMutableArray array], *moves = [NSMutableArray array];
+    for (NSString *k in oldAt) { NSIndexPath *to = [newAt objectForKey:k]; if (to) [moves addObject:[NSArray arrayWithObjects:[oldAt objectForKey:k], to, nil]]; else [del addObject:[oldAt objectForKey:k]]; }
+    for (NSString *k in newAt) if (![oldAt objectForKey:k]) [ins addObject:[newAt objectForKey:k]];
+    BOOL changed = del.count || ins.count || delSec.count || insSec.count;
+    for (NSArray *m in moves) if (![[m objectAtIndex:0] isEqual:[m objectAtIndex:1]]) changed = YES;
+    [_sections release]; _sections = [s copy];
+    if (_headers.count > 24) [_headers removeAllObjects];
+    if (changed && del.count + ins.count + delSec.count + insSec.count < 80) {
+        @try {
+            [_table beginUpdates];
+            if (delSec.count) [_table deleteSections:delSec withRowAnimation:UITableViewRowAnimationFade];
+            if (insSec.count) [_table insertSections:insSec withRowAnimation:UITableViewRowAnimationFade];
+            if (del.count) [_table deleteRowsAtIndexPaths:del withRowAnimation:UITableViewRowAnimationFade];
+            if (ins.count) [_table insertRowsAtIndexPaths:ins withRowAnimation:UITableViewRowAnimationFade];
+            for (NSArray *m in moves) [_table moveRowAtIndexPath:[m objectAtIndex:0] toIndexPath:[m objectAtIndex:1]];
+            [_table endUpdates];
+        } @catch (NSException *e) { [_table reloadData]; return; }
+    } else if (changed) { [_table reloadData]; return; }
+    // Titles, "current" and the like may have changed in rows that stayed: refresh what is on screen.
+    for (NSIndexPath *ip in [_table indexPathsForVisibleRows]) {
+        if (ip.section >= (NSInteger)_sections.count) continue;
+        CGXDrawerSection *sec = [self sectionAt:ip.section];
+        UITableViewCell *c = [_table cellForRowAtIndexPath:ip];
+        if (sec.items.count && (NSUInteger)ip.row < sec.items.count && [c isKindOfClass:[CGXDrawerCell class]]) [(CGXDrawerCell *)c setItem:[sec.items objectAtIndex:(NSUInteger)ip.row]];
+        else if (!sec.items.count && ![c isKindOfClass:[CGXDrawerCell class]]) c.textLabel.text = sec.emptyText;
+    }
+}
 - (void)setShowsSearch:(BOOL)v { _showsSearch = v; [self applySearch]; [self.view setNeedsLayout]; }
 - (NSString *)searchPlaceholder { return _searchPlaceholder; }
 - (void)setSearchPlaceholder:(NSString *)p { [_searchPlaceholder release]; _searchPlaceholder = [p copy]; [self applySearch]; }

@@ -796,6 +796,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Нарисовать список задач, выбор места и привязку</string>
 	<key>Drawer sections</key>
 	<string>Разделы бокового меню</string>
+	<key>Drawer with background refresh</key>
+	<string>Меню с фоновым обновлением</string>
 	<key>Drawer: press and hold a row</key>
 	<string>Боковое меню: удержание строки</string>
 	<key>Earlier</key>
@@ -842,6 +844,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Экранированная пунктуация</string>
 	<key>Event created</key>
 	<string>Событие создано</string>
+	<key>Every 3 s the history “arrives again”: a new chat fades in, one moves up to Today, one disappears. Nothing reloads or blinks.</key>
+	<string>Каждые 3 с история «приходит заново»: новый чат проявляется, один поднимается в «Сегодня», один исчезает. Ничего не перезагружается и не мигает.</string>
 	<key>Expand</key>
 	<string>Развернуть</string>
 	<key>Expanded</key>
@@ -2450,6 +2454,8 @@ $$\sum_{i=1}^{n} i = \frac{n(n+1)}{2}$$
 	<string>Акварель: маяк на скале на закате</string>
 	<key>We</key>
 	<string>Ср</string>
+	<key>Weather in Kazan</key>
+	<string>Погода в Казани</string>
 	<key>Web search</key>
 	<string>Поиск в интернете</string>
 	<key>Wed</key>

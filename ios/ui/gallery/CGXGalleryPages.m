@@ -950,11 +950,11 @@ static NSString *kAnswerText(void) { return CGXKitL(@"Kazan in a weekend: on Sat
 - (void)menu { [self.rc_revealController toggleDrawer:nil]; }
 @end
 
-@interface CGXGalleryDrawerPage () <CGXDrawerControllerDelegate> { CGXRevealController *_reveal; NSArray *_all; }
+@interface CGXGalleryDrawerPage () <CGXDrawerControllerDelegate> { CGXRevealController *_reveal; NSArray *_all; BOOL _refreshing, _refreshed; }
 @end
 
 @implementation CGXGalleryDrawerPage
-- (void)dealloc { [_reveal release]; [_all release]; [super dealloc]; }
+- (void)dealloc { [NSObject cancelPreviousPerformRequestsWithTarget:self]; [_reveal release]; [_all release]; [super dealloc]; }
 
 - (void)build {
     [self addCaption:CGXKitL(@"Screen assembled from components")];
@@ -963,6 +963,37 @@ static NSString *kAnswerText(void) { return CGXKitL(@"Kazan in a weekend: on Sat
     [self addInsetView:open height:44];
     [self addNote:CGXKitL(@"☰ or swiping the navbar right opens the drawer; tapping or swiping the screen back closes it. “Close showcase” or the account row at the bottom returns here.")];
     [self addNote:CGXGalleryHas(CGXGalleryCapChatSearch) ? CGXKitL(@"Search, projects and library, images, GPTs, tasks, locked chats, and “Search everywhere” appear when the scenario includes them.") : CGXKitL(@"Without search: “New chat” and history by date.")];
+    CGXButton *refresh = [CGXButton buttonWithStyle:CGXButtonStyleLargeGreen title:CGXKitL(@"Drawer with background refresh")];
+    [refresh addTarget:self action:@selector(openRefreshing) forControlEvents:UIControlEventTouchUpInside];
+    [self addInsetView:refresh height:44];
+    [self addNote:CGXKitL(@"Every 3 s the history “arrives again”: a new chat fades in, one moves up to Today, one disappears. Nothing reloads or blinks.")];
+}
+
+// open=3: the drawer stays open while the history is refreshed in the background.
+- (void)openVariant:(NSNumber *)n { [self openRefreshing]; }
+- (void)openRefreshing {
+    _refreshing = YES; _refreshed = NO;
+    [self openWithDrawer];
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(refreshTick) object:nil];
+    [self performSelector:@selector(refreshTick) withObject:nil afterDelay:2.5];
+}
+- (void)refreshTick {
+    if (!_refreshing || !_reveal.presentingViewController) { _refreshing = NO; return; }
+    _refreshed = !_refreshed;
+    NSMutableArray *sections = [NSMutableArray arrayWithArray:[self scenarioSections]];
+    if (_refreshed) {
+        CGXDrawerSection *today = nil, *yesterday = nil;
+        for (CGXDrawerSection *x in sections) { if ([x.title isEqualToString:CGXKitL(@"Today")]) today = x; else if ([x.title isEqualToString:CGXKitL(@"Yesterday")]) yesterday = x; }
+        if (today && yesterday && today.items.count >= 3 && yesterday.items.count >= 3) {
+            CGXDrawerItem *fresh = [CGXDrawerItem itemWithTitle:CGXKitL(@"Weather in Kazan") glyph:nil style:CGXDrawerRowChat];
+            NSArray *t = today.items, *y = yesterday.items;
+            today.items = [NSArray arrayWithObjects:fresh, [y objectAtIndex:0], [t objectAtIndex:0], [t objectAtIndex:1], nil];
+            yesterday.items = [NSArray arrayWithObjects:[t objectAtIndex:2], [y objectAtIndex:2], nil];
+        }
+    }
+    [_all release]; _all = [sections retain];
+    [(CGXDrawerController *)_reveal.drawerViewController setSections:sections animated:YES];
+    [self performSelector:@selector(refreshTick) withObject:nil afterDelay:3];
 }
 
 - (NSArray *)sectionsFiltered:(NSString *)q {

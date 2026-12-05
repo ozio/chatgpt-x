@@ -42,7 +42,7 @@
  CGXAPICore*_core;id<CGXChatUIHost> _host;CGXChatHistoryState*_history;NSDictionary*_summary,*_profile;
  CGXRevealController*_reveal;UINavigationController*_nav,*_masterNav;CGXDrawerController*_drawer;CGXChatConversationController*_conversation;
  UINavigationController*_welcomeNav;CGXChatWelcomeController*_welcome;CGXChatSessionController*_account;CGXLaunchView*_launch;
- id<CGXAPITask>_request;NSUInteger _epoch;BOOL _busy,_everAuthenticated,_historyStale,_initialConversation,_flipToWelcome;NSString*_notice,*_search;NSDate*_historyLoaded;
+ id<CGXAPITask>_request;NSUInteger _epoch;BOOL _busy,_refreshing,_drawerAnimates,_everAuthenticated,_historyStale,_initialConversation,_flipToWelcome;NSString*_notice,*_search;NSDate*_historyLoaded;
  CGXModelCatalog*_catalog;CGXConversationSearch*_searcher;NSTimer*_searchTimer;NSString*_signInNotice;
  CGXOperationPager*_global;NSString*_globalQuery; // search.global, only on an explicit tap; opaque pages, partial sources
  CGXScopedOperation*_pins;BOOL _pinsWanted;NSURL*_pendingRoute; // Pinned chats (pins.list, once per drawer session), a route that waits for the session
@@ -150,7 +150,7 @@
 
 #pragma mark History in the drawer
 
-- (void)cancelRequest{_epoch++;[_request cancel];[_request release];_request=nil;_busy=NO;}
+- (void)cancelRequest{_epoch++;[_request cancel];[_request release];_request=nil;_busy=NO;_refreshing=NO;}
 - (void)loadPage:(NSString*)token{
  if(_busy||![self sessionReady])return;_busy=YES;[_notice release];_notice=nil;[self renderDrawer];NSUInteger epoch=++_epoch;__block BOOL finished=NO;
  id<CGXAPITask>task=[_core perform:@"history.list"parameters:@{@"pageToken":token?:(id)NSNull.null,@"limit":@20}event:nil completion:^(NSDictionary*page,NSError*error){finished=YES;if(epoch!=_epoch)return;[_request release];_request=nil;_busy=NO;
@@ -158,7 +158,16 @@
   [self renderDrawer];[NSNotificationCenter.defaultCenter postNotificationName:@"CGXChatUIChanged"object:self];}];
  if(!finished&&epoch==_epoch)_request=[task retain];
 }
-- (void)loadFirst{if(_busy)return;[_history reset];[self loadPage:nil];}
+- (void)loadFirst{if(_busy)return;if(_history.loaded){[self refreshFirst];return;}[_history reset];[self loadPage:nil];}
+// A loaded list is read again without leaving the screen: no "Loading…", no empty drawer. When the
+// page arrives, the drawer moves the rows that changed into place; a failed read keeps the old list.
+- (void)refreshFirst{
+ if(_busy||![self sessionReady])return;_busy=YES;_refreshing=YES;NSUInteger epoch=++_epoch;__block BOOL finished=NO;
+ id<CGXAPITask>task=[_core perform:@"history.list"parameters:@{@"pageToken":NSNull.null,@"limit":@20}event:nil completion:^(NSDictionary*page,NSError*error){finished=YES;if(epoch!=_epoch)return;[_request release];_request=nil;_busy=NO;_refreshing=NO;
+  if(!error&&[_history refreshFirstPage:page]){_historyStale=NO;[_notice release];_notice=nil;[_historyLoaded release];_historyLoaded=[NSDate new];}
+  _drawerAnimates=YES;[self renderDrawer];_drawerAnimates=NO;[NSNotificationCenter.defaultCenter postNotificationName:@"CGXChatUIChanged"object:self];}];
+ if(!finished&&epoch==_epoch)_request=[task retain];
+}
 - (void)loadMore{if(_history.nextToken)[self loadPage:_history.nextToken];}
 - (void)drawerWillOpen{
 #ifdef CGX_PERF_PROBE
@@ -226,13 +235,13 @@ static NSString*CGXDayLabel(NSNumber*updated,NSTimeInterval today,NSTimeInterval
   if(group.count)[sections addObject:[CGXDrawerSection sectionWithTitle:label items:group]];
   if(_notice&&!_busy){CGXDrawerSection*note=[CGXDrawerSection sectionWithTitle:nil items:@[]];note.emptyText=_notice;[sections addObject:note];}
   NSMutableArray*tail=[NSMutableArray array];
-  if(_busy||_history.nextToken){CGXDrawerItem*more=[CGXDrawerItem itemWithTitle:(_busy?CGXL(@"Loading…"):CGXL(@"Show more"))glyph:nil style:CGXDrawerRowMore];more.busy=_busy;more.userInfo=@"more";[tail addObject:more];}
+  BOOL loading=_busy&&!_refreshing;if(loading||_history.nextToken){CGXDrawerItem*more=[CGXDrawerItem itemWithTitle:(loading?CGXL(@"Loading…"):CGXL(@"Show more"))glyph:nil style:CGXDrawerRowMore];more.busy=loading;more.userInfo=@"more";[tail addObject:more];}
   if(_notice&&!_busy){CGXDrawerItem*retry=[CGXDrawerItem itemWithTitle:CGXL(@"Try again")glyph:nil style:CGXDrawerRowMore];retry.userInfo=@"retry";[tail addObject:retry];}
   CGXDrawerSection*t=[CGXDrawerSection sectionWithTitle:nil items:tail];
   if(!tail.count&&!items.count&&!_notice)t.emptyText=_history.loaded?CGXL(@"Your conversations will appear here."):([self sessionReady]?nil:CGXL(@"History appears after the session is restored."));
   if(tail.count||t.emptyText)[sections addObject:t];
  }
- _drawer.sections=sections;
+ [_drawer setSections:sections animated:_drawerAnimates];
  // Name / e-mail from the session's /me check when known; the second line stays the session state
  // unless the session is active and both a name and an e-mail are known.
  BOOL auth=[_summary[@"authenticated"]boolValue],validating=[_summary[@"state"]isEqual:@"validating"];NSString*shown=CGXChatAccountDisplayName(_profile);
