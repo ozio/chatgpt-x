@@ -40,7 +40,8 @@ gives `idevice_id`, `ideviceinfo` and `iproxy`).
 
 ## Setting up a device: `make phone-setup`
 
-Connect one iOS 6 device over USB, unlock it and trust the Mac, then run in a
+Connect one iOS 6 device over USB and unlock it (iOS 6 asks no trust question),
+then run in a
 terminal:
 
 ```bash

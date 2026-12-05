@@ -3,8 +3,7 @@
 Native UIKit reproduction of the approved iOS 6 design prototype
 (`design/uxui/`, commit 85db75d) as reusable components, plus a separate
 gallery to develop and review them in isolation. Since 10 November 2026 the
-production ChatGPT X screens are assembled from the kit (build 43); see
-`docs/kit-app-20261110.md` for the app side and the device acceptance.
+production ChatGPT X screens are assembled from the kit (build 43).
 Rules for building and extending the kit (and the only-kit rule for app UI):
 `docs/ui-kit-brief.md`.
 
@@ -25,7 +24,6 @@ session or send code is involved.
 | `ios/ui/CGXKit.mk` | Theos fragment: `CGXKIT_FILES`, `CGXKIT_CFLAGS`, `CGXKIT_FRAMEWORKS`, `CGXKIT_RESOURCE_DIRS`; gallery sources only with `CGX_UI_GALLERY=1` |
 | `ios/ui/gallery/` | `CGXGallery.h` entry point and route parser (`CGXGalleryViewController.m`), named scenarios (`CGXGalleryScenario.h/.m`), page base and chat pages (`CGXGalleryPages.h/.m`), answer content (`CGXGalleryContentPages.m`), shell screens (`CGXGalleryScreenPages.m`), composer states and model choice (`CGXGalleryInputPages.m`), settings form and playback (`CGXGalleryFormPages.m`), Codex history examples (`CGXGalleryCodexHistoryPages.m`), the Codex section (`CGXGalleryCodexSectionPages.m`), long-chat navigation (`CGXGalleryScrollPage.m`) |
 | `ios/ui/gallery-app/` | **ChatGPTXKit**: standalone gallery host, bundle `io.ozio.chatgptx.kit` (never replaces ChatGPT X) |
-| `ios/ui/integration/chat-app-gallery.patch` | wires the flag into `ios/standalone/chat-app` (still untracked in the main checkout) |
 
 ## Components and states
 
@@ -158,24 +156,31 @@ Dated verification notes below still say "stage N"; read them with this mapping.
 Each scenario reproduces exactly what the stage with the same number showed (a
 host test compares all 45 capabilities with the old thresholds).
 
-ChatGPTXKit (recommended for device review; separate bundle):
+ChatGPTXKit is a separate app (`io.ozio.chatgptx.kit`) that never replaces
+ChatGPT X:
 
 ```bash
-cd ios/ui/gallery-app && THEOS=~/theos gmake clean package messages=yes
+make gallery                                              # build the IPA
+make gallery-install                                      # install it on the set-up device
+make gallery-open PAGE=Form QUERY='scenario=tools&dark=1' # open a page
+make gallery-sweep PAGES="Form HUD"                       # screenshot pages for review
 ```
 
-Development route for screenshots without touch input:
-`chatgptxkit://page/<Name>?scenario=media&size=2&open=1&y=400&dark=1`, where `<Name>` is one
-of Theme, Stock, Glyph, HUD, Title, Banner, Drawer, Empty, UserMessage, Answer,
-Markdown, Parts, Composer, Activity. `open=1` opens the sheet, the assembled chat or a busy HUD, `open=2` also
-slides the drawer out, `y` scrolls the page, `dark` picks the appearance.
+Route for screenshots without touch input:
+`chatgptxkit://page/<Name>?scenario=media&size=2&open=1&y=400&dark=1`. `<Name>` is
+a page class `CGXGallery<Name>Page`: the pages in the gallery list
+(`CGXGalleryViewController.m`) and a few reached only by route (the Codex
+sub-screens). `open=1` opens the sheet, the assembled chat or a busy HUD, `open=2`
+also slides the drawer out, `open=3…9` open a page's variants, `y` scrolls the
+page and `dark` picks the appearance.
 
-Inside ChatGPT X (debug only): apply `ios/ui/integration/chat-app-gallery.patch`
-to `ios/standalone/chat-app`, then build with `CGX_UI_GALLERY=1`. The app then
-launches into the gallery and never creates the chat coordinator, so there is no
-session or network. Without the flag nothing from `ios/ui` is compiled.
-That build keeps the `io.ozio.chatgptx` bundle ID, so do not
-install it over a working ChatGPT X; use ChatGPTXKit on the phone instead.
+## History
+
+The sections below are dated notes written as each part of the kit was built:
+what changed and how it was checked at the time. Scripts and documents they name
+(`verify.py` harnesses, dated reports) have since been replaced by `make test`,
+`make gallery-sweep` and `make e2e` ([testing.md](testing.md)); the notes are
+kept as the design record.
 
 ## Verification
 
@@ -373,7 +378,7 @@ The older `?stage=6` / `?stage=7` forms of these links still open the same views
 
 | Change | Why |
 |---|---|
-| `CGXKitL()` and `en.lproj/Kit.strings` | kit strings stay Russian in the source; the app supplies English in its `Kit` table (168 strings, checked by `tests/localization/verify.py`: every `CGXKitL` key translated, printf arguments equal, no bare Cyrillic literal left in `ios/ui/*.m`) |
+| `CGXKitL()` and `en.lproj/Kit.strings` | (at the time) kit strings stayed Russian in the source and the app supplied English in its `Kit` table; today the keys are English and Russian lives in `ru.lproj/Kit.strings`, see CONTRIBUTING.md (168 strings, checked by `tests/localization/verify.py`: every `CGXKitL` key translated, printf arguments equal, no bare Cyrillic literal left in `ios/ui/*.m`) |
 | `CGXTextViewFont` / `CGXTextViewAttributes` | **found on the device:** an attributed string with the system font shows in Times inside a `UITextView` on iOS 6.1.4 (WebKit does not know `.HelveticaNeueUI`); an empty `UITextView` also returns `nil` from `-font`. Text views now get `HelveticaNeue` by name: composer, selection, translate, mail draft, the app's editor |
 | `CGXTextStackView`; stretchable answer card, tall-bubble fallback, code block header image | a layer taller or wider than the iPhone 5 texture limit (4096 px = 2048 pt) is not drawn. Long text is cut into labels of ≤ 1200 characters at line breaks; the answer card no longer uses `drawRect`; code is at most 1800 pt wide |
 | `CGXMarkdownView` links | `[title](url)` is tappable (http, https, mailto): a tap on a paragraph/list item/cell with one link calls `-markdownView:didSelectLinkURL:title:`; with several, an action sheet asks which; labels get the link trait |

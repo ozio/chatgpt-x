@@ -47,12 +47,17 @@ Device checks run on a jailbroken iOS 6 device set up with `make phone-setup`
 ([device.md](device.md)). They never sign in, send messages or change server
 settings.
 
-- **Kit gallery sweep** (`make gallery-sweep`): opens every gallery page and
-  scenario in light and dark appearance and saves screenshots and a contact
-  sheet to review. See [ui-kit.md](ui-kit.md) for the pages.
+- **Kit gallery sweep** (`make gallery-sweep`, `PAGES="Form HUD"` for some
+  pages): opens every gallery page in light and dark, scrolled to the end, with
+  its sheets, drawer and variants and a frame-by-frame burst of their
+  animations, and saves screenshots and a contact sheet per page to
+  `.artifacts/gallery-sweep/`. It reports a page whose state crashed the
+  gallery. Needs the gallery installed (`make gallery-install`) and ImageMagick
+  (`brew install imagemagick`). See [ui-kit.md](ui-kit.md) for the pages.
 - **End-to-end** (`make e2e`): installs an acceptance build with offline
-  fixtures and drives the app through its main flows with touches, checking the
-  app state after each step. See [e2e.md](e2e.md).
+  fixtures, drives the app through its main flows with the in-app acceptance
+  actor, checking the app state after each step, and installs the ordinary
+  build again. See [e2e.md](e2e.md).
 - **Your change**: `make phone` installs the current source and waits until the
   app runs signed in; `make phone-screen` takes a screenshot.
 

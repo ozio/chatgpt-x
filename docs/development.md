@@ -21,8 +21,8 @@ make toolchain-doctor   # checks pins, SDK, linker and ldid; prints THEOS_LEGACY
 source tools/theos/env.sh   # exports THEOS and THEOS_LEGACY_PREFIX for manual gmake runs
 ```
 
-You need macOS on Apple Silicon, full Xcode, Homebrew (for `ldid`, GNU `make`
-and CMake), Python 3 and Node.js.
+You need macOS on Apple Silicon, full Xcode, Python 3.9+, Node.js 20+ and
+Homebrew; `make toolchain` installs `ldid`, GNU `make` and CMake with it.
 
 Then fetch and build the pinned third-party inputs once:
 
@@ -85,33 +85,27 @@ value in both languages instead of editing the key in code.
 ## 5. The kit gallery (ChatGPTXKit)
 
 A separate offline app (`io.ozio.chatgptx.kit`) shows kit components in named
-scenarios, in light and dark themes and at all five text sizes.
-It never contacts the network.
+scenarios, in light and dark themes and at all five text sizes, in English and
+Russian. It never contacts the network.
 
 ```bash
-source tools/theos/env.sh
-cd ios/ui/gallery-app && gmake clean package messages=yes
+make gallery                                          # .artifacts/gallery/latest/ChatGPTXKit.ipa
+make gallery-install                                  # install it on the set-up device
+make gallery-open PAGE=Form QUERY='scenario=tools&dark=1'
+make gallery-sweep PAGES="Form HUD"                   # screenshot pages for review (see testing.md)
 ```
 
-Build in a scratch copy of `ios/ui`, because Theos leaves `.stamp`/`.o` files next
-to the sources. Make an IPA from `.theos/_/Applications/ChatGPTXKit.app` (wrap it
-as `Payload/ChatGPTXKit.app`). The gallery ships no `Kit.strings`, so copy
-`ios/localization/Resources/{en,ru}.lproj/Kit.strings` into the app if you want
-the Russian text. Install it with `appinst` over SSH, then open a page:
+`make gallery` builds in a copy of the sources, so the tree stays clean. A page
+route is `chatgptxkit://page/<Name>?scenario=<id>&size=0…4&open=N&dark=0|1&y=<pt>`;
+leave out what you don't need. Scenario IDs are `core`, `text`, `media`, `tools`
+and `full`; `open=1…9` opens the page's sheet, drawer or variants, and `y`
+scrolls. A valid legacy `stage` is recognised when a named scenario is absent.
+The pages and what they show are listed in [ui-kit.md](ui-kit.md).
 
-```bash
-ssh iphone-usb "appinst /var/tmp/ChatGPTXKit.ipa"
-ssh iphone-usb "su mobile -c \"uiopen 'chatgptxkit://page/Form?scenario=tools&dark=1'\""
-```
-
-Use `chatgptxkit://page/<Name>?scenario=<id>&size=0…4&open=N&dark=0|1`
-and omit any optional parameters you do not need. Scenario IDs are
-`core`, `text`, `media`, `tools` and `full`. A valid legacy `stage`
-is recognised when a named scenario is absent. [Gallery routes](ui-kit.md)
-`phone.py`'s `Phone` class (`copy`, `remote`, `capture`) can drive these steps
-from Python. A Home Screen screenshot after `uiopen` means the gallery crashed:
-read `/var/mobile/Library/Logs/CrashReporter/LatestCrash-ChatGPTXKit.plist`.
-Use the gallery to check a component before you wire it into the app.
+A Home Screen screenshot after opening a page means the gallery crashed; its
+report is `/var/mobile/Library/Logs/CrashReporter/LatestCrash-ChatGPTXKit.plist`
+on the device (`make gallery-sweep` stops on it and names the state). Use the
+gallery to check a component before you wire it into the app.
 
 ## 6. Checking your work
 
@@ -133,7 +127,8 @@ Then commit following [CONTRIBUTING.md](../CONTRIBUTING.md#commits).
 
 | Symptom | Likely cause |
 |---|---|
-| `Wrong pin` from the doctor | `~/theos` is at another revision. Use a separate `THEOS` directory. |
+| `Wrong pin` from the doctor, or `is at another revision` from `make toolchain` | `~/theos` holds another Theos. Keep it and install beside it: `THEOS=$HOME/theos-chatgptx make toolchain`, then export that `THEOS` for every build. |
+| `missing tool: …` from `make deps` | Install it (`brew install cmake`, Node.js 20+), or rerun `make toolchain`, which installs `ldid`, GNU `make` and CMake. |
 | `source drift` from `extract.mjs` | The pinned chatgpt.com files changed or are missing (see building.md). |
 | `Refusing to downgrade` | A newer build is installed. Build again; build numbers only go up. |
 | `Prior install has an unresolved outcome` | Run `make phone-check PHONE_ARGS='--package … --launch'` to reconcile. |

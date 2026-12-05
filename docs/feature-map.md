@@ -6,7 +6,7 @@ This map tracks ChatGPT X coverage against the reviewed ChatGPT iOS reference,
 review identifies features and candidates. Account availability and live
 behaviour are verified separately. Seven carried scenarios have unresolved
 package evidence and retain their ChatGPT X status. Their IDs are listed in the
-machine-readable map. [Update workflow](official-ipa-updates.md)
+machine-readable map. Maintainers refresh the map from each official release.
 
 A machine-readable copy is in [feature-map.json](feature-map.json). When you change
 what a feature does, update both files in the same commit.
