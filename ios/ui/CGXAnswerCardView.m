@@ -1,5 +1,6 @@
 #import "CGXAnswerCardView.h"
 #import "CGXTextStackView.h"
+#import "CGXInkFade.h"
 #import "CGXTheme.h"
 #import "CGXGlyph.h"
 #import "CGXButton.h"
@@ -8,6 +9,8 @@
 @interface CGXAnswerCardView () <CGXActionBarDelegate, CGXMarkdownViewDelegate> {
     UILabel *_thinkLabel, *_cutNote;
     CGXTextStackView *_body;
+    CGXInkFade *_ink; // plain text only; Markdown fades its own
+    NSTimer *_inkTimer;
     UIImageView *_cardBg;
     BOOL _dying; // UIKit can lay a view out again while [super dealloc] tears down its subviews
     CGXMarkdownView *_md;
@@ -93,7 +96,7 @@ static UILabel *CGXLabel(UIFont *font, UIColor *color) {
     [_body release]; [_cardBg release]; _cardBg = nil; [_md release]; [_thinkLabel release]; [_cutNote release];
     [_thinkRow release]; [_twisty release]; [_steps release];
     [_continue release]; _bar.delegate = nil; [_bar release];
-    [_text release]; [_assistantName release]; [_reasoningTitle release]; [_cutNoteText release];
+    [_text release]; [_assistantName release]; [_reasoningTitle release]; [_cutNoteText release]; [_ink release];
     [_reasoningSteps release]; [_partViews release];
     [super dealloc];
 }
@@ -146,6 +149,9 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
     t = CGXDisplayText(t);
     NSMutableAttributedString *s = [[[NSMutableAttributedString alloc] initWithString:t attributes:a] autorelease];
     if (_state == CGXAnswerStreaming) {
+        if (!_ink) _ink = [[CGXInkFade alloc] init];
+        [_ink noteText:t];
+        s = [[[_ink apply:s] mutableCopy] autorelease];
         NSMutableDictionary *c = [[a mutableCopy] autorelease];
         [c setObject:(_cursorOn ? CGXHex(0x2fae6c) : [UIColor clearColor]) forKey:NSForegroundColorAttributeName];
         [s appendAttributedString:[[[NSAttributedString alloc] initWithString:@"▌" attributes:c] autorelease]];
@@ -207,6 +213,10 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
         _cursorOn = YES;
         _blink = [NSTimer scheduledTimerWithTimeInterval:.5 target:self selector:@selector(blinkTick) userInfo:nil repeats:YES];
     } else if (!wantBlink && _blink) { [_blink invalidate]; _blink = nil; }
+    if (!wantBlink) [_ink reset];
+    BOOL wantInk = wantBlink && ![self usesMarkdown] && [_ink isFading];
+    if (wantInk && !_inkTimer) _inkTimer = [NSTimer scheduledTimerWithTimeInterval:1.0 / 30 target:self selector:@selector(inkTick) userInfo:nil repeats:YES];
+    else if (!wantInk && _inkTimer) { [_inkTimer invalidate]; _inkTimer = nil; }
     [self setShimmer:_state == CGXAnswerThinking && self.window];
 }
 // A light band runs over the "Thinking" label (the lock screen's "slide to unlock"):
@@ -228,7 +238,8 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
     [m addAnimation:a forKey:@"shimmer"];
     _thinkLabel.layer.mask = m;
 }
-- (void)removeFromSuperview { [_blink invalidate]; _blink = nil; [super removeFromSuperview]; }
+- (void)removeFromSuperview { [_blink invalidate]; _blink = nil; [_inkTimer invalidate]; _inkTimer = nil; [super removeFromSuperview]; }
+- (void)inkTick { _body.attributedText = [self bodyText]; [self updateTimers]; }
 - (void)blinkTick {
     _cursorOn = !_cursorOn;
     if ([self usesMarkdown]) _md.cursorOn = _cursorOn;
@@ -284,7 +295,7 @@ static CGFloat CGXViewHeight(UIView *v, CGFloat width) {
         NSAttributedString *at = [self bodyText];
         CGFloat bh = 0;
         for (NSAttributedString *chunk in [CGXTextStackView chunksOfAttributedString:at]) bh += ceil([chunk boundingRectWithSize:CGSizeMake(w, 100000) options:NSStringDrawingUsesLineFragmentOrigin context:nil].size.height);
-        if (apply) { _body.attributedText = at; _body.frame = CGRectMake(x, y, w, bh); }
+        if (apply) { _body.attributedText = at; _body.frame = CGRectMake(x, y, w, bh); [self updateTimers]; }
         y += bh;
     }
     _body.hidden = ![self showsBody] || [self usesMarkdown];

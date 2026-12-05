@@ -1,4 +1,5 @@
 #import "CGXMarkdownView.h"
+#import "CGXInkFade.h"
 #import "CGXMarkdownText.h"
 #import "CGXTheme.h"
 #import "CGXTextStackView.h"
@@ -254,7 +255,7 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
 
 #pragma mark - View
 
-@interface CGXMarkdownView () <UIActionSheetDelegate> { NSString *_markdown; NSMutableArray *_blocks; UILabel *_cursorLabel; NSAttributedString *_cursorBase; NSArray *_choice; UITapGestureRecognizer *_tap; BOOL _dying; CGFloat _cachedWidth, _cachedHeight; }
+@interface CGXMarkdownView () <UIActionSheetDelegate> { NSString *_markdown; NSMutableArray *_blocks; UILabel *_cursorLabel; NSAttributedString *_cursorBase; CGXInkFade *_ink; NSTimer *_inkTimer; NSArray *_choice; UITapGestureRecognizer *_tap; BOOL _dying; CGFloat _cachedWidth, _cachedHeight; }
 @end
 
 @implementation CGXMarkdownView
@@ -272,7 +273,7 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
     }
     return self;
 }
-- (void)dealloc { [_citationURLs release]; _dying = YES; [_tap removeTarget:self action:NULL]; [self removeGestureRecognizer:_tap]; [_tap release]; [_markdown release]; [_blocks release]; [_cursorBase release]; [_choice release]; [super dealloc]; }
+- (void)dealloc { [_citationURLs release]; _dying = YES; [_tap removeTarget:self action:NULL]; [self removeGestureRecognizer:_tap]; [_tap release]; [_markdown release]; [_blocks release]; [_cursorBase release]; [_ink release]; [_choice release]; [super dealloc]; }
 
 #pragma mark - Links
 
@@ -324,7 +325,7 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
 - (NSString *)markdown { return _markdown; }
 - (void)setMarkdown:(NSString *)md { if ([md isEqualToString:_markdown]) return; [_markdown release]; _markdown = [md copy]; [self rebuild]; }
 - (void)setCopyCodeEnabled:(BOOL)v { if (v == _copyCodeEnabled) return; _copyCodeEnabled = v; [self rebuild]; }
-- (void)setShowsCursor:(BOOL)v { if (v == _showsCursor) return; _showsCursor = v; [self rebuild]; }
+- (void)setShowsCursor:(BOOL)v { if (v == _showsCursor) return; _showsCursor = v; if (!v) [self stopInk]; [self rebuild]; }
 - (void)setCursorOn:(BOOL)v { _cursorOn = v; [self applyCursor]; }
 
 + (NSString *)plainTextFromMarkdown:(NSString *)md { return CGXMarkdownPlainText(md); }
@@ -462,18 +463,38 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
         }
         _cursorLabel = lastText;
         _cursorBase = [lastText.attributedText retain];
+        if (!_ink) _ink = [[CGXInkFade alloc] init];
+        [_ink noteText:_cursorBase.string];
         [self applyCursor];
+        [self updateInkTimer];
     }
     [self updateTap];
     [self setNeedsLayout];
 }
 
-- (void)applyCursor {
+// Streaming text arrives like ink: the piece that came last fades in (CGXInkFade).
+// Only the cursor's label grows, so only it is recoloured, about 30 times a second
+// while something is fading; the timer stops as soon as nothing is.
+- (void)updateInkTimer {
+    BOOL want = _showsCursor && _cursorLabel && self.window && [_ink isFading];
+    if (want && !_inkTimer) _inkTimer = [NSTimer scheduledTimerWithTimeInterval:1.0 / 30 target:self selector:@selector(inkTick) userInfo:nil repeats:YES];
+    else if (!want && _inkTimer) { [_inkTimer invalidate]; _inkTimer = nil; }
+}
+- (void)stopInk { [_ink reset]; [_inkTimer invalidate]; _inkTimer = nil; }
+- (void)inkTick { [self paintCursorLabel]; [self updateInkTimer]; }
+- (void)didMoveToWindow { [super didMoveToWindow]; if (!self.window) [self stopInk]; }
+
+- (void)paintCursorLabel {
     if (!_cursorLabel || !_cursorBase) return;
-    NSMutableAttributedString *s = [[_cursorBase mutableCopy] autorelease];
+    NSMutableAttributedString *s = [[(_ink ? [_ink apply:_cursorBase] : _cursorBase) mutableCopy] autorelease];
     NSDictionary *a = CGXMDBase([CGXTheme bodyFont], (_cursorOn ? CGXHex(0x2fae6c) : [UIColor clearColor]), [CGXTheme bodyLineHeight:YES]);
     [s appendAttributedString:[[[NSAttributedString alloc] initWithString:@"▌" attributes:a] autorelease]];
     _cursorLabel.attributedText = s;
+}
+
+- (void)applyCursor {
+    if (!_cursorLabel || !_cursorBase) return;
+    [self paintCursorLabel];
     for (CGXMDBlock *b in _blocks) if ([b->_labels containsObject:_cursorLabel]) [b invalidateHeight];
     _cachedWidth = -1;
 }
