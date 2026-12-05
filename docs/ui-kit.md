@@ -40,7 +40,7 @@ System `UIAlertView`, `UIActionSheet`, `UIMenuController` and
 | `CGXTitleView` | two-line navbar title (`UIControl`) | solo; lamp + status; model + caret (tappable); jade / graphite / dark shadows |
 | `CGXBannerView` | strip under the navbar | warn, err; optional pill action; multi-line |
 | `CGXUserMessageView` | matte jade bubble with swoosh tail (flat fill, 1-pt stroke); badge marks centred by ink; meta lamp on the x-height | green / graphite; sent, queued, sending, failed "!", unconfirmed "?", stopped; meta line with lamp; long-press Copy (+ "Изменить") |
-| `CGXAnswerCardView` | answer card | done, thinking (reasoning row with busy lamp, or waiting dots), streaming (blinking cursor), cut (note or "Продолжить ответ"); expandable reasoning steps; part views; long-press Copy (+ "Выделить") |
+| `CGXAnswerCardView` | answer card, no name (every answer is the assistant's; `assistantName` is for VoiceOver) | done, thinking ("Thinking" or the app's status shimmering like "slide to unlock"), streaming (blinking cursor), cut (note or "Продолжить ответ"); expandable reasoning steps; part views; long-press Copy (+ "Выделить") |
 | `CGXActionBar` | strip under a finished answer | copy, regenerate, speak (on = jade), share, more; "Источники N"; version pager |
 | `CGXPartPlaceholderView` | honest stand-in for an unsupported answer part | any glyph/tile/title; default "saved in the conversation" text |
 | `CGXComposerView` | Messages-style input bar | "+", growing field 30…118 pt, mic, expand when tall; Send / Stop / Voice; disabled Send; readiness lamp on Send; mode chip (blue/green/purple/orange); attachment tray (thumbnail/document, upload bar, failed, remove); red tray note; `-text` is the intended text: trailing and empty line breaks round-trip exactly on iOS 6 (`CGXTextView*Text`, see "Line breaks in UITextView") |
@@ -88,7 +88,7 @@ are the `CGXTheme` accessors (see `CGXTheme.h`).
 | side menu | dark green linen | graphite linen (`rc-linen-graphite.png` on `#252629`) |
 | paper, grouped cells, separators | `#fff`, `#fff`, `#c6d1cb` | `#1a1b1d`, `#232427`, `#313236` |
 | answer card, held card, stroke | `#fff`, `#eef5f1`, `#c7d2cc` | `#232427`, `#2c2d30`, `#333438` |
-| answer text / "ChatGPT" | `#1d2924` / `#6b7a72` | `#e8e8ea` / `#9a9ba0` |
+| answer text / reasoning row | `#1d2924` / `#6b7a72` | `#e8e8ea` / `#9a9ba0` |
 | group heads, notes, meta | `#4b5d55`, `#5f6f67`, `#6b7a72`, white shadow | `#a9aaaf`, black shadow |
 | links | `#1c7449` | `#7fdcab` |
 
@@ -110,6 +110,7 @@ through the kit, so feature code rarely checks it.
 | `CGXVoiceViewController` | orb at the top, controls at the bottom edge | orb, state, transcript (200 pt) and controls make one block in the middle of the screen; the backdrop glow follows the orb |
 | `CGXLaunchView` | mark 104 pt | mark 150 pt, as on the welcome screen; the iPad launch images (`render-launch.swift`) draw the same mark in the same place |
 | `CGXBarVariantSide` | — | dark jade glass bar of the pinned chat list (black glass in dark) |
+| `[CGXActionBar buttonWidth]` | 30 pt | 36 pt: one action slot under an answer; `leading` puts the first glyph under the text |
 | `[CGXTitleView defaultWidth]` | 200 pt | 340 pt: iOS 6 keeps a title view's width, so make it with this one |
 | `[CGXTheme presentFormSheet:fromViewController:animated:completion:]` | full screen | `UIModalPresentationFormSheet`, 540 × 620 pt |
 | `[CGXShareLinkSheet navigationControllerWithSheet:]` | full screen | form sheet (the controller comes back with that style set) |

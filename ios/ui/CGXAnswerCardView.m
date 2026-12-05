@@ -2,27 +2,25 @@
 #import "CGXTextStackView.h"
 #import "CGXTheme.h"
 #import "CGXGlyph.h"
-#import "CGXLampView.h"
 #import "CGXButton.h"
 #import <QuartzCore/QuartzCore.h> // headers only (layer messages), no QuartzCore link
 
 @interface CGXAnswerCardView () <CGXActionBarDelegate, CGXMarkdownViewDelegate> {
-    UIImageView *_icon;
-    UILabel *_who, *_thinkLabel, *_cutNote;
+    UILabel *_thinkLabel, *_cutNote;
     CGXTextStackView *_body;
     UIImageView *_cardBg;
     BOOL _dying; // UIKit can lay a view out again while [super dealloc] tears down its subviews
     CGXMarkdownView *_md;
     UIControl *_thinkRow;
-    CGXLampView *_thinkLamp;
     UIImageView *_twisty;
-    UIView *_steps, *_dots;
+    UIView *_steps;
     CGXButton *_continue;
     CGXActionBar *_bar;
     NSTimer *_blink;
     BOOL _cursorOn, _held;
     NSString *_text, *_assistantName, *_reasoningTitle, *_cutNoteText;
     NSArray *_reasoningSteps, *_partViews;
+    BOOL _shimmering;
 }
 @end
 
@@ -37,14 +35,6 @@ static UILabel *CGXLabel(UIFont *font, UIColor *color) {
     return l;
 }
 
-+ (UIImage *)headerIcon {
-    return [CGXTheme imageForKey:@"answer-header-icon" size:CGSizeMake(16, 16) capInsets:UIEdgeInsetsZero drawing:^(CGContextRef ctx, CGRect r) {
-        CGPathRef p = CGXCreateRoundedRectPath(r, 4);
-        CGContextAddPath(ctx, p); CGContextClip(ctx); CGPathRelease(p);
-        [[CGXTheme appIconImage:29] drawInRect:r];
-    }];
-}
-
 - (id)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
         self.opaque = NO;
@@ -56,16 +46,9 @@ static UILabel *CGXLabel(UIFont *font, UIColor *color) {
         // this view's subviews (window changes during navigation) crashed on iOS 6.1.4.
         _cardBg = [[UIImageView alloc] initWithFrame:CGRectZero];
         [self addSubview:_cardBg];
-        _icon = [[UIImageView alloc] initWithImage:[CGXAnswerCardView headerIcon]];
-        [self addSubview:_icon];
-        _who = CGXLabel([UIFont boldSystemFontOfSize:12], [CGXTheme secondaryInkColor]);
-        [self addSubview:_who];
 
         _thinkRow = [[UIControl alloc] initWithFrame:CGRectZero];
         [_thinkRow addTarget:self action:@selector(toggleReasoning) forControlEvents:UIControlEventTouchUpInside];
-        _thinkLamp = [[CGXLampView alloc] initWithDiameter:8];
-        _thinkLamp.state = CGXLampBusy;
-        [_thinkRow addSubview:_thinkLamp];
         _thinkLabel = CGXLabel([UIFont boldSystemFontOfSize:13], [CGXTheme secondaryInkColor]);
         [_thinkRow addSubview:_thinkLabel];
         _twisty = [[UIImageView alloc] initWithImage:[CGXGlyph imageNamed:@"down" size:10 color:[CGXTheme secondaryInkColor]]];
@@ -74,16 +57,6 @@ static UILabel *CGXLabel(UIFont *font, UIColor *color) {
         _steps.userInteractionEnabled = NO;
         [_thinkRow addSubview:_steps];
         [self addSubview:_thinkRow];
-
-        _dots = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 40, 12)];
-        for (int i = 0; i < 3; i++) {
-            UIView *d = [[[UIView alloc] initWithFrame:CGRectMake(i * 11, 2, 7, 7)] autorelease];
-            d.backgroundColor = CGXHex(0x9fb3a9);
-            d.layer.cornerRadius = 3.5;
-            d.alpha = .3;
-            [_dots addSubview:d];
-        }
-        [self addSubview:_dots];
 
         _body = [[CGXTextStackView alloc] initWithFrame:CGRectZero];
         [self addSubview:_body];
@@ -117,8 +90,8 @@ static UILabel *CGXLabel(UIFont *font, UIColor *color) {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [_blink invalidate];
     _md.linkDelegate = nil;
-    [_icon release]; [_who release]; [_body release]; [_cardBg release]; _cardBg = nil; [_md release]; [_thinkLabel release]; [_cutNote release];
-    [_thinkRow release]; [_thinkLamp release]; [_twisty release]; [_steps release]; [_dots release];
+    [_body release]; [_cardBg release]; _cardBg = nil; [_md release]; [_thinkLabel release]; [_cutNote release];
+    [_thinkRow release]; [_twisty release]; [_steps release];
     [_continue release]; _bar.delegate = nil; [_bar release];
     [_text release]; [_assistantName release]; [_reasoningTitle release]; [_cutNoteText release];
     [_reasoningSteps release]; [_partViews release];
@@ -181,18 +154,16 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
 }
 
 - (BOOL)showsBody { return _text.length > 0 || _state == CGXAnswerStreaming; }
-- (BOOL)showsDots { return _state == CGXAnswerThinking && !_showsReasoning; }
-- (BOOL)showsThinkRow { return _showsReasoning && (_state == CGXAnswerThinking || _reasoningTitle.length); }
+// One reasoning row: "Thinking" (or the app's status) shimmering while the answer
+// is being prepared, the reasoning title ("Thought for 4 s") once it is done.
+- (BOOL)showsThinkRow { return _state == CGXAnswerThinking || (_showsReasoning && _reasoningTitle.length); }
 - (BOOL)showsBar { return (_state == CGXAnswerDone || _state == CGXAnswerCut) && !_bar.isEmpty; }
 
 - (void)refresh {
     UIColor *secondary = [CGXTheme answerSecondaryColor];
-    _who.textColor = secondary;
     _thinkLabel.textColor = secondary;
     _twisty.image = [CGXGlyph imageNamed:@"down" size:10 color:secondary];
-    _who.text = _assistantName;
     BOOL running = _state == CGXAnswerThinking;
-    _thinkLamp.hidden = !running;
     _thinkLabel.text = _reasoningTitle.length ? _reasoningTitle : (running ? CGXKitL(@"Thinking") : @"");
     _twisty.hidden = !_reasoningSteps.count;
     _thinkRow.enabled = _reasoningSteps.count > 0;
@@ -202,7 +173,6 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
     _thinkRow.isAccessibilityElement = YES;
     _thinkRow.accessibilityTraits = _reasoningSteps.count ? UIAccessibilityTraitButton : UIAccessibilityTraitStaticText;
     _thinkRow.hidden = ![self showsThinkRow];
-    _dots.hidden = ![self showsDots];
     _cutNote.text = _cutNoteText;
     _cutNote.hidden = !(_state == CGXAnswerCut && !_continueAvailable);
     _continue.hidden = !(_state == CGXAnswerCut && _continueAvailable);
@@ -237,13 +207,26 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
         _cursorOn = YES;
         _blink = [NSTimer scheduledTimerWithTimeInterval:.5 target:self selector:@selector(blinkTick) userInfo:nil repeats:YES];
     } else if (!wantBlink && _blink) { [_blink invalidate]; _blink = nil; }
-    BOOL wantDots = [self showsDots] && self.window;
-    for (NSUInteger i = 0; i < _dots.subviews.count; i++) {
-        UIView *d = [_dots.subviews objectAtIndex:i];
-        [d.layer removeAllAnimations];
-        d.alpha = .3; d.transform = CGAffineTransformMakeScale(.8, .8);
-        if (wantDots) [UIView animateWithDuration:.48 delay:.2 * i options:UIViewAnimationOptionRepeat | UIViewAnimationOptionAutoreverse | UIViewAnimationOptionCurveEaseInOut animations:^{ d.alpha = 1; d.transform = CGAffineTransformIdentity; } completion:nil];
-    }
+    [self setShimmer:_state == CGXAnswerThinking && self.window];
+}
+// A light band runs over the "Thinking" label (the lock screen's "slide to unlock"):
+// a gradient mask whose locations move from left to right. QuartzCore is not linked,
+// so its classes are looked up at run time (UIKit loads them).
+- (void)setShimmer:(BOOL)on {
+    if (on == _shimmering && (!on || _thinkLabel.layer.mask)) { if (on) _thinkLabel.layer.mask.frame = CGRectInset(_thinkLabel.bounds, -2, -4); return; }
+    _shimmering = on;
+    if (!on) { _thinkLabel.layer.mask = nil; return; }
+    CAGradientLayer *m = [NSClassFromString(@"CAGradientLayer") layer];
+    m.startPoint = CGPointMake(0, .5); m.endPoint = CGPointMake(1, .5);
+    m.colors = [NSArray arrayWithObjects:(id)CGXHexA(0, .4).CGColor, (id)CGXHexA(0, 1).CGColor, (id)CGXHexA(0, .4).CGColor, nil];
+    m.locations = [NSArray arrayWithObjects:[NSNumber numberWithFloat:-.4], [NSNumber numberWithFloat:-.2], [NSNumber numberWithFloat:0], nil];
+    m.frame = CGRectInset(_thinkLabel.bounds, -2, -4);
+    CABasicAnimation *a = [NSClassFromString(@"CABasicAnimation") animationWithKeyPath:@"locations"];
+    a.fromValue = m.locations;
+    a.toValue = [NSArray arrayWithObjects:[NSNumber numberWithFloat:1], [NSNumber numberWithFloat:1.2], [NSNumber numberWithFloat:1.4], nil];
+    a.duration = 1.7; a.repeatCount = HUGE_VALF;
+    [m addAnimation:a forKey:@"shimmer"];
+    _thinkLabel.layer.mask = m;
 }
 - (void)removeFromSuperview { [_blink invalidate]; _blink = nil; [super removeFromSuperview]; }
 - (void)blinkTick {
@@ -265,13 +248,10 @@ static CGFloat CGXViewHeight(UIView *v, CGFloat width) {
     CGFloat colX = floor((width - colW) / 2);
     CGFloat margin = pad ? 22 : 10, padX = pad ? 16 : 12;
     CGFloat cardX = colX + margin, cardW = colW - margin * 2, x = cardX + padX, w = cardW - padX * 2, y = pad ? 12 : 9;
-    if (apply) { _icon.frame = CGRectMake(x, y, 16, 16); _who.frame = CGRectMake(x + 22, y, w - 22, 16); }
-    y += 16 + 4;
     if ([self showsThinkRow]) {
-        y -= 2;
-        CGFloat rowH = 3 + 16 + 3, lampW = _thinkLamp.hidden ? 0 : 13;
+        CGFloat rowH = 3 + 16 + 3;
         CGFloat tw = ceil([_thinkLabel.text sizeWithFont:_thinkLabel.font].width);
-        tw = MIN(tw, w - lampW - 14);
+        tw = MIN(tw, w - 14);
         CGFloat stepsH = 0;
         if (_reasoningExpanded) {
             stepsH = 10;
@@ -286,14 +266,14 @@ static CGFloat CGXViewHeight(UIView *v, CGFloat width) {
         }
         if (apply) {
             _thinkRow.frame = CGRectMake(x, y, w, rowH + stepsH);
-            _thinkLamp.center = CGPointMake(4, 3 + 9);
-            _thinkLabel.frame = CGRectMake(lampW, 3, tw, 16);
-            _twisty.frame = CGRectMake(lampW + tw + 2, 3 + 4, 10, 10);
+            _thinkLabel.frame = CGRectMake(0, 3, tw, 16);
+            if (_shimmering) _thinkLabel.layer.mask.frame = CGRectInset(_thinkLabel.bounds, -2, -4);
+            _twisty.frame = CGRectMake(tw + 2, 3 + 4, 10, 10);
             _steps.frame = CGRectMake(0, rowH, w, stepsH);
         }
-        y += rowH + stepsH + 6;
+        // While thinking there is nothing under the row yet.
+        y += rowH + stepsH + ([self showsBody] || _partViews.count ? 6 : 0);
     }
-    if ([self showsDots]) { if (apply) _dots.frame = CGRectMake(x, y + 2, 40, 12); y += 16; }
     if ([self showsBody] && [self usesMarkdown]) {
         _md.markdown = _text ? _text : @"";
         _md.showsCursor = _state == CGXAnswerStreaming;
@@ -323,6 +303,8 @@ static CGFloat CGXViewHeight(UIView *v, CGFloat width) {
     BOOL bar = [self showsBar];
     _bar.hidden = !bar;
     CGFloat bh = [CGXActionBar height] - 1;
+    // The strip closes the card; its first glyph sits under the text.
+    if (apply) _bar.leading = MAX(0, padX - 1 - floor(([CGXActionBar buttonWidth] - 16) / 2));
     if (bar) { if (apply) _bar.frame = CGRectMake(cardX + 1, y + (pad ? 12 : 9), cardW - 2, bh); y += (pad ? 12 : 9) + bh + 1; }
     else y += (pad ? 12 : 10);
     return y + (pad ? 14 : 12);
@@ -330,7 +312,7 @@ static CGFloat CGXViewHeight(UIView *v, CGFloat width) {
 
 - (CGFloat)heightForWidth:(CGFloat)width { return [self layoutForWidth:width apply:NO]; }
 - (CGSize)sizeThatFits:(CGSize)size { CGFloat w = size.width > 0 ? size.width : 320; return CGSizeMake(w, [self heightForWidth:w]); }
-- (void)layoutSubviews { [super layoutSubviews]; if (_dying) return; [self updateCardBackground]; [self layoutForWidth:self.bounds.size.width apply:YES]; }
+- (void)layoutSubviews { [super layoutSubviews]; if (_dying) return; [self layoutForWidth:self.bounds.size.width apply:YES]; [self updateCardBackground]; }
 
 // The card is a stretchable image, not drawRect: a long answer's card can be
 // taller than the iPhone 5 GPU texture limit, where a drawn layer is not shown.

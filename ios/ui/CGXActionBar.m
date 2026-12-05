@@ -2,7 +2,7 @@
 #import "CGXTheme.h"
 #import "CGXGlyph.h"
 
-@interface CGXActionBar () { NSMutableArray *_buttons; UIButton *_sources, *_pager; UIImageView *_bg; }
+@interface CGXActionBar () { NSMutableArray *_buttons; UIButton *_sources, *_pager; UIImageView *_bg; CGFloat _leading; }
 @end
 
 @implementation CGXActionBar
@@ -10,6 +10,9 @@
 @synthesize actions = _actions, sourcesCount = _sourcesCount, pagerIndex = _pagerIndex, pagerCount = _pagerCount, speaking = _speaking, delegate = _delegate;
 
 + (CGFloat)height { return CGXIsPad() ? 40 : 36; }
++ (CGFloat)buttonWidth { return CGXIsPad() ? 36 : 30; }
+- (CGFloat)leading { return _leading; }
+- (void)setLeading:(CGFloat)v { if (_leading == v) return; _leading = v; [self setNeedsLayout]; }
 
 + (UIImage *)pressedImage {
     return [CGXTheme imageForKey:@"actionbar-pressed" size:CGSizeMake(4, 4) capInsets:UIEdgeInsetsMake(1, 1, 1, 1) drawing:^(CGContextRef ctx, CGRect r) {
@@ -106,11 +109,11 @@
 - (void)layoutSubviews {
     [super layoutSubviews];
     [self applyTitles:NO];
-    CGFloat bw = CGXIsPad() ? 44 : 34;
-    CGFloat need = _buttons.count * bw + (_sources.hidden ? 0 : [self sourcesWidth]) + (_pager.hidden ? 0 : [self pagerWidth] + 6);
+    CGFloat bw = [CGXActionBar buttonWidth];
+    CGFloat need = _leading + _buttons.count * bw + (_sources.hidden ? 0 : [self sourcesWidth]) + (_pager.hidden ? 0 : [self pagerWidth] + 6);
     if (need > self.bounds.size.width) [self applyTitles:YES];
     _sources.accessibilityLabel = [NSString stringWithFormat:CGXKitL(@"Sources: %lu"), (unsigned long)_sourcesCount];
-    CGFloat x = 0, h = self.bounds.size.height;
+    CGFloat x = _leading, h = self.bounds.size.height;
     _bg.frame = self.bounds;
     for (UIButton *b in _buttons) { b.frame = CGRectMake(x, 1, bw, h - 1); x += bw; }
     CGFloat right = self.bounds.size.width;

@@ -1,5 +1,6 @@
 // CGXAnswerCardView — an assistant answer (app.css .msg.asst .card): white card
-// with the app-icon header, optional expandable reasoning row, body text,
+// without a name (every answer is the assistant's), a reasoning row ("Thinking"
+// shimmers like "slide to unlock" while the answer is prepared; expandable steps), body text,
 // part views (e.g. CGXPartPlaceholderView), cut-off note or "Продолжить ответ",
 // and an CGXActionBar. Long press: system Copy (+ "Выделить" when enabled).
 #import <UIKit/UIKit.h>
@@ -39,7 +40,7 @@ typedef enum {
 @property (nonatomic, assign) CGXAnswerTextMode textMode;
 @property (nonatomic, assign) BOOL copyCodeEnabled;      // "Копировать" on code blocks
 @property (nonatomic, assign) id<CGXCodeBlockViewDelegate> codeDelegate;
-@property (nonatomic, copy) NSString *assistantName;    // "ChatGPT"
+@property (nonatomic, copy) NSString *assistantName;    // "ChatGPT"; VoiceOver only: every answer is the assistant's, so no name is drawn
 @property (nonatomic, assign) BOOL showsReasoning;      // reasoning status row
 @property (nonatomic, copy) NSString *reasoningTitle;   // "Думаю" / "Думал 4 с · искал в интернете"
 @property (nonatomic, copy) NSArray *reasoningSteps;    // NSString list, shown when expanded
