@@ -100,6 +100,9 @@ static const CGFloat kFieldMin = 30, kFieldMax = 118, kSendW = 58;
     CGFloat _lastHeight;
     NSString *_intended; // the text as set or typed (the field's read-back differs at line breaks, see .h)
     BOOL _assigning;     // -setText: in progress: not a user edit
+    int _appliedSendMode; // the CGXSendMode whose images and title _send shows; -1 before the first refresh
+    // Last measured field text (per keystroke refresh and layout both ask): text, width, font → height.
+    NSString *_measuredText; UIFont *_measuredFont; CGFloat _measuredWidth, _measuredHeight;
 }
 @end
 
@@ -208,6 +211,7 @@ static NSArray *CGXGloss4(void) { return [NSArray arrayWithObjects:[NSNumber num
         self.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleTopMargin;
         _placeholder = [CGXKitL(@"Message") copy];
         _trayViews = [[NSMutableArray alloc] init];
+        _appliedSendMode = -1;
 
         _plus = [[UIButton buttonWithType:UIButtonTypeCustom] retain];
         [_plus setBackgroundImage:[CGXComposerView plusImage:NO] forState:UIControlStateNormal];
@@ -313,6 +317,7 @@ static NSArray *CGXGloss4(void) { return [NSArray arrayWithObjects:[NSNumber num
     [_field release]; [_tv release]; [_placeholderLabel release]; [_note release]; [_sendLamp release];
     [_tray release]; [_trayViews release]; [_dictation release];
     [_placeholder release]; [_trayNote release]; [_chipTitle release]; [_chipGlyph release]; [_attachments release]; [_intended release];
+    [_measuredText release]; [_measuredFont release];
     [super dealloc];
 }
 
@@ -372,7 +377,13 @@ static NSArray *CGXGloss4(void) { return [NSArray arrayWithObjects:[NSNumber num
     [self refresh];
 }
 
-- (BOOL)hasContent { return [self.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]].length > 0 || _attachments.count > 0; }
+// Any non-whitespace character: same answer as trimming, without copying a long draft on every keystroke.
+- (BOOL)hasContent {
+    if (_attachments.count > 0) return YES;
+    static NSCharacterSet *visible = nil;
+    if (!visible) visible = [[[NSCharacterSet whitespaceAndNewlineCharacterSet] invertedSet] retain];
+    return [self.text rangeOfCharacterFromSet:visible].location != NSNotFound;
+}
 
 - (CGXSendMode)sendMode {
     if (_streaming && _stopAvailable) return CGXSendModeStop;
@@ -422,18 +433,23 @@ static NSArray *CGXGloss4(void) { return [NSArray arrayWithObjects:[NSNumber num
     _placeholderLabel.hidden = self.text.length > 0;
     CGXSendMode m = [self sendMode];
     BOOL red = m == CGXSendModeStop;
-    [_send setBackgroundImage:[CGXComposerView sendImage:red pressed:NO] forState:UIControlStateNormal];
-    [_send setBackgroundImage:[CGXComposerView sendImage:red pressed:YES] forState:UIControlStateHighlighted];
-    [_send setTitleShadowColor:CGXHexA(red ? 0x500000 : 0x003c19, .55) forState:UIControlStateNormal];
-    if (m == CGXSendModeSend) {
-        [_send setImage:nil forState:UIControlStateNormal];
-        [_send setTitle:CGXKitL(@"Send (short composer title)") forState:UIControlStateNormal]; // ru «Отпр.» fits 58 pt; VoiceOver keeps the full word
-        _send.accessibilityLabel = CGXKitL(@"Send");
-    } else {
-        [_send setTitle:nil forState:UIControlStateNormal];
-        [_send setImage:[CGXGlyph imageNamed:(red ? @"stop" : @"voice") size:(red ? 14 : 20) color:[UIColor whiteColor]] forState:UIControlStateNormal];
-        _send.accessibilityLabel = red ? CGXKitL(@"Stop") : CGXKitL(@"Voice conversation");
+    // The button's images and title depend only on the mode: re-applying them on every keystroke
+    // relaid the button out each time.
+    if ((int)m != _appliedSendMode) {
+        _appliedSendMode = (int)m;
+        [_send setBackgroundImage:[CGXComposerView sendImage:red pressed:NO] forState:UIControlStateNormal];
+        [_send setBackgroundImage:[CGXComposerView sendImage:red pressed:YES] forState:UIControlStateHighlighted];
+        [_send setTitleShadowColor:CGXHexA(red ? 0x500000 : 0x003c19, .55) forState:UIControlStateNormal];
+        if (m == CGXSendModeSend) {
+            [_send setImage:nil forState:UIControlStateNormal];
+            [_send setTitle:CGXKitL(@"Send (short composer title)") forState:UIControlStateNormal]; // ru «Отпр.» fits 58 pt; VoiceOver keeps the full word
+        } else {
+            [_send setTitle:nil forState:UIControlStateNormal];
+            [_send setImage:[CGXGlyph imageNamed:(red ? @"stop" : @"voice") size:(red ? 14 : 20) color:[UIColor whiteColor]] forState:UIControlStateNormal];
+        }
     }
+    // The label is set every time: the owner may have replaced it since (CGXApplyControlAccessibility).
+    _send.accessibilityLabel = m == CGXSendModeSend ? CGXKitL(@"Send") : (red ? CGXKitL(@"Stop") : CGXKitL(@"Voice conversation"));
     BOOL enabled = [self sendEnabled];
     _send.enabled = enabled;
     _send.alpha = enabled ? 1 : .5;
@@ -460,7 +476,15 @@ static NSArray *CGXGloss4(void) { return [NSArray arrayWithObjects:[NSNumber num
     CGFloat tw = [self fieldWidthForWidth:width] - 2 - 12 - [self textRightPad];
     NSString *t = self.text; t = t.length ? t : @"M"; // the intended text: its lines are the ones shown
     if ([t hasSuffix:@"\n"]) t = [t stringByAppendingString:@"M"];
-    CGFloat th = ceil([t sizeWithFont:CGXTextViewFont(_tv.font) constrainedToSize:CGSizeMake(tw, 10000) lineBreakMode:NSLineBreakByWordWrapping].height);
+    UIFont *font = CGXTextViewFont(_tv.font);
+    CGFloat th;
+    if (_measuredText && tw == _measuredWidth && [font isEqual:_measuredFont] && [t isEqualToString:_measuredText]) th = _measuredHeight;
+    else {
+        th = ceil([t sizeWithFont:font constrainedToSize:CGSizeMake(tw, 10000) lineBreakMode:NSLineBreakByWordWrapping].height);
+        [_measuredText release]; _measuredText = [t copy];
+        [_measuredFont release]; _measuredFont = [font retain];
+        _measuredWidth = tw; _measuredHeight = th;
+    }
     return MIN(kFieldMax, MAX(kFieldMin, th + 11)) + 2;
 }
 

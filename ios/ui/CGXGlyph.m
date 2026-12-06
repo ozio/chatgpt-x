@@ -232,11 +232,21 @@ static CGPathRef CGXCreateElementPath(const CGXGlyphElement *e) {
 
 + (UIImage *)imageNamed:(NSString *)name size:(CGFloat)size color:(UIColor *)color {
     if (!color) color = [UIColor whiteColor];
+    // Front cache keyed by the objects themselves (UIColor compares by value): a cell configure
+    // asks for many glyphs, and the formatted string key below costs a colour read and a float
+    // format each time. A miss falls through to the string-keyed theme cache (same images).
+    static NSMutableDictionary *fast = nil;
+    if (!fast) fast = [[NSMutableDictionary alloc] init];
+    NSArray *fastKey = name ? [NSArray arrayWithObjects:[[name copy] autorelease], [NSNumber numberWithDouble:size], color, nil] : nil;
+    UIImage *hit = fastKey ? [fast objectForKey:fastKey] : nil;
+    if (hit) return hit;
     NSString *key = [NSString stringWithFormat:@"glyph-%@-%g-%@", name, size, [self keyForColor:color]];
-    return [CGXTheme imageForKey:key size:CGSizeMake(size, size) capInsets:UIEdgeInsetsZero drawing:^(CGContextRef ctx, CGRect r) {
+    UIImage *img = [CGXTheme imageForKey:key size:CGSizeMake(size, size) capInsets:UIEdgeInsetsZero drawing:^(CGContextRef ctx, CGRect r) {
         (void)ctx;
         [CGXGlyph drawGlyph:name inRect:r color:color];
     }];
+    if (img && fastKey) { if (fast.count >= 1024) [fast removeAllObjects]; [fast setObject:img forKey:fastKey]; }
+    return img;
 }
 
 + (UIImage *)tileNamed:(NSString *)name color:(CGXTileColor)color size:(CGFloat)size {

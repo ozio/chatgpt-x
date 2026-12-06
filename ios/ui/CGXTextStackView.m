@@ -2,7 +2,8 @@
 
 static const NSUInteger CGXChunkSoft = 700, CGXChunkHard = 1200;
 
-@interface CGXTextStackView () { NSAttributedString *_text; NSMutableArray *_labels; NSArray *_chunks; BOOL _dying; }
+// _heights: width (NSNumber) → per-chunk heights (NSArray of NSNumber), for the current text only.
+@interface CGXTextStackView () { NSAttributedString *_text; NSMutableArray *_labels; NSArray *_chunks; NSMutableDictionary *_heights; BOOL _dying; }
 @end
 
 @implementation CGXTextStackView
@@ -43,13 +44,14 @@ static const NSUInteger CGXChunkSoft = 700, CGXChunkHard = 1200;
     }
     return self;
 }
-- (void)dealloc { _dying = YES; [_text release]; [_labels release]; [_chunks release]; [super dealloc]; }
+- (void)dealloc { _dying = YES; [_text release]; [_labels release]; [_chunks release]; [_heights release]; [super dealloc]; }
 
 - (NSAttributedString *)attributedText { return _text; }
 - (void)setAttributedText:(NSAttributedString *)t {
     if (t == _text || [t isEqualToAttributedString:_text]) return;
     [_text release]; _text = [t copy];
     [_chunks release]; _chunks = [[CGXTextStackView chunksOfAttributedString:_text] retain];
+    [_heights removeAllObjects];
     while (_labels.count < _chunks.count) {
         UILabel *l = [[[UILabel alloc] initWithFrame:CGRectZero] autorelease];
         l.backgroundColor = [UIColor clearColor];
@@ -76,10 +78,25 @@ static CGFloat CGXChunkHeight(NSAttributedString *s, CGFloat w) {
 // few points beyond the measured width; the text still wraps where it was measured.
 static const CGFloat CGXLabelSlack = 4;
 
+// Measured chunk heights for width w, cached until the text changes (a cell asks for its
+// height and then lays out at the same width, often several times per pass).
+- (NSArray *)chunkHeightsForWidth:(CGFloat)w {
+    NSNumber *key = [NSNumber numberWithDouble:w];
+    NSArray *hs = [_heights objectForKey:key];
+    if (hs) return hs;
+    NSMutableArray *m = [NSMutableArray arrayWithCapacity:_chunks.count];
+    for (NSAttributedString *c in _chunks) [m addObject:[NSNumber numberWithDouble:CGXChunkHeight(c, w)]];
+    if (!_heights) _heights = [[NSMutableDictionary alloc] init];
+    if (_heights.count >= 4) [_heights removeAllObjects]; // a few widths (rotation, iPad split) at most
+    [_heights setObject:m forKey:key];
+    return m;
+}
+
 - (CGFloat)layout:(CGFloat)w apply:(BOOL)apply {
     CGFloat y = 0;
+    NSArray *hs = [self chunkHeightsForWidth:w];
     for (NSUInteger i = 0; i < _chunks.count; i++) {
-        CGFloat h = CGXChunkHeight([_chunks objectAtIndex:i], w);
+        CGFloat h = (CGFloat)[[hs objectAtIndex:i] doubleValue];
         if (apply) [[_labels objectAtIndex:i] setFrame:CGRectMake(0, y, w + CGXLabelSlack, h)];
         y += h;
     }

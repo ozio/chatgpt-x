@@ -200,22 +200,32 @@ static UIImage *CGXVIconImage(NSString *name, CGFloat size, UIColor *color) {
     NSString *align, *justify;
     id handler;
     BOOL checked;
+    // Measurements, memoised for the item's life: an item is rebuilt (new object) on every
+    // render, reload, script invoke and theme or text-size change, so nothing here goes stale.
+    // Layout asked each nested item again at every level above it (stack heights inside row
+    // heights inside the card's), each time re-measuring its text.
+    CGFloat textW;               // natural width of `text` (CGXVTextWidth), -1 until measured
+    CGFloat natMax, nat;         // CGXVNatural(max) for the last max, natMax -1 until measured
+    CGFloat hW[2], hH[2];        // CGXVHeight for the last two widths, hW -1 until measured
+    NSUInteger hNext;
 }
 @end
 @implementation CGXVItem
-- (id)init { if ((self = [super init])) { kids = [[NSMutableArray alloc] init]; fixedW = fixedH = pctW = pctH = -1; stretch = YES; } return self; }
+- (id)init { if ((self = [super init])) { kids = [[NSMutableArray alloc] init]; fixedW = fixedH = pctW = pctH = -1; stretch = YES; textW = natMax = -1; hW[0] = hW[1] = -1; } return self; }
 - (void)dealloc { [props release]; [kids release]; [view release]; [bar release]; [text release]; [align release]; [justify release]; [handler release]; [super dealloc]; }
 @end
 
-@interface CGXVBoxView : UIView { @public NSString *radiusToken; } @end
+// A box's radius and clipping are applied by CGXVPlace, which knows its frame and children.
+@interface CGXVBoxView : UIView { @public NSString *radiusToken; BOOL wantsClip; } @end
 @implementation CGXVBoxView
 - (void)dealloc { [radiusToken release]; [super dealloc]; }
-- (void)layoutSubviews { [super layoutSubviews]; if (radiusToken) self.layer.cornerRadius = CGXVRadius(radiusToken, self.bounds.size.width, self.bounds.size.height); }
 @end
 
 static CGFloat CGXVTextHeight(NSAttributedString *s, CGFloat w) { return s.length ? ceil([s boundingRectWithSize:CGSizeMake(MAX(1, w), 100000) options:NSStringDrawingUsesLineFragmentOrigin context:nil].size.height) : 0; }
 // UILabel on iOS 6 breaks a line a little earlier than this measures: keep some slack.
 static CGFloat CGXVTextWidth(NSAttributedString *s) { return s.length ? ceil([s boundingRectWithSize:CGSizeMake(100000, 100000) options:NSStringDrawingUsesLineFragmentOrigin context:nil].size.width) + 4 : 0; }
+
+static CGFloat CGXVTextWidthOf(CGXVItem *it) { if (it->textW < 0) it->textW = CGXVTextWidth(it->text); return it->textW; }
 
 static CGFloat CGXVNatural(CGXVItem *it, CGFloat max);
 static CGFloat CGXVHeight(CGXVItem *it, CGFloat w);
@@ -254,18 +264,25 @@ static void CGXVRowWidths(CGXVItem *row, CGFloat inner, CGFloat *out) {
     for (NSUInteger i = 0; i < n; i++) if (out[i] < 0) { CGXVItem *k = row->kids[i]; out[i] = weights > 0 ? floor(left * (k->flex > 0 ? k->flex : 1) / weights) : 0; }
 }
 
+static CGFloat CGXVNaturalMeasure(CGXVItem *it, CGFloat max);
 static CGFloat CGXVNatural(CGXVItem *it, CGFloat max) {
     if (max <= 0) return 0;
     if (it->fixedW >= 0) return MIN(it->fixedW, max);
+    if (it->natMax == max) return it->nat;
+    CGFloat w = CGXVNaturalMeasure(it, max);
+    it->natMax = max; it->nat = w;
+    return w;
+}
+static CGFloat CGXVNaturalMeasure(CGXVItem *it, CGFloat max) {
     CGFloat padH = it->pad.left + it->pad.right, w = 0;
     switch (it->kind) {
-        case CGXVText: return MIN(max, CGXVTextWidth(it->text));
+        case CGXVText: return MIN(max, CGXVTextWidthOf(it));
         case CGXVIcon: return MIN(max, it->iconSize);
         case CGXVSpace: return 0;
         case CGXVLeaf:
             if ([it->view isKindOfClass:[CGXSVGView class]]) return MIN(max, [(CGXSVGView *)it->view preferredWidthForWidth:max]);
             return max;
-        case CGXVPress: return CGXVTrue(it->props[@"block"]) ? max : MIN(max, CGXVTextWidth(it->text) + 34 + ([(UIButton *)it->view imageForState:UIControlStateNormal] ? 22 : 0));
+        case CGXVPress: return CGXVTrue(it->props[@"block"]) ? max : MIN(max, CGXVTextWidthOf(it) + 34 + ([(UIButton *)it->view imageForState:UIControlStateNormal] ? 22 : 0));
         case CGXVStack:
             for (CGXVItem *k in it->kids) w = MAX(w, k->pctW >= 0 ? 0 : CGXVNatural(k, max - padH));
             return MIN(max, w + padH);
@@ -277,8 +294,17 @@ static CGFloat CGXVNatural(CGXVItem *it, CGFloat max) {
     }
 }
 
+static CGFloat CGXVHeightMeasure(CGXVItem *it, CGFloat w);
 static CGFloat CGXVHeight(CGXVItem *it, CGFloat w) {
     if (it->fixedH >= 0) return it->fixedH;
+    if (it->hW[0] == w) return it->hH[0];
+    if (it->hW[1] == w) return it->hH[1];
+    CGFloat h = CGXVHeightMeasure(it, w);
+    NSUInteger i = it->hNext; it->hNext = 1 - i;
+    it->hW[i] = w; it->hH[i] = h;
+    return h;
+}
+static CGFloat CGXVHeightMeasure(CGXVItem *it, CGFloat w) {
     CGFloat inner = MAX(0, w - it->pad.left - it->pad.right), h = 0;
     switch (it->kind) {
         case CGXVText: h = CGXVTextHeight(it->text, inner); break;
@@ -373,10 +399,53 @@ static void CGXVLayoutInside(CGXVItem *it, CGFloat w, CGFloat h) {
     }
 }
 
+// Does anything under `it` (frames relative to the box at `origin`) reach outside the box's
+// rounded rect of radius r? Plain containers (clear, unbordered, unclipped boxes) are looked
+// through to their children; anything else counts by its frame.
+static BOOL CGXVRectInRounded(CGRect f, CGFloat w, CGFloat h, CGFloat r) {
+    if (f.origin.x < 0 || f.origin.y < 0 || CGRectGetMaxX(f) > w || CGRectGetMaxY(f) > h) return NO;
+    CGFloat xs[2] = {f.origin.x, CGRectGetMaxX(f)}, ys[2] = {f.origin.y, CGRectGetMaxY(f)};
+    for (int a = 0; a < 2; a++) for (int b = 0; b < 2; b++) {
+        CGFloat cx = a ? w - r : r, cy = b ? h - r : r; // the corner arc's centre
+        CGFloat dx = a ? xs[1] - cx : cx - xs[0], dy = b ? ys[1] - cy : cy - ys[0];
+        if (dx > 0 && dy > 0 && dx * dx + dy * dy > r * r + .01f) return NO;
+    }
+    return YES;
+}
+static BOOL CGXVPlainContainer(CGXVItem *it) {
+    if (!(it->kind == CGXVStack || it->kind == CGXVRow || it->kind == CGXVGrid) || ![it->view isKindOfClass:[CGXVBoxView class]]) return NO;
+    UIView *v = it->view;
+    if (v.clipsToBounds || v.layer.borderWidth > 0) return NO;
+    UIColor *bg = v.backgroundColor;
+    return !bg || CGColorGetAlpha(bg.CGColor) == 0;
+}
+static BOOL CGXVChildrenInRounded(CGXVItem *it, CGPoint origin, CGFloat w, CGFloat h, CGFloat r) {
+    if (it->bar && !it->bar.hidden && !CGXVRectInRounded(CGRectOffset(it->bar.frame, origin.x, origin.y), w, h, r)) return NO;
+    for (CGXVItem *k in it->kids) {
+        UIView *v = k->view;
+        if (!v || v.hidden || v.bounds.size.width <= 0 || v.bounds.size.height <= 0) continue;
+        CGRect f = CGRectOffset(v.frame, origin.x, origin.y);
+        if (CGXVPlainContainer(k)) { if (!CGXVChildrenInRounded(k, f.origin, w, h, r)) return NO; }
+        else if (!CGXVRectInRounded(f, w, h, r)) return NO;
+    }
+    return YES;
+}
+
 static void CGXVPlace(CGXVItem *it, CGRect frame) {
-    it->view.frame = frame;
-    [it->view setNeedsLayout];
+    UIView *v = it->view;
+    if (!CGRectEqualToRect(v.frame, frame)) { v.frame = frame; [v setNeedsLayout]; }
     CGXVLayoutInside(it, frame.size.width, frame.size.height);
+    if ([v isKindOfClass:[CGXVBoxView class]]) {
+        // Rounded corners with masksToBounds render the box offscreen on every scroll frame.
+        // The rounded background and border need no clipping; clip only when a child really
+        // reaches into a corner (or past the edge), as "clip" asks.
+        CGXVBoxView *box = (CGXVBoxView *)v;
+        CGFloat r = box->radiusToken ? CGXVRadius(box->radiusToken, frame.size.width, frame.size.height) : 0;
+        CALayer *layer = box.layer;
+        if (layer.cornerRadius != r) layer.cornerRadius = r;
+        BOOL clip = box->wantsClip && (r <= 0 || !CGXVChildrenInRounded(it, CGPointZero, frame.size.width, frame.size.height, r));
+        if (box.clipsToBounds != clip) box.clipsToBounds = clip;
+    }
 }
 
 #pragma mark - View
@@ -387,6 +456,7 @@ static void CGXVPlace(CGXVItem *it, CGRect frame) {
     NSArray *_rendered;
     NSUInteger _count;
     CGFloat _measuredWidth, _measuredHeight;
+    CGFloat _placedWidth; // width the items were last placed at; 0 after a rebuild
     NSMutableArray *_labels, *_markdowns, *_readable;
     NSArray *_choice;
     BOOL _failed, _dying;
@@ -602,7 +672,8 @@ static NSURL *CGXVWebURL(NSString *s) {
     if (card || CGXVTrue(border) || CGXVStr(border).length) { v.layer.borderWidth = card ? 1 : 1 / [UIScreen mainScreen].scale; v.layer.borderColor = (CGXVInk(border, nil) ?: [CGXTheme cardStrokeColor]).CGColor; }
     id radius = p[@"radius"] ?: (card ? @"lg" : nil);
     if (radius) { v->radiusToken = [([radius isKindOfClass:[NSString class]] ? radius : [radius description]) copy]; }
-    v.clipsToBounds = CGXVTrue(p[@"clip"]);
+    v->wantsClip = CGXVTrue(p[@"clip"]);
+    v.clipsToBounds = v->wantsClip; // until CGXVPlace knows whether the children need it
     return v;
 }
 
@@ -897,7 +968,7 @@ static NSURL *CGXVWebURL(NSString *s) {
     if (_root) [_root->view removeFromSuperview];
     [_root release]; _root = nil;
     [_labels removeAllObjects]; [_markdowns removeAllObjects]; [_readable removeAllObjects];
-    _measuredWidth = 0;
+    _measuredWidth = 0; _placedWidth = 0;
 }
 
 - (void)rebuild {
@@ -938,6 +1009,10 @@ static NSURL *CGXVWebURL(NSString *s) {
     if (_dying || !_root) return;
     CGFloat w = self.bounds.size.width, y = 0; NSUInteger n = 0;
     _root->view.frame = self.bounds;
+    // The items depend only on the width: a host that relayouts on every pass (the answer
+    // card) does not re-place the whole tree when the width is the same.
+    if (w == _placedWidth) return;
+    _placedWidth = w;
     for (CGXVItem *k in _root->kids) {
         if (n++) y += [self gapBefore:k];
         CGFloat cw = CGXVWidthIn(k, w, YES), ch = CGXVHeight(k, cw);

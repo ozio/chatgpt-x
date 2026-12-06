@@ -42,10 +42,23 @@ static const CGFloat kGlow = 3;
     [self updatePulse];
 }
 
-- (void)didMoveToWindow { [super didMoveToWindow]; _pulsing = NO; [self updatePulse]; }
+- (void)didMoveToWindow {
+    [super didMoveToWindow];
+    // Restart cleanly: a window change can drop the running animation.
+    if (_pulsing) { _pulsing = NO; [self.layer removeAllAnimations]; self.alpha = 1; }
+    [self updatePulse];
+}
+
+// A hidden lamp must not keep a repeating animation alive (the composer keeps
+// its Busy send lamp hidden except while a message is being prepared).
+- (void)setHidden:(BOOL)hidden {
+    if (hidden == self.hidden) return;
+    [super setHidden:hidden];
+    [self updatePulse];
+}
 
 - (void)updatePulse {
-    BOOL want = _state == CGXLampBusy && self.window != nil;
+    BOOL want = _state == CGXLampBusy && self.window != nil && !self.hidden;
     if (want == _pulsing) return;
     _pulsing = want;
     [self.layer removeAllAnimations];

@@ -66,10 +66,21 @@
 - (UIImage *)favicons {
     NSUInteger count = MIN((NSUInteger)3,_sourceIcons.count);
     if (!count) return [CGXGlyph imageNamed:@"link" size:16 color:[CGXTheme answerSecondaryColor]];
+    // Cached by the icon set and stroke colour: every rebuild (reused cell, theme, speaking) asked
+    // for the same composite again. UIImage keys compare by identity; a few sets are on screen at once.
+    static NSMutableDictionary *cache = nil;
+    if (!cache) cache = [[NSMutableDictionary alloc] init];
+    UIColor *stroke = [CGXTheme cardStrokeColor];
+    NSMutableArray *key = [NSMutableArray arrayWithObject:(stroke ? stroke : (id)[NSNull null])];
+    for (NSUInteger i=0;i<count;i++) [key addObject:_sourceIcons[i]];
+    UIImage *cached = [cache objectForKey:key];
+    if (cached) return cached;
     UIGraphicsBeginImageContextWithOptions(CGSizeMake(26,16),NO,0);
     CGContextRef ctx = UIGraphicsGetCurrentContext();
     for (NSUInteger i=0;i<count;i++) { CGRect r=CGRectMake(i*5,0,16,16); CGPathRef p=CGXCreateRoundedRectPath(r,4); CGContextSaveGState(ctx); CGContextAddPath(ctx,p); CGContextClip(ctx); [[UIColor whiteColor]setFill]; CGContextFillRect(ctx,r); [_sourceIcons[i] drawInRect:CGRectInset(r,1,1)]; CGContextRestoreGState(ctx); CGContextAddPath(ctx,p); CGContextSetStrokeColorWithColor(ctx,[CGXTheme cardStrokeColor].CGColor); CGContextSetLineWidth(ctx,.5); CGContextStrokePath(ctx); CGPathRelease(p); }
-    UIImage *image=UIGraphicsGetImageFromCurrentImageContext(); UIGraphicsEndImageContext(); return image;
+    UIImage *image=UIGraphicsGetImageFromCurrentImageContext(); UIGraphicsEndImageContext();
+    if (image) { if (cache.count >= 24) [cache removeAllObjects]; [cache setObject:image forKey:[[key copy] autorelease]]; }
+    return image;
 }
 
 - (void)rebuild {
