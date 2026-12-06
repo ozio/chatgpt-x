@@ -59,6 +59,8 @@ typedef void (^CGXVisualImageLoader)(NSURL *url, CGFloat maxPixels, CGXVisualIma
 - (CGFloat)heightForWidth:(CGFloat)width;
 - (NSString *)readableText; // the visible text in reading order (VoiceOver, tests)
 - (void)reload;             // re-render after text size or appearance changes
+// The picture under a view that -hitTest: found (a long press), or nil: {image, full, title, view}.
+- (NSDictionary *)pictureForView:(UIView *)view;
 + (void)setImageLoader:(CGXVisualImageLoader)loader;
 + (CGXVisualImageLoader)imageLoader;
 // A Cite pill starts with its first source's site icon when the app installs a provider:

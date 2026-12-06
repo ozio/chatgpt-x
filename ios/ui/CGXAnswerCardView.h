@@ -39,6 +39,10 @@ typedef enum {
 - (void)answerCard:(CGXAnswerCardView *)card didSelectImage:(UIImage *)image fullURL:(NSURL *)fullURL title:(NSString *)title;
 // A picture of a group in the text: CGXMarkdownView's markdownView:didSelectPictures:index:.
 - (void)answerCard:(CGXAnswerCardView *)card didSelectPictures:(NSArray *)items index:(NSUInteger)index;
+// A long press on a picture (in the text or the visual answer), instead of the Copy callout:
+// its actions. picture: CGXMarkdownView's -pictureForView: ({image, full, title,
+// attribution, page, view}).
+- (void)answerCard:(CGXAnswerCardView *)card didLongPressPicture:(NSDictionary *)picture;
 @end
 
 @interface CGXAnswerCardView : UIView

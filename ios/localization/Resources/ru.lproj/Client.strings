@@ -3176,5 +3176,23 @@
 	<string>Сервис прервал ответ</string>
 	<key>The answer stopped before the end</key>
 	<string>Ответ остановился раньше конца</string>
+	<key>Save to Photos</key>
+	<string>Сохранить в «Фото»</string>
+	<key>Copy</key>
+	<string>Копировать</string>
+	<key>Share…</key>
+	<string>Поделиться…</string>
+	<key>Open Source Page</key>
+	<string>Открыть страницу источника</string>
+	<key>Loading the picture…</key>
+	<string>Загружаю картинку…</string>
+	<key>The full-size picture could not be loaded.</key>
+	<string>Не удалось загрузить картинку в полном размере.</string>
+	<key>ChatGPT X may not save to Photos. Allow it in Settings, Privacy, Photos.</key>
+	<string>ChatGPT X не может сохранять в «Фото». Разрешите это в Настройках: Приватность, Фото.</string>
+	<key>Saved to Photos</key>
+	<string>Сохранено в «Фото»</string>
+	<key>The picture could not be saved to Photos.</key>
+	<string>Не удалось сохранить картинку в «Фото».</string>
 </dict>
 </plist>

@@ -1213,6 +1213,16 @@ typedef enum { CGXVPending = 0, CGXVResolved, CGXVFailed } CGXVResolution;
     if (f->title.length) [_readable addObject:f->title];
     return it;
 }
+- (NSDictionary *)pictureForView:(UIView *)v {
+    while (v && v != self && ![v isKindOfClass:[CGXVImageFrame class]]) v = v.superview;
+    if (![v isKindOfClass:[CGXVImageFrame class]]) return nil;
+    CGXVImageFrame *f = (CGXVImageFrame *)v;
+    if (!f->image || !f->interactive) return nil;
+    NSMutableDictionary *d = [NSMutableDictionary dictionaryWithObjectsAndKeys:f->image, @"image", f, @"view", nil];
+    if (f->fullURL) [d setObject:f->fullURL forKey:@"full"];
+    if (f->title.length) [d setObject:f->title forKey:@"title"];
+    return d;
+}
 - (void)imageTapped:(CGXVImageFrame *)f {
     if (!f->image || !f->interactive) return;
     if ([_delegate respondsToSelector:@selector(visualAnswerView:didSelectImage:fullURL:title:)]) [_delegate visualAnswerView:self didSelectImage:f->image fullURL:f->fullURL title:f->title];

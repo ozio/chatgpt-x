@@ -17,6 +17,8 @@
 - (void)imageViewerDidTapSave:(CGXImageViewerController *)viewer;
 - (void)imageViewerDidTapShare:(CGXImageViewerController *)viewer;
 - (void)imageViewerDidTapEdit:(CGXImageViewerController *)viewer;
+- (void)imageViewerDidTapCopy:(CGXImageViewerController *)viewer;
+- (void)imageViewer:(CGXImageViewerController *)viewer didTapPage:(NSURL *)page; // "Open Source Page"
 - (void)imageViewerDidFinish:(CGXImageViewerController *)viewer; // without it the viewer dismisses itself
 @end
 
@@ -25,6 +27,15 @@
 @property (nonatomic, retain) UIImage *image;
 @property (nonatomic, copy) NSString *caption;
 @property (nonatomic, assign) BOOL saveAvailable, shareAvailable, editAvailable; // save/share YES by default
+@property (nonatomic, assign) BOOL copyAvailable; // NO by default
+// The picture shown first is only a preview (an answer's thumbnail): Save, Copy and Share are
+// offered once the original has come through -setImage: or -setImage:forItemAtIndex:, never
+// for the preview alone. An item that is already the original carries "original": @YES.
+@property (nonatomic, assign) BOOL previewOnly;
+@property (nonatomic, readonly) BOOL originalShown; // the shown picture is one the actions may export
+// The page the picture comes from (an item's "page" in a group): "Open Source Page" in the
+// action sheet, with the delegate's imageViewer:didTapPage:.
+@property (nonatomic, retain) NSURL *pageURL;
 @property (nonatomic, assign) BOOL barsHidden;
 @property (nonatomic, assign) id<CGXImageViewerControllerDelegate> delegate;
 - (void)setBarsHidden:(BOOL)hidden animated:(BOOL)animated;
@@ -35,7 +46,7 @@
 - (void)hideHUD;
 // A group of pictures: a swipe sideways (when not zoomed) or the arrows in the bottom bar move
 // between them, the title shows "2 of 5" and the caption the picture's title and source.
-// items: {image (UIImage shown at once, optional), title, attribution, view (its place behind)}. Setting items shows
+// items: {image (UIImage shown at once, optional), title, attribution, page (NSURL), original, view (its place behind)}. Setting items shows
 // items[index]; -loadItem (if set) is asked for each picture shown and answers through
 // -setImage:forItemAtIndex:, which ignores a picture that is no longer shown.
 @property (nonatomic, copy) NSArray *items;

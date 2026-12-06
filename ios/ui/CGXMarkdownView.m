@@ -424,7 +424,7 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
 
 @interface CGXMDPictureFrame : UIControl {
 @public
-    NSURL *url, *fullURL, *link; NSString *title, *attribution; UIImage *image; BOOL failed, requested, settled;
+    NSURL *url, *fullURL, *link, *page; NSString *title, *attribution; UIImage *image; BOOL failed, requested, settled;
 }
 @end
 @implementation CGXMDPictureFrame
@@ -432,7 +432,7 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
     if ((self = [super initWithFrame:frame])) { self.opaque = NO; self.backgroundColor = [UIColor clearColor]; self.contentMode = UIViewContentModeRedraw; self.isAccessibilityElement = YES; }
     return self;
 }
-- (void)dealloc { [url release]; [fullURL release]; [link release]; [title release]; [attribution release]; [image release]; [super dealloc]; }
+- (void)dealloc { [url release]; [fullURL release]; [link release]; [page release]; [title release]; [attribution release]; [image release]; [super dealloc]; }
 - (NSString *)accessibilityLabel {
     if (url && !image && !failed) return CGXKitL(@"Loading image");
     if (!image) return title.length ? title : CGXKitL(@"Image unavailable");
@@ -923,12 +923,28 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
         if (g->fullURL) [it setObject:g->fullURL forKey:@"full"];
         if (g->title.length) [it setObject:g->title forKey:@"title"];
         if (g->attribution.length) [it setObject:g->attribution forKey:@"attribution"];
+        if (g->page) [it setObject:g->page forKey:@"page"];
         [it setObject:g forKey:@"view"]; // VoiceOver goes back to it when the viewer closes
         [items addObject:it];
     }
-    if (items.count > 1 && [_linkDelegate respondsToSelector:@selector(markdownView:didSelectPictures:index:)]) { [_linkDelegate markdownView:self didSelectPictures:items index:at]; return; }
+    if (items.count && [_linkDelegate respondsToSelector:@selector(markdownView:didSelectPictures:index:)]) { [_linkDelegate markdownView:self didSelectPictures:items index:at]; return; }
     if (!f->image) return;
     if ([_linkDelegate respondsToSelector:@selector(markdownView:didSelectImage:fullURL:title:)]) [_linkDelegate markdownView:self didSelectImage:f->image fullURL:f->fullURL title:f->title];
+}
+
+// The picture a long press landed on (a view from -hitTest:), for its actions: one that is
+// shown and is not itself a link.
+- (NSDictionary *)pictureForView:(UIView *)v {
+    while (v && v != self && ![v isKindOfClass:[CGXMDPictureFrame class]]) v = v.superview;
+    if (![v isKindOfClass:[CGXMDPictureFrame class]]) return nil;
+    CGXMDPictureFrame *f = (CGXMDPictureFrame *)v;
+    if (f->link || !f->image) return nil;
+    NSMutableDictionary *d = [NSMutableDictionary dictionaryWithObjectsAndKeys:f->image, @"image", f, @"view", nil];
+    if (f->fullURL) [d setObject:f->fullURL forKey:@"full"];
+    if (f->title.length) [d setObject:f->title forKey:@"title"];
+    if (f->attribution.length) [d setObject:f->attribution forKey:@"attribution"];
+    if (f->page) [d setObject:f->page forKey:@"page"];
+    return d;
 }
 
 #pragma mark - Properties
@@ -1012,7 +1028,7 @@ static void CGXMDRedrawLabels(UIView *v) { if ([v isKindOfClass:[CGXMDTextLabel 
         if ([b carousel]) { b->_scroll = [[UIScrollView alloc] initWithFrame:CGRectZero]; b->_scroll.showsVerticalScrollIndicator = NO; b->_scroll.scrollsToTop = NO; b->_scroll.alwaysBounceHorizontal = YES; [b addSubview:b->_scroll]; host = b->_scroll; }
         for (NSDictionary *it in run) {
             CGXMDPictureFrame *f = [[[CGXMDPictureFrame alloc] initWithFrame:CGRectZero] autorelease];
-            f->url = [[it objectForKey:@"thumb"] retain]; f->fullURL = [[it objectForKey:@"full"] retain]; f->link = [[it objectForKey:@"link"] retain];
+            f->url = [[it objectForKey:@"thumb"] retain]; f->fullURL = [[it objectForKey:@"full"] retain]; f->link = [[it objectForKey:@"link"] retain]; f->page = [[it objectForKey:@"page"] retain];
             f->title = [([it objectForKey:@"title"] ?: @"") copy]; f->attribution = [[it objectForKey:@"attribution"] copy];
             [f addTarget:self action:@selector(pictureTapped:) forControlEvents:UIControlEventTouchUpInside];
             [host addSubview:f]; [b->_labels addObject:f];
@@ -1049,6 +1065,8 @@ static void CGXMDRedrawLabels(UIView *v) { if ([v isKindOfClass:[CGXMDTextLabel 
                 if (thumb ?: full) [it setObject:(thumb ?: full) forKey:@"thumb"];
                 if (full ?: thumb) [it setObject:(full ?: thumb) forKey:@"full"];
                 for (NSString *k in @[@"title", @"attribution", @"width", @"height"]) if ([im objectForKey:k]) [it setObject:[im objectForKey:k] forKey:k];
+                NSURL *page = [[im objectForKey:@"page"] isKindOfClass:[NSString class]] ? CGXMDSafeURL([im objectForKey:@"page"], NO) : nil;
+                if (page) [it setObject:page forKey:@"page"];
                 [run addObject:it];
                 if ([[set objectForKey:@"images"] count] == 1) {
                     NSString *t = [im objectForKey:@"title"], *a = [im objectForKey:@"attribution"];

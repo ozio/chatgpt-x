@@ -37,11 +37,11 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
 
 #pragma mark - Markdown
 
-@interface CGXGalleryMarkdownPage () <CGXCodeBlockViewDelegate, CGXAnswerCardViewDelegate> { NSTimer *_stream; CGXAnswerCardView *_streaming; NSUInteger _shown; }
+@interface CGXGalleryMarkdownPage () <CGXCodeBlockViewDelegate, CGXAnswerCardViewDelegate, CGXImageViewerControllerDelegate, UIActionSheetDelegate> { NSTimer *_stream; CGXAnswerCardView *_streaming; NSUInteger _shown; NSDictionary *_pressed; CGXAnswerCardView *_refs; }
 @end
 
 @implementation CGXGalleryMarkdownPage
-- (void)dealloc { [_stream invalidate]; [_streaming release]; [super dealloc]; }
+- (void)dealloc { [_stream invalidate]; [_streaming release]; [_pressed release]; [_refs release]; [super dealloc]; }
 - (void)viewWillDisappear:(BOOL)animated { [super viewWillDisappear:animated]; [_stream invalidate]; _stream = nil; }
 
 - (void)build {
@@ -87,13 +87,14 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
         refs.pillIcons = @[[CGXSourceRowView tileForSource:[CGXSourceItem sourceWithTitle:nil host:@"kazan.travel" URL:nil]], [CGXSourceRowView tileForSource:[CGXSourceItem sourceWithTitle:nil host:@"unesco.org" URL:nil]]];
         NSDictionary *(^img)(NSString *, NSString *, int, int) = ^NSDictionary *(NSString *file, NSString *title, int w, int h) {
             NSString *u = [@"https://gallery.invalid/" stringByAppendingString:file];
-            return @{@"thumb": u, @"full": u, @"title": title, @"attribution": @"kazan.travel", @"width": @(w), @"height": @(h)};
+            return @{@"thumb": u, @"full": u, @"title": title, @"attribution": @"kazan.travel", @"page": @"https://kazan.travel/sights", @"width": @(w), @"height": @(h)};
         };
         refs.pictures = @[@{@"layout": @"bento", @"images": @[img(@"kremlin.png", CGXKitL(@"Kazan Kremlin"), 800, 600), img(@"river.png", CGXKitL(@"The Kazanka river"), 900, 600), img(@"night.png", CGXKitL(@"Kazan at night"), 600, 800)]},
                           @{@"layout": @"inline", @"images": @[img(@"river.png", CGXKitL(@"The Kazanka river"), 1200, 600)]},
                           @{@"layout": @"carousel", @"images": @[img(@"kremlin.png", CGXKitL(@"Kazan Kremlin"), 800, 600), img(@"river.png", CGXKitL(@"The Kazanka river"), 600, 800), img(@"kremlin2.png", CGXKitL(@"Kazan Kremlin"), 1600, 900), img(@"river2.png", CGXKitL(@"The Kazanka river"), 800, 800)]}];
-        refs.delegate = self; [self addView:refs];
+        refs.delegate = self; [self addView:refs]; [_refs release]; _refs = [refs retain];
         [self addNote:CGXKitL(@"A source pill shows the first site's icon and name and how many more; a tap opens that group's sources. Search pictures sit where the answer puts them: a grid, one picture with its caption, a carousel that scrolls sideways. A picture that does not load keeps its place.")];
+        [self addNote:CGXKitL(@"A long press on a picture offers Open, Save to Photos, Copy, Share and the page it comes from. The viewer offers Save, Copy and Share once the full-size picture has loaded, never for the thumbnail alone.")];
         [self addCaption:CGXKitL(@"Markdown pictures")];
         CGXAnswerCardView *md = CGXCard([NSString stringWithFormat:@"![%@](https://gallery.invalid/kremlin.png)![%@](https://gallery.invalid/river.png)\n\n[![%@](https://gallery.invalid/night.png)](https://kazan.travel)\n\n![%@](http://gallery.invalid/plain.png)",
             CGXKitL(@"Kazan Kremlin"), CGXKitL(@"The Kazanka river"), CGXKitL(@"Kazan at night"), CGXKitL(@"A picture over plain http is not loaded")]);
@@ -149,11 +150,52 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
 - (void)answerCard:(CGXAnswerCardView *)card didSelectPictures:(NSArray *)items index:(NSUInteger)index {
     UINavigationController *nav = [CGXImageViewerController navigationControllerWithImage:[[items objectAtIndex:index] objectForKey:@"image"] caption:nil delegate:nil];
     CGXImageViewerController *v = (CGXImageViewerController *)nav.topViewController;
-    v.saveAvailable = v.shareAvailable = NO;
+    v.copyAvailable = YES; v.previewOnly = YES; v.delegate = self;
     CGXVisualImageLoader load = [CGXVisualAnswerView imageLoader];
     v.loadItem = ^(CGXImageViewerController *viewer, NSUInteger k) { NSURL *full = [[viewer.items objectAtIndex:k] objectForKey:@"full"]; if (!full || !load) return; [viewer retain]; load(full, 2048, ^(UIImage *big) { [viewer setImage:big forItemAtIndex:k]; [viewer release]; }); };
     v.index = index; v.items = items;
     [self presentViewController:nav animated:YES completion:nil];
+}
+// The app saves, copies and shares the full-size picture; here each action only says so.
+// open=3: the long-press sheet of the first search picture; open=4: the viewer on it (its
+// full-size picture loads, then the Action button offers Save, Copy, Share and the page);
+// open=5: the viewer's action sheet. Scroll to the pictures with y=.
+static UIView *CGXGalleryFindView(UIView *v, Class cls) {
+    if ([v isKindOfClass:cls]) return v;
+    for (UIView *s in v.subviews) { UIView *f = CGXGalleryFindView(s, cls); if (f) return f; }
+    return nil;
+}
+- (void)openVariant:(NSNumber *)n {
+    CGXMarkdownView *md = (CGXMarkdownView *)CGXGalleryFindView(_refs, [CGXMarkdownView class]);
+    UIView *frame = CGXGalleryFindView(md, NSClassFromString(@"CGXMDPictureFrame"));
+    NSDictionary *picture = frame ? [md pictureForView:frame] : nil;
+    if (!picture) { if ([n intValue] < 300) [self performSelector:@selector(openVariant:) withObject:@([n intValue] + 100) afterDelay:.5]; return; } // the picture is still loading
+    n = @([n intValue] % 100);
+    if ([n intValue] == 3) [self answerCard:_refs didLongPressPicture:picture];
+    else { [(UIControl *)frame sendActionsForControlEvents:UIControlEventTouchUpInside]; if ([n intValue] == 5) [self performSelector:@selector(showViewerActions) withObject:nil afterDelay:1.2]; }
+}
+- (void)showViewerActions {
+    UIViewController *top = [(UINavigationController *)self.presentedViewController topViewController];
+    if ([top isKindOfClass:[CGXImageViewerController class]]) [top performSelector:@selector(showActions:) withObject:nil];
+}
+- (void)imageViewerDidTapSave:(CGXImageViewerController *)v { [v showHUDText:CGXKitL(@"Saved to Photos") kind:CGXHUDDone seconds:0]; }
+- (void)imageViewerDidTapCopy:(CGXImageViewerController *)v { [v showHUDText:CGXKitL(@"Copied") kind:CGXHUDDone seconds:0]; }
+- (void)imageViewerDidTapShare:(CGXImageViewerController *)v { [v showHUDText:CGXKitL(@"Share") kind:CGXHUDTextOnly seconds:0]; }
+- (void)imageViewer:(CGXImageViewerController *)v didTapPage:(NSURL *)page { [self dismissViewControllerAnimated:YES completion:nil]; CGXGalleryAlert(CGXKitL(@"Open Source Page"), page.absoluteString); }
+- (void)imageViewerDidFinish:(CGXImageViewerController *)v { [self dismissViewControllerAnimated:YES completion:nil]; }
+- (void)answerCard:(CGXAnswerCardView *)card didLongPressPicture:(NSDictionary *)picture {
+    UIView *view = [picture objectForKey:@"view"];
+    [_pressed release]; _pressed = [picture copy];
+    UIActionSheet *s = [[[UIActionSheet alloc] initWithTitle:[picture objectForKey:@"title"] delegate:self cancelButtonTitle:nil destructiveButtonTitle:nil otherButtonTitles:CGXKitL(@"Open"), CGXKitL(@"Save to Photos"), CGXKitL(@"Copy"), CGXKitL(@"Share…"), nil] autorelease];
+    if ([picture objectForKey:@"page"]) [s addButtonWithTitle:CGXKitL(@"Open Source Page")];
+    if (!CGXIsPad()) s.cancelButtonIndex = [s addButtonWithTitle:CGXKitL(@"Cancel")];
+    if (CGXIsPad()) [s showFromRect:view.bounds inView:view animated:YES]; else [s showInView:self.view.window];
+}
+- (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)i {
+    NSDictionary *p = [_pressed autorelease]; _pressed = nil;
+    if (i < 0 || i == sheet.cancelButtonIndex) return;
+    if (i == 0) { [(UIControl *)[p objectForKey:@"view"] sendActionsForControlEvents:UIControlEventTouchUpInside]; return; }
+    CGXGalleryHUD(self.view, [sheet buttonTitleAtIndex:i]);
 }
 @end
 

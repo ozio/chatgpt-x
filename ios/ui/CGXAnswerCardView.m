@@ -495,7 +495,13 @@ static CGFloat CGXViewHeight(UIView *v, CGFloat width) {
 - (void)rc_select:(id)sender { if ([_delegate respondsToSelector:@selector(answerCardDidRequestSelect:)]) [_delegate answerCardDidRequestSelect:self]; }
 
 - (void)longPress:(UILongPressGestureRecognizer *)g {
-    if (g.state != UIGestureRecognizerStateBegan || !_copyMenuEnabled || _state == CGXAnswerThinking || _state == CGXAnswerStreaming) return;
+    if (g.state != UIGestureRecognizerStateBegan || _state == CGXAnswerThinking) return;
+    if ([_delegate respondsToSelector:@selector(answerCard:didLongPressPicture:)]) {
+        UIView *hit = [self hitTest:[g locationInView:self] withEvent:nil];
+        NSDictionary *picture = [_md pictureForView:hit] ?: [_visualView pictureForView:hit];
+        if (picture) { [_delegate answerCard:self didLongPressPicture:picture]; return; }
+    }
+    if (!_copyMenuEnabled || _state == CGXAnswerStreaming) return;
     [self becomeFirstResponder];
     _held = YES; [self updateCardBackground];
     UIMenuController *m = [UIMenuController sharedMenuController];

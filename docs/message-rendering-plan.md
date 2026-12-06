@@ -102,7 +102,7 @@ P1 work done so far, each committed with offline checks:
 | Reference placement | No compact and expanded modes per reference | M |
 | Image viewer | One image, no paging, no attribution, no full-size error | M |
 | Image zoom and accessibility | No VoiceOver zoom, focus not restored | S |
-| Inline image actions | No long-press menu, no copy image; visual-answer pictures cannot be saved | M |
+| Inline image actions | Done for answer pictures; the long press of a generated image still has no feedback or Library actions (its own Save and Send stay) | S |
 | Deleted, blocked and failed images | Deleted images offer Retry; no blocked state | S |
 | Source panel and rich links | No snippet, date or attribution | M |
 | Copy variants | Plain text only; no HTML table | S |

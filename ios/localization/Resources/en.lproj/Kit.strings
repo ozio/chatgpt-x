@@ -2932,5 +2932,11 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>Map: Kazan Kremlin, Bauman Street.</string>
 	<key>A component this client does not know shows the fallback the answer carries for it, in its place among the known ones.</key>
 	<string>A component this client does not know shows the fallback the answer carries for it, in its place among the known ones.</string>
+	<key>Open Source Page</key>
+	<string>Open Source Page</string>
+	<key>Opens the page the picture comes from</key>
+	<string>Opens the page the picture comes from</string>
+	<key>A long press on a picture offers Open, Save to Photos, Copy, Share and the page it comes from. The viewer offers Save, Copy and Share once the full-size picture has loaded, never for the thumbnail alone.</key>
+	<string>A long press on a picture offers Open, Save to Photos, Copy, Share and the page it comes from. The viewer offers Save, Copy and Share once the full-size picture has loaded, never for the thumbnail alone.</string>
 </dict>
 </plist>

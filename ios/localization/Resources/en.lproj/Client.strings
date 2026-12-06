@@ -3176,5 +3176,23 @@
 	<string>The service interrupted the answer</string>
 	<key>The answer stopped before the end</key>
 	<string>The answer stopped before the end</string>
+	<key>Save to Photos</key>
+	<string>Save to Photos</string>
+	<key>Copy</key>
+	<string>Copy</string>
+	<key>Share…</key>
+	<string>Share…</string>
+	<key>Open Source Page</key>
+	<string>Open Source Page</string>
+	<key>Loading the picture…</key>
+	<string>Loading the picture…</string>
+	<key>The full-size picture could not be loaded.</key>
+	<string>The full-size picture could not be loaded.</string>
+	<key>ChatGPT X may not save to Photos. Allow it in Settings, Privacy, Photos.</key>
+	<string>ChatGPT X may not save to Photos. Allow it in Settings, Privacy, Photos.</string>
+	<key>Saved to Photos</key>
+	<string>Saved to Photos</string>
+	<key>The picture could not be saved to Photos.</key>
+	<string>The picture could not be saved to Photos.</string>
 </dict>
 </plist>

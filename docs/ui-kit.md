@@ -341,7 +341,7 @@ the copy, and none stores a PIN.
 | `CGXWebFrameController` | chrome around the login page | Cancel, title, address strip (lamp, lock, real host), 2 pt jade load line, red banner with Retry; the caller's `contentView` (the app's WebView) fills the rest |
 | `CGXVoiceViewController` | voice conversation | glossy orb: listening, sending, thinking (breathes), speaking (pulses; with `level` set about 30 times a second the orb instead grows up to 12 % and its glow brightens with the voice: the microphone while listening, the answer while speaking), reconnecting (amber), error/limit notice; muted dims; transcript; Microphone / Sound / End; UIView animations only. The glow is two pre-drawn images (no layer shadow), so `level` changes only transforms and alpha; breathing stops off screen. Set several properties inside `-performUpdates:` to refresh once |
 | `CGXPINViewController` | locked chats PIN | iOS 6 passcode keypad, four boxes; unlock (delegate checks) or set + confirm (mismatch shakes); `checking` ("Checking…", keypad off while the app asks the service); `-showError:`, `-lockForSeconds:` countdown by the clock (also while hidden; "N min" from a minute) |
-| `CGXImageViewerController` | lightbox (iOS 6 Photos idiom, `S.lightbox`) | black translucent bars and status bar, dark Done; one Action button → black translucent action sheet "Save to Photos" / "Share…"; prompt caption band under the bar (≤3 lines); bottom toolbar only for editing glyphs; zoom/pan, double tap zoom, single tap fades bars; `-showHUDText:kind:seconds:` / `-finishHUDWithText:` / `-hideHUD` put save feedback over the image |
+| `CGXImageViewerController` | lightbox (iOS 6 Photos idiom, `S.lightbox`) | black translucent bars and status bar, dark Done; one Action button → black translucent action sheet "Save to Photos" / "Copy" (`copyAvailable`) / "Share…" / "Open Source Page" (`pageURL`, an item's `page`), a popover from the button on the iPad; `previewOnly` holds Save, Copy and Share until the original arrives; prompt caption band under the bar (≤3 lines); bottom toolbar only for editing glyphs; zoom/pan, double tap zoom, single tap fades bars; `-showHUDText:kind:seconds:` / `-finishHUDWithText:` / `-hideHUD` put save feedback over the image |
 | `CGXScannerViewController` | document / QR scanner | caller's camera preview or placeholder, green corner guides, page strip (select → delegate), shutter, "N p.", Cancel / Done; `readingCode=YES` reuses the preview and finder, hides page/shutter/Done, localizes QR title and VoiceOver guide |
 | `CGXGridViewController` | drawer collections | images 3-up grid; GPT cells (40 pt tile, name, description, author); library rows or grid (files as tile cards); search bar (`-grid:searchTextDidChange:` while typing, `-grid:searchDidSubmit:` on the keyboard Search key for network searches), light segments, sections, empty state |
 | `CGXTranslateViewController` | Translate | fixed "Detect → English" (stage 8) or language pills + swap (7); source box with Translate, detected language, result card (busy, error, Copy / Share) |
@@ -904,6 +904,21 @@ The Analysis results page uses both for the charts of a run and opens them with 
 space that carries a given attribute and is kerned to the icon's width. A UILabel subclass
 calls it from `-drawTextInRect:`; the text is laid out again with Core Text to find each place.
 Visual answers use it for the site icon at the start of a Cite pill.
+
+### Picture actions
+
+A long press on a picture in an answer (Markdown, search pictures, visual answers) calls
+`-answerCard:didLongPressPicture:` instead of the Copy callout, with
+`-[CGXMarkdownView pictureForView:]` or `-[CGXVisualAnswerView pictureForView:]`: `{image,
+full, title, attribution, page, view}`. A picture that is a link, or not shown yet, has
+none. The app answers with an action sheet: Open (the tap), Save to Photos, Copy, Share…,
+and Open Source Page when the search picture names its page; Save, Copy and Share load
+the full-size picture first. In the viewer, `previewOnly` keeps them back until
+`-setImage:` or `-setImage:forItemAtIndex:` brings the original; `originalShown` says so.
+A single search picture also opens through `-markdownView:didSelectPictures:index:`, so
+its page reaches the viewer. VoiceOver users reach the same actions from the viewer's
+Action button. Gallery: Markdown and code → Sources and pictures (`open=3` the long-press
+sheet, `open=4` the viewer, `open=5` its actions; `y=2900` on the iPad).
 
 In the app, an answer without non-whitespace text has no Copy/Share text footer
 buttons or Copy/Select long-press menu. Mixed image/text answers keep those text

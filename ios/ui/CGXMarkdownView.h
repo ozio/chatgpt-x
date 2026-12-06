@@ -17,9 +17,10 @@
 // A picture was tapped (one that is not itself a link): show it in the image viewer.
 // `fullURL` is the full-size picture when there is one (load it with the same loader).
 - (void)markdownView:(CGXMarkdownView *)view didSelectImage:(UIImage *)image fullURL:(NSURL *)fullURL title:(NSString *)title;
-// A picture of a group (a row, grid or carousel) was tapped: the whole group in order, for a
-// viewer that pages through it. items: {image (shown, may be absent), full (NSURL), title,
-// attribution}. Without this method a group picture goes to the single-picture method.
+// A picture of a reference (one, or a row, grid or carousel) was tapped: the whole group in
+// order, for a viewer that pages through it. items: {image (shown, may be absent), full
+// (NSURL), title, attribution, page (NSURL), view}. Without this method it goes to the
+// single-picture method.
 - (void)markdownView:(CGXMarkdownView *)view didSelectPictures:(NSArray *)items index:(NSUInteger)index;
 // The view's height changed by itself (a drawn SVG switched to its source or back).
 - (void)markdownViewDidChangeHeight:(CGXMarkdownView *)view;
@@ -63,6 +64,10 @@ void CGXDrawInlineIcons(NSAttributedString *text, CGRect rect, CGFloat width, NS
 @property (nonatomic, readonly) NSArray *links; // NSDictionary {title, url} in reading order
 - (CGFloat)heightForWidth:(CGFloat)width;
 - (void)reload; // re-render after text size or appearance changes
+// The picture under a view that -hitTest: found (a long press), or nil: {image (shown),
+// full (NSURL: the picture to export, at full size), title, attribution, page (NSURL),
+// view}. A picture that is a link, or not shown yet, has none.
+- (NSDictionary *)pictureForView:(UIView *)view;
 // Markers removed, links by their label (the prototype's plain-text renderer, S.plain).
 + (NSString *)plainTextFromMarkdown:(NSString *)markdown;
 // Readable text for Copy and VoiceOver (CGXMarkdownDocumentReadableText): no Markdown

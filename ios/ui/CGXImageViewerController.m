@@ -46,13 +46,13 @@ static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark
     UIToolbar *_toolbar;
     UIStatusBarStyle _savedStatus;
     CGXHUD *_hud;
-    NSInteger _saveIndex, _shareIndex;
+    NSInteger _saveIndex, _shareIndex, _copyIndex, _pageIndex; NSMutableIndexSet *_original; NSURL *_sheetPage;
     NSArray *_items; NSUInteger _index; NSMutableDictionary *_loaded; void (^_loadItem)(CGXImageViewerController *, NSUInteger);
 }
 @end
 
 @implementation CGXImageViewerController
-@synthesize returnFocusView = _returnFocusView, image = _image, caption = _caption, saveAvailable = _saveAvailable, shareAvailable = _shareAvailable, editAvailable = _editAvailable, barsHidden = _barsHidden, delegate = _delegate;
+@synthesize returnFocusView = _returnFocusView, image = _image, caption = _caption, saveAvailable = _saveAvailable, shareAvailable = _shareAvailable, editAvailable = _editAvailable, copyAvailable = _copyAvailable, previewOnly = _previewOnly, pageURL = _pageURL, barsHidden = _barsHidden, delegate = _delegate;
 
 + (UINavigationController *)navigationControllerWithImage:(UIImage *)image caption:(NSString *)caption delegate:(id<CGXImageViewerControllerDelegate>)delegate {
     CGXImageViewerController *c = [[[self alloc] initWithImage:image caption:caption] autorelease];
@@ -68,7 +68,8 @@ static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark
         _image = [image retain];
         _caption = [caption copy];
         _saveAvailable = _shareAvailable = YES;
-        _saveIndex = _shareIndex = -1;
+        _saveIndex = _shareIndex = _copyIndex = _pageIndex = -1;
+        _original = [[NSMutableIndexSet alloc] init];
         self.wantsFullScreenLayout = YES;
     }
     return self;
@@ -77,7 +78,7 @@ static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark
 - (void)dealloc {
     [NSObject cancelPreviousPerformRequestsWithTarget:self];
     _scroll.delegate = nil; [_scroll release]; _imageView->owner = nil; [_imageView release]; [_stateLabel release]; [_failed release]; [_returnFocusView release]; [_captionBand release]; [_captionLabel release]; [_toolbar release];
-    [_items release]; [_loaded release]; [_loadItem release];
+    [_items release]; [_loaded release]; [_loadItem release]; [_original release]; [_pageURL release]; [_sheetPage release];
     [_hud release]; [_image release]; [_caption release]; [super dealloc];
 }
 
@@ -161,11 +162,12 @@ static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark
     done.tintColor = CGXLightboxButtonTint();
     self.navigationItem.leftBarButtonItem = done;
     UIBarButtonItem *action = nil;
-    if (_saveAvailable || _shareAvailable) {
+    BOOL exports = (_saveAvailable || _shareAvailable || _copyAvailable) && self.originalShown;
+    if (exports || [self shownPage]) {
         action = [[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemAction target:self action:@selector(showActions:)] autorelease];
         action.tintColor = CGXLightboxButtonTint();
         action.accessibilityLabel = CGXKitL(@"Actions");
-        action.accessibilityHint = _saveAvailable ? CGXKitL(@"Save to Photos or share") : CGXKitL(@"Share");
+        action.accessibilityHint = !exports ? CGXKitL(@"Opens the page the picture comes from") : _saveAvailable ? CGXKitL(@"Save to Photos or share") : _shareAvailable ? CGXKitL(@"Share") : CGXKitL(@"Copy");
     }
     self.navigationItem.rightBarButtonItem = action;
 }
@@ -276,7 +278,7 @@ static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark
 - (NSUInteger)index { return _index; }
 - (void (^)(CGXImageViewerController *, NSUInteger))loadItem { return _loadItem; }
 - (void)setLoadItem:(void (^)(CGXImageViewerController *, NSUInteger))b { [_loadItem release]; _loadItem = [b copy]; }
-- (void)setItems:(NSArray *)items { [_items release]; _items = [items copy]; [_loaded release]; _loaded = [[NSMutableDictionary alloc] init]; [self showItem:MIN(_index, items.count ? items.count - 1 : 0) direction:0]; }
+- (void)setItems:(NSArray *)items { [_items release]; _items = [items copy]; [_original removeAllIndexes]; [_loaded release]; _loaded = [[NSMutableDictionary alloc] init]; [self showItem:MIN(_index, items.count ? items.count - 1 : 0) direction:0]; }
 - (void)setIndex:(NSUInteger)i { if (!_items.count) _index = i; else [self showItem:i direction:0]; }
 - (void)showItem:(NSUInteger)i direction:(int)direction {
     if (i >= _items.count) return;
@@ -299,6 +301,7 @@ static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark
         return;
     }
     if (!_items.count) { [_failed removeAllIndexes]; [self setImage:image]; return; }
+    [_original addIndex:i];
     [_loaded setObject:image forKey:@(i)];
     if (i == _index) { [_image release]; _image = [image retain]; [self refresh]; }
 }
@@ -320,7 +323,21 @@ static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark
     }];
 }
 
-- (void)setImage:(UIImage *)i { [_image release]; _image = [i retain]; [self refresh]; }
+- (void)setImage:(UIImage *)i { if (i) [_original addIndex:_items.count ? _index : 0]; [_image release]; _image = [i retain]; [self refresh]; }
+- (BOOL)originalShown {
+    if (!_image) return NO;
+    if (!_previewOnly) return YES;
+    NSUInteger k = _items.count ? _index : 0;
+    return [_original containsIndex:k] || (_items.count && [[[_items objectAtIndex:k] objectForKey:@"original"] boolValue]);
+}
+- (NSURL *)shownPage {
+    if (![_delegate respondsToSelector:@selector(imageViewer:didTapPage:)]) return nil;
+    id page = _items.count ? [[_items objectAtIndex:_index] objectForKey:@"page"] : _pageURL;
+    return [page isKindOfClass:[NSURL class]] ? page : nil;
+}
+- (void)setCopyAvailable:(BOOL)v { _copyAvailable = v; [self refresh]; }
+- (void)setPreviewOnly:(BOOL)v { _previewOnly = v; [self refresh]; }
+- (void)setPageURL:(NSURL *)u { [_pageURL release]; _pageURL = [u retain]; [self refresh]; }
 - (void)setCaption:(NSString *)c { [_caption release]; _caption = [c copy]; [self refresh]; }
 - (void)setSaveAvailable:(BOOL)v { _saveAvailable = v; [self refresh]; }
 - (void)setShareAvailable:(BOOL)v { _shareAvailable = v; [self refresh]; }
@@ -332,14 +349,24 @@ static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark
     (void)sender;
     UIActionSheet *sheet = [[[UIActionSheet alloc] initWithTitle:nil delegate:self cancelButtonTitle:nil destructiveButtonTitle:nil otherButtonTitles:nil] autorelease];
     sheet.actionSheetStyle = UIActionSheetStyleBlackTranslucent;
-    _saveIndex = _saveAvailable ? [sheet addButtonWithTitle:CGXKitL(@"Save to Photos")] : -1;
-    _shareIndex = _shareAvailable ? [sheet addButtonWithTitle:CGXKitL(@"Share…")] : -1;
+    BOOL exports = self.originalShown;
+    _saveIndex = _saveAvailable && exports ? [sheet addButtonWithTitle:CGXKitL(@"Save to Photos")] : -1;
+    _copyIndex = _copyAvailable && exports ? [sheet addButtonWithTitle:CGXKitL(@"Copy")] : -1;
+    _shareIndex = _shareAvailable && exports ? [sheet addButtonWithTitle:CGXKitL(@"Share…")] : -1;
+    [_sheetPage release]; _sheetPage = [[self shownPage] retain];
+    _pageIndex = _sheetPage ? [sheet addButtonWithTitle:CGXKitL(@"Open Source Page")] : -1;
+    if (_saveIndex < 0 && _copyIndex < 0 && _shareIndex < 0 && _pageIndex < 0) return;
     sheet.cancelButtonIndex = [sheet addButtonWithTitle:CGXKitL(@"Cancel")];
-    [sheet showInView:self.view];
+    UIBarButtonItem *button = self.navigationItem.rightBarButtonItem;
+    if (CGXIsPad() && button && !self.navigationController.navigationBarHidden) [sheet showFromBarButtonItem:button animated:YES]; // on the iPad, a popover from the Action button
+    else [sheet showInView:self.view];
 }
 - (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {
     (void)sheet;
     if (index == _saveIndex) [self save]; else if (index == _shareIndex) [self share];
+    else if (index == _copyIndex) { if ([_delegate respondsToSelector:@selector(imageViewerDidTapCopy:)]) [_delegate imageViewerDidTapCopy:self]; }
+    else if (index == _pageIndex && _sheetPage) { NSURL *page = [[_sheetPage retain] autorelease]; if ([_delegate respondsToSelector:@selector(imageViewer:didTapPage:)]) [_delegate imageViewer:self didTapPage:page]; }
+    [_sheetPage release]; _sheetPage = nil;
 }
 - (void)save { if ([_delegate respondsToSelector:@selector(imageViewerDidTapSave:)]) [_delegate imageViewerDidTapSave:self]; }
 - (void)share { if ([_delegate respondsToSelector:@selector(imageViewerDidTapShare:)]) [_delegate imageViewerDidTapShare:self]; }

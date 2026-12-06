@@ -53,6 +53,7 @@
 #import "CGXScrollToBottomButton.h"
 #import "CGXBottomRefreshView.h"
 #import "CGXChatFavicons.h"
+#import "CGXChatPictureActions.h"
 #ifdef CGX_PERF_PROBE
 #import "CGXChatPerfProbe.h"
 // Spans of render: and of a row's measuring, sampled by the probe (docs/performance.md); empty elsewhere.
@@ -108,6 +109,7 @@ enum { CGXSheetRetry = 1, CGXSheetCheck, CGXSheetLink, CGXSheetMore, CGXSheetSou
  UIPopoverController*_popover;
  UIBarButtonItem*_modelBarItem,*_actionsBarItem;
  NSString*_padModelTitle;
+ CGXChatPictureActions*_pictureActions; // answer pictures: viewer, long press, Save, Copy, Share
 }
 @end
 
@@ -928,28 +930,13 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
   if(n>=0&&(NSUInteger)n<groups.count&&[groups[n]count]&&[self sourcesAvailable])[self showSources:groups[n] messageId:r[@"id"]];
   return;}
  [self openLink:url title:title];}
-// A picture in a visual answer: the viewer shows what the frame shows at once, then the
-// full-size picture when it has loaded (the same loader, the same allowed URL).
-- (void)answerCard:(CGXAnswerCardView*)c didSelectImage:(UIImage*)image fullURL:(NSURL*)full title:(NSString*)title{(void)c;
- if(!image||self.presentedViewController)return;
- CGXImageViewerController*v=[[[CGXImageViewerController alloc]initWithImage:image caption:title.length?title:nil]autorelease];
- v.saveAvailable=v.shareAvailable=v.editAvailable=NO;v.view.accessibilityIdentifier=@"chat.visual.image";v.returnFocusView=c; // VoiceOver comes back to the answer
- [self presentViewController:[[[UINavigationController alloc]initWithRootViewController:v]autorelease] animated:YES completion:nil];
- CGXVisualImageLoader load=[CGXVisualAnswerView imageLoader];CGSize s=image.size;CGFloat px=s.width*image.scale,py=s.height*image.scale;
- if(full&&load){[v retain];load(full,2048,^(UIImage*big){if(big&&big.size.width*big.scale>px&&big.size.height*big.scale>=py)v.image=big;[v release];});}
-}
-// A picture of a group: the viewer pages through the group, each full-size picture loaded
-// when it is shown (the same loader, the same allowed URLs).
-- (void)answerCard:(CGXAnswerCardView*)c didSelectPictures:(NSArray*)items index:(NSUInteger)index{(void)c;
- if(!items.count||self.presentedViewController)return;
- NSDictionary*first=items[MIN(index,items.count-1)];
- CGXImageViewerController*v=[[[CGXImageViewerController alloc]initWithImage:first[@"image"] caption:nil]autorelease];
- v.saveAvailable=v.shareAvailable=v.editAvailable=NO;v.view.accessibilityIdentifier=@"chat.visual.image";
- CGXVisualImageLoader load=[CGXVisualAnswerView imageLoader];
- v.loadItem=^(CGXImageViewerController*viewer,NSUInteger k){NSURL*full=viewer.items[k][@"full"];if(!full||!load)return;[viewer retain];load(full,2048,^(UIImage*big){[viewer setImage:big forItemAtIndex:k];[viewer release];});};
- v.index=index;v.items=items;
- [self presentViewController:[[[UINavigationController alloc]initWithRootViewController:v]autorelease] animated:YES completion:nil];
-}
+// Pictures of an answer (CGXChatPictureActions): the viewer shows what the frame shows at
+// once, then the full-size picture (the same loader, the same allowed URLs); Save, Copy and
+// Share act on that one. A long press offers them without the viewer.
+- (CGXChatPictureActions*)pictureActions{if(!_pictureActions){__block CGXChatConversationController*me=self;_pictureActions=[[CGXChatPictureActions alloc]initWithPresenter:self openPage:^(NSURL*page){[me openLink:page title:nil];}];}return _pictureActions;}
+- (void)answerCard:(CGXAnswerCardView*)c didSelectImage:(UIImage*)image fullURL:(NSURL*)full title:(NSString*)title{[[self pictureActions]openImage:image fullURL:full title:title returnFocus:c];}
+- (void)answerCard:(CGXAnswerCardView*)c didSelectPictures:(NSArray*)items index:(NSUInteger)index{(void)c;[[self pictureActions]openPictures:items index:index];}
+- (void)answerCard:(CGXAnswerCardView*)c didLongPressPicture:(NSDictionary*)picture{(void)c;[[self pictureActions]showActionsForPicture:picture];}
 - (void)answerCardDidChangeHeight:(CGXAnswerCardView*)card{NSDictionary*r=[self rowForView:card];if(!r[@"id"])return;_visualRevisions[r[@"id"]]=@([_visualRevisions[r[@"id"]]integerValue]+1);[self render:NO];} // a checkbox or button in a visual answer, an SVG switched to its source
 - (void)answerCard:(CGXAnswerCardView*)c didSelectAction:(CGXAnswerAction)action{
  NSDictionary*r=[self rowForView:c];
@@ -1161,7 +1148,7 @@ static NSUInteger CGXResident(void){struct task_basic_info info;mach_msg_type_nu
 }
 #endif
 - (void)dealloc{
- [NSNotificationCenter.defaultCenter removeObserver:self];[self prepareForBackground];_voiceConversation.host=nil;[_voiceConversation invalidate];[_voiceConversation release];_voiceConversation=nil;_disposed=YES;[_extensionActions detach];[_extensionActions release];_extensionActions=nil;[_accountFeatureActions detach];[_accountFeatureActions release];_accountFeatureActions=nil;[_conversationInteractions detach];[_conversationInteractions release];_conversationInteractions=nil; // detached first: its pending blocks never reach this controller
+ [NSNotificationCenter.defaultCenter removeObserver:self];[self prepareForBackground];_voiceConversation.host=nil;[_voiceConversation invalidate];[_voiceConversation release];_voiceConversation=nil;_disposed=YES;[_extensionActions detach];[_extensionActions release];_extensionActions=nil;[_accountFeatureActions detach];[_accountFeatureActions release];_accountFeatureActions=nil;[_conversationInteractions detach];[_conversationInteractions release];_conversationInteractions=nil;[_pictureActions detach];[_pictureActions release];_pictureActions=nil; // detached first: its pending blocks never reach this controller
 _openSheet.delegate=nil;[_openSheet dismissWithClickedButtonIndex:_openSheet.cancelButtonIndex animated:NO];[_openSheet release];_openSheet=nil;_dictation.delegate=nil;[_historyPoll invalidate];[_clock invalidate];[_streamTimer invalidate];_files.delegate=nil;_downloads.delegate=nil;if(_catalog.delegate==(id)self)_catalog.delegate=nil;
  _table.delegate=nil;_table.dataSource=nil;_composer.delegate=nil;_measureCard.delegate=nil;_measureUser.delegate=nil; [_actions release];[_dictation release];[_core release];[_state release];[_rows release];[_table release];[_bottomRefresh release];[_toBottom release];[_lastRowSignature release];[_composer release];[_titleView release];[_banner release];[_empty release];[_historySpinner release];[_measureCard release];[_measureUser release];for(CGXAnswerCardView*c in _cards.allValues){c.delegate=nil;c.codeDelegate=nil;}[_heights release];[_reasoningOpen release];[_cards release];[_partCache release];[_visualRevisions release];[_cardOrder release];[_rowHeights release];
  [self dismissActivePopover];[_modelBarItem release];[_actionsBarItem release];[_padModelTitle release];[_notice release];[_stopIssue release];[_sendStarted release];[_dictationStarted release];[_sheetRow release];[_sheetURL release];[_sheetSources release];[_conversationTitle release];[_summary release];[_pendingRecovery release];[_recoveryOperation release];[_files release];[_downloads release];[_catalog release];[_plusActions release];[_traySignature release];[super dealloc];
