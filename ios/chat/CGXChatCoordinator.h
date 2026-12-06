@@ -18,7 +18,7 @@
  CGXAPIWebAdapter *_reads;CGXChatNativeProvider *_web;CGXChatRootController *_root;
  CGXWebLoginController *_login;UIView *_webHost;id _authHost;
  void(^_loginCompletion)(NSString*);NSTimer *_renewTimer,*_receiptTimer;NSDictionary *_receiptSnapshot;NSString *_interactionId;
- BOOL _started,_active,_closing,_recoveryChecked,_syncPending;NSUInteger _restores,_renews,_changes;NSString*_pendingConversation;
+ BOOL _started,_active,_closing,_recoveryChecked,_syncPending,_receiptPending;NSUInteger _restores,_renews,_changes;NSString*_pendingConversation;
  CGXChatOperationControls *_operationControls;
  CGXNativeGenerationProvider *_generationProvider;CGXAttachmentProvider *_attachments;CGXSessionContextBinding *_sessionBinding;
  CGXConversationServicesComposition *_conversationServices;NSString *_conversationServicesIssue;

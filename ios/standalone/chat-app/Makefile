@@ -58,6 +58,11 @@ ChatGPTX_FILES += ../../../tests/voice-realtime-device/PhoneFixture.m
 ChatGPTX_FILES += ../../../tests/conversation-media-device/Backend.m ../../../tests/conversation-media-device/PhoneFixture.m
 ChatGPTX_CFLAGS += -DCGX_CHAT_ACCEPTANCE
 endif
+# Documents/ChatUIState.json is a receipt for the install tooling and device tests
+# (scripts/phone.py). Every build has it except a release (CGX_RELEASE=1).
+ifneq ($(CGX_RELEASE),1)
+ChatGPTX_CFLAGS += -DCGX_DEV_RECEIPT
+endif
 # Development performance probe (docs/performance.md): never in ordinary or release builds.
 ifeq ($(CGX_PERF_PROBE),1)
 ChatGPTX_FILES += ../../chat/CGXChatPerfProbe.m

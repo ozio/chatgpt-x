@@ -234,6 +234,7 @@ static BOOL ValidProfile(id p){
     if(![self persist:clean]){[self changed:@"signed_out"issue:@"logout_cleanup"];return NO;}
     _cleanupPending=NO;_migrating=NO;_legacyPresent=NO;[self changed:@"signed_out"issue:@""];return YES;
 }
+- (BOOL)busy { return _busy; }
 - (NSDictionary *)diagnostics {
     NSDictionary *cookies=[CGXWebCookies metadata:_record[@"cookies"]?:@[]];
     return @{@"schema":@3,@"kind":@"web",@"phase":_phase,@"issue":_issue,@"generation":@(_generation),@"revision":@(_revision),

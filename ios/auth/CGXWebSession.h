@@ -68,4 +68,5 @@ typedef void (^CGXWebReply)(NSDictionary *result);
 - (void)cancelSignIn;
 - (BOOL)signOut;
 - (NSDictionary *)diagnostics;
+- (BOOL)busy; // the same as diagnostics[@"busy"], without building the whole dictionary
 @end

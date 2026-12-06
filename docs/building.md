@@ -108,6 +108,12 @@ The IPA uses ZIP Deflate at level 6 and preserves the signed executable and
 resource bytes. Archive bytes are reproducible with the same Python and zlib
 versions.
 
+These builds write `Documents/ChatUIState.json`, a diagnostics receipt that
+`scripts/phone.py install`/`check` and the device tests read. A public release
+is built with `python3 scripts/build-chat.py --release --output <dir>`, which
+compiles the receipt out (`CGX_RELEASE=1`), along with the perf probe and the
+acceptance code; the install tooling can't verify such a build.
+
 Each build gets the next build number (`CFBundleVersion`), counted from the builds
 in `.artifacts/`. Build numbers never go down, and the installer refuses to
 downgrade.

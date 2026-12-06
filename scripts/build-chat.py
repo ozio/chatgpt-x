@@ -5,7 +5,7 @@ from pathlib import Path
 from archive_utils import deterministic_zip
 import deps
 R=Path(__file__).resolve().parents[1]
-p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--acceptance',action='store_true');p.add_argument('--webport-probe-bundled',action='store_true',help='temporary physical bundled-engine acceptance; final build uses system priority');p.add_argument('--webport-runtime',type=Path,default=deps.WEBPORT_RUNTIME);p.add_argument('--build-number',type=int,default=11);engines=p.add_mutually_exclusive_group();engines.add_argument('--engine-comparison',choices=['webport','yozora'],help='private, separately identified comparison build');engines.add_argument('--engine-app',choices=['webport','yozora'],help='full signed-out app for manual inspection of the login page');p.add_argument('--yozora-root',type=Path);p.add_argument('--yozora-link',type=Path,help='optional comparison-only Yozora archive link file');a=p.parse_args();O=a.output.resolve();assert not O.exists();O.mkdir(parents=True)
+p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Path,required=True);p.add_argument('--acceptance',action='store_true');p.add_argument('--webport-probe-bundled',action='store_true',help='temporary physical bundled-engine acceptance; final build uses system priority');p.add_argument('--webport-runtime',type=Path,default=deps.WEBPORT_RUNTIME);p.add_argument('--build-number',type=int,default=11);p.add_argument('--release',action='store_true',help='public release: no ChatUIState.json receipt, no probe or acceptance code');engines=p.add_mutually_exclusive_group();engines.add_argument('--engine-comparison',choices=['webport','yozora'],help='private, separately identified comparison build');engines.add_argument('--engine-app',choices=['webport','yozora'],help='full signed-out app for manual inspection of the login page');p.add_argument('--yozora-root',type=Path);p.add_argument('--yozora-link',type=Path,help='optional comparison-only Yozora archive link file');a=p.parse_args();O=a.output.resolve();assert not O.exists();O.mkdir(parents=True)
 comparison=a.engine_comparison
 engine=a.engine_app or comparison
 yozora=engine=='yozora'
@@ -87,6 +87,9 @@ env.update(CGX_ASR_ARCHIVE=str(O/'source-snapshot'/asrArchive.relative_to(R)),CG
 env.update(CGX_ENGINE_COMPARISON='1' if comparison else '0',
            CGX_ENGINE_APP='1' if a.engine_app else '0',CGX_USE_YOZORA='1' if yozora else '0')
 if a.engine_app:env['CGX_PERF_PROBE']='0'
+if a.release:
+ assert not(a.acceptance or comparison or a.engine_app or a.webport_probe_bundled),'--release builds only the ordinary app'
+ env.update(CGX_RELEASE='1',CGX_PERF_PROBE='0')
 if yozora:
  vendor=O/'source-snapshot/ios/yozora/vendor';vendor.mkdir()
  for name in ('YZSceneView.h','YZSceneView.m'):shutil.copyfile(engineRoot/'app'/name,vendor/name)
