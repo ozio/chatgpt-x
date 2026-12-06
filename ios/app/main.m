@@ -2,6 +2,7 @@
 #import <UIKit/UIKit.h>
 #import "../chat/CGXChatCoordinator.h"
 #import "../chat/CGXChatScreens.h"
+#import "../chat/CGXChatRemoteImages.h"
 #import "../api/attachments/CGXAttachmentPolicy.h"
 #import "CGXTheme.h"
 #import "CGXFormViewController.h"
@@ -20,7 +21,7 @@ void CGXChatAcceptanceStart(UIWindow*,CGXChatCoordinator*);
 @end
 @implementation ChatGPTXApp
 @synthesize window=_window;
-- (BOOL)application:(UIApplication*)app didFinishLaunchingWithOptions:(NSDictionary*)options{(void)app;(void)options;[CGXTheme applyAppearance];CGXChatApplySavedLook();_window=[[UIWindow alloc]initWithFrame:UIScreen.mainScreen.bounds];if(![CGXWebPortDiagnostics()[@"ready"]boolValue]){CGXFormViewController*failure=[[[CGXFormViewController alloc]init]autorelease];failure.title=@"ChatGPT X";failure.sections=@[[CGXFormSection sectionWithTitle:nil rows:@[[CGXFormRow rowWithKind:CGXFormRowNote title:CGXL(@"Could not open ChatGPT X. Restart the app.")]]]];_window.rootViewController=[[[UINavigationController alloc]initWithRootViewController:failure]autorelease];[_window makeKeyAndVisible];return YES;}NSError*error=nil;_coordinator=[[CGXChatCoordinator alloc]initWithWindow:_window error:&error];if(!_coordinator){UIViewController*vc=[[[UIViewController alloc]init]autorelease];vc.view.backgroundColor=UIColor.whiteColor;UILabel*label=[[[UILabel alloc]initWithFrame:CGRectMake(20,80,280,180)]autorelease];label.numberOfLines=0;label.text=CGXL(@"Could not open ChatGPT X. Restart the app.");[vc.view addSubview:label];_window.rootViewController=vc;}else _window.rootViewController=_coordinator.root;[_window makeKeyAndVisible];
+- (BOOL)application:(UIApplication*)app didFinishLaunchingWithOptions:(NSDictionary*)options{(void)app;(void)options;[CGXTheme applyAppearance];CGXChatApplySavedLook();CGXChatRemoteImagesInstall();_window=[[UIWindow alloc]initWithFrame:UIScreen.mainScreen.bounds];if(![CGXWebPortDiagnostics()[@"ready"]boolValue]){CGXFormViewController*failure=[[[CGXFormViewController alloc]init]autorelease];failure.title=@"ChatGPT X";failure.sections=@[[CGXFormSection sectionWithTitle:nil rows:@[[CGXFormRow rowWithKind:CGXFormRowNote title:CGXL(@"Could not open ChatGPT X. Restart the app.")]]]];_window.rootViewController=[[[UINavigationController alloc]initWithRootViewController:failure]autorelease];[_window makeKeyAndVisible];return YES;}NSError*error=nil;_coordinator=[[CGXChatCoordinator alloc]initWithWindow:_window error:&error];if(!_coordinator){UIViewController*vc=[[[UIViewController alloc]init]autorelease];vc.view.backgroundColor=UIColor.whiteColor;UILabel*label=[[[UILabel alloc]initWithFrame:CGRectMake(20,80,280,180)]autorelease];label.numberOfLines=0;label.text=CGXL(@"Could not open ChatGPT X. Restart the app.");[vc.view addSubview:label];_window.rootViewController=vc;}else _window.rootViewController=_coordinator.root;[_window makeKeyAndVisible];
  // Finish UIKit launch before the provider/auth chain restores the existing session.
  // The full legacy API registry can otherwise consume the iOS6 launch watchdog budget.
  [self performSelector:@selector(startCoordinator) withObject:nil afterDelay:0];

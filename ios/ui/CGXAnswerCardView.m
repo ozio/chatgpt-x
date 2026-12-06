@@ -163,8 +163,7 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
     if (script) {
         CGXVisualAnswerView *v = [[CGXVisualAnswerView alloc] initWithFrame:CGRectZero];
         id appData = _visual[@"appData"];
-        id results = [appData isKindOfClass:[NSDictionary class]] && [appData[@"opGenui"] isKindOfClass:[NSDictionary class]] ? appData[@"opGenui"][@"componentResults"] : nil;
-        v.components = [results isKindOfClass:[NSDictionary class]] ? results : nil;
+        v.genui = [appData isKindOfClass:[NSDictionary class]] && [appData[@"opGenui"] isKindOfClass:[NSDictionary class]] ? appData[@"opGenui"] : nil;
         v.widgets = [_visual[@"widgets"] isKindOfClass:[NSDictionary class]] ? _visual[@"widgets"] : nil;
         v.script = script;
         if (v.rendered) { _visualView = v; v.delegate = self; v.hidden = YES; [self addSubview:v]; }
@@ -175,6 +174,9 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
 - (BOOL)showsVisual { return _visualView != nil && [self usesMarkdown] && (_state == CGXAnswerDone || _state == CGXAnswerCut); }
 - (void)visualAnswerView:(CGXVisualAnswerView *)view didSelectLinkURL:(NSURL *)url title:(NSString *)title {
     if ([_delegate respondsToSelector:@selector(answerCard:didSelectLinkURL:title:)]) [_delegate answerCard:self didSelectLinkURL:url title:title];
+}
+- (void)visualAnswerView:(CGXVisualAnswerView *)view didSelectImage:(UIImage *)image fullURL:(NSURL *)fullURL title:(NSString *)title {
+    if ([_delegate respondsToSelector:@selector(answerCard:didSelectImage:fullURL:title:)]) [_delegate answerCard:self didSelectImage:image fullURL:fullURL title:title];
 }
 - (void)visualAnswerViewDidChangeHeight:(CGXVisualAnswerView *)view {
     [self setNeedsLayout];

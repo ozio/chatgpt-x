@@ -1,4 +1,6 @@
 #import "../screens/conversation-catalog/CGXConversationActions.h"
+#import "CGXImageViewerController.h"
+#import "CGXVisualAnswerView.h"
 #import "../screens/common/CGXOperationAccess.h"
 #import "../screens/attachments/CGXAttachmentDownloads.h"
 #import "../screens/attachments/CGXAttachmentViews.h"
@@ -909,6 +911,16 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
  [self render:NO];
 }
 - (void)answerCard:(CGXAnswerCardView*)c didSelectLinkURL:(NSURL*)url title:(NSString*)title{(void)c;[self openLink:url title:title];}
+// A picture in a visual answer: the viewer shows what the frame shows at once, then the
+// full-size picture when it has loaded (the same loader, the same allowed URL).
+- (void)answerCard:(CGXAnswerCardView*)c didSelectImage:(UIImage*)image fullURL:(NSURL*)full title:(NSString*)title{(void)c;
+ if(!image||self.presentedViewController)return;
+ CGXImageViewerController*v=[[[CGXImageViewerController alloc]initWithImage:image caption:title.length?title:nil]autorelease];
+ v.saveAvailable=v.shareAvailable=v.editAvailable=NO;v.view.accessibilityIdentifier=@"chat.visual.image";
+ [self presentViewController:[[[UINavigationController alloc]initWithRootViewController:v]autorelease] animated:YES completion:nil];
+ CGXVisualImageLoader load=[CGXVisualAnswerView imageLoader];CGSize s=image.size;CGFloat px=s.width*image.scale,py=s.height*image.scale;
+ if(full&&load){[v retain];load(full,2048,^(UIImage*big){if(big&&big.size.width*big.scale>px&&big.size.height*big.scale>=py)v.image=big;[v release];});}
+}
 - (void)answerCardDidChangeHeight:(CGXAnswerCardView*)card{NSDictionary*r=[self rowForView:card];if(!r[@"id"])return;_visualRevisions[r[@"id"]]=@([_visualRevisions[r[@"id"]]integerValue]+1);[self render:NO];} // a checkbox or button in a visual answer
 - (void)answerCard:(CGXAnswerCardView*)c didSelectAction:(CGXAnswerAction)action{
  NSDictionary*r=[self rowForView:c];

@@ -2794,5 +2794,25 @@ plt.title("Revenue, M RUB")</string>
 	<string>reading column, form sheet, popovers</string>
 	<key>iPad chat list column: dark jade</key>
 	<string>iPad chat list column: dark jade</string>
+	<key>Loading image</key>
+	<string>Loading image</string>
+	<key>Image unavailable</key>
+	<string>Image unavailable</string>
+	<key>Open %@</key>
+	<string>Open %@</string>
+	<key>Pictures</key>
+	<string>Pictures</string>
+	<key>The Kazanka river</key>
+	<string>The Kazanka river</string>
+	<key>Kazan at night</key>
+	<string>Kazan at night</string>
+	<key>The last picture could not be loaded.</key>
+	<string>The last picture could not be loaded.</string>
+	<key>Kazan from the river and from the Kremlin walls:</key>
+	<string>Kazan from the river and from the Kremlin walls:</string>
+	<key>Kazan from the river and from the Kremlin walls.</key>
+	<string>Kazan from the river and from the Kremlin walls.</string>
+	<key>Pictures in an answer come from its image search results: a rounded frame shows the thumbnail and opens the picture when touched. A picture that cannot be loaded leaves its frame with a mark.</key>
+	<string>Pictures in an answer come from its image search results: a rounded frame shows the thumbnail and opens the picture when touched. A picture that cannot be loaded leaves its frame with a mark.</string>
 </dict>
 </plist>

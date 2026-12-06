@@ -448,6 +448,187 @@ static void CGXVPlace(CGXVItem *it, CGRect frame) {
     }
 }
 
+#pragma mark - Pictures
+
+static CGXVisualImageLoader CGXVLoader;
+
+// An https URL as the official renderer accepts an asset URL: no spaces, control
+// characters, backslash or credentials, a host name (not a numeric address). The
+// original string is what the allow-list holds and what is loaded.
+static NSString *CGXVAssetURL(id v) {
+    NSString *s = CGXVStr(v);
+    if (s.length < 9 || s.length > 8192 || [[s substringToIndex:8] caseInsensitiveCompare:@"https://"] != NSOrderedSame) return nil;
+    for (NSUInteger i = 0; i < s.length; i++) { unichar c = [s characterAtIndex:i]; if (c <= 0x20 || c == 0x7f || c == '\\') return nil; }
+    NSString *rest = [s substringFromIndex:8];
+    NSRange end = [rest rangeOfCharacterFromSet:[NSCharacterSet characterSetWithCharactersInString:@"/?#"]];
+    NSString *authority = end.location == NSNotFound ? rest : [rest substringToIndex:end.location];
+    if (!authority.length || [authority rangeOfString:@"@"].location != NSNotFound) return nil;
+    NSArray *hp = [authority componentsSeparatedByString:@":"];
+    if (hp.count > 2) return nil;
+    if (hp.count == 2) { NSString *port = hp[1]; NSInteger n = [port integerValue]; if (!port.length || [port rangeOfCharacterFromSet:[[NSCharacterSet decimalDigitCharacterSet] invertedSet]].location != NSNotFound || n < 1 || n > 65535) return nil; }
+    NSString *host = hp[0];
+    if (!host.length || host.length > 253) return nil;
+    if ([host rangeOfCharacterFromSet:[[NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-"] invertedSet]].location != NSNotFound) return nil;
+    static NSRegularExpression *numeric;
+    if (!numeric) numeric = [[NSRegularExpression alloc] initWithPattern:@"^(?:0x[0-9a-f]+|\\d+)(?:\\.(?:0x[0-9a-f]+|\\d+))*$" options:NSRegularExpressionCaseInsensitive error:NULL];
+    if ([numeric numberOfMatchesInString:host options:0 range:NSMakeRange(0, host.length)]) return nil; // 10.0.0.1, 0x7f.1
+    for (NSString *label in [host componentsSeparatedByString:@"."]) if (!label.length || label.length > 63 || [label hasPrefix:@"-"] || [label hasSuffix:@"-"]) return nil;
+    return s;
+}
+static void CGXVAddAsset(NSMutableSet *set, id v) { NSString *u = CGXVAssetURL(v); if (u) [set addObject:u]; }
+// A search-image record: {content_url, thumbnail_url, url, title, …}.
+static void CGXVAddRecord(NSMutableSet *set, id record) { NSDictionary *d = CGXVDict(record); CGXVAddAsset(set, d[@"content_url"]); CGXVAddAsset(set, d[@"thumbnail_url"]); }
+static void CGXVAddRecords(NSMutableSet *set, id records) { for (id r in CGXVArray(records)) CGXVAddRecord(set, r); }
+static void CGXVAddFields(NSMutableSet *set, id items, NSString *field) { for (id i in CGXVArray(items)) CGXVAddRecord(set, CGXVDict(i)[field]); }
+static void CGXVAddTiles(NSMutableSet *set, id items) {
+    for (id i in CGXVArray(items)) { NSDictionary *d = CGXVDict(i); CGXVAddRecord(set, d); CGXVAddAsset(set, d[@"image_url"]); }
+}
+// The component name a componentResults key names: '["AsyncImage",{…}]'.
+static NSString *CGXVKeyName(NSString *key) {
+    if (![key hasPrefix:@"[\""]) return nil;
+    NSRange q = [key rangeOfString:@"\"" options:0 range:NSMakeRange(2, key.length - 2)];
+    return q.location == NSNotFound ? nil : [key substringWithRange:NSMakeRange(2, q.location - 2)];
+}
+
+// The asset URLs an answer may load, built as the official DILTrustedNetworkPolicy
+// builds them from appData.opGenui: nothing without componentResults; the URLs
+// modelDataBindingSafeUrls lists for a binding that exists; and, for every resolved
+// result, its safe_urls and the picture fields of its component's state.
+static NSSet *CGXVTrustedAssets(NSDictionary *genui) {
+    NSMutableSet *set = [NSMutableSet set];
+    NSDictionary *results = CGXVDict(genui[@"componentResults"]);
+    if (!results) return set;
+    NSDictionary *bindings = CGXVDict(genui[@"modelDataBindings"]), *safe = CGXVDict(genui[@"modelDataBindingSafeUrls"]);
+    for (id key in safe) if (bindings[key]) for (id u in CGXVArray(safe[key])) CGXVAddAsset(set, u);
+    for (id key in results) {
+        NSDictionary *entry = CGXVDict(results[key]), *state = CGXVDict(entry[@"state"]);
+        NSString *name = CGXVStr(entry[@"componentName"]) ?: CGXVKeyName(CGXVStr(key));
+        if (!name || !state || ![entry[@"status"] isEqual:@"resolved"]) continue;
+        for (id u in CGXVArray(entry[@"safe_urls"])) CGXVAddAsset(set, u);
+        if ([name isEqual:@"AsyncImage"] || [name isEqual:@"AsyncImageGroup"]) CGXVAddRecords(set, state[@"images"]);
+        else if ([name isEqual:@"Image"] || [name isEqual:@"EntityCard"]) CGXVAddRecord(set, state[@"image"]);
+        else if ([name isEqual:@"MedicalJournalFigure"]) { CGXVAddAsset(set, state[@"image_url"]); CGXVAddAsset(set, state[@"thumbnail_url"]); }
+        else if ([name isEqual:@"EntityThumbnailList"] || [name isEqual:@"EntityExplorer"]) CGXVAddFields(set, state[@"entities"], @"image");
+        else if ([name isEqual:@"MovieShowtimesSidebarWidget"]) CGXVAddRecords(set, CGXVDict(state[@"poster"])[@"images"]);
+        else if ([name isEqual:@"EntityOverviewWidget"] || [name isEqual:@"LocalBusinessWidget"]) CGXVAddRecords(set, state[@"images"]);
+        else if ([name isEqual:@"EntityOverviewCarouselWidget"]) { for (id i in CGXVArray(state[@"items"])) CGXVAddRecords(set, CGXVDict(i)[@"images"]); }
+        else if ([name isEqual:@"VisualCardCarouselWidget"]) CGXVAddFields(set, state[@"items"], @"image");
+        else if ([name isEqual:@"PersonWidget"] || [name isEqual:@"PersonWidgetAlwaysTrigger"]) CGXVAddRecords(set, CGXVDict(state[@"image_card"])[@"images"]);
+        else if ([name isEqual:@"ImageGrid"]) {
+            CGXVAddRecords(set, state[@"images"]);
+            for (id row in CGXVArray(state[@"rows"])) { CGXVAddRecords(set, CGXVDict(row)[@"images"]); CGXVAddTiles(set, CGXVDict(row)[@"tiles"]); CGXVAddFields(set, CGXVDict(row)[@"tiles"], @"image"); }
+            CGXVAddFields(set, state[@"tiles"], @"image"); CGXVAddFields(set, state[@"recommendations"], @"thumbnail_image");
+        }
+        else if ([name isEqual:@"Citation"] || [name isEqual:@"Cite"]) { for (id i in CGXVArray(state[@"items"])) CGXVAddAsset(set, CGXVDict(i)[@"thumbnail_url"]); }
+        else if ([name isEqual:@"Link"] || [name isEqual:@"LinkCard"]) { CGXVAddAsset(set, state[@"thumbnail_url"]); CGXVAddAsset(set, state[@"image_url"]); }
+        else if ([name isEqual:@"NewsCarousel"]) CGXVAddTiles(set, state[@"items"]);
+        else if ([name isEqual:@"ProductCard"]) CGXVAddAsset(set, state[@"image_url"]);
+    }
+    return set;
+}
+// Does `value` hold the string `src` anywhere (AsyncImage src must come from modelDataBindings)?
+static BOOL CGXVContains(id value, NSString *src, NSUInteger depth) {
+    if (depth > 24 || !value) return NO;
+    if ([value isKindOfClass:[NSString class]]) return [value isEqualToString:src];
+    if ([value isKindOfClass:[NSDictionary class]]) { for (id k in value) if (CGXVContains(value[k], src, depth + 1)) return YES; return NO; }
+    if ([value isKindOfClass:[NSArray class]]) { for (id v in value) if (CGXVContains(v, src, depth + 1)) return YES; }
+    return NO;
+}
+// "16/9", "16:9", "1.5", 1.5 → width / height.
+static CGFloat CGXVAspect(id v) {
+    double a = 0;
+    if ([v isKindOfClass:[NSNumber class]]) a = [v doubleValue];
+    else if (CGXVStr(v).length) {
+        NSArray *parts = [v componentsSeparatedByCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@"/:"]];
+        double w = [parts[0] doubleValue], h = parts.count > 1 ? [parts[1] doubleValue] : 1;
+        a = h > 0 ? w / h : 0;
+    }
+    return isnan(a) || a < .1 || a > 10 ? 0 : (CGFloat)a;
+}
+static CGFloat CGXVPixels(id v) { CGFloat pts = -1, pct = -1; return v && CGXVLength(v, &pts, &pct) && pts > 0 ? pts : 0; }
+
+// A picture in its frame: the rounded surface-tertiary box AsyncImage draws, the
+// picture fitted (cover or contain) and clipped to it, or the "image unavailable"
+// mark. Drawn into the view's own layer, so a rounded picture costs no offscreen
+// pass while scrolling. Loads its URL once it is on screen with a size.
+@interface CGXVImageFrame : UIControl {
+@public
+    NSURL *url, *fullURL;
+    NSString *title, *radiusToken;
+    UIImage *image;
+    CGFloat aspect, maxHeight, minHeight;
+    BOOL contain, loading, failed, requested, interactive, settled;
+}
+@end
+@implementation CGXVImageFrame
+- (id)initWithFrame:(CGRect)frame {
+    if ((self = [super initWithFrame:frame])) {
+        self.opaque = NO; self.backgroundColor = [UIColor clearColor]; self.contentMode = UIViewContentModeRedraw;
+        self.isAccessibilityElement = YES;
+    }
+    return self;
+}
+- (void)dealloc { [url release]; [fullURL release]; [title release]; [radiusToken release]; [image release]; [super dealloc]; }
+- (CGFloat)heightForWidth:(CGFloat)w {
+    CGFloat h = aspect > 0 ? w / aspect : w * .75f;
+    if (maxHeight > 0) h = MIN(h, maxHeight);
+    if (minHeight > 0) h = MAX(h, minHeight);
+    return ceil(h);
+}
+- (NSString *)accessibilityLabel {
+    if (loading || (url && !image && !failed)) return CGXKitL(@"Loading image");
+    if (!image) return CGXKitL(@"Image unavailable");
+    if (!interactive) return title.length ? title : CGXKitL(@"Image");
+    return title.length ? [NSString stringWithFormat:CGXKitL(@"Open %@"), title] : CGXKitL(@"Open image");
+}
+- (UIAccessibilityTraits)accessibilityTraits { return UIAccessibilityTraitImage | (image && interactive ? UIAccessibilityTraitButton : 0); }
+- (void)setHighlighted:(BOOL)h { BOOL was = self.highlighted; [super setHighlighted:h]; if (was != h && image && interactive) [self setNeedsDisplay]; }
+- (void)didMoveToWindow { [super didMoveToWindow]; [self startLoading]; }
+- (void)layoutSubviews { [super layoutSubviews]; [self startLoading]; }
+- (void)startLoading {
+    CGSize size = self.bounds.size;
+    if (requested || !url || !self.window || size.width < 1 || size.height < 1) return;
+    requested = YES;
+    CGXVisualImageLoader loader = CGXVLoader;
+    if (!loader) { failed = YES; settled = YES; [self setNeedsDisplay]; return; }
+    // Cover crops: the picture's longer side may need to exceed the frame's.
+    CGFloat scale = [UIScreen mainScreen].scale, px = MIN(2048, ceil(MAX(size.width, size.height) * scale * (contain ? 1 : 1.6f)));
+    NSURL *asked = [[url retain] autorelease];
+    [self retain];
+    loader(asked, px, ^(UIImage *img) {
+        if (asked == url && !image && !failed) {
+            if (img) image = [img retain]; else failed = YES;
+            if (!settled || !self.window) [self setNeedsDisplay]; // from the cache, within the loader call: no fade
+            else [UIView transitionWithView:self duration:.2 options:UIViewAnimationOptionTransitionCrossDissolve | UIViewAnimationOptionAllowAnimatedContent animations:^{ [self setNeedsDisplay]; [self.layer displayIfNeeded]; } completion:nil];
+            if (img) UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, nil);
+        }
+        [self release];
+    });
+    settled = YES;
+}
+- (void)drawRect:(CGRect)rect {
+    CGRect b = self.bounds;
+    CGFloat r = radiusToken ? CGXVRadius(radiusToken, b.size.width, b.size.height) : 0;
+    UIBezierPath *path = r > 0 ? [UIBezierPath bezierPathWithRoundedRect:b cornerRadius:r] : [UIBezierPath bezierPathWithRect:b];
+    [CGXVSurface(@"surface-tertiary") setFill]; [path fill];
+    if (image) {
+        CGSize s = image.size; if (s.width <= 0 || s.height <= 0) return;
+        CGFloat k = contain ? MIN(b.size.width / s.width, b.size.height / s.height) : MAX(b.size.width / s.width, b.size.height / s.height);
+        CGSize d = CGSizeMake(s.width * k, s.height * k);
+        CGContextRef c = UIGraphicsGetCurrentContext();
+        CGContextSaveGState(c); [path addClip];
+        CGContextSetInterpolationQuality(c, kCGInterpolationHigh);
+        [image drawInRect:CGRectMake(floor((b.size.width - d.width) / 2), floor((b.size.height - d.height) / 2), ceil(d.width), ceil(d.height))];
+        if (self.highlighted && interactive) { [[UIColor colorWithWhite:0 alpha:.2f] setFill]; [path fill]; }
+        CGContextRestoreGState(c);
+    } else if (failed || (!url && !loading)) {
+        UIImage *mark = CGXVIconImage(@"image", 24, [CGXTheme answerSecondaryColor]);
+        CGSize m = mark.size;
+        [mark drawAtPoint:CGPointMake(floor((b.size.width - m.width) / 2), floor((b.size.height - m.height) / 2))];
+    }
+}
+@end
+
 #pragma mark - View
 
 @interface CGXVisualAnswerView () <CGXMarkdownViewDelegate, UIActionSheetDelegate, UIGestureRecognizerDelegate> {
@@ -459,6 +640,9 @@ static void CGXVPlace(CGXVItem *it, CGRect frame) {
     CGFloat _placedWidth; // width the items were last placed at; 0 after a rebuild
     NSMutableArray *_labels, *_markdowns, *_readable;
     NSArray *_choice;
+    NSDictionary *_genui;
+    NSSet *_trusted;                  // asset URLs the answer may load, nil until asked
+    NSMutableDictionary *_parsedKeys; // componentResults / componentData key → [name, props]
     BOOL _failed, _dying;
 }
 @end
@@ -487,6 +671,7 @@ static void CGXVPlace(CGXVItem *it, CGRect frame) {
     _tap.delegate = nil; [_tap removeTarget:self action:NULL]; [self removeGestureRecognizer:_tap]; [_tap release];
     [_script release]; [_nodes release]; [_components release]; [_widgets release]; [_root release]; [_rendered release];
     [_labels release]; [_markdowns release]; [_readable release]; [_choice release];
+    [_genui release]; [_trusted release]; [_parsedKeys release];
     [super dealloc];
 }
 
@@ -505,7 +690,24 @@ static void CGXVPlace(CGXVItem *it, CGRect frame) {
     [_nodes release]; _nodes = [nodes copy];
     if (!_script) { [_rendered release]; _rendered = [_nodes copy]; _failed = !_rendered.count; [self rebuild]; }
 }
-- (void)setComponents:(NSDictionary *)c { if ([c isEqual:_components]) return; [_components release]; _components = [c copy]; [self rebuild]; }
+- (void)setComponents:(NSDictionary *)c {
+    if ([c isEqual:_components]) return;
+    [_components release]; _components = [c copy];
+    [_trusted release]; _trusted = nil; [_parsedKeys removeAllObjects];
+    [self rebuild];
+}
+- (NSDictionary *)genui { return _genui; }
+- (void)setGenui:(NSDictionary *)g {
+    g = CGXVDict(g);
+    if (g == _genui || [g isEqual:_genui]) return;
+    [_genui release]; _genui = [g copy];
+    [_trusted release]; _trusted = nil; [_parsedKeys removeAllObjects];
+    NSDictionary *results = CGXVDict(_genui[@"componentResults"]);
+    if (![results isEqual:_components]) { [_components release]; _components = [results copy]; }
+    [self rebuild];
+}
++ (void)setImageLoader:(CGXVisualImageLoader)loader { if (loader == CGXVLoader) return; Block_release(CGXVLoader); CGXVLoader = loader ? Block_copy(loader) : nil; }
++ (CGXVisualImageLoader)imageLoader { return CGXVLoader; }
 - (void)setWidgets:(NSDictionary *)w { if ([w isEqual:_widgets]) return; [_widgets release]; _widgets = [w copy]; [self rebuild]; }
 
 - (void)run {
@@ -847,16 +1049,141 @@ static NSURL *CGXVWebURL(NSString *s) {
         [b addTarget:self action:@selector(buttonTapped:) forControlEvents:UIControlEventTouchUpInside];
         it->view = [b retain];
         [_readable addObject:title];
-    } else if ([t isEqual:@"image"] || [t isEqual:@"img"] || [t isEqual:@"AsyncImage"]) {
-        CGXVStyle s = st; s.color = [CGXTheme answerSecondaryColor]; s.size = MAX(11, body - 3); s.italic = YES;
-        NSString *alt = CGXVStr(p[@"alt"]) ?: CGXKitL(@"Image");
-        it = [self textItem:@[[NSString stringWithFormat:@"[%@]", alt]] style:s];
+    } else if ([t isEqual:@"AsyncImage"] || [t isEqual:@"Image"] || [t isEqual:@"image"] || [t isEqual:@"img"] || [t isEqual:@"search-image"]) {
+        it = [self imageItem:t props:p];
     } else {
         // box, grid-item, list-item outside a list, stack, column, section and anything unknown: a column.
         it = [self stackFor:p kids:kids style:st depth:depth card:NO gap:0];
     }
     if (it && !it->props) it->props = [p retain];
     return it;
+}
+
+#pragma mark Pictures
+
+typedef enum { CGXVPending = 0, CGXVResolved, CGXVFailed } CGXVResolution;
+
+- (NSSet *)trustedAssets {
+    if (!_trusted) _trusted = [CGXVTrustedAssets(_genui ?: (_components ? @{@"componentResults": _components} : nil)) retain];
+    return _trusted;
+}
+// The entry of a componentResults / componentData table whose key is this component's
+// componentDataKey: JSON.stringify([name, props]) with sorted keys and without
+// __resolutionId, __state, children and fallback. Keys are compared as parsed values,
+// so number formatting and escaping cannot make a match fail.
+- (id)entryIn:(NSDictionary *)table name:(NSString *)name props:(NSDictionary *)p {
+    if (!table.count) return nil;
+    NSMutableDictionary *mine = [[p mutableCopy] autorelease];
+    [mine removeObjectsForKeys:@[@"__resolutionId", @"__state", @"children", @"fallback", @"key"]];
+    NSString *prefix = [NSString stringWithFormat:@"[\"%@\",", name];
+    if (!_parsedKeys) _parsedKeys = [[NSMutableDictionary alloc] init];
+    for (id key in table) {
+        if (![key isKindOfClass:[NSString class]] || ![key hasPrefix:prefix] || [key length] > 65536) continue;
+        id parsed = _parsedKeys[key];
+        if (!parsed) {
+            parsed = [NSJSONSerialization JSONObjectWithData:[key dataUsingEncoding:NSUTF8StringEncoding] options:0 error:NULL];
+            if (!(CGXVArray(parsed).count == 2 && CGXVDict(parsed[1]))) parsed = [NSNull null];
+            _parsedKeys[key] = parsed;
+        }
+        if (parsed != [NSNull null] && [parsed[0] isEqual:name] && [parsed[1] isEqual:mine]) return table[key];
+    }
+    return nil;
+}
+// useResolvedComponentResult: the state a component resolved to, by its __resolutionId,
+// then by its props; a legacy componentData entry; otherwise pending or failed.
+- (NSDictionary *)stateFor:(NSString *)name props:(NSDictionary *)p resolution:(CGXVResolution *)res {
+    if (CGXVDict(p[@"__state"])) { *res = CGXVResolved; return p[@"__state"]; }
+    NSDictionary *results = CGXVDict(_genui[@"componentResults"]) ?: _components, *data = CGXVDict(_genui[@"componentData"]);
+    NSString *rid = CGXVStr(p[@"__resolutionId"]);
+    NSDictionary *envelope = CGXVDict((rid ? results[rid] : nil) ?: [self entryIn:results name:name props:p]);
+    NSString *status = CGXVStr(envelope[@"status"]);
+    if ([status isEqual:@"pending"]) { *res = CGXVPending; return nil; }
+    if ([status isEqual:@"resolved"] && CGXVDict(envelope[@"state"])) { *res = CGXVResolved; return envelope[@"state"]; }
+    if ([status isEqual:@"failed"]) { *res = CGXVFailed; return nil; }
+    id legacy = [self entryIn:data name:name props:p];
+    if (legacy) { *res = CGXVResolved; return CGXVDict(legacy); }
+    *res = results ? CGXVFailed : data ? CGXVResolved : CGXVPending;
+    return nil;
+}
+// AsyncImage, Image, image/img and search-image, as the official components lay them
+// out: a frame (radius xl, surface-tertiary, clipped) sized by its state or props and
+// the first image record's thumbnail in it. Only URLs the answer's data approves load.
+- (CGXVItem *)imageItem:(NSString *)t props:(NSDictionary *)p {
+    NSDictionary *state = nil, *record = nil;
+    BOOL loading = NO, direct = NO, component = [t isEqual:@"AsyncImage"] || [t isEqual:@"Image"];
+    CGXVResolution res = CGXVPending;
+    if ([t isEqual:@"AsyncImage"]) {
+        direct = p[@"src"] != nil;
+        if (direct) {
+            NSString *src = CGXVStr(p[@"src"]);
+            if (src.length && !p[@"query"] && !p[@"ref"] && CGXVContains(_genui[@"modelDataBindings"], src, 0))
+                record = @{@"url": src, @"content_url": src, @"thumbnail_url": src, @"title": CGXVStr(p[@"alt"]) ?: @""};
+        } else {
+            state = [self stateFor:t props:p resolution:&res];
+            loading = state[@"is_loading"] ? CGXVTrue(state[@"is_loading"]) : res == CGXVPending;
+            NSArray *images = CGXVArray(state[@"images"]);
+            record = CGXVDict(images.count ? images[0] : nil);
+        }
+    } else if ([t isEqual:@"Image"]) {
+        id input = p[@"image"]; NSString *s = CGXVStr(input);
+        BOOL reference = s && [s rangeOfString:@"^turn\\d+image\\d+$" options:NSRegularExpressionSearch].location != NSNotFound;
+        if (s && !reference) { record = @{@"url": s, @"content_url": s, @"thumbnail_url": s}; direct = YES; }
+        else if (CGXVDict(input)) record = input;
+        else { state = [self stateFor:t props:p resolution:&res]; loading = res == CGXVPending; record = CGXVDict(state[@"image"]); }
+    } else if ([t isEqual:@"search-image"]) {
+        record = CGXVDict(p[@"searchImage"]);
+    } else {
+        NSString *src = CGXVStr(p[@"src"]);
+        if (src) record = @{@"url": src, @"content_url": src, @"thumbnail_url": src};
+        direct = YES;
+    }
+    NSSet *trusted = [self trustedAssets];
+    NSString *thumb = CGXVStr(record[@"thumbnail_url"]), *content = CGXVStr(record[@"content_url"]);
+    if (![trusted containsObject:thumb ?: @""]) thumb = nil;
+    if (![trusted containsObject:content ?: @""]) content = nil;
+    NSDictionary *presentation = CGXVDict(state[@"presentation"]);
+    CGXVImageFrame *f = [[CGXVImageFrame alloc] initWithFrame:CGRectZero];
+    NSString *shown = thumb ?: content;
+    f->url = shown ? [[NSURL URLWithString:shown] retain] : nil;
+    f->fullURL = (content ?: shown) ? [[NSURL URLWithString:content ?: shown] retain] : nil;
+    f->title = [(CGXVStr(p[@"alt"]) ?: CGXVStr(record[@"title"]) ?: @"") copy];
+    f->loading = loading && !f->url;
+    f->interactive = ![p[@"interactive"] isEqual:@NO];
+    id aspect = state[@"frame_aspect_ratio"] ?: p[@"aspectRatio"];
+    f->aspect = CGXVAspect(aspect);
+    id radius = presentation[@"radius"] ?: p[@"radius"] ?: (component ? @"xl" : nil);
+    if (radius) f->radiusToken = [([radius isKindOfClass:[NSString class]] ? radius : [radius description]) copy];
+    f->maxHeight = CGXVPixels(state[@"max_height"] ?: p[@"maxHeight"]);
+    f->minHeight = CGXVPixels(presentation[@"min_height"] ?: p[@"minHeight"]);
+    NSString *fit = CGXVStr(p[@"fit"]) ?: CGXVStr(state[@"image_fit"]) ?: (direct && !f->aspect ? @"contain" : @"cover");
+    f->contain = [fit isEqual:@"contain"] || [fit isEqual:@"scale-down"];
+    [f addTarget:self action:@selector(imageTapped:) forControlEvents:UIControlEventTouchUpInside];
+    CGXVItem *it = [[[CGXVItem alloc] init] autorelease];
+    it->kind = CGXVLeaf; it->view = f;
+    CGFloat pts = -1, pct = -1;
+    id w = state[@"frame_width"] ?: p[@"width"], h = state[@"frame_height"] ?: p[@"height"];
+    if (w && CGXVLength(w, &pts, &pct)) { if (pts >= 0) it->fixedW = pts; else it->pctW = pct; }
+    pts = pct = -1;
+    if (h && CGXVLength(h, &pts, &pct)) { if (pts >= 0) it->fixedH = pts; else it->pctH = pct; }
+    pts = pct = -1;
+    if (p[@"size"] && CGXVLength(p[@"size"], &pts, &pct) && pts >= 0) it->fixedW = it->fixedH = pts;
+    // maxWidth caps the width: "42%" of the slot (a picture beside text) or points.
+    CGFloat maxW = 0, maxPct = -1; pts = pct = -1;
+    id mw = state[@"frame_max_width"] ?: p[@"maxWidth"];
+    if (mw && CGXVLength(mw, &pts, &pct)) { if (pts > 0) maxW = pts; else if (pct > 0) maxPct = pct; }
+    // Without a resolved state, a frame with only maxHeight is as wide as that height
+    // allows (its aspect) or square.
+    if (!state && it->fixedW < 0 && it->pctW < 0 && it->fixedH < 0 && !w && !h && f->maxHeight > 0) maxW = f->aspect > 0 ? floor(f->maxHeight * f->aspect) : f->maxHeight;
+    if (maxPct > 0 && it->fixedW < 0) it->pctW = it->pctW >= 0 ? MIN(it->pctW, maxPct) : maxPct;
+    if (maxW > 0 && (it->fixedW < 0 ? it->pctW < 0 || it->pctW >= .99f : it->fixedW > maxW)) { it->fixedW = maxW; it->pctW = -1; }
+    if (p[@"flex"]) { id fl = p[@"flex"]; it->flex = [fl isKindOfClass:[NSNumber class]] ? MAX(0, MIN(12, [fl floatValue])) : (CGXVTrue(fl) || [fl isEqual:@"1"] ? 1 : 0); }
+    else if (it->fixedW < 0 && it->pctW < 0) it->flex = 1; // width 100%: pictures side by side share a row
+    if (f->title.length) [_readable addObject:f->title];
+    return it;
+}
+- (void)imageTapped:(CGXVImageFrame *)f {
+    if (!f->image || !f->interactive) return;
+    if ([_delegate respondsToSelector:@selector(visualAnswerView:didSelectImage:fullURL:title:)]) [_delegate visualAnswerView:self didSelectImage:f->image fullURL:f->fullURL title:f->title];
 }
 
 - (UIImage *)checkImage:(BOOL)on {

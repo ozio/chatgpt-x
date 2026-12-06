@@ -34,6 +34,9 @@ typedef enum {
 - (void)answerCard:(CGXAnswerCardView *)card didSelectLinkURL:(NSURL *)url title:(NSString *)title;
 // The visual answer changed its height (a checkbox or button in it): relayout.
 - (void)answerCardDidChangeHeight:(CGXAnswerCardView *)card;
+// A picture in the visual answer was tapped (CGXVisualAnswerView): show it in the
+// image viewer; `fullURL` is the full-size picture to load, when there is one.
+- (void)answerCard:(CGXAnswerCardView *)card didSelectImage:(UIImage *)image fullURL:(NSURL *)fullURL title:(NSString *)title;
 @end
 
 @interface CGXAnswerCardView : UIView

@@ -9,8 +9,9 @@
 //   marks), list/list-item (bullet, number, none), table/table-row/table-cell
 //   (the Markdown table: wide tables scroll), blockquote, svg (CGXSVGView),
 //   checkbox and button (handlers run in the script; the view re-renders),
-//   and the components Link, Cite (a compact source link), Entity (its name) and
-//   __chatgptClientDefinedWidget (a chart, CGXChartView).
+//   and the components Link, Cite (a compact source link), Entity (its name),
+//   AsyncImage / Image / image (a picture in a rounded frame, see +setImageLoader:)
+//   and __chatgptClientDefinedWidget (a chart, CGXChartView).
 // Unknown tags show their children. Light and dark, the five text sizes, VoiceOver.
 #import <UIKit/UIKit.h>
 @class CGXDILScript, CGXVisualAnswerView;
@@ -24,7 +25,18 @@
 // A button copied text (GenUI.copy). Without this the view copies to the
 // pasteboard itself and shows a "Copied" HUD.
 - (void)visualAnswerView:(CGXVisualAnswerView *)view didCopyText:(NSString *)text;
+// A picture was tapped: open it in the image viewer. `image` is what the frame
+// shows (maybe a thumbnail); `fullURL`, when there is one, is the full-size
+// picture, an allowed asset URL (load it with the same loader).
+- (void)visualAnswerView:(CGXVisualAnswerView *)view didSelectImage:(UIImage *)image fullURL:(NSURL *)fullURL title:(NSString *)title;
 @end
+
+// Loads a remote picture for the view. Called on the main thread with an https URL
+// the answer's own data allows (see -genui), and the largest side in pixels it needs;
+// call `done` on the main thread, once, with nil when it failed. The app installs it;
+// without a loader pictures show their "image unavailable" mark.
+typedef void (^CGXVisualImageDone)(UIImage *image);
+typedef void (^CGXVisualImageLoader)(NSURL *url, CGFloat maxPixels, CGXVisualImageDone done);
 
 @interface CGXVisualAnswerView : UIView
 // Runs the script and shows its tree. The view keeps the script (state for
@@ -36,6 +48,10 @@
 // appData.opGenui.componentResults: what Cite, Link and Entity resolve to
 // (by their __resolutionId): {componentName, state: {...}, safe_urls}.
 @property (nonatomic, copy) NSDictionary *components;
+// The whole appData.opGenui: componentResults (sets -components), componentData,
+// modelDataBindings, modelDataBindingSafeUrls. Pictures resolve through it, and
+// only the asset URLs it approves are loaded, as in the official renderer.
+@property (nonatomic, copy) NSDictionary *genui;
 // invocationId → client-defined widget data ({widget_type, content}), e.g. a chart.
 @property (nonatomic, copy) NSDictionary *widgets;
 @property (nonatomic, readonly) BOOL rendered;
@@ -43,4 +59,6 @@
 - (CGFloat)heightForWidth:(CGFloat)width;
 - (NSString *)readableText; // the visible text in reading order (VoiceOver, tests)
 - (void)reload;             // re-render after text size or appearance changes
++ (void)setImageLoader:(CGXVisualImageLoader)loader;
++ (CGXVisualImageLoader)imageLoader;
 @end

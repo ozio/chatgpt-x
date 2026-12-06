@@ -472,6 +472,64 @@ static NSDictionary *CGXGalleryVisual(NSString *code) {
     return @{@"code": code, @"constants": constants, @"appData": appData, @"widgets": @{@"chart1": chart}};
 }
 
+// Pictures: AsyncImage resolved by __resolutionId to image records, as answers send
+// them, and one that could not be loaded (the "image unavailable" mark).
+static NSString *const kVisualPicturesScript =
+    @"DIL.render(__dil.jsx(()=>{const c=DIL.useConstants();\n"
+    @"return __dil.jsx(__dil.Fragment,null,__dil.jsx(\"text\",null,c[\"p0\"]),\n"
+    @"__dil.jsx(\"row\",{\"gap\":2},__dil.jsx(AsyncImage,{\"query\":\"Kazan Kremlin\",\"aspectRatio\":\"4/3\",\"__resolutionId\":\"img1\"}),__dil.jsx(AsyncImage,{\"query\":\"Kazan river\",\"aspectRatio\":\"4/3\",\"__resolutionId\":\"img2\"})),\n"
+    @"__dil.jsx(AsyncImage,{\"query\":\"Kazan at night\",\"aspectRatio\":\"16/9\",\"__resolutionId\":\"img3\"}),\n"
+    @"__dil.jsx(\"text\",{\"size\":\"sm\",\"color\":\"secondary\"},c[\"p1\"]));},{\"key\":\"body:0\"}));\n";
+
+// Drawn stand-ins for the pictures (the gallery loads nothing from the network).
+static UIImage *CGXGalleryPicture(NSUInteger kind, CGFloat maxPixels) {
+    CGSize size = CGSizeMake(MIN(640, maxPixels), floor(MIN(640, maxPixels) * .75f));
+    UIGraphicsBeginImageContextWithOptions(size, YES, 1);
+    CGContextRef ctx = UIGraphicsGetCurrentContext();
+    [(kind == 1 ? CGXHex(0x9fd0e8) : CGXHex(0xf3c98b)) setFill]; CGContextFillRect(ctx, CGRectMake(0, 0, size.width, size.height));
+    [CGXHex(0xfff3d6) setFill];
+    CGContextFillEllipseInRect(ctx, CGRectMake(size.width * .72f, size.height * .14f, size.height * .16f, size.height * .16f));
+    UIBezierPath *hills = [UIBezierPath bezierPath];
+    [hills moveToPoint:CGPointMake(0, size.height * .7f)];
+    [hills addQuadCurveToPoint:CGPointMake(size.width * .5f, size.height * .62f) controlPoint:CGPointMake(size.width * .25f, size.height * .5f)];
+    [hills addQuadCurveToPoint:CGPointMake(size.width, size.height * .66f) controlPoint:CGPointMake(size.width * .75f, size.height * .74f)];
+    [hills addLineToPoint:CGPointMake(size.width, size.height)]; [hills addLineToPoint:CGPointMake(0, size.height)]; [hills closePath];
+    [(kind == 1 ? CGXHex(0x3f7f9c) : CGXHex(0x4f8f5f)) setFill]; [hills fill];
+    [CGXHex(0xf7f7f2) setFill]; // towers
+    for (int i = 0; i < 3; i++) {
+        CGFloat x = size.width * (.22f + i * .14f), w = size.width * .05f, h = size.height * (.24f + (i == 1 ? .1f : 0)), base = size.height * .64f;
+        CGContextFillRect(ctx, CGRectMake(x, base - h, w, h));
+        UIBezierPath *roof = [UIBezierPath bezierPath];
+        [roof moveToPoint:CGPointMake(x - w * .2f, base - h)]; [roof addLineToPoint:CGPointMake(x + w / 2, base - h - w * 1.4f)];
+        [roof addLineToPoint:CGPointMake(x + w * 1.2f, base - h)]; [roof closePath]; [roof fill];
+    }
+    UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return image;
+}
+// Serves the gallery's own https://gallery.invalid/ pictures after a short delay (the
+// frame shows its loading state first); any other URL goes to the app's loader.
+static void CGXGalleryInstallPictures(void) {
+    static BOOL installed; if (installed) return; installed = YES;
+    CGXVisualImageLoader previous = [[CGXVisualAnswerView imageLoader] copy]; // kept for the app's life
+    [CGXVisualAnswerView setImageLoader:^(NSURL *url, CGFloat maxPixels, CGXVisualImageDone done) {
+        if (![url.host isEqual:@"gallery.invalid"]) { if (previous) previous(url, maxPixels, done); else done(nil); return; }
+        NSUInteger kind = [url.lastPathComponent hasPrefix:@"night"] ? 2 : [url.lastPathComponent hasPrefix:@"river"] ? 1 : 0;
+        CGXVisualImageDone later = [[done copy] autorelease];
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(.6 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ later(kind == 2 ? nil : CGXGalleryPicture(kind, maxPixels)); });
+    }];
+}
+static NSDictionary *CGXGalleryPicturesVisual(void) {
+    NSDictionary *(^record)(NSString *, NSString *) = ^NSDictionary *(NSString *file, NSString *title) {
+        NSString *u = [@"https://gallery.invalid/" stringByAppendingString:file];
+        return @{@"componentName": @"AsyncImage", @"status": @"resolved", @"state": @{@"images": @[@{@"url": @"https://kazan.travel", @"content_url": u, @"thumbnail_url": u, @"title": title}]}};
+    };
+    NSDictionary *results = @{@"img1": record(@"kremlin.png", CGXKitL(@"Kazan Kremlin")), @"img2": record(@"river.png", CGXKitL(@"The Kazanka river")),
+                              @"img3": record(@"night.png", CGXKitL(@"Kazan at night"))};
+    return @{@"code": kVisualPicturesScript, @"constants": @{@"p0": CGXKitL(@"Kazan from the river and from the Kremlin walls:"), @"p1": CGXKitL(@"The last picture could not be loaded.")},
+             @"appData": @{@"opGenui": @{@"componentResults": results}}};
+}
+
 @interface CGXGalleryVisualPage () <CGXAnswerCardViewDelegate> @end
 @implementation CGXGalleryVisualPage
 - (void)build {
@@ -488,6 +546,13 @@ static NSDictionary *CGXGalleryVisual(NSString *code) {
     f.state = CGXAnswerDone;
     [self addView:f];
     [self addNote:CGXKitL(@"A script that does not parse or fails shows the Markdown the answer carries for older clients.")];
+    [self addCaption:CGXKitL(@"Pictures")];
+    CGXGalleryInstallPictures();
+    CGXAnswerCardView *pics = CGXCard(CGXKitL(@"Kazan from the river and from the Kremlin walls."));
+    pics.visual = CGXGalleryPicturesVisual();
+    pics.state = CGXAnswerDone; pics.delegate = self;
+    [self addView:pics];
+    [self addNote:CGXKitL(@"Pictures in an answer come from its image search results: a rounded frame shows the thumbnail and opens the picture when touched. A picture that cannot be loaded leaves its frame with a mark.")];
     [self addCaption:CGXKitL(@"Bar chart")];
     CGXChartView *bars = [[[CGXChartView alloc] initWithFrame:CGRectZero] autorelease];
     bars.chart = @{@"chartType": @"bar", @"xKey": @"d", @"series": @[@{@"dataKey": @"v", @"label": CGXKitL(@"Visitors a day")}],
@@ -495,5 +560,8 @@ static NSDictionary *CGXGalleryVisual(NSString *code) {
     [self addInsetView:bars height:[bars heightForWidth:self.view.bounds.size.width - 20]];
 }
 - (void)answerCardDidChangeHeight:(CGXAnswerCardView *)card { [self relayout]; }
+- (void)answerCard:(CGXAnswerCardView *)card didSelectImage:(UIImage *)image fullURL:(NSURL *)fullURL title:(NSString *)title {
+    [self presentViewController:[CGXImageViewerController navigationControllerWithImage:image caption:title delegate:nil] animated:YES completion:nil];
+}
 - (void)answerCard:(CGXAnswerCardView *)card didSelectLinkURL:(NSURL *)url title:(NSString *)title { CGXGalleryAlert(title, url.absoluteString); }
 @end

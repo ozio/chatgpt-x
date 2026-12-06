@@ -1192,3 +1192,33 @@ flash of the scroll indicator when it appears. Markdown also gained `~~strike~~`
 Gallery: Chat → Visual answers (`chatgptxkit://page/Visual`), Markdown and code (wide table,
 nested lists, picture), Side drawer → background refresh.
 
+### Pictures in visual answers
+
+`AsyncImage`, `Image`, `image`/`img` and `search-image` are shown as the official components
+lay them out: a frame with radius `xl` (or the state's `presentation.radius` / the `radius`
+prop), the `surface-tertiary` colour and the picture clipped to it, `cover` by default
+(`fit`, `state.image_fit`; `contain` for a direct `src` without an aspect ratio). The frame is
+as wide as its slot (pictures in a row share it), its height comes from
+`state.frame_aspect_ratio` or `aspectRatio` (4:3 without one), capped by `maxHeight`; the
+state's `frame_width`, `frame_height` and `frame_max_width` win over the props. It shows the
+first image record's thumbnail; a touch opens the picture (`-visualAnswerView:didSelectImage:fullURL:title:`,
+`-answerCard:didSelectImage:fullURL:title:`), with the full-size `content_url` loaded into the
+viewer. A picture that is missing or fails to load leaves the "image unavailable" mark; while
+the result is pending the frame stays empty. VoiceOver: "Loading image", "Image unavailable",
+"Open <title>".
+
+Resolution follows `useResolvedComponentResult`: `__state`, then `componentResults` by
+`__resolutionId`, then by the component's data key (`[name, props]`, compared as parsed JSON),
+then the legacy `componentData`. Set `genui` (the whole `appData.opGenui`) rather than
+`components`: only the asset URLs the official renderer's trusted network policy approves are
+loaded (the picture fields of resolved results, their `safe_urls`, and
+`modelDataBindingSafeUrls` for bindings that exist); an AsyncImage `src` must also appear in
+`modelDataBindings`. The pictures are drawn into the frame's own layer, so rounded corners
+cost no offscreen pass while scrolling.
+
+Loading belongs to the app: `+[CGXVisualAnswerView setImageLoader:]` takes a block
+`(url, maxPixels, done)`; without one, pictures show the mark. The chat app installs
+`CGXChatRemoteImagesInstall()` (`ios/chat/CGXChatRemoteImages.m`): plain GETs with no cookies
+or account headers, https on 443 with at most two https redirects, 6 MB and 20 s at most,
+decoded by ImageIO at the size shown, kept in a memory cache. Gallery: Chat → Visual answers →
+Pictures (drawn pictures, no network).

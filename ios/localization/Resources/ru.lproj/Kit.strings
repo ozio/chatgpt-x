@@ -2794,5 +2794,25 @@ plt.title("Выручка, млн ₽")</string>
 	<string>колонка чтения, форма, поповеры</string>
 	<key>iPad chat list column: dark jade</key>
 	<string>Колонка чатов на iPad: тёмный нефрит</string>
+	<key>Loading image</key>
+	<string>Загрузка изображения</string>
+	<key>Image unavailable</key>
+	<string>Изображение недоступно</string>
+	<key>Open %@</key>
+	<string>Открыть: %@</string>
+	<key>Pictures</key>
+	<string>Картинки</string>
+	<key>The Kazanka river</key>
+	<string>Река Казанка</string>
+	<key>Kazan at night</key>
+	<string>Ночная Казань</string>
+	<key>The last picture could not be loaded.</key>
+	<string>Последнюю картинку загрузить не удалось.</string>
+	<key>Kazan from the river and from the Kremlin walls:</key>
+	<string>Казань с реки и с кремлёвских стен:</string>
+	<key>Kazan from the river and from the Kremlin walls.</key>
+	<string>Казань с реки и с кремлёвских стен.</string>
+	<key>Pictures in an answer come from its image search results: a rounded frame shows the thumbnail and opens the picture when touched. A picture that cannot be loaded leaves its frame with a mark.</key>
+	<string>Картинки в ответе берутся из результатов поиска изображений: в скруглённой рамке видна миниатюра, касание открывает картинку. Если картинку загрузить не удалось, в рамке остаётся значок.</string>
 </dict>
 </plist>
