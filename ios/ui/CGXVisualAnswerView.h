@@ -61,4 +61,9 @@ typedef void (^CGXVisualImageLoader)(NSURL *url, CGFloat maxPixels, CGXVisualIma
 - (void)reload;             // re-render after text size or appearance changes
 + (void)setImageLoader:(CGXVisualImageLoader)loader;
 + (CGXVisualImageLoader)imageLoader;
+// A Cite pill starts with its first source's site icon when the app installs a provider:
+// called while drawing, on the main thread, with the source's https URL; return the icon now
+// (a cached favicon or a drawn tile) or nil. After an icon arrives call -redrawSiteIcons.
++ (void)setSiteIconProvider:(UIImage *(^)(NSURL *url))provider;
+- (void)redrawSiteIcons;
 @end

@@ -1,5 +1,6 @@
 #import "CGXChatRemoteImages.h"
 #import "CGXVisualAnswerView.h"
+#import "CGXChatFavicons.h"
 #import "../api/CGXAPIHTTP.h"
 #import <ImageIO/ImageIO.h>
 
@@ -98,4 +99,6 @@ void CGXChatRemoteImagesInstall(void) {
     [NSNotificationCenter.defaultCenter addObserver:life selector:@selector(active) name:UIApplicationDidBecomeActiveNotification object:nil];
     [NSNotificationCenter.defaultCenter addObserver:life selector:@selector(memory) name:UIApplicationDidReceiveMemoryWarningNotification object:nil];
     [CGXVisualAnswerView setImageLoader:^(NSURL *url, CGFloat maxPixels, CGXVisualImageDone done) { Load(url, maxPixels, done); }];
+    // Cite pills in visual answers: the site's favicon when cached (one load starts), else its tile.
+    [CGXVisualAnswerView setSiteIconProvider:^UIImage *(NSURL *url) { NSArray *i = CGXChatSourceIcons(@[@{@"url": url.absoluteString ?: @"", @"title": url.host ?: @""}], YES); return i.count ? i[0] : nil; }];
 }

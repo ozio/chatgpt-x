@@ -898,6 +898,13 @@ lines of secondary text under the art; VoiceOver reads it as the image's label i
 of "Image". The Parts gallery shows a static chart with its title that opens in the viewer.
 The Analysis results page uses both for the charts of a run and opens them with Share.
 
+### Inline icons in text labels
+
+`CGXDrawInlineIcons` (`CGXMarkdownView.h`) draws a small rounded picture over each no-break
+space that carries a given attribute and is kerned to the icon's width. A UILabel subclass
+calls it from `-drawTextInRect:`; the text is laid out again with Core Text to find each place.
+Visual answers use it for the site icon at the start of a Cite pill.
+
 In the app, an answer without non-whitespace text has no Copy/Share text footer
 buttons or Copy/Select long-press menu. Mixed image/text answers keep those text
 actions. Image Save/Send remain on the image itself. Report is the stock action
@@ -1177,7 +1184,7 @@ does, instead of their fallback Markdown.
 | Class | What it is | States / variants |
 |---|---|---|
 | `CGXDILScript` (`ios/ui/dil`) | runs a `model_dil_v2` script: a JavaScript subset interpreter (no JavaScriptCore on iOS 6) | `-render` → element tree `{type, props, children}` or nil; `-invoke:arguments:` runs an `onChange`/`onClick` and says whether state changed; `copyHandler` for `GenUI.copy`; step, depth and size budgets |
-| `CGXVisualAnswerView` | the element tree laid out with frames | `text` (size xs…xl, weight, colour token or #hex, alignment, inline spans), `title` (sm…3xl), `caption`, bold/italic/code, `math` (LaTeX read as text), `box` (padding, gap, background token, radius, border, clip, width/height/size in px or %, flex, align), `row` (gap, align, justify, `spacer`), `grid` (columns), `card`, `divider`, `icon` (glyph names mapped to `CGXGlyph`, circled check/cross/alert drawn), `list` (bullet, number, none), `table` (rendered by `CGXMarkdownView`, so wide tables scroll), `blockquote`, `svg` (`CGXSVGView`), `checkbox` and `button` (handlers run in the script; the view re-renders and reports a height change), components `Link`, `Cite` (a source pill; several sources ask which), `Entity` (its name), `__chatgptClientDefinedWidget` (a chart); an unknown tag shows its `fallback` (text, a node or a list of nodes) in its place, otherwise its children; light/dark, text sizes, VoiceOver (labels, checkbox value, headers) |
+| `CGXVisualAnswerView` | the element tree laid out with frames | `text` (size xs…xl, weight, colour token or #hex, alignment, inline spans), `title` (sm…3xl), `caption`, bold/italic/code, `math` (LaTeX read as text), `box` (padding, gap, background token, radius, border, clip, width/height/size in px or %, flex, align), `row` (gap, align, justify, `spacer`), `grid` (columns), `card`, `divider`, `icon` (glyph names mapped to `CGXGlyph`, circled check/cross/alert drawn), `list` (bullet, number, none), `table` (rendered by `CGXMarkdownView`, so wide tables scroll), `blockquote`, `svg` (`CGXSVGView`), `checkbox` and `button` (handlers run in the script; the view re-renders and reports a height change), components `Link`, `Cite` (a source pill that starts with its first site's icon from `+setSiteIconProvider:`, redrawn by `-redrawSiteIcons`; several sources ask which), `Entity` (its name), `__chatgptClientDefinedWidget` (a chart); an unknown tag shows its `fallback` (text, a node or a list of nodes) in its place, otherwise its children; light/dark, text sizes, VoiceOver (labels, checkbox value, headers) |
 | `CGXChartView` | the answer's "charts" widget (recharts JSON) | line, area, bar; legend; the y ticks the answer gives or round ones; x labels thinned to fit; a touch shows the values at the nearest point (`formattedData`); adjustable for VoiceOver (swipe up/down reads point by point); colours `CGXTheme chartSeriesColors` |
 | `CGXSVGView` | an `svg` element or a ```` ```svg ```` block drawn natively | rect (rounded), circle, ellipse, line, polyline, polygon, path (all commands, arcs), text/tspan; fill, stroke, opacity, dashes, caps, joins, transforms; `currentColor` is the answer colour; nil for anything it cannot read (the block stays code) |
 

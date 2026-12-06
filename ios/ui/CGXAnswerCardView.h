@@ -60,6 +60,7 @@ typedef enum {
 @property (nonatomic, copy) NSSet *citationURLs;
 // Site icons of the source pills (CGXMarkdownView pillIcons).
 @property (nonatomic, copy) NSArray *pillIcons;
+- (void)redrawSiteIcons; // a site icon arrived: the visual answer's Cite pills draw it
 // Pictures of the answer's references for ![](cgx-picture:N) (CGXMarkdownView.pictures);
 // a tap on one calls answerCard:didSelectImage:fullURL:title:.
 @property (nonatomic, copy) NSArray *pictures;

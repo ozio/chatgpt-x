@@ -32,6 +32,15 @@ extern "C"
 #endif
 NSString *CGXMathReadableText(NSString *tex);
 
+// Draws a small rounded picture over each room kept for one in a UILabel's text: a no-break
+// space carrying `attribute`, kerned to `inset` + `side` points. Call from -drawTextInRect:
+// after super; `icon` turns the attribute's value into the picture (nil: nothing drawn).
+// The text is laid out again with Core Text to find each place.
+#ifdef __cplusplus
+extern "C"
+#endif
+void CGXDrawInlineIcons(NSAttributedString *text, CGRect rect, CGFloat width, NSString *attribute, CGFloat side, CGFloat inset, UIImage *(^icon)(id value));
+
 @interface CGXMarkdownView : UIView
 @property (nonatomic, copy) NSString *markdown;
 @property (nonatomic, copy) NSSet *citationURLs; // source links use compact site labels

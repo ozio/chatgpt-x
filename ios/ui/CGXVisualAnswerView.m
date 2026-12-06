@@ -647,6 +647,20 @@ static CGFloat CGXVPixels(id v) { CGFloat pts = -1, pct = -1; return v && CGXVLe
 }
 @end
 
+static UIImage *(^CGXVSiteIcon)(NSURL *url);
+static NSString *const CGXVPillIconAttribute = @"CGXVPillIcon";
+static const CGFloat CGXVPillIconSide = 12, CGXVPillIconInset = 3;
+// A text label that also draws each Cite pill's site icon over the room kept for it.
+@interface CGXVTextLabel : UILabel
+@end
+@implementation CGXVTextLabel
+- (void)drawTextInRect:(CGRect)rect {
+    [super drawTextInRect:rect];
+    UIImage *(^provider)(NSURL *) = CGXVSiteIcon;
+    if (provider) CGXDrawInlineIcons(self.attributedText, rect, self.bounds.size.width, CGXVPillIconAttribute, CGXVPillIconSide, CGXVPillIconInset, ^UIImage *(id v) { return [v isKindOfClass:[NSURL class]] ? provider(v) : nil; });
+}
+@end
+
 @implementation CGXVisualAnswerView
 @synthesize script = _script, nodes = _nodes, components = _components, widgets = _widgets, delegate = _delegate;
 
@@ -706,6 +720,8 @@ static CGFloat CGXVPixels(id v) { CGFloat pts = -1, pct = -1; return v && CGXVLe
     if (![results isEqual:_components]) { [_components release]; _components = [results copy]; }
     [self rebuild];
 }
++ (void)setSiteIconProvider:(UIImage *(^)(NSURL *url))provider { if (provider == CGXVSiteIcon) return; Block_release(CGXVSiteIcon); CGXVSiteIcon = provider ? Block_copy(provider) : nil; }
+- (void)redrawSiteIcons { for (UILabel *l in _labels) [l setNeedsDisplay]; }
 + (void)setImageLoader:(CGXVisualImageLoader)loader { if (loader == CGXVLoader) return; Block_release(CGXVLoader); CGXVLoader = loader ? Block_copy(loader) : nil; }
 + (CGXVisualImageLoader)imageLoader { return CGXVLoader; }
 - (void)setWidgets:(NSDictionary *)w { if ([w isEqual:_widgets]) return; [_widgets release]; _widgets = [w copy]; [self rebuild]; }
@@ -813,6 +829,12 @@ static NSURL *CGXVWebURL(NSString *s) {
         a[CGXVLinkAttribute] = links;
         NSMutableDictionary *gapA = [[[self attributes:st] mutableCopy] autorelease];
         [out appendAttributedString:[[[NSAttributedString alloc] initWithString:@" " attributes:gapA] autorelease]];
+        if (CGXVSiteIcon) { // room for the first source's site icon, drawn by CGXVTextLabel
+            NSMutableDictionary *ia = [[a mutableCopy] autorelease];
+            CGFloat space = [@"\u00a0" sizeWithFont:a[NSFontAttributeName]].width;
+            ia[NSKernAttributeName] = @(CGXVPillIconInset + CGXVPillIconSide - space); ia[CGXVPillIconAttribute] = links[0][@"url"];
+            [out appendAttributedString:[[[NSAttributedString alloc] initWithString:@"\u00a0" attributes:ia] autorelease]];
+        }
         [out appendAttributedString:[[[NSAttributedString alloc] initWithString:[NSString stringWithFormat:@"\u00a0%@\u00a0", CGXDisplayText([self citeLabel:items])] attributes:a] autorelease]];
         return;
     }
@@ -827,7 +849,7 @@ static NSURL *CGXVWebURL(NSString *s) {
 }
 
 - (UILabel *)labelFor:(NSAttributedString *)s {
-    UILabel *l = [[[UILabel alloc] initWithFrame:CGRectZero] autorelease];
+    UILabel *l = [[[CGXVTextLabel alloc] initWithFrame:CGRectZero] autorelease];
     l.backgroundColor = [UIColor clearColor]; l.numberOfLines = 0; l.lineBreakMode = NSLineBreakByWordWrapping;
     l.attributedText = s;
     l.isAccessibilityElement = YES;

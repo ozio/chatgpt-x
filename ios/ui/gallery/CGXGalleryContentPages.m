@@ -617,6 +617,8 @@ static NSDictionary *CGXGalleryPicturesVisual(void) {
 @interface CGXGalleryVisualPage () <CGXAnswerCardViewDelegate> @end
 @implementation CGXGalleryVisualPage
 - (void)build {
+    // Cite pills start with the site's icon: the gallery loads nothing, so each site's drawn tile.
+    [CGXVisualAnswerView setSiteIconProvider:^UIImage *(NSURL *url) { return [CGXSourceRowView tileForSource:[CGXSourceItem sourceWithTitle:url.host host:url.host URL:nil]]; }];
     [self addCaption:CGXKitL(@"Visual answer")];
     CGXAnswerCardView *c = CGXCard(CGXKitL(@"## Museum visits in April\nThe layout script did not run, so the answer's **Markdown version** is shown."));
     c.visual = CGXGalleryVisual(kVisualScript);

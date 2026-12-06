@@ -304,6 +304,36 @@ static NSDictionary *CGXMDLinkAtPoint(UILabel *label, CGPoint p) {
     return nil;
 }
 
+void CGXDrawInlineIcons(NSAttributedString *s, CGRect rect, CGFloat w, NSString *attribute, CGFloat side, CGFloat inset, UIImage *(^icon)(id value)) {
+    if (!s.length || !attribute || !icon) return;
+    NSMutableArray *at = [NSMutableArray array];
+    [s enumerateAttribute:attribute inRange:NSMakeRange(0, s.length) options:0 usingBlock:^(id v, NSRange r, BOOL *stop) { if (v) [at addObject:[NSValue valueWithRange:r]]; }];
+    if (!at.count) return;
+    CGFloat tall = 100000, top = rect.origin.y + MAX(0, floor((rect.size.height - CGXMDTextHeight(s, w)) / 2)); // UILabel centres its text
+    CTFrameRef frame = CGXMDCreateFrame(s, w, tall);
+    CFArrayRef lines = CTFrameGetLines(frame); CFIndex n = CFArrayGetCount(lines);
+    CGPoint *origins = n ? malloc(sizeof(CGPoint) * n) : NULL;
+    if (n) CTFrameGetLineOrigins(frame, CFRangeMake(0, 0), origins);
+    for (NSValue *v in at) {
+        NSUInteger k = v.rangeValue.location;
+        for (CFIndex i = 0; i < n; i++) {
+            CTLineRef line = CFArrayGetValueAtIndex(lines, i); CFRange r = CTLineGetStringRange(line);
+            if ((CFIndex)k < r.location || (CFIndex)k >= r.location + r.length) continue;
+            UIImage *image = icon([s attribute:attribute atIndex:k effectiveRange:NULL]);
+            if (![image isKindOfClass:[UIImage class]]) break;
+            UIFont *font = [s attribute:NSFontAttributeName atIndex:k effectiveRange:NULL];
+            CGFloat x = origins[i].x + CTLineGetOffsetForStringIndex(line, k, NULL), baseline = top + tall - origins[i].y;
+            CGFloat middle = baseline - (font ? (font.ascender + font.descender) / 2 : 5);
+            CGRect box = CGRectMake(round(rect.origin.x + x + inset), round(middle - side / 2), side, side);
+            CGContextRef ctx = UIGraphicsGetCurrentContext(); CGContextSaveGState(ctx);
+            [[UIBezierPath bezierPathWithRoundedRect:box cornerRadius:3] addClip]; [image drawInRect:box];
+            CGContextRestoreGState(ctx);
+            break;
+        }
+    }
+    free(origins); CFRelease(frame);
+}
+
 // A text label that also draws the typeset formulas in its text over the spaces kept for
 // them (CGXMDFormulaAttribute), found by laying the text out again with Core Text.
 @interface CGXMDTextLabel : UILabel
