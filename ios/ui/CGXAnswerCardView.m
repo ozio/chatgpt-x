@@ -208,7 +208,6 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
         if (!_ink) _ink = [[CGXInkFade alloc] init];
         [_ink noteText:t];
         _inkPainted = [_ink signature];
-        s = [[[_ink apply:s] mutableCopy] autorelease];
         NSMutableDictionary *c = [[a mutableCopy] autorelease];
         [c setObject:(_cursorOn ? CGXHex(0x2fae6c) : [UIColor clearColor]) forKey:NSForegroundColorAttributeName];
         [s appendAttributedString:[[[NSAttributedString alloc] initWithString:@"▌" attributes:c] autorelease]];
@@ -301,11 +300,23 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
     _thinkLabel.layer.mask = m;
 }
 - (void)removeFromSuperview { [_blink invalidate]; _blink = nil; [_inkTimer invalidate]; _inkTimer = nil; [super removeFromSuperview]; }
-- (void)inkTick { if ([_ink signature] != _inkPainted) _body.attributedText = [self bodyText]; [self updateTimers]; }
+- (void)inkTick { if ([_ink signature] != _inkPainted) { [self paintBody]; [self showInk]; } [self updateTimers]; }
+- (void)showInk {
+    if (_state != CGXAnswerStreaming || [self usesMarkdown] || !_ink) return;
+    [_body layoutIfNeeded];
+    NSUInteger offset = 0; UILabel *label = [_body lastLabel:&offset];
+    [_ink showInLabel:label textOffset:offset host:self];
+}
+// Plain text while streaming: the pieces still fading are hidden in the label and slide in
+// on their own layers (CGXInkFade).
+- (void)paintBody {
+    NSAttributedString *s = [self bodyText];
+    _body.attributedText = _state == CGXAnswerStreaming && _ink ? [_ink hide:s] : s;
+}
 - (void)blinkTick {
     _cursorOn = !_cursorOn;
     if ([self usesMarkdown]) _md.cursorOn = _cursorOn;
-    else _body.attributedText = [self bodyText];
+    else [self paintBody];
 }
 
 #pragma mark - Layout
@@ -367,7 +378,7 @@ static CGFloat CGXViewHeight(UIView *v, CGFloat width) {
             for (NSAttributedString *chunk in [CGXTextStackView chunksOfAttributedString:at]) bh += ceil([chunk boundingRectWithSize:CGSizeMake(w, 100000) options:NSStringDrawingUsesLineFragmentOrigin context:nil].size.height);
             [_bodyMeasured release]; _bodyMeasured = [at copy]; _bodyMeasuredWidth = w; _bodyMeasuredHeight = bh;
         }
-        if (apply) { _body.attributedText = at; _body.frame = CGRectMake(x, y, w, bh); [self updateTimers]; }
+        if (apply) { _body.attributedText = _state == CGXAnswerStreaming && _ink ? [_ink hide:at] : at; _body.frame = CGRectMake(x, y, w, bh); [self updateTimers]; }
         y += bh;
     }
     _body.hidden = ![self showsBody] || [self usesMarkdown] || visual;
@@ -396,7 +407,7 @@ static CGFloat CGXViewHeight(UIView *v, CGFloat width) {
 
 - (CGFloat)heightForWidth:(CGFloat)width { return [self layoutForWidth:width apply:NO]; }
 - (CGSize)sizeThatFits:(CGSize)size { CGFloat w = size.width > 0 ? size.width : 320; return CGSizeMake(w, [self heightForWidth:w]); }
-- (void)layoutSubviews { [super layoutSubviews]; if (_dying) return; [self layoutForWidth:self.bounds.size.width apply:YES]; [self updateCardBackground]; }
+- (void)layoutSubviews { [super layoutSubviews]; if (_dying) return; [self layoutForWidth:self.bounds.size.width apply:YES]; [self updateCardBackground]; [self showInk]; }
 
 // The card is a stretchable image, not drawRect: a long answer's card can be
 // taller than the iPhone 5 GPU texture limit, where a drawn layer is not shown.

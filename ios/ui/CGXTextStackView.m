@@ -47,6 +47,13 @@ static const NSUInteger CGXChunkSoft = 700, CGXChunkHard = 1200;
 - (void)dealloc { _dying = YES; [_text release]; [_labels release]; [_chunks release]; [_heights release]; [super dealloc]; }
 
 - (NSAttributedString *)attributedText { return _text; }
+- (UILabel *)lastLabel:(NSUInteger *)textOffset {
+    if (!_labels.count || _labels.count != _chunks.count) return nil;
+    // Chunks are consecutive; one that ended with a line break dropped it, so the last one
+    // starts where the text minus its length does.
+    if (textOffset) *textOffset = _text.length - [(NSAttributedString *)[_chunks lastObject] length];
+    return [_labels lastObject];
+}
 - (void)setAttributedText:(NSAttributedString *)t {
     if (t == _text || [t isEqualToAttributedString:_text]) return;
     [_text release]; _text = [t copy];

@@ -847,7 +847,14 @@ static void CGXMDMarkSource(NSArray *blocks, NSUInteger from, NSUInteger start, 
     if (want && !_inkTimer) _inkTimer = [NSTimer scheduledTimerWithTimeInterval:1.0 / 20 target:self selector:@selector(inkTick) userInfo:nil repeats:YES];
     else if (!want && _inkTimer) { [_inkTimer invalidate]; _inkTimer = nil; }
 }
-- (void)stopInk { [_ink reset]; [_inkTimer invalidate]; _inkTimer = nil; }
+- (void)stopInk { [_ink reset]; [_inkTimer invalidate]; _inkTimer = nil; if (_cursorLabel && _cursorBase && !_dying) [self paintCursorLabel]; }
+// The moving pieces are placed once the cursor's label has its frame (the label is new on
+// every stream tick; the pieces live on this view and outlast it).
+- (void)showInk {
+    if (!_ink || !_cursorLabel || !_showsCursor) return;
+    [_cursorLabel.superview layoutIfNeeded];
+    [_ink showInLabel:_cursorLabel host:self];
+}
 - (void)inkTick {
     if (_ink && [_ink signature] == _inkPainted) { [self updateInkTimer]; return; }
 #ifdef CGX_PERF_PROBE
@@ -855,6 +862,7 @@ static void CGXMDMarkSource(NSArray *blocks, NSUInteger from, NSUInteger start, 
 #else
     [self paintCursorLabel];
 #endif
+    [self showInk];
     [self updateInkTimer];
 }
 - (void)didMoveToWindow { [super didMoveToWindow]; if (!self.window) [self stopInk]; }
@@ -862,10 +870,10 @@ static void CGXMDMarkSource(NSArray *blocks, NSUInteger from, NSUInteger start, 
 - (void)paintCursorLabel {
     if (!_cursorLabel || !_cursorBase) return;
     _inkPainted = _ink ? [_ink signature] : 0;
-    NSMutableAttributedString *s = [[(_ink ? [_ink apply:_cursorBase] : _cursorBase) mutableCopy] autorelease];
+    NSMutableAttributedString *s = [[_cursorBase mutableCopy] autorelease];
     NSDictionary *a = CGXMDBase([CGXTheme bodyFont], (_cursorOn ? CGXHex(0x2fae6c) : [UIColor clearColor]), [CGXTheme bodyLineHeight:YES]);
     [s appendAttributedString:[[[NSAttributedString alloc] initWithString:@"▌" attributes:a] autorelease]];
-    _cursorLabel.attributedText = s;
+    _cursorLabel.attributedText = _ink ? [_ink hide:s] : s;
 }
 
 - (void)applyCursor {
@@ -900,5 +908,5 @@ static void CGXMDMarkSource(NSArray *blocks, NSUInteger from, NSUInteger start, 
     return _cachedHeight;
 }
 - (CGSize)sizeThatFits:(CGSize)size { return CGSizeMake(size.width, [self heightForWidth:size.width]); }
-- (void)layoutSubviews { [super layoutSubviews]; if (_dying) return; [self layout:self.bounds.size.width apply:YES]; }
+- (void)layoutSubviews { [super layoutSubviews]; if (_dying) return; [self layout:self.bounds.size.width apply:YES]; [self showInk]; }
 @end

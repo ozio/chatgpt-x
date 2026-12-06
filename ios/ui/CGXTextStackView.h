@@ -9,4 +9,6 @@
 @property (nonatomic, copy) NSAttributedString *attributedText;
 - (CGFloat)heightForWidth:(CGFloat)width;
 + (NSArray *)chunksOfAttributedString:(NSAttributedString *)text; // NSAttributedString pieces
+// The label that shows the end of the text, and where in the text its piece starts.
+- (UILabel *)lastLabel:(NSUInteger *)textOffset;
 @end
