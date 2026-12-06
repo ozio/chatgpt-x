@@ -35,12 +35,18 @@
 - (void)hideHUD;
 // A group of pictures: a swipe sideways (when not zoomed) or the arrows in the bottom bar move
 // between them, the title shows "2 of 5" and the caption the picture's title and source.
-// items: {image (UIImage shown at once, optional), title, attribution}. Setting items shows
+// items: {image (UIImage shown at once, optional), title, attribution, view (its place behind)}. Setting items shows
 // items[index]; -loadItem (if set) is asked for each picture shown and answers through
 // -setImage:forItemAtIndex:, which ignores a picture that is no longer shown.
 @property (nonatomic, copy) NSArray *items;
 @property (nonatomic, assign) NSUInteger index;
 @property (nonatomic, copy) void (^loadItem)(CGXImageViewerController *viewer, NSUInteger index);
+// nil: the picture could not be had; with nothing shown the viewer says so instead of
+// "Loading image". With no items, index 0 is the single picture.
 - (void)setImage:(UIImage *)image forItemAtIndex:(NSUInteger)index;
+// VoiceOver: the picture is adjustable (swipe up or down zooms; a three-finger swipe moves
+// through a group) and the escape gesture closes. On close, focus goes back to the shown
+// item's "view" when it is on screen, else to returnFocusView (the element that opened it).
+@property (nonatomic, retain) UIView *returnFocusView;
 + (UINavigationController *)navigationControllerWithImage:(UIImage *)image caption:(NSString *)caption delegate:(id<CGXImageViewerControllerDelegate>)delegate;
 @end

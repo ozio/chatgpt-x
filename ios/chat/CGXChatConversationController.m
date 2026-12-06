@@ -930,7 +930,7 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
 - (void)answerCard:(CGXAnswerCardView*)c didSelectImage:(UIImage*)image fullURL:(NSURL*)full title:(NSString*)title{(void)c;
  if(!image||self.presentedViewController)return;
  CGXImageViewerController*v=[[[CGXImageViewerController alloc]initWithImage:image caption:title.length?title:nil]autorelease];
- v.saveAvailable=v.shareAvailable=v.editAvailable=NO;v.view.accessibilityIdentifier=@"chat.visual.image";
+ v.saveAvailable=v.shareAvailable=v.editAvailable=NO;v.view.accessibilityIdentifier=@"chat.visual.image";v.returnFocusView=c; // VoiceOver comes back to the answer
  [self presentViewController:[[[UINavigationController alloc]initWithRootViewController:v]autorelease] animated:YES completion:nil];
  CGXVisualImageLoader load=[CGXVisualAnswerView imageLoader];CGSize s=image.size;CGFloat px=s.width*image.scale,py=s.height*image.scale;
  if(full&&load){[v retain];load(full,2048,^(UIImage*big){if(big&&big.size.width*big.scale>px&&big.size.height*big.scale>=py)v.image=big;[v release];});}

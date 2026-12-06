@@ -2900,5 +2900,13 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>Показать код</string>
 	<key>Show picture</key>
 	<string>Показать картинку</string>
+	<key>Swipe up or down to zoom.</key>
+	<string>Смахните вверх или вниз, чтобы изменить масштаб.</string>
+	<key>Swipe up or down to zoom, with three fingers left or right for another picture.</key>
+	<string>Смахните вверх или вниз, чтобы изменить масштаб, тремя пальцами влево или вправо — к другой картинке.</string>
+	<key>Fitted to the screen</key>
+	<string>По размеру экрана</string>
+	<key>Zoomed to %d%%</key>
+	<string>Масштаб %d%%</string>
 </dict>
 </plist>

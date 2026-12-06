@@ -2900,5 +2900,13 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>Show code</string>
 	<key>Show picture</key>
 	<string>Show picture</string>
+	<key>Swipe up or down to zoom.</key>
+	<string>Swipe up or down to zoom.</string>
+	<key>Swipe up or down to zoom, with three fingers left or right for another picture.</key>
+	<string>Swipe up or down to zoom, with three fingers left or right for another picture.</string>
+	<key>Fitted to the screen</key>
+	<string>Fitted to the screen</string>
+	<key>Zoomed to %d%%</key>
+	<string>Zoomed to %d%%</string>
 </dict>
 </plist>

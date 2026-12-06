@@ -886,6 +886,7 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
         if (g->fullURL) [it setObject:g->fullURL forKey:@"full"];
         if (g->title.length) [it setObject:g->title forKey:@"title"];
         if (g->attribution.length) [it setObject:g->attribution forKey:@"attribution"];
+        [it setObject:g forKey:@"view"]; // VoiceOver goes back to it when the viewer closes
         [items addObject:it];
     }
     if (items.count > 1 && [_linkDelegate respondsToSelector:@selector(markdownView:didSelectPictures:index:)]) { [_linkDelegate markdownView:self didSelectPictures:items index:at]; return; }

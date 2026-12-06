@@ -18,9 +18,29 @@ static UIImage *CGXLightboxNoShadow(void) {
 }
 static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark bordered buttons on the black glass, not the jade default
 
+@interface CGXImageViewerController (Access)
+- (void)zoomBy:(CGFloat)factor;
+- (NSString *)zoomText;
+- (BOOL)pageBy:(NSInteger)step;
+@end
+// The picture for VoiceOver: adjustable (swipe up or down zooms, the value says how far),
+// a three-finger swipe moves through a group, the escape gesture closes the viewer.
+@interface CGXViewerImageView : UIImageView { @public CGXImageViewerController *owner; }
+@end
+@implementation CGXViewerImageView
+- (void)accessibilityIncrement { [owner zoomBy:2]; }
+- (void)accessibilityDecrement { [owner zoomBy:.5f]; }
+- (NSString *)accessibilityValue { return self.image ? [owner zoomText] : nil; }
+- (BOOL)accessibilityScroll:(UIAccessibilityScrollDirection)d {
+    if (d == UIAccessibilityScrollDirectionLeft || d == UIAccessibilityScrollDirectionNext) return [owner pageBy:1];
+    if (d == UIAccessibilityScrollDirectionRight || d == UIAccessibilityScrollDirectionPrevious) return [owner pageBy:-1];
+    return NO;
+}
+@end
+
 @interface CGXImageViewerController () <UIActionSheetDelegate> {
     UIScrollView *_scroll;
-    UIImageView *_imageView;
+    CGXViewerImageView *_imageView; UILabel *_stateLabel; NSMutableIndexSet *_failed;
     UIView *_captionBand;
     UILabel *_captionLabel;
     UIToolbar *_toolbar;
@@ -32,7 +52,7 @@ static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark
 @end
 
 @implementation CGXImageViewerController
-@synthesize image = _image, caption = _caption, saveAvailable = _saveAvailable, shareAvailable = _shareAvailable, editAvailable = _editAvailable, barsHidden = _barsHidden, delegate = _delegate;
+@synthesize returnFocusView = _returnFocusView, image = _image, caption = _caption, saveAvailable = _saveAvailable, shareAvailable = _shareAvailable, editAvailable = _editAvailable, barsHidden = _barsHidden, delegate = _delegate;
 
 + (UINavigationController *)navigationControllerWithImage:(UIImage *)image caption:(NSString *)caption delegate:(id<CGXImageViewerControllerDelegate>)delegate {
     CGXImageViewerController *c = [[[self alloc] initWithImage:image caption:caption] autorelease];
@@ -56,7 +76,7 @@ static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark
 
 - (void)dealloc {
     [NSObject cancelPreviousPerformRequestsWithTarget:self];
-    _scroll.delegate = nil; [_scroll release]; [_imageView release]; [_captionBand release]; [_captionLabel release]; [_toolbar release];
+    _scroll.delegate = nil; [_scroll release]; _imageView->owner = nil; [_imageView release]; [_stateLabel release]; [_failed release]; [_returnFocusView release]; [_captionBand release]; [_captionLabel release]; [_toolbar release];
     [_items release]; [_loaded release]; [_loadItem release];
     [_hud release]; [_image release]; [_caption release]; [super dealloc];
 }
@@ -72,10 +92,15 @@ static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark
     _scroll.showsHorizontalScrollIndicator = _scroll.showsVerticalScrollIndicator = NO;
     _scroll.indicatorStyle = UIScrollViewIndicatorStyleWhite;
     [v addSubview:_scroll];
-    _imageView = [[UIImageView alloc] initWithImage:_image];
+    _imageView = [[CGXViewerImageView alloc] initWithImage:_image]; _imageView->owner = self;
     _imageView.isAccessibilityElement = YES;
-    _imageView.accessibilityTraits = UIAccessibilityTraitImage;
     [_scroll addSubview:_imageView];
+    // No picture yet, or none to be had: said in the middle of the screen.
+    _stateLabel = [[UILabel alloc] initWithFrame:CGRectZero];
+    _stateLabel.backgroundColor = [UIColor clearColor]; _stateLabel.textColor = CGXHex(0xbbbbbb);
+    _stateLabel.font = [UIFont systemFontOfSize:15]; _stateLabel.textAlignment = NSTextAlignmentCenter; _stateLabel.numberOfLines = 2;
+    _stateLabel.isAccessibilityElement = NO; // the picture element says it
+    [v addSubview:_stateLabel];
     // Caption band (.lightbox .cap): the prompt under the navigation bar, on the same black glass.
     _captionBand = [[UIView alloc] initWithFrame:CGRectZero];
     _captionBand.backgroundColor = CGXHexA(0, .5);
@@ -148,9 +173,15 @@ static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark
 - (void)refresh {
     if (![self isViewLoaded]) return;
     _imageView.image = _image;
-    _imageView.accessibilityLabel = _caption.length ? _caption : CGXKitL(@"Image");
+    BOOL failed = !_image && [_failed containsIndex:_items.count ? _index : 0];
+    NSString *state = _image ? nil : failed ? CGXKitL(@"Could not show the image") : CGXKitL(@"Loading image");
+    _stateLabel.text = state; _stateLabel.hidden = !state;
+    // One element says the caption (the band is not read again), and the state when there is no picture.
+    _imageView.accessibilityLabel = state ? (_caption.length ? [NSString stringWithFormat:@"%@. %@", _caption, state] : state) : (_caption.length ? _caption : CGXKitL(@"Image"));
+    _imageView.accessibilityTraits = UIAccessibilityTraitImage | (_image ? UIAccessibilityTraitAdjustable : 0);
+    _imageView.accessibilityHint = _image ? (_items.count > 1 ? CGXKitL(@"Swipe up or down to zoom, with three fingers left or right for another picture.") : CGXKitL(@"Swipe up or down to zoom.")) : nil;
     CGXLabelSetText(_captionLabel, _caption.length ? _caption : nil);
-    _captionLabel.accessibilityLabel = _caption;
+    _captionLabel.isAccessibilityElement = NO;
     self.title = _items.count > 1 ? [NSString stringWithFormat:CGXKitL(@"%lu of %lu"), (unsigned long)_index + 1, (unsigned long)_items.count] : nil;
     // Editing tools only (the prototype's toolbar): plain white glyphs on the black glass;
     // for a group, arrows to the previous and next picture.
@@ -179,7 +210,9 @@ static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark
 
 - (void)fitImage {
     CGSize b = self.view.bounds.size, s = _image.size;
-    if (s.width <= 0 || s.height <= 0) return;
+    if (s.width <= 0 || s.height <= 0) { // no picture: the element covers the screen, for VoiceOver
+        _scroll.zoomScale = 1; _imageView.frame = CGRectMake(0, 0, b.width, b.height); _scroll.contentSize = b; [self centre]; return;
+    }
     _scroll.zoomScale = 1;
     CGFloat k = MIN(b.width / s.width, b.height / s.height);
     _imageView.frame = CGRectMake(0, 0, round(s.width * k), round(s.height * k));
@@ -201,6 +234,7 @@ static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark
     _captionLabel.frame = CGRectMake(12, 7, lw, lh);
     _captionBand.hidden = !lh;
     _toolbar.frame = CGRectMake(0, h - 44, w, 44);
+    _stateLabel.frame = CGRectMake(20, round(h / 2 - 25), w - 40, 50);
     if (_scroll.zoomScale == 1) [self fitImage];
 }
 
@@ -214,7 +248,27 @@ static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark
     CGSize s = _scroll.bounds.size;
     [_scroll zoomToRect:CGRectMake(p.x - s.width / k / 2, p.y - s.height / k / 2, s.width / k, s.height / k) animated:YES];
 }
-- (void)singleTap:(UITapGestureRecognizer *)g { (void)g; [self setBarsHidden:!_barsHidden animated:YES]; }
+- (void)singleTap:(UITapGestureRecognizer *)g { (void)g; if (UIAccessibilityIsVoiceOverRunning() && !_barsHidden) return; [self setBarsHidden:!_barsHidden animated:YES]; } // VoiceOver keeps Done in reach
+
+#pragma mark - VoiceOver
+
+- (void)zoomBy:(CGFloat)factor { [_scroll setZoomScale:MAX(1, MIN(_scroll.maximumZoomScale, _scroll.zoomScale * factor)) animated:NO]; [self centre]; }
+- (NSString *)zoomText { return _scroll.zoomScale < 1.01 ? CGXKitL(@"Fitted to the screen") : [NSString stringWithFormat:CGXKitL(@"Zoomed to %d%%"), (int)round(_scroll.zoomScale * 100)]; }
+- (BOOL)pageBy:(NSInteger)step {
+    if (_items.count < 2 || (step < 0 && _index == 0) || (step > 0 && _index + 1 >= _items.count)) return NO;
+    [self showItem:_index + step direction:0];
+    UIAccessibilityPostNotification(UIAccessibilityPageScrolledNotification, self.title);
+    return YES;
+}
+- (BOOL)accessibilityPerformEscape { [self done]; return YES; }
+- (void)viewDidAppear:(BOOL)animated { [super viewDidAppear:animated]; UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, _imageView); }
+- (void)viewDidDisappear:(BOOL)animated {
+    [super viewDidDisappear:animated];
+    // Back where it was opened: the picture now shown if it is on the screen behind, else the one tapped.
+    UIView *back = _items.count ? [[_items objectAtIndex:_index] objectForKey:@"view"] : nil;
+    if (![back isKindOfClass:[UIView class]] || !back.window) back = _returnFocusView.window ? _returnFocusView : nil;
+    if (back && !self.presentedViewController) UIAccessibilityPostNotification(UIAccessibilityScreenChangedNotification, back);
+}
 
 #pragma mark - Groups
 
@@ -237,7 +291,14 @@ static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark
     if (_loadItem && ![_loaded objectForKey:@(i)]) _loadItem(self, i);
 }
 - (void)setImage:(UIImage *)image forItemAtIndex:(NSUInteger)i {
-    if (!image || i >= _items.count) return;
+    if (i >= MAX(_items.count, (NSUInteger)1)) return;
+    if (!image) { // none to be had: say so unless something is already shown
+        if (!_failed) _failed = [[NSMutableIndexSet alloc] init];
+        [_failed addIndex:i];
+        if (i == (_items.count ? _index : 0) && !_image) [self refresh];
+        return;
+    }
+    if (!_items.count) { [_failed removeAllIndexes]; [self setImage:image]; return; }
     [_loaded setObject:image forKey:@(i)];
     if (i == _index) { [_image release]; _image = [image retain]; [self refresh]; }
 }
