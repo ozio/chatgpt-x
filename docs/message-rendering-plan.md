@@ -132,12 +132,16 @@ P1 work done so far, each committed with offline checks:
 Weather forecast, stock quotes, sports, calculator and local time, product
 displays, places and maps, learning and translation, canvas previews, writing
 blocks, panoramic images, GIF viewer, uploaded audio, uploaded and linked video,
-WebM media, typed media beyond images, Mermaid diagrams (native subset), SVG
+WebM media, typed media beyond images, SVG
 chart rendering, mathematical plots, native SVG assets beyond the current subset,
 interactive Data Analysis charts, data grid, incremental template patches, compiled
 templates, local and service actions, long text and selection, truncation and the
 parallel Valdi view, Codex Markdown and media, Codex task events, research and
 retrieval, code-backed artifacts, tool result cards, browser activity.
+
+Mermaid diagrams are not built inside the kit. They come from a separate Mermaid
+library, built and pinned like the other third-party inputs, which the app then uses
+to draw a ```mermaid block; until it lands, such a block stays code.
 
 Blocked on stock iOS 6 (its `UIWebView` runs only ES5): DIL WebWidget, app blocks,
 MCP Apps UI, the ecosystem widget lifecycle, HTML visualizations and their
