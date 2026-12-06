@@ -37,7 +37,7 @@ must follow it too.
 | `scripts/` | Build (`build-chat.py`) and device tooling (`phone.py`) |
 | `design/` | Icon sources and the HTML prototype of every screen (`design/uxui/`) |
 | `docs/` | Building, device workflow, UI kit and the feature map |
-| `tests/` | Fixtures compiled only into acceptance builds |
+| `tests/` | Offline replays and fixtures (`make test`), and fixtures for acceptance builds |
 
 ### Code style and naming
 
@@ -58,7 +58,8 @@ must follow it too.
 
 [docs/feature-map.md](docs/feature-map.md) lists every feature of the current
 official iOS app and its status in ChatGPT X. It is not a roadmap, only a map of
-what exists and what is open. Good first tasks:
+what exists and what is open. [docs/feature-matrix.md](docs/feature-matrix.md)
+compares the same features with the public API and the Codex SDK. Good first tasks:
 
 - 🔧 **Client API only**: the request layer exists, so the work is a screen built
   from the kit.
@@ -108,7 +109,7 @@ You need a Mac with Apple Silicon and Xcode. A device is optional at first.
    ```bash
    make toolchain   # Theos, the iOS 6.1 SDK and an armv7 linker in ~/theos
    make deps        # third-party inputs into .artifacts/deps/
-   make test        # offline checks, about a minute
+   make test        # offline checks, a few minutes
    make phone-build # the app IPA
    ```
 2. Pick a 🔧 or 🟡 row in [docs/feature-map.md](docs/feature-map.md), or an open

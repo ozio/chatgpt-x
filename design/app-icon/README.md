@@ -18,8 +18,14 @@ unofficial project is not affiliated with OpenAI.
 
 To change the icon, edit `build.py`, run `python3 build.py`, open the SVG in
 VectorCraft, save the `.vectorcraft` master and export each size at
-`scale = size / 1024`. The same PNGs go to `design/uxui/img/icon-*.png` and
-`docs/images/icon.png` (256 px).
+`scale = size / 1024`. The same PNGs go to `design/uxui/img/icon-*.png`. `docs/images/icon.png`, the
+README icon, is the 1024 px export with iOS 6's rounded corners (radius 180 at
+1024 px) scaled to 256 px:
+
+```bash
+magick icon-1024.png \( -size 1024x1024 xc:none -fill white -draw "roundrectangle 0,0,1023,1023,180,180" \) \
+  -alpha off -compose CopyOpacity -composite -filter Lanczos -resize 256x256 -strip PNG32:../../docs/images/icon.png
+```
 
 The app's resource folder `ios/standalone/chat-app/Resources` contains the
 selected icon as `Icon-Tumblr*.png`. `UIPrerenderedIcon=true` stops iOS from

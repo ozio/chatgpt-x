@@ -20,6 +20,27 @@ capture on the target phone. Diagnostics should carry only the state needed to
 locate the failure. Keep actual frames, claim codes and pairing credentials
 private. [Scanner](../ios/chat/codex/CGXChatCodexPairScanner.m) · [QR fixtures](../tests/codex-pair/phone-qr-fixtures.json)
 
+## Device key
+
+Pairing registers a device key (ECDSA P-256) with OpenAI. The service expects a
+key the app can sign with but cannot read or export
+(`os_protected_nonextractable`). The official app keeps it in the Secure
+Enclave. iOS 6 devices have no Secure Enclave, and iOS 6 has no API for
+hardware-protected keys, so ChatGPT X uses process separation instead:
+
+- The app starts its own `ssh-agent` from the Cydia package OpenSSH (socket in
+  `Library/CodexDeviceKey`). `ssh-keygen` creates the key, `ssh-add` loads it
+  into the agent and the key file is deleted at once.
+- The app only asks the agent for signatures. The agent protocol has no way to
+  export a key, and the app never sees the private key.
+- The key exists only in the agent's memory. After the device restarts it is
+  gone: the app reports the lost key, and the person forgets the local setup and
+  pairs again.
+
+Without OpenSSH the app does not offer pairing. The SSH connection is separate:
+its own key lives in the Keychain and survives a restart.
+[Agent](../ios/api/codex/pair/CGXCodexPairAgent.h) · [Pairing provider](../ios/api/codex/pair/CGXCodexPair.m)
+
 ## RPC and reconciliation
 
 Transport owns the connection. The session coordinates requests, approvals,
