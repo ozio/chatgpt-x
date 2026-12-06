@@ -2938,5 +2938,27 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>Opens the page the picture comes from</string>
 	<key>A long press on a picture offers Open, Save to Photos, Copy, Share and the page it comes from. The viewer offers Save, Copy and Share once the full-size picture has loaded, never for the thumbnail alone.</key>
 	<string>A long press on a picture offers Open, Save to Photos, Copy, Share and the page it comes from. The viewer offers Save, Copy and Share once the full-size picture has loaded, never for the thumbnail alone.</string>
+	<key>Puts this question in the message field</key>
+	<string>Puts this question in the message field</string>
+	<key>Available in the latest answer</key>
+	<string>Available in the latest answer</string>
+	<key>Suggested follow-ups</key>
+	<string>Suggested follow-ups</string>
+	<key>The Kremlin is open every day from eight in the morning.</key>
+	<string>The Kremlin is open every day from eight in the morning.</string>
+	<key>What else is worth seeing nearby?</key>
+	<string>What else is worth seeing nearby?</string>
+	<key>Plan a day in Kazan</key>
+	<string>Plan a day in Kazan</string>
+	<key>Which dishes should I try there?</key>
+	<string>Which dishes should I try there?</string>
+	<key>How do I get from the airport to the Kremlin by public transport, and how long does it take in the evening rush hour on a weekday?</key>
+	<string>How do I get from the airport to the Kremlin by public transport, and how long does it take in the evening rush hour on a weekday?</string>
+	<key>An earlier answer.</key>
+	<string>An earlier answer.</string>
+	<key>Suggestions sit under a finished answer, or in its text with a dotted line. A tap puts the question in the message field and never sends it. Only the latest answer offers them; older ones show them grey.</key>
+	<string>Suggestions sit under a finished answer, or in its text with a dotted line. A tap puts the question in the message field and never sends it. Only the latest answer offers them; older ones show them grey.</string>
+	<key>Added to the message</key>
+	<string>Added to the message</string>
 </dict>
 </plist>

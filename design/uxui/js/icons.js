@@ -50,6 +50,7 @@
     link: '<path ' + S + ' d="M10 14a4 4 0 0 0 5.7 0l3.6-3.6a4 4 0 0 0-5.7-5.7L12 6.3M14 10a4 4 0 0 0-5.7 0l-3.6 3.6a4 4 0 0 0 5.7 5.7l1.6-1.6"/>',
     chart: '<path ' + S + ' d="M4 20h17M4 20V4"/><rect x="7" y="12" width="3" height="6" ' + F + '/><rect x="12" y="8" width="3" height="10" ' + F + '/><rect x="17" y="5" width="3" height="13" ' + F + '/>',
     swap: '<path ' + S + ' d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>',
+    followUp: '<path ' + S + ' d="M5 4.5v6a4.5 4.5 0 0 0 4.5 4.5H19M15 11l4 4-4 4"/>',
     branch: '<circle cx="6" cy="5" r="2.2" ' + S + '/><circle cx="6" cy="19" r="2.2" ' + S + '/><circle cx="18" cy="9" r="2.2" ' + S + '/><path ' + S + ' d="M6 7.2v9.6M18 11.2c0 4-6 3-11 5.8"/>',
     flag: '<path ' + S + ' d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
     edit: '<path ' + S + ' d="M15 4.5l4.5 4.5L9 19.5H4.5V15z"/>',

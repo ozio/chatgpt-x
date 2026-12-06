@@ -173,7 +173,8 @@ static NSDictionary *WReference(id raw,NSString *kind,NSError **error) {
     if(!WDict(raw))return WFail(error,1);
     if([kind isEqual:@"asset"]&&raw[@"id"]&&!WFileID(raw[@"id"]))return WFail(error,1);
     NSMutableDictionary *result=[NSMutableDictionary dictionary];
-    for(NSString *key in @[@"id",@"title",@"url",@"name",@"mime_type",@"asset_pointer",@"matched_text",@"type",@"content_type",@"reference_id",@"alt",@"layout",@"attribution"]) {
+    // A suggested follow-up (followup_a and its kin) keeps its prompt, kind and placement.
+    for(NSString *key in @[@"id",@"title",@"url",@"name",@"mime_type",@"asset_pointer",@"matched_text",@"type",@"content_type",@"reference_id",@"alt",@"layout",@"attribution",@"prompt_text",@"followup_kind",@"presentation_mode"]) {
         id value=raw[key];if(!value||value==WNull())continue;
         if(WString(value,[key isEqual:@"matched_text"]||[key isEqual:@"alt"]?WTEXT:4096))result[key]=value;
     }

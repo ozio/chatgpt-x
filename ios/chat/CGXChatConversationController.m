@@ -309,6 +309,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  c.state=(CGXAnswerState)[r[@"state"]intValue];c.cutNoteText=r[@"note"]?:CGXL(@"The answer is incomplete");c.continueAvailable=NO;c.showsReasoning=r[@"reasoning"]!=nil;c.reasoningTitle=r[@"reasoning"];c.reasoningSteps=r[@"reasoningSteps"];c.reasoningExpanded=[r[@"reasoningExpanded"]boolValue];
  NSMutableSet *citationURLs=[NSMutableSet set];for(NSDictionary *source in r[@"sources"])if([source[@"url"]isKindOfClass:NSString.class])[citationURLs addObject:source[@"url"]];c.citationURLs=citationURLs;
  NSDictionary*answer=[self resolvedAnswerForRow:r];c.pillIcons=[answer[@"citations"]count]?CGXChatPillIcons(answer[@"citations"],c!=_measureCard):nil;c.text=answer[@"text"];c.pictures=answer[@"pictures"];c.visual=[self richText]?r[@"visual"]:nil; // a visual answer runs natively; the text is its fallback
+ NSMutableArray*followUpLabels=[NSMutableArray array];for(NSDictionary*f in [self listedFollowUpsForRow:r resolved:answer])[followUpLabels addObject:f[@"label"]];c.followUps=followUpLabels;c.followUpsEnabled=[self followUpsActiveForRow:r];
  // The placeholders and file cards built here are kept per message while their inputs stay the same: a
  // cell scrolling back in, a stream tick or a download step no longer rebuilds them (the height card
  // always gets its own, as it must not take views off a card on screen).
@@ -341,8 +342,25 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
 }
 // The answer as the card shows it: citation pills (cgxcite:<n> → citations[n]), pictures of
 // its references (![](cgx-picture:<n>) → pictures[n]); CGXContentResolveAnswer.
-- (NSDictionary*)resolvedAnswerForRow:(NSDictionary*)r{return CGXContentResolveAnswer(r[@"text"],r[@"sources"],r[@"markers"]);}
-- (NSString*)heightKey:(NSDictionary*)r{NSString*t=[r[@"kind"]isEqual:@"answer"]?[self resolvedAnswerForRow:r][@"text"]:r[@"text"]?:@"";return[NSString stringWithFormat:@"%@|%@|%lu|%lu|%@|%@|%@|%lu|%lu|%@|%lu|%lu|%lu|%@|%@",r[@"kind"],r[@"id"],(unsigned long)t.length,(unsigned long)t.hash,r[@"state"]?:@"",r[@"delivery"]?:@"",r[@"meta"]?:@"",(unsigned long)[r[@"unsupported"]count],(unsigned long)[r[@"sources"]count],[NSString stringWithFormat:@"%@%@%@",r[@"reasoning"]?:@"",r[@"reasoningExpanded"]?:@NO,r[@"reasoningSteps"]?:@[]],(unsigned long)[r[@"downloads"]description].hash,(unsigned long)([r[@"images"]count]+[r[@"files"]count]),(unsigned long)[r[@"attachments"]count],r[@"note"]?:@"",[NSString stringWithFormat:@"%@%@%@",r[@"detached"]?:@"",r[@"toolOperation"]?:@"",[NSString stringWithFormat:@"%@%@%@",r[@"handoffRevision"]?:@"",r[@"readAloudRevision"]?:@"",[NSString stringWithFormat:@"v%@",_visualRevisions[r[@"id"]]?:@0]]]];}
+- (NSDictionary*)resolvedAnswerForRow:(NSDictionary*)r{
+ NSArray*markers=r[@"markers"]; // follow-ups of an older answer stay in the text as words, not links
+ if([r[@"followups"]count]&&![self followUpsActiveForRow:r]){NSMutableArray*m=[NSMutableArray array];for(NSDictionary*x in markers){if(x[@"followup"]){NSMutableDictionary*y=[[x mutableCopy]autorelease];y[@"plain"]=@YES;[m addObject:y];}else[m addObject:x];}markers=m;}
+ return CGXContentResolveAnswer(r[@"text"],r[@"sources"],markers);}
+// Suggested follow-ups (CGXChatMessageExtras "followups"): those the text did not place go in
+// a list under the answer. They act only on the latest finished answer, and a tap puts the
+// prompt in the message field (after the draft, if there is one); it never sends.
+- (BOOL)followUpsActiveForRow:(NSDictionary*)r{return[r[@"kind"]isEqual:@"answer"]&&[r[@"index"]isKindOfClass:NSNumber.class]&&[r[@"index"]unsignedIntegerValue]+1==_state.messages.count&&[r[@"state"]intValue]==CGXAnswerDone&&!_state.sending&&!_state.uncertain;}
+- (NSArray*)listedFollowUpsForRow:(NSDictionary*)r resolved:(NSDictionary*)answer{NSArray*all=r[@"followups"],*placed=answer[@"followups"];NSMutableArray*out=[NSMutableArray array];for(NSUInteger k=0;k<all.count;k++)if(![placed containsObject:@(k)]&&[all[k][@"label"]isKindOfClass:NSString.class])[out addObject:all[k]];return out;}
+- (void)useFollowUp:(NSDictionary*)f row:(NSDictionary*)r{
+ NSString*prompt=[f[@"prompt"]isKindOfClass:NSString.class]?f[@"prompt"]:nil;if(!prompt.length||!r||![self followUpsActiveForRow:r])return;
+ if(![self interactionIdle]){[CGXHUD showText:CGXL(@"Wait until the answer is finished, then try again.")kind:CGXHUDTextOnly inView:self.view.window seconds:1.6];return;}
+ NSString*current=_state.text?:@"",*trimmed=[current stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+ if([trimmed isEqual:prompt]||[current hasSuffix:prompt])return; // already there: a second tap adds nothing
+ NSString*draft=trimmed.length?[current stringByAppendingFormat:@"%@%@",[current hasSuffix:@"\n\n"]?@"":[current hasSuffix:@"\n"]?@"\n":@"\n\n",prompt]:prompt;
+ if(draft.length>16000){[CGXHUD showText:CGXL(@"The message is too long to add this suggestion.")kind:CGXHUDTextOnly inView:self.view.window seconds:1.6];return;}
+ [self interactionSetDraftText:draft];UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification,CGXL(@"Added to the message"));}
+- (void)answerCard:(CGXAnswerCardView*)c didSelectFollowUpAtIndex:(NSUInteger)index{NSDictionary*r=[self rowForView:c];NSArray*listed=r?[self listedFollowUpsForRow:r resolved:[self resolvedAnswerForRow:r]]:nil;if(index<listed.count)[self useFollowUp:listed[index]row:r];}
+- (NSString*)heightKey:(NSDictionary*)r{NSString*t=[r[@"kind"]isEqual:@"answer"]?[self resolvedAnswerForRow:r][@"text"]:r[@"text"]?:@"";return[NSString stringWithFormat:@"%@|%@|%lu|%lu|%@|%@|%@|%lu|%lu|%@|%lu|%lu|%lu|%@|%@",r[@"kind"],r[@"id"],(unsigned long)t.length,(unsigned long)t.hash,r[@"state"]?:@"",r[@"delivery"]?:@"",r[@"meta"]?:@"",(unsigned long)[r[@"unsupported"]count],(unsigned long)[r[@"sources"]count],[NSString stringWithFormat:@"%@%@%@",r[@"reasoning"]?:@"",r[@"reasoningExpanded"]?:@NO,r[@"reasoningSteps"]?:@[]],(unsigned long)[r[@"downloads"]description].hash,(unsigned long)([r[@"images"]count]+[r[@"files"]count]),(unsigned long)[r[@"attachments"]count],r[@"note"]?:@"",[NSString stringWithFormat:@"%@%@%@",r[@"detached"]?:@"",r[@"toolOperation"]?:@"",[NSString stringWithFormat:@"%@%@%@",r[@"handoffRevision"]?:@"",r[@"readAloudRevision"]?:@"",[NSString stringWithFormat:@"v%@f%lu%d",_visualRevisions[r[@"id"]]?:@0,(unsigned long)[r[@"followups"]count],[self followUpsActiveForRow:r]]]]];}
 - (CGFloat)heightForRow:(NSDictionary*)r index:(NSUInteger)i{
  if([r[@"kind"]isEqual:@"earlier"])return 52;
  // A streaming row's height is never cached (its text changes every tick): skip the key, which resolves
@@ -925,6 +943,10 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
  [self render:NO];
 }
 - (void)answerCard:(CGXAnswerCardView*)c didSelectLinkURL:(NSURL*)url title:(NSString*)title{
+ if([[url.scheme lowercaseString]isEqual:@"cgxfollowup"]){ // a suggested follow-up in the text
+  NSDictionary*r=[self rowForView:c];NSArray*all=r[@"followups"];NSInteger n=[url.resourceSpecifier integerValue];
+  if(n>=0&&(NSUInteger)n<all.count)[self useFollowUp:all[n]row:r];
+  return;}
  if([[url.scheme lowercaseString]isEqual:@"cgxcite"]){ // a source pill: the sources it stands for
   NSDictionary*r=[self rowForView:c];NSArray*groups=r?[self resolvedAnswerForRow:r][@"citations"]:nil;NSInteger n=[url.resourceSpecifier integerValue];
   if(n>=0&&(NSUInteger)n<groups.count&&[groups[n]count]&&[self sourcesAvailable])[self showSources:groups[n] messageId:r[@"id"]];

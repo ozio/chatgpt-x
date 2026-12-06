@@ -43,6 +43,9 @@ typedef enum {
 // its actions. picture: CGXMarkdownView's -pictureForView: ({image, full, title,
 // attribution, page, view}).
 - (void)answerCard:(CGXAnswerCardView *)card didLongPressPicture:(NSDictionary *)picture;
+// A suggested follow-up under the answer was tapped (followUps[index]): put its prompt in
+// the message field. Only called while followUpsEnabled.
+- (void)answerCard:(CGXAnswerCardView *)card didSelectFollowUpAtIndex:(NSUInteger)index;
 @end
 
 @interface CGXAnswerCardView : UIView
@@ -76,6 +79,10 @@ typedef enum {
 // the script does not run, the card shows -text (the answer's fallback Markdown).
 // Copy and Select always use -text.
 @property (nonatomic, copy) NSDictionary *visual;
+// Suggested follow-ups (NSString labels) under a finished answer, above the action bar
+// (CGXFollowUpListView). followUpsEnabled NO (an older answer) shows them grey, untappable.
+@property (nonatomic, copy) NSArray *followUps;
+@property (nonatomic, assign) BOOL followUpsEnabled;
 @property (nonatomic, readonly) BOOL showsVisual;
 @property (nonatomic, readonly) CGXActionBar *actionBar; // configure actions/sources/pager on it
 @property (nonatomic, assign) id<CGXAnswerCardViewDelegate> delegate;

@@ -74,11 +74,23 @@ static NSDictionary*CGXChatSourceRow(NSDictionary*d,NSMutableSet*seen){
  if(CGXChatPartString(d,@"id",128))r[@"id"]=d[@"id"];if(CGXChatPartString(d,@"matched_text",4096))r[@"matched_text"]=d[@"matched_text"];return r;
 }
 static BOOL CGXChatFileID(id v){if(![v isKindOfClass:NSString.class]||![v length]||[v length]>128||!([v hasPrefix:@"file-"]||[v hasPrefix:@"file_"]))return NO;NSCharacterSet*bad=[[NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"]invertedSet];return[v rangeOfCharacterFromSet:bad].location==NSNotFound&&[v length]>5;}
+// A suggested follow-up (followup_a, followup_memory_a, language_learning_followup): the
+// prompt that goes into the draft, the one-line label shown for it, and where it goes:
+// "inline" in place of its marker (inline and coherent_paragraph), else "list" under the answer.
+static NSDictionary*CGXChatFollowUp(NSDictionary*d){
+ if(![@[@"followup_a",@"followup_memory_a",@"language_learning_followup"]containsObject:d[@"type"]?:@""])return nil;
+ NSString*prompt=[CGXChatPartString(d,@"prompt_text",4000) stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];if(!prompt.length)return nil;
+ NSMutableArray*words=[NSMutableArray array];for(NSString*w in [prompt componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet])if(w.length)[words addObject:w];
+ NSString*label=[words componentsJoinedByString:@" "];if(label.length>300)label=[[label substringToIndex:299]stringByAppendingString:@"\u2026"];
+ NSMutableDictionary*f=[NSMutableDictionary dictionaryWithDictionary:@{@"prompt":prompt,@"label":label,@"placement":[@[@"inline",@"coherent_paragraph"]containsObject:d[@"presentation_mode"]?:@""]?@"inline":@"list"}];
+ NSString*marker=CGXChatPartString(d,@"matched_text",4096),*kind=CGXChatPartString(d,@"followup_kind",64);if(marker)f[@"marker"]=marker;if(kind)f[@"kind"]=kind;return f;
+}
 NSDictionary*CGXChatMessageExtras(id parts){
- NSMutableArray*reasoning=[NSMutableArray array],*sources=[NSMutableArray array],*markers=[NSMutableArray array],*unsupported=[NSMutableArray array],*files=[NSMutableArray array],*images=[NSMutableArray array];NSMutableDictionary*context=[NSMutableDictionary dictionary];NSMutableSet*seen=[NSMutableSet set],*imageIDs=[NSMutableSet set],*fileIDs=[NSMutableSet set];
+ NSMutableArray*followups=[NSMutableArray array];NSMutableArray*reasoning=[NSMutableArray array],*sources=[NSMutableArray array],*markers=[NSMutableArray array],*unsupported=[NSMutableArray array],*files=[NSMutableArray array],*images=[NSMutableArray array];NSMutableDictionary*context=[NSMutableDictionary dictionary];NSMutableSet*seen=[NSMutableSet set],*imageIDs=[NSMutableSet set],*fileIDs=[NSMutableSet set];
  if([parts isKindOfClass:NSArray.class])for(NSDictionary*p in parts){if(![p isKindOfClass:NSDictionary.class])continue;NSString*kind=p[@"kind"];NSDictionary*d=[p[@"data"]isKindOfClass:NSDictionary.class]?p[@"data"]:p;
   if([kind isEqual:@"context"]){for(NSString*key in @[@"researchReport",@"pendingQuestions",@"pendingAction"])if([d[key]isEqual:@YES])context[key]=@YES;NSString*mid=CGXChatPartString(d,@"pendingMessageId",128);if(mid)context[@"pendingMessageId"]=mid;}
   else if([kind isEqual:@"reasoning"]){NSString*t=CGXChatPartString(p,@"text",240);if(t&&reasoning.count<32)[reasoning addObject:t];}
+  else if([kind isEqual:@"citation"]&&CGXChatFollowUp(d)){NSDictionary*f=CGXChatFollowUp(d);BOOL dup=NO;for(NSDictionary*o in followups)if([o[@"label"]isEqual:f[@"label"]])dup=YES;if(!dup&&followups.count<8){[followups addObject:f];if([f[@"placement"]isEqual:@"inline"]&&f[@"marker"]&&markers.count<64)[markers addObject:@{@"matched_text":f[@"marker"],@"followup":@(followups.count-1),@"label":f[@"label"]}];}}
   else if([kind isEqual:@"citation"]){
    // A reference that stands for something in the text (pictures, a widget's fallback):
    // the text resolver puts it in place of its marker.
@@ -101,7 +113,7 @@ NSDictionary*CGXChatMessageExtras(id parts){
   else if([kind isEqual:@"unsupported"]){NSString*type=CGXChatPartString(p,@"type",100000)?:CGXChatPartString(d,@"type",100000)?:@"unknown";if(unsupported.count<16)[unsupported addObject:[type substringToIndex:MIN(type.length,(NSUInteger)64)]];}
  }
  NSMutableArray*plain=[NSMutableArray array];for(NSDictionary*f in files)if(![imageIDs containsObject:f[@"fileId"]])[plain addObject:f]; // an image's attachment entry is the same file
- NSMutableDictionary*out=[NSMutableDictionary dictionaryWithDictionary:context];if(reasoning.count)out[@"reasoningSteps"]=reasoning;if(sources.count)out[@"sources"]=sources;if(markers.count)out[@"markers"]=markers;if(unsupported.count)out[@"unsupported"]=unsupported;if(plain.count)out[@"files"]=plain;if(images.count)out[@"images"]=images;return out;
+ NSMutableDictionary*out=[NSMutableDictionary dictionaryWithDictionary:context];if(reasoning.count)out[@"reasoningSteps"]=reasoning;if(sources.count)out[@"sources"]=sources;if(markers.count)out[@"markers"]=markers;if(unsupported.count)out[@"unsupported"]=unsupported;if(plain.count)out[@"files"]=plain;if(images.count)out[@"images"]=images;if(followups.count)out[@"followups"]=followups;return out;
 }
 // search.web Source DTOs → the same safe rows as history citations.
 static NSArray*CGXChatSourceRows(id dtos){NSMutableArray*out=[NSMutableArray array];NSMutableSet*seen=[NSMutableSet set];if([dtos isKindOfClass:NSArray.class])for(NSDictionary*d in dtos){if(![d isKindOfClass:NSDictionary.class]||out.count>=100)continue;NSDictionary*s=CGXChatSourceRow(d,seen);if(s)[out addObject:s];}return out;}
@@ -233,7 +245,7 @@ static NSArray*CGXChatSourceRows(id dtos){NSMutableArray*out=[NSMutableArray arr
 - (BOOL)receiveEvent:(NSDictionary*)event{
  if(!_sending)return NO;NSDictionary*p=event[@"payload"];if(![p isKindOfClass:NSDictionary.class]||![p[@"operationId"]isEqual:_operationId])return NO;
  NSString*name=event[@"name"];
- if([name isEqual:@"message"]){NSUInteger sequence=[p[@"sequence"]unsignedIntegerValue];if(sequence<=_sequence||![p[@"text"]isKindOfClass:NSString.class]||[p[@"text"]length]>262144)return NO;if(String(p[@"conversationId"])){if(_conversationId&&![_conversationId isEqual:p[@"conversationId"]])return NO;[_conversationId release];_conversationId=[p[@"conversationId"]copy];}_sequence=sequence;NSMutableDictionary*m=[NSMutableDictionary dictionaryWithDictionary:_messages.lastObject];m[@"text"]=p[@"text"];if([p[@"parts"]isKindOfClass:NSArray.class]){for(NSString*k in @[@"sources",@"files",@"images",@"unsupported",@"researchReport",@"pendingQuestions",@"pendingAction",@"pendingMessageId"])[m removeObjectForKey:k];[m addEntriesFromDictionary:CGXChatMessageExtras(p[@"parts"])];}if([p[@"conversationTitle"]isKindOfClass:NSString.class]){[_conversationTitle release];_conversationTitle=[p[@"conversationTitle"]copy];}if(String(p[@"messageId"]))m[@"id"]=p[@"messageId"];_messages[_messages.count-1]=m;[self setPhase:@"streaming"];return YES;}
+ if([name isEqual:@"message"]){NSUInteger sequence=[p[@"sequence"]unsignedIntegerValue];if(sequence<=_sequence||![p[@"text"]isKindOfClass:NSString.class]||[p[@"text"]length]>262144)return NO;if(String(p[@"conversationId"])){if(_conversationId&&![_conversationId isEqual:p[@"conversationId"]])return NO;[_conversationId release];_conversationId=[p[@"conversationId"]copy];}_sequence=sequence;NSMutableDictionary*m=[NSMutableDictionary dictionaryWithDictionary:_messages.lastObject];m[@"text"]=p[@"text"];if([p[@"parts"]isKindOfClass:NSArray.class]){for(NSString*k in @[@"sources",@"files",@"images",@"unsupported",@"researchReport",@"pendingQuestions",@"pendingAction",@"pendingMessageId",@"followups"])[m removeObjectForKey:k];[m addEntriesFromDictionary:CGXChatMessageExtras(p[@"parts"])];}if([p[@"conversationTitle"]isKindOfClass:NSString.class]){[_conversationTitle release];_conversationTitle=[p[@"conversationTitle"]copy];}if(String(p[@"messageId"]))m[@"id"]=p[@"messageId"];_messages[_messages.count-1]=m;[self setPhase:@"streaming"];return YES;}
  if([name isEqual:@"state"]){if(String(p[@"conversationId"])){if(_conversationId&&![_conversationId isEqual:p[@"conversationId"]])return NO;[_conversationId release];_conversationId=[p[@"conversationId"]copy];}if([@[@"dispatching",@"streaming",@"reconciling"]containsObject:p[@"state"]])[self setPhase:p[@"state"]];return YES;}
  if([name isEqual:@"status"]){
   // GenerationStatus: queued/preparing happen before dispatch; terminal phases come with the receipt.

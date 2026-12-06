@@ -43,6 +43,7 @@ System `UIAlertView`, `UIActionSheet`, `UIMenuController` and
 | `CGXAnswerCardView` | answer card, no name (every answer is the assistant's; `assistantName` is for VoiceOver) | done, thinking ("Thinking" or the app's status shimmering like "slide to unlock"), streaming (blinking cursor; each new piece of text slides up from a little below its place and fades in over 0.35 s, `CGXInkFade`), cut (note or "Continue answer"); expandable reasoning steps; part views; long-press Copy (+ "Select Text") |
 | `CGXActionBar` | strip under a finished answer | copy, regenerate, speak (on = jade), share, more; "Sources N"; a memory chip left of it (`memoryShown`: the brain glyph alone, one button wide, VoiceOver "Memory used"; action `CGXAnswerActionMemory`) for an answer whose text carried a memory marker; version pager; `-reveal` pops the slots in one by one, 40 ms apart (the answer card calls it when a stream finishes) |
 | `CGXPartPlaceholderView` | honest stand-in for an unsupported answer part | any glyph/tile/title; default "saved in the conversation" text |
+| `CGXFollowUpListView` | suggested follow-ups under a finished answer (`CGXAnswerCardView.followUps`) | one full-width row each (≥ 44 pt): jade `followUp` glyph, body text with a dotted underline, up to three lines then "…"; pressed row on the inset surface; `enabled` NO greys them and drops taps (VoiceOver: not enabled, "Available in the latest answer"); light/dark, text sizes |
 | `CGXComposerView` | Messages-style input bar | "+", growing field 30…118 pt, mic, expand when tall; Send / Stop / Voice; disabled Send; readiness lamp on Send; mode chip (blue/green/purple/orange); attachment tray (thumbnail/document, upload bar, failed, remove); red tray note; `-text` is the intended text: trailing and empty line breaks round-trip exactly on iOS 6 (`CGXTextView*Text`, see "Line breaks in UITextView") |
 | `CGXActivitySheet` | "+" grid in the `UIActivityViewController` look | 4 per row, optional title, "on" ring, Cancel, dim tap |
 | `CGXRevealController` | Facebook-era reveal container | closed / open (270 pt), tap or drag to close, drag navbar to open; iOS 6 containment |
@@ -931,6 +932,18 @@ Physical follow-up: ordinary build168 checked the shown image lightbox in the
 existing "Done" chat, absence of text controls/blank duplicate and the red Report
 menu. Native Images catalog/lightbox also passed. Kit/gallery build, localization
 and selected20/UI9 checks passed; `.artifacts/image-fixes-20261112/`.
+
+### Suggested follow-ups
+
+`CGXAnswerCardView.followUps` (NSString labels) puts a `CGXFollowUpListView` under a
+finished answer, above the action bar; `followUpsEnabled` NO shows them grey for an older
+answer. A tap calls `-answerCard:didSelectFollowUpAtIndex:`. A follow-up the answer places
+in its text is a Markdown link to `cgxfollowup:N`: `CGXMarkdownView` draws it in the link
+colour with a dotted underline instead of a solid one (`CGXMDFollowUpAttribute`), sends
+it through `-markdownView:didSelectLinkURL:title:`, and readable text keeps only its words.
+The app puts the prompt in the message field after any draft and never sends it. The
+`followUp` glyph (a turning arrow) is new in `design/uxui/js/icons.js`. Gallery: Markdown
+and code → Suggested follow-ups (`y=4900` on the iPhone 5).
 
 ### Conversation loading and model subtitle (12 November 2026)
 

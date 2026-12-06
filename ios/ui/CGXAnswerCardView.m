@@ -5,10 +5,12 @@
 #import "CGXGlyph.h"
 #import "CGXButton.h"
 #import "CGXVisualAnswerView.h"
+#import "CGXFollowUpListView.h"
 #import "dil/CGXDILScript.h"
 #import <QuartzCore/QuartzCore.h> // headers only (layer messages), no QuartzCore link
 
-@interface CGXAnswerCardView () <CGXActionBarDelegate, CGXMarkdownViewDelegate, CGXVisualAnswerViewDelegate> {
+@interface CGXAnswerCardView () <CGXActionBarDelegate, CGXMarkdownViewDelegate, CGXVisualAnswerViewDelegate, CGXFollowUpListViewDelegate> {
+    CGXFollowUpListView *_followUps; // suggested follow-ups, finished answers only
     NSDictionary *_visual;
     CGXVisualAnswerView *_visualView; // nil when there is no visual answer or its script failed
     UILabel *_thinkLabel, *_cutNote;
@@ -82,6 +84,10 @@ static UILabel *CGXLabel(UIFont *font, UIColor *color) {
         [_continue addTarget:self action:@selector(tapContinue) forControlEvents:UIControlEventTouchUpInside];
         [self addSubview:_continue];
 
+        _followUps = [[CGXFollowUpListView alloc] initWithFrame:CGRectZero];
+        _followUps.delegate = self; _followUps.hidden = YES;
+        [self addSubview:_followUps];
+
         _bar = [[CGXActionBar alloc] initWithFrame:CGRectZero];
         _bar.delegate = self;
         [self addSubview:_bar];
@@ -101,6 +107,7 @@ static UILabel *CGXLabel(UIFont *font, UIColor *color) {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [_blink invalidate];
     _md.linkDelegate = nil;
+    _followUps.delegate = nil; [_followUps release];
     _visualView.delegate = nil; [_visualView release]; [_visual release];
     [_body release]; [_cardBg release]; _cardBg = nil; [_md release]; [_thinkLabel release]; [_cutNote release];
     [_thinkRow release]; [_twisty release]; [_steps release];
@@ -126,6 +133,13 @@ CGX_COPY_SETTER(CutNoteText, _cutNoteText)
 CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
 #undef CGX_COPY_SETTER
 
+- (NSArray *)followUps { return _followUps.items; }
+- (void)setFollowUps:(NSArray *)items { if ([items isEqual:_followUps.items] || (!items.count && !_followUps.items.count)) return; _followUps.items = items; [self setNeedsLayout]; }
+- (BOOL)followUpsEnabled { return _followUps.enabled; }
+- (void)setFollowUpsEnabled:(BOOL)e { _followUps.enabled = e; }
+- (void)followUpList:(CGXFollowUpListView *)list didSelectItemAtIndex:(NSUInteger)index {
+    (void)list; if ([_delegate respondsToSelector:@selector(answerCard:didSelectFollowUpAtIndex:)]) [_delegate answerCard:self didSelectFollowUpAtIndex:index];
+}
 - (NSArray *)partViews { return _partViews; }
 - (void)setPartViews:(NSArray *)views {
     if (!views.count && !_partViews.count) return;
@@ -413,6 +427,9 @@ static CGFloat CGXViewHeight(UIView *v, CGFloat width) {
         if (_continueAvailable) { if (apply) { CGRect f = _continue.frame; f.origin = CGPointMake(x, y + 8); _continue.frame = f; } y += 8 + 26; }
         else { if (apply) _cutNote.frame = CGRectMake(x, y + 6, w, 15); y += 6 + 15; }
     }
+    BOOL follow = _followUps.items.count && _state == CGXAnswerDone;
+    _followUps.hidden = !follow;
+    if (follow) { CGFloat fh = [_followUps heightForWidth:w]; if (apply) _followUps.frame = CGRectMake(x, y + 6, w, fh); y += 6 + fh; }
     BOOL bar = [self showsBar];
     _bar.hidden = !bar;
     CGFloat bh = [CGXActionBar height] - 1;

@@ -942,6 +942,33 @@ static void TypedContentOrder(void) {
     UCheck(![m[@"text"] length] && [CGXChatMessageExtras(m[@"parts"])[@"unsupported"] isEqual:@[@"future_kind"]]);
 }
 
+// Suggested follow-ups (followup_a and kin): the wire keeps prompt, kind and placement; the
+// row gets one entry per distinct one-line label; an inline one takes its
+// marker's place as a cgxfollowup link (words only when "plain"), the rest stay for the list.
+static void SuggestedFollowUps(void) {
+    NSString *root = @"55555555-5555-4555-8555-555555555555", *mark = @"followup0";
+    NSDictionary *user = @{@"id": UID, @"author": @{@"role": @"user"}, @"content": @{@"content_type": @"text", @"parts": @[@"q"]}, @"status": @"finished_successfully"};
+    NSDictionary *meta = @{@"content_references": @[
+        @{@"type": @"followup_a", @"matched_text": mark, @"prompt_text": @"What is [nearby]?", @"presentation_mode": @"inline", @"followup_kind": @"search_web_with_primary_citations"},
+        @{@"type": @"followup_a", @"matched_text": @"", @"prompt_text": @"  Plan a\n  day  ", @"presentation_mode": @"bottom_list"},
+        @{@"type": @"followup_memory_a", @"prompt_text": @"Plan a day"}, // the same prompt again
+        @{@"type": @"followup_a", @"prompt_text": @7},                    // not text: dropped
+        @{@"type": @"language_learning_followup", @"prompt_text": @"Say it in Tatar", @"presentation_mode": @"future_mode"}]};
+    NSDictionary *assistant = @{@"id": AID, @"author": @{@"role": @"assistant"}, @"content": @{@"content_type": @"text", @"parts": @[[NSString stringWithFormat:@"Open daily. %@", mark]]}, @"status": @"finished_successfully", @"end_turn": @YES, @"metadata": meta};
+    NSDictionary *c = CGXAPIWireConversation(J(@{@"conversation_id": CID, @"title": @"F", @"current_node": AID, @"mapping": @{root: @{@"id": root, @"parent": [NSNull null], @"children": @[UID], @"message": [NSNull null]}, UID: @{@"id": UID, @"parent": root, @"children": @[AID], @"message": user}, AID: @{@"id": AID, @"parent": UID, @"children": @[], @"message": assistant}}}), CID, NULL);
+    NSDictionary *m = nil; for (NSDictionary *x in c[@"messages"]) if ([x[@"role"] isEqual:@"assistant"]) m = x;
+    NSDictionary *extras = CGXChatMessageExtras(m[@"parts"]); NSArray *f = extras[@"followups"];
+    UCheck(f.count == 3 && !extras[@"sources"]);
+    UCheck([f[0][@"placement"] isEqual:@"inline"] && [f[0][@"kind"] isEqual:@"search_web_with_primary_citations"] && [f[0][@"marker"] isEqual:mark]);
+    UCheck([f[1][@"prompt"] isEqual:@"Plan a\n  day"] && [f[1][@"label"] isEqual:@"Plan a day"] && [f[1][@"placement"] isEqual:@"list"]);
+    UCheck([f[2][@"prompt"] isEqual:@"Say it in Tatar"] && [f[2][@"placement"] isEqual:@"list"]); // an unknown placement goes in the list
+    NSDictionary *r = CGXContentResolveAnswer(m[@"text"], extras[@"sources"], extras[@"markers"]);
+    UCheck([r[@"text"] isEqual:@"Open daily. [What is \\[nearby\\]?](cgxfollowup:0)"] && [r[@"followups"] isEqual:@[@0]]);
+    NSMutableArray *plain = [NSMutableArray array]; for (NSDictionary *x in extras[@"markers"]) { NSMutableDictionary *y = [[x mutableCopy] autorelease]; y[@"plain"] = @YES; [plain addObject:y]; }
+    UCheck([CGXContentResolveAnswer(m[@"text"], nil, plain)[@"text"] isEqual:@"Open daily. What is \\[nearby\\]?"]);
+    UCheck([CGXContentResolveCitations(m[@"text"], nil) isEqual:@"Open daily. "]); // copy and speech without markers: no prompt, no marker
+}
+
 int main(int argc, char **argv) {
     @autoreleasepool {
         if (argc != 3) return 2;
@@ -950,6 +977,7 @@ int main(int argc, char **argv) {
         MemoryCitations();
         VisualFallback();
         TypedContentOrder();
+        SuggestedFollowUps();
         Run(registry, [dir stringByAppendingPathComponent:@"nine-regression"]); // API9 contract fixtures stay green under the UI8 build
         U8Stack s = Compose8(registry, [dir stringByAppendingPathComponent:@"stack"]);
         if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Features\n"); Features(registry, s, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Ordinary\n"); Ordinary(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Temporary\n"); Temporary(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> EditRegenerate\n"); EditRegenerate(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Status\n"); Status(); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> SourcesAndScale\n"); SourcesAndScale(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Models\n"); Models(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Translation\n"); Translation(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> WebSearch\n"); WebSearch(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> HistorySearch\n"); HistorySearch(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Downloads\n"); Downloads(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Attachments\n"); Attachments(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Dictation\n"); Dictation(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Login\n"); Login(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> RetryLock\n"); RetryLock(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> NoReplay\n"); NoReplay(Compose8(registry, [dir stringByAppendingPathComponent:@"no-replay"]), registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> StopSignals\n"); StopSignals(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> DeploymentDraft\n"); DeploymentDraft(dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> CatalogWithoutDefault\n"); CatalogWithoutDefault(registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> ModelChoices\n"); ModelChoices(registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> EffortRequests\n"); EffortRequests(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Owner\n"); Owner(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Stop\n"); Stop(s);

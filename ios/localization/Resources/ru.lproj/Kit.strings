@@ -2938,5 +2938,27 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>Открывает страницу, откуда картинка</string>
 	<key>A long press on a picture offers Open, Save to Photos, Copy, Share and the page it comes from. The viewer offers Save, Copy and Share once the full-size picture has loaded, never for the thumbnail alone.</key>
 	<string>Долгое нажатие на картинку предлагает «Открыть», «Сохранить в Фото», «Копировать», «Поделиться» и страницу, откуда она. Просмотр предлагает сохранить, скопировать и поделиться, когда загрузилась картинка в полном размере, но не для одной миниатюры.</string>
+	<key>Puts this question in the message field</key>
+	<string>Вставляет этот вопрос в поле сообщения</string>
+	<key>Available in the latest answer</key>
+	<string>Доступно в последнем ответе</string>
+	<key>Suggested follow-ups</key>
+	<string>Предложенные вопросы</string>
+	<key>The Kremlin is open every day from eight in the morning.</key>
+	<string>Кремль открыт каждый день с восьми утра.</string>
+	<key>What else is worth seeing nearby?</key>
+	<string>Что ещё стоит посмотреть поблизости?</string>
+	<key>Plan a day in Kazan</key>
+	<string>Составь план дня в Казани</string>
+	<key>Which dishes should I try there?</key>
+	<string>Какие блюда там стоит попробовать?</string>
+	<key>How do I get from the airport to the Kremlin by public transport, and how long does it take in the evening rush hour on a weekday?</key>
+	<string>Как добраться из аэропорта до Кремля на общественном транспорте и сколько это займёт в будний вечер в час пик?</string>
+	<key>An earlier answer.</key>
+	<string>Более ранний ответ.</string>
+	<key>Suggestions sit under a finished answer, or in its text with a dotted line. A tap puts the question in the message field and never sends it. Only the latest answer offers them; older ones show them grey.</key>
+	<string>Предложения стоят под готовым ответом или в его тексте с пунктирной линией. Нажатие вставляет вопрос в поле сообщения и никогда его не отправляет. Их предлагает только последний ответ, в прежних они серые.</string>
+	<key>Added to the message</key>
+	<string>Добавлено в сообщение</string>
 </dict>
 </plist>

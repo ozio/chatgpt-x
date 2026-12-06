@@ -11,8 +11,9 @@
 @optional
 // A link was tapped: the link under the finger; a tap beside the links of a paragraph
 // with several asks which one (action sheet). Validate the URL before opening it; the
-// view only accepts http, https and mailto, and cgxcite:N for the source pills that
-// CGXContentResolveAnswer writes (N is its citation group).
+// view only accepts http, https and mailto, cgxcite:N for the source pills that
+// CGXContentResolveAnswer writes (N is its citation group) and cgxfollowup:N for the
+// suggested follow-ups it places in the text (N into the row's follow-ups).
 - (void)markdownView:(CGXMarkdownView *)view didSelectLinkURL:(NSURL *)url title:(NSString *)title;
 // A picture was tapped (one that is not itself a link): show it in the image viewer.
 // `fullURL` is the full-size picture when there is one (load it with the same loader).

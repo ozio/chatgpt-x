@@ -281,17 +281,17 @@ static NSDictionary *CGXContentPicture(NSDictionary *marker) {
     return @{@"layout": layout, @"images": images};
 }
 
-static NSString *CGXContentResolveInto(NSString *source, NSArray *sources, NSArray *markers, NSMutableArray *groups, NSMutableArray *pictures);
+static NSString *CGXContentResolveInto(NSString *source, NSArray *sources, NSArray *markers, NSMutableArray *groups, NSMutableArray *pictures, NSMutableArray *followups);
 NSDictionary *CGXContentResolveAnswer(NSString *source, NSArray *sources, NSArray *markers) {
-    NSMutableArray *groups = [NSMutableArray array], *pictures = [NSMutableArray array];
-    NSString *text = CGXContentResolveInto(source, sources, markers, groups, pictures);
+    NSMutableArray *groups = [NSMutableArray array], *pictures = [NSMutableArray array], *followups = [NSMutableArray array];
+    NSString *text = CGXContentResolveInto(source, sources, markers, groups, pictures, followups);
     // Pictures of the message placed in the text (![](cgx-part:<n>), n into the row's images).
     NSMutableArray *parts = [NSMutableArray array];
     for (NSDictionary *m in markers) if ([m isKindOfClass:NSDictionary.class] && [m[@"image"] isKindOfClass:NSNumber.class] && [text rangeOfString:[NSString stringWithFormat:@"](cgx-part:%@)", m[@"image"]]].location != NSNotFound && ![parts containsObject:m[@"image"]]) [parts addObject:m[@"image"]];
-    return @{@"text": text, @"citations": groups, @"pictures": pictures, @"parts": parts};
+    return @{@"text": text, @"citations": groups, @"pictures": pictures, @"parts": parts, @"followups": followups}; // followups: those placed in the text
 }
 
-static NSString *CGXContentResolveInto(NSString *source, NSArray *sources, NSArray *markers, NSMutableArray *groups, NSMutableArray *pictures) {
+static NSString *CGXContentResolveInto(NSString *source, NSArray *sources, NSArray *markers, NSMutableArray *groups, NSMutableArray *pictures, NSMutableArray *followups) {
     if (![source isKindOfClass:NSString.class]) return @"";
     source = CGXContentStripMemoryCitations(source);
     source = CGXContentFlattenVisualMarkup(source);
@@ -338,7 +338,16 @@ static NSString *CGXContentResolveInto(NSString *source, NSArray *sources, NSArr
             NSDictionary *ref = nil;
             for (NSDictionary *m in markers) if ([m isKindOfClass:NSDictionary.class] && [m[@"matched_text"] isEqual:marker]) { ref = m; break; }
             NSDictionary *picture = ref ? CGXContentPicture(ref) : nil;
-            if ([ref[@"image"] isKindOfClass:NSNumber.class]) [out appendFormat:@"\n\n![](cgx-part:%lu)\n\n", [ref[@"image"] unsignedLongValue]];
+            if ([ref[@"followup"] isKindOfClass:NSNumber.class] && [ref[@"label"] isKindOfClass:NSString.class]) {
+                // A suggested follow-up placed in the text: a link that puts its prompt in the
+                // draft (cgxfollowup:<n> into the row's follow-ups), or its words alone.
+                NSMutableString *label = [NSMutableString string];
+                for (NSUInteger k = 0; k < [ref[@"label"] length]; k++) { unichar ch = [ref[@"label"] characterAtIndex:k]; if (ch == '[' || ch == ']' || ch == '\\' || ch == '*' || ch == '_' || ch == '`') [label appendString:@"\\"]; [label appendFormat:@"%C", ch]; }
+                if ([ref[@"plain"] isEqual:@YES]) [out appendString:label];
+                else [out appendFormat:@"[%@](cgxfollowup:%@)", label, ref[@"followup"]];
+                if (![followups containsObject:ref[@"followup"]]) [followups addObject:ref[@"followup"]];
+            }
+            else if ([ref[@"image"] isKindOfClass:NSNumber.class]) [out appendFormat:@"\n\n![](cgx-part:%lu)\n\n", [ref[@"image"] unsignedLongValue]];
             else if (picture) {
                 BOOL block = ![body hasPrefix:@"i\uE202"]; // a group stands on its own; one search picture goes with its sentence
                 [out appendFormat:block ? @"\n\n![](cgx-picture:%lu)\n\n" : @" ![](cgx-picture:%lu) ", (unsigned long)pictures.count];

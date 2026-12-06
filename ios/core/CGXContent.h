@@ -15,7 +15,9 @@ NSString *CGXContentResolveCitations(NSString *source, NSArray *sources);
 // each picture is ![](cgx-picture:<n>); citations: the source rows of pill n;
 // pictures: {layout, images: [{thumb, full, page, title, attribution, width, height}]};
 // parts: the indexes of the message's own pictures (markers with "image") placed in the
-// text as ![](cgx-part:<n>).
+// text as ![](cgx-part:<n>); followups: the indexes of the row's suggested follow-ups
+// (markers with "followup" and "label") placed in the text as [label](cgxfollowup:<n>),
+// or as their words alone when the marker says "plain".
 NSDictionary *CGXContentResolveAnswer(NSString *source, NSArray *sources, NSArray *markers);
 // <MemoryCite …/> markers (where an answer drew on saved memory or a past chat) carry
 // no readable text: removed outside code, a half-arrived one at the end held back.

@@ -106,6 +106,13 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
         placed.partViews = @[[[[CGXPartPlaceholderView alloc] initWithGlyph:@"file" tile:CGXTileGray title:CGXKitL(@"Answer element") text:nil] autorelease]];
         [self addView:placed];
         [self addNote:CGXKitL(@"A picture between two paragraphs of an answer stays between them; parts with no place in the text follow it.")];
+        [self addCaption:CGXKitL(@"Suggested follow-ups")];
+        CGXAnswerCardView *follow = CGXCard([NSString stringWithFormat:@"%@ [%@](cgxfollowup:0)", CGXKitL(@"The Kremlin is open every day from eight in the morning."), CGXKitL(@"What else is worth seeing nearby?")]);
+        follow.followUps = @[CGXKitL(@"Plan a day in Kazan"), CGXKitL(@"Which dishes should I try there?"), CGXKitL(@"How do I get from the airport to the Kremlin by public transport, and how long does it take in the evening rush hour on a weekday?")];
+        follow.delegate = self; [self addView:follow];
+        CGXAnswerCardView *older = CGXCard([NSString stringWithFormat:@"%@ %@", CGXKitL(@"An earlier answer."), CGXKitL(@"What else is worth seeing nearby?")]);
+        older.followUps = @[CGXKitL(@"Plan a day in Kazan")]; older.followUpsEnabled = NO; [self addView:older];
+        [self addNote:CGXKitL(@"Suggestions sit under a finished answer, or in its text with a dotted line. A tap puts the question in the message field and never sends it. Only the latest answer offers them; older ones show them grey.")];
     }
     // Escaped punctuation (as answers come back from history): plain characters outside code; code keeps "\\".
     [self addCaption:CGXKitL(@"Escaped punctuation")];
@@ -142,6 +149,7 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
 
 - (void)codeBlockViewDidCopy:(CGXCodeBlockView *)view { CGXGalleryHUD(self.view, CGXKitL(@"Code copied")); }
 - (void)answerCard:(CGXAnswerCardView *)card didSelectLinkURL:(NSURL *)url title:(NSString *)title { CGXGalleryAlert(title, url.absoluteString); }
+- (void)answerCard:(CGXAnswerCardView *)card didSelectFollowUpAtIndex:(NSUInteger)index { CGXGalleryAlert(CGXKitL(@"Added to the message"), index < card.followUps.count ? card.followUps[index] : nil); }
 - (void)answerCard:(CGXAnswerCardView *)card didSelectImage:(UIImage *)image fullURL:(NSURL *)fullURL title:(NSString *)title {
     [self presentViewController:[CGXImageViewerController navigationControllerWithImage:image caption:title delegate:nil] animated:YES completion:nil];
 }

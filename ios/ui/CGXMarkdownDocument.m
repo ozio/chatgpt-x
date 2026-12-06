@@ -354,7 +354,7 @@ CGXMDNode *CGXMarkdownParse(NSString *markdown) {
 
 #pragma mark - Readable text
 
-static BOOL CGXMDInternalURL(NSString *u) { return [u hasPrefix:@"cgxcite:"] || [u hasPrefix:@"cgx-picture:"]; }
+static BOOL CGXMDInternalURL(NSString *u) { return [u hasPrefix:@"cgxcite:"] || [u hasPrefix:@"cgxfollowup:"] || [u hasPrefix:@"cgx-picture:"]; }
 static void CGXMDReadInline(CGXMDNode *n, NSMutableString *o, BOOL urls) {
     switch (n->type) {
         case CGXMDNodeLink: {

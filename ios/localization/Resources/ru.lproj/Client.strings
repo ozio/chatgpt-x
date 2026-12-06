@@ -3194,5 +3194,11 @@
 	<string>Сохранено в «Фото»</string>
 	<key>The picture could not be saved to Photos.</key>
 	<string>Не удалось сохранить картинку в «Фото».</string>
+	<key>Wait until the answer is finished, then try again.</key>
+	<string>Дождитесь конца ответа и попробуйте ещё раз.</string>
+	<key>The message is too long to add this suggestion.</key>
+	<string>Сообщение слишком длинное, чтобы добавить это предложение.</string>
+	<key>Added to the message</key>
+	<string>Добавлено в сообщение</string>
 </dict>
 </plist>

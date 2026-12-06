@@ -3194,5 +3194,11 @@
 	<string>Saved to Photos</string>
 	<key>The picture could not be saved to Photos.</key>
 	<string>The picture could not be saved to Photos.</string>
+	<key>Wait until the answer is finished, then try again.</key>
+	<string>Wait until the answer is finished, then try again.</string>
+	<key>The message is too long to add this suggestion.</key>
+	<string>The message is too long to add this suggestion.</string>
+	<key>Added to the message</key>
+	<string>Added to the message</string>
 </dict>
 </plist>
