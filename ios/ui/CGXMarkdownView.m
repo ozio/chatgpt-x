@@ -56,6 +56,10 @@ static UIFont *CGXMDFont(CGFloat size, BOOL bold, BOOL italic) {
 // LaTeX as readable text: the commands answers use most, without a math layout engine.
 NSString *CGXMathReadableText(NSString *tex) {
     if (!tex.length) return @"";
+    // Unbalanced braces (a formula cut off or mistyped): the rewrites below would garble it,
+    // so it reads as written.
+    NSInteger depth = 0; for (NSUInteger i = 0; i < tex.length && depth >= 0; i++) { unichar c = [tex characterAtIndex:i]; if (c == '\\') { i++; continue; } if (c == '{') depth++; else if (c == '}') depth--; }
+    if (depth != 0) return tex;
     NSMutableString *s = [[tex mutableCopy] autorelease];
     NSRegularExpression *frac = CGXCachedRegex(@"\\\\[dt]?frac\\{([^{}]*)\\}\\{([^{}]*)\\}", 0);
     NSCharacterSet *plain = [[NSCharacterSet alphanumericCharacterSet] invertedSet];
@@ -112,7 +116,7 @@ typedef struct { BOOL bold, italic, strike, underline; NSURL *link; BOOL pill; }
 // {url | group, alt, link}, and the paragraph shows them as a row after its text.
 @interface CGXMDInlineBuilder : NSObject {
 @public
-    NSDictionary *base; BOOL forceBold, dark, pillIcons; NSMutableArray *pictures; NSSet *citationURLs;
+    NSDictionary *base; BOOL forceBold, dark, pillIcons, pictureLeft; NSMutableArray *pictures; NSSet *citationURLs;
 }
 - (NSAttributedString *)build:(NSArray *)nodes;
 @end
@@ -158,6 +162,9 @@ typedef struct { BOOL bold, italic, strike, underline; NSURL *link; BOOL pill; }
     return [[[NSAttributedString alloc] initWithString:@"\u00a0" attributes:a] autorelease];
 }
 - (void)append:(NSString *)s style:(CGXMDStyle)st code:(BOOL)code to:(NSMutableAttributedString *)out {
+    // A picture that moved out of a sentence leaves one space, not the two around it.
+    if (pictureLeft && !code && [s hasPrefix:@" "] && [out.string hasSuffix:@" "]) s = [s substringFromIndex:1];
+    pictureLeft = NO;
     if (!s.length) return;
     [out appendAttributedString:[[[NSAttributedString alloc] initWithString:s attributes:[self attributes:st code:code]] autorelease]];
 }
@@ -180,7 +187,7 @@ typedef struct { BOOL bold, italic, strike, underline; NSURL *link; BOOL pill; }
             else if ([n->url hasPrefix:@"cgx-part:"]) [p setObject:[NSNumber numberWithInteger:[[n->url substringFromIndex:9] integerValue]] forKey:@"part"];
             else { NSURL *u = CGXMDSafeURL(n->url, YES); if (u) [p setObject:u forKey:@"url"]; }
             if (st.link) [p setObject:st.link forKey:@"link"];
-            [pictures addObject:p];
+            [pictures addObject:p]; pictureLeft = YES;
             return;
         }
         case CGXMDNodeLink: {
