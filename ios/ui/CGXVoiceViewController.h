@@ -43,4 +43,7 @@ typedef enum {
 @property (nonatomic, assign) id<CGXVoiceViewControllerDelegate> delegate;
 - (void)appendTranscriptLine:(NSString *)text speaker:(NSString *)speaker; // «Вы», «ChatGPT»
 - (void)clearTranscript;
+// Property changes made inside `updates` refresh the screen (and announce the state
+// to VoiceOver) once, at the end, instead of once per property.
+- (void)performUpdates:(void (^)(void))updates;
 @end

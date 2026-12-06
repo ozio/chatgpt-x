@@ -27,9 +27,47 @@ static UIImage *CGXOrbImage(BOOL amber) {
     }];
 }
 
-@interface CGXVoiceBackdrop : UIView { @public CGFloat glowY; } // glow centre; 0: 38 % of the height
+// The orb's glow, drawn once instead of a layer shadow (which Core Animation would
+// re-blur offscreen every frame the orb breathes): what a shadow of the 170 pt disc
+// with no offset and radius `sigma` looks like, a Gaussian falloff across the rim,
+// at full strength; the image view's alpha carries the shadow opacity. The falloff
+// is smooth, so it is drawn at 1x and kept small. Cached per colour and radius.
+static UIImage *CGXOrbGlowImage(BOOL amber, CGFloat sigma) {
+    static NSMutableDictionary *cache = nil;
+    if (!cache) cache = [[NSMutableDictionary alloc] init];
+    NSString *key = [NSString stringWithFormat:@"%d-%g", amber, sigma];
+    UIImage *img = [cache objectForKey:key];
+    if (img) return img;
+    const CGFloat rim = 85, r0 = rim - 2 * sigma, r1 = rim + 3 * sigma, half = ceil(r1);
+    CGFloat rgb[3] = { amber ? 1 : 110 / 255.f, amber ? 200 / 255.f : 240 / 255.f, amber ? 80 / 255.f : 170 / 255.f };
+    enum { N = 24 };
+    CGFloat comps[N * 4], locs[N];
+    for (int i = 0; i < N; i++) {
+        CGFloat t = (CGFloat)i / (N - 1), d = r0 + (r1 - r0) * t;
+        comps[i * 4] = rgb[0]; comps[i * 4 + 1] = rgb[1]; comps[i * 4 + 2] = rgb[2];
+        comps[i * 4 + 3] = .5 * erfc((d - rim) / (sigma * M_SQRT2));
+        locs[i] = t;
+    }
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(2 * half, 2 * half), NO, 1);
+    CGColorSpaceRef sp = CGColorSpaceCreateDeviceRGB();
+    CGGradientRef g = CGGradientCreateWithColorComponents(sp, comps, locs, N);
+    CGPoint c = CGPointMake(half, half);
+    CGContextDrawRadialGradient(UIGraphicsGetCurrentContext(), g, c, r0, c, r1, kCGGradientDrawsBeforeStartLocation);
+    CGGradientRelease(g); CGColorSpaceRelease(sp);
+    img = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    if (img) [cache setObject:img forKey:key];
+    return img;
+}
+
+@interface CGXVoiceViewController (CGXVoiceBackdropOwner)
+- (void)backdropDidMoveToWindow;
+@end
+
+@interface CGXVoiceBackdrop : UIView { @public CGFloat glowY; CGXVoiceViewController *owner; } // glow centre; 0: 38 % of the height; owner: assign
 @end
 @implementation CGXVoiceBackdrop
+- (void)didMoveToWindow { [super didMoveToWindow]; [owner backdropDidMoveToWindow]; }
 - (void)drawRect:(CGRect)rect {
     CGContextRef ctx = UIGraphicsGetCurrentContext();
     CGRect b = self.bounds;
@@ -68,6 +106,7 @@ static UIImage *CGXOrbImage(BOOL amber) {
 }
 - (void)dealloc { [icon release]; [label release]; [glyph release]; [super dealloc]; }
 - (void)setGlyph:(NSString *)g title:(NSString *)t on:(BOOL)o red:(BOOL)r {
+    if (o == on && r == red && [g isEqualToString:glyph] && [t isEqualToString:label.text]) return; // every refresh asks; redraw only on change
     [glyph release]; glyph = [g copy]; on = o; red = r;
     icon.image = [CGXGlyph imageNamed:g size:26 color:(o ? CGXHex(0x1d3d2e) : [UIColor whiteColor])];
     label.text = t;
@@ -105,9 +144,15 @@ static UIImage *CGXOrbImage(BOOL amber) {
     UIView *_noticeBox;
     UIButton *_textButton, *_settingsButton;
     CGXVoiceButton *_mic, *_sound, *_end;
-    NSMutableArray *_lines;
-    CGFloat _level, _shownLevel;
-    BOOL _hasLevel;
+    UIImageView *_glow, *_glowWide;            // the orb's glow at shadow radius 20 and 30 (voice level crossfades them)
+    NSMutableAttributedString *_transcript;    // grows line by line; never rebuilt
+    NSUInteger _transcriptRevision, _renderedRevision, _measuredRevision;
+    CGFloat _measuredWidth, _transcriptHeight;
+    CGFloat _level, _shownLevel, _appliedLevel, _orbAlpha;
+    NSInteger _orbKey;                         // what the orb animation was started for; -1: restart
+    NSUInteger _batchDepth;
+    BOOL _hasLevel, _amber, _refreshPending, _announce;
+    NSString *_announced;
 }
 @end
 
@@ -117,16 +162,31 @@ static UIImage *CGXOrbImage(BOOL amber) {
     stateText = _stateText, hintText = _hintText, noticeText = _noticeText, delegate = _delegate;
 
 - (id)initWithNibName:(NSString *)n bundle:(NSBundle *)b {
-    if ((self = [super initWithNibName:n bundle:b])) { _lines = [[NSMutableArray alloc] init]; _showsMuteControls = YES; _interruptAvailable = YES; }
+    if ((self = [super initWithNibName:n bundle:b])) {
+        _transcript = [[NSMutableAttributedString alloc] init];
+        _showsMuteControls = YES; _interruptAvailable = YES; _orbAlpha = 1; _orbKey = -1;
+        // A repeating UIView animation does not survive the app going to the background.
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(voiceWillEnterForeground:) name:UIApplicationWillEnterForegroundNotification object:nil];
+    }
     return self;
 }
 
 - (void)dealloc {
+    [[NSNotificationCenter defaultCenter] removeObserver:self name:UIApplicationWillEnterForegroundNotification object:nil];
+    if (_backdrop) _backdrop->owner = nil;
     [_backdrop release]; [_orb release]; [_stateLabel release]; [_hintLabel release]; [_noticeLabel release];
     [_transcriptScroll release]; [_transcriptLabel release]; [_noticeBox release]; [_textButton release]; [_settingsButton release];
-    [_mic release]; [_sound release]; [_end release]; [_lines release];
-    [_stateText release]; [_hintText release]; [_noticeText release];
+    [_mic release]; [_sound release]; [_end release]; [_glow release]; [_glowWide release]; [_transcript release];
+    [_stateText release]; [_hintText release]; [_noticeText release]; [_announced release];
     [super dealloc];
+}
+
+static BOOL CGXVoiceSameText(NSString *a, NSString *b) { return (!a.length && !b.length) || [a isEqualToString:b]; }
+
+- (void)performUpdates:(void (^)(void))updates {
+    _batchDepth++;
+    if (updates) updates();
+    if (--_batchDepth == 0 && _refreshPending) { _refreshPending = NO; [self refresh]; }
 }
 
 static UILabel *CGXVoiceLabel(UIFont *f, UIColor *c) {
@@ -158,16 +218,21 @@ static UIButton *CGXVoiceBarButton(NSString *title, UIImage *image, id target, S
 - (void)loadView {
     _backdrop = [[CGXVoiceBackdrop alloc] initWithFrame:[UIScreen mainScreen].applicationFrame];
     _backdrop.contentMode = UIViewContentModeRedraw;
+    _backdrop->owner = self;
     self.view = _backdrop;
     UIView *v = _backdrop;
+    // The glow (box-shadow 0 0 40px of the jade orb) sits behind the orb as two images
+    // drawn once; the level fades from the radius-20 to the radius-30 one.
+    _glow = [[UIImageView alloc] initWithImage:CGXOrbGlowImage(NO, 20)];
+    _glowWide = [[UIImageView alloc] initWithImage:CGXOrbGlowImage(NO, 30)]; // listening/speaking only: never amber
+    _glowWide.alpha = 0; _glowWide.hidden = YES;
+    [v addSubview:_glowWide]; [v addSubview:_glow];
     _orb = [[UIButton buttonWithType:UIButtonTypeCustom] retain];
     [_orb setImage:CGXOrbImage(NO) forState:UIControlStateNormal];
     _orb.adjustsImageWhenHighlighted = NO;
     _orb.isAccessibilityElement = YES;
     _orb.accessibilityIdentifier = @"chat.voice.orb";
     _orb.frame = CGRectMake(0, 0, 170, 170);
-    _orb.layer.shadowColor = CGXHex(0x6ef0aa).CGColor;
-    _orb.layer.shadowOpacity = .45; _orb.layer.shadowRadius = 20; _orb.layer.shadowOffset = CGSizeZero;
     [_orb addTarget:self action:@selector(orbTapped) forControlEvents:UIControlEventTouchUpInside];
     [v addSubview:_orb];
     _stateLabel = CGXVoiceLabel([UIFont boldSystemFontOfSize:19], [UIColor whiteColor]);
@@ -207,8 +272,11 @@ static UIButton *CGXVoiceBarButton(NSString *title, UIImage *image, id target, S
     [self refresh];
 }
 
-- (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; [self.navigationController setNavigationBarHidden:YES animated:animated]; [self animateOrb]; }
-- (void)viewDidDisappear:(BOOL)animated { [super viewDidDisappear:animated]; [_orb.layer removeAllAnimations]; }
+- (void)viewWillAppear:(BOOL)animated { [super viewWillAppear:animated]; [self.navigationController setNavigationBarHidden:YES animated:animated]; [self updateOrbAnimation]; }
+- (void)viewDidDisappear:(BOOL)animated { [super viewDidDisappear:animated]; [self updateOrbAnimation]; }
+// The breathing runs only while the screen is in a window (the key includes it).
+- (void)backdropDidMoveToWindow { [self updateOrbAnimation]; }
+- (void)voiceWillEnterForeground:(NSNotification *)n { (void)n; _orbKey = -1; if ([self isViewLoaded]) [self updateOrbAnimation]; }
 
 - (NSString *)defaultState {
     switch (_state) {
@@ -230,76 +298,103 @@ static UIButton *CGXVoiceBarButton(NSString *title, UIImage *image, id target, S
     }
 }
 
+// Every setter lands here (once per -performUpdates:). Only what changed is touched:
+// the transcript is re-set and the layout re-run only when their inputs change, and
+// the orb animation restarts only when its state does, so a poll that repeats the
+// same values costs a few comparisons.
 - (void)refresh {
+    if (_batchDepth) { _refreshPending = YES; return; }
     if (![self isViewLoaded]) return;
-    _stateLabel.text = _stateText.length ? _stateText : [self defaultState];
-    CGXLabelSetText(_hintLabel, _hintText.length ? _hintText : [self defaultHint]);
-    [_orb setImage:CGXOrbImage(_state == CGXVoiceReconnecting) forState:UIControlStateNormal];
-    _orb.layer.shadowColor = (_state == CGXVoiceReconnecting ? CGXHex(0xffc850) : CGXHex(0x6ef0aa)).CGColor;
-    _orb.alpha = (_state == CGXVoiceListening && _muted) || _state == CGXVoiceError ? .45 : 1;
+    BOOL layout = NO;
+    NSString *stateText = _stateText.length ? _stateText : [self defaultState], *hint = _hintText.length ? _hintText : [self defaultHint];
+    if (!CGXVoiceSameText(_stateLabel.text, stateText)) _stateLabel.text = stateText; // fixed frame
+    if (!CGXVoiceSameText(_hintLabel.text, hint)) { CGXLabelSetText(_hintLabel, hint); layout = YES; }
+    BOOL amber = _state == CGXVoiceReconnecting;
+    if (amber != _amber) {
+        _amber = amber;
+        [_orb setImage:CGXOrbImage(amber) forState:UIControlStateNormal];
+        _glow.image = CGXOrbGlowImage(amber, 20);
+    }
+    _orbAlpha = (_state == CGXVoiceListening && _muted) || _state == CGXVoiceError ? .45 : 1;
+    _orb.alpha = _orbAlpha;
     _orb.accessibilityLabel = [NSString stringWithFormat:CGXKitL(@"Voice: %@"), _stateLabel.text];
     _orb.accessibilityHint = _state == CGXVoiceListening && !_muted ? CGXKitL(@"Finishes the phrase and sends it") : (_state == CGXVoiceSpeaking && _interruptAvailable ? CGXKitL(@"Interrupts the answer") : nil);
     _textButton.hidden = !_showsTranscriptToggle;
     _settingsButton.hidden = !_showsSettings;
-    _mic.hidden = _sound.hidden = !_showsMuteControls;
+    if (_mic.hidden != !_showsMuteControls) { _mic.hidden = _sound.hidden = !_showsMuteControls; layout = YES; }
     [_mic setGlyph:@"mic" title:(_muted ? CGXKitL(@"Mic off") : CGXKitL(@"Microphone")) on:_muted red:NO];
     [_sound setGlyph:(_soundOff ? @"speakerOff" : @"speaker") title:(_soundOff ? CGXKitL(@"Sound off") : CGXKitL(@"Sound")) on:_soundOff red:NO];
-    CGXLabelSetText(_noticeLabel, _noticeText);
+    if (!CGXVoiceSameText(_noticeLabel.text, _noticeText)) { CGXLabelSetText(_noticeLabel, _noticeText); layout = YES; }
     _noticeBox.hidden = !_noticeText.length;
     _transcriptScroll.hidden = _noticeText.length || !_transcriptShown;
-    [self renderTranscript];
-    [self animateOrb];
-    [self.view setNeedsLayout];
+    if (_renderedRevision != _transcriptRevision) { [self renderTranscript]; layout = YES; }
+    [self updateOrbAnimation];
+    [self showGlow:_appliedLevel]; // the orb's alpha may have changed: the glow follows it
+    if (layout) [self.view setNeedsLayout];
+    if (_announce) {
+        _announce = NO;
+        if (!CGXVoiceSameText(_announced, _stateLabel.text)) {
+            [_announced release]; _announced = [_stateLabel.text copy];
+            UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, _announced);
+        }
+    }
 }
 
 - (BOOL)followsLevel { return _hasLevel && (_state == CGXVoiceListening || _state == CGXVoiceSpeaking) && !(_state == CGXVoiceListening && _muted); }
 
 - (CGFloat)level { return _level; }
 // Fast to swell, slow to settle, like a VU needle; the shown level then scales the
-// orb and brightens its glow. Plain property sets: no animation to fight.
+// orb and brightens its glow. Plain property sets: no animation to fight. Changes
+// under 2 % of the swing are not shown (invisible, and each one recomposites).
 - (void)setLevel:(CGFloat)v {
-    if (v < 0) { _level = 0; if (_hasLevel) { _hasLevel = NO; if ([self isViewLoaded]) [self animateOrb]; } return; }
+    if (v < 0) { _level = 0; if (_hasLevel) { _hasLevel = NO; if ([self isViewLoaded]) [self updateOrbAnimation]; } return; }
     v = v > 1 ? 1 : v;
-    BOOL first = !_hasLevel;
     _hasLevel = YES; _level = v;
-    if (first && [self isViewLoaded]) [self animateOrb];
-    if (![self isViewLoaded] || ![self followsLevel]) return;
+    if (![self isViewLoaded]) return;
+    [self updateOrbAnimation]; // the first level stops the fixed pulse
+    if (![self followsLevel] || !_backdrop.window) return;
     _shownLevel += (v - _shownLevel) * (v > _shownLevel ? .55 : .18);
-    CGFloat k = 1 + .12 * _shownLevel;
-    _orb.transform = CGAffineTransformMakeScale(k, k);
-    _orb.layer.shadowOpacity = .45 + .4 * _shownLevel;
-    _orb.layer.shadowRadius = 20 + 10 * _shownLevel;
+    if (_shownLevel < .01) _shownLevel = 0;
+    if (fabs(_shownLevel - _appliedLevel) < .02 && !(_shownLevel == 0 && _appliedLevel != 0)) return;
+    _appliedLevel = _shownLevel;
+    [self showLevel:_appliedLevel];
 }
+
+// Level 0…1: the orb grows up to 12 % and its glow, scaled with it, brightens from
+// opacity .45 to .85 while its radius widens from 20 to 30 (the two glow images
+// crossfade). Only transform and alpha: nothing is laid out or redrawn.
+- (void)showLevel:(CGFloat)l {
+    CGFloat k = 1 + .12 * l;
+    _orb.transform = _glow.transform = _glowWide.transform = CGAffineTransformMakeScale(k, k);
+    [self showGlow:l];
+}
+// Alpha only: safe while the breathing animation owns the transforms.
+- (void)showGlow:(CGFloat)l { CGFloat o = _orbAlpha * (.45 + .4 * l); _glow.alpha = o * (1 - l); _glowWide.alpha = o * l; _glowWide.hidden = l <= 0; }
+
+- (NSInteger)orbAnimationKey { return (NSInteger)_state | (_muted ? 16 : 0) | ([self followsLevel] ? 32 : 0) | (_backdrop.window ? 64 : 0); }
+- (void)updateOrbAnimation { if ([self isViewLoaded] && [self orbAnimationKey] != _orbKey) [self animateOrb]; }
 
 - (void)animateOrb {
     // UIView repeat/autoreverse only: QuartzCore is not linked (no CAAnimation classes).
-    [_orb.layer removeAllAnimations];
-    _orb.transform = CGAffineTransformIdentity;
-    _orb.layer.shadowOpacity = .45; _orb.layer.shadowRadius = 20;
-    _shownLevel = 0;
-    if (!self.view.window && ![self isViewLoaded]) return;
+    _orbKey = [self orbAnimationKey];
+    [_orb.layer removeAllAnimations]; [_glow.layer removeAllAnimations]; [_glowWide.layer removeAllAnimations];
+    _shownLevel = _appliedLevel = 0;
+    [self showLevel:0];
+    if (!_backdrop.window) return; // off screen: nothing runs; -backdropDidMoveToWindow restarts it
     if ([self followsLevel]) return; // -setLevel: moves the orb
     if (_state != CGXVoiceThinking && _state != CGXVoiceSpeaking && _state != CGXVoiceReconnecting) return;
     BOOL speak = _state == CGXVoiceSpeaking;
     CGFloat from = speak ? .96 : 1, to = speak ? 1.08 : 1.06;
-    _orb.transform = CGAffineTransformMakeScale(from, from);
+    _orb.transform = _glow.transform = CGAffineTransformMakeScale(from, from);
     [UIView animateWithDuration:(speak ? .5 : (_state == CGXVoiceReconnecting ? .6 : .8)) delay:0
                         options:UIViewAnimationOptionRepeat | UIViewAnimationOptionAutoreverse | UIViewAnimationOptionAllowUserInteraction | UIViewAnimationOptionCurveEaseInOut
-                     animations:^{ _orb.transform = CGAffineTransformMakeScale(to, to); } completion:nil];
+                     animations:^{ _orb.transform = _glow.transform = CGAffineTransformMakeScale(to, to); } completion:nil];
 }
 
 - (void)renderTranscript {
-    NSMutableAttributedString *s = [[[NSMutableAttributedString alloc] init] autorelease];
-    NSMutableParagraphStyle *ps = [[[NSMutableParagraphStyle alloc] init] autorelease];
-    ps.lineBreakMode = NSLineBreakByWordWrapping; ps.paragraphSpacing = 6;
-    for (NSArray *l in _lines) {
-        if (s.length) [s appendAttributedString:[[[NSAttributedString alloc] initWithString:@"\n"] autorelease]];
-        [s appendAttributedString:[[[NSAttributedString alloc] initWithString:[[l objectAtIndex:0] stringByAppendingString:@": "] attributes:[NSDictionary dictionaryWithObjectsAndKeys:[UIFont boldSystemFontOfSize:14], NSFontAttributeName, CGXHex(0x8fe6b9), NSForegroundColorAttributeName, nil]] autorelease]];
-        [s appendAttributedString:[[[NSAttributedString alloc] initWithString:[l objectAtIndex:1] attributes:[NSDictionary dictionaryWithObjectsAndKeys:[UIFont systemFontOfSize:14], NSFontAttributeName, CGXHexA(0xe6f2ec, .9), NSForegroundColorAttributeName, nil]] autorelease]];
-    }
-    [s addAttribute:NSParagraphStyleAttributeName value:ps range:NSMakeRange(0, s.length)];
-    _transcriptLabel.attributedText = s;
-    _transcriptScroll.accessibilityLabel = s.string;
+    _renderedRevision = _transcriptRevision;
+    _transcriptLabel.attributedText = _transcript;
+    _transcriptScroll.accessibilityLabel = _transcript.string;
 }
 
 - (void)viewDidLayoutSubviews {
@@ -327,16 +422,25 @@ static UIButton *CGXVoiceBarButton(NSString *title, UIImage *image, id target, S
         ty = y + 28 + MAX(hh, 17) + 14;
         aw = w - 28;
     }
+    _glow.center = _glowWide.center = _orb.center; // centre, not frame: they may be scaled
     CGFloat glow = CGXIsPad() ? _orb.center.y : 0;
     if (_backdrop->glowY != glow) { _backdrop->glowY = glow; [_backdrop setNeedsDisplay]; }
     _stateLabel.frame = CGRectMake(20, y, w - 40, 24);
     _hintLabel.frame = CGRectMake(24, y + 28, w - 48, hh);
     CGRect area = CGRectMake(round((w - aw) / 2), ty, aw, MAX(0, buttonsTop - 10 - ty));
-    _transcriptScroll.frame = area;
-    CGFloat lh = _lines.count ? ceil([_transcriptLabel.attributedText boundingRectWithSize:CGSizeMake(area.size.width, 100000) options:NSStringDrawingUsesLineFragmentOrigin context:nil].size.height) + 4 : 0;
-    _transcriptLabel.frame = CGRectMake(0, 0, area.size.width, lh);
-    _transcriptScroll.contentSize = CGSizeMake(area.size.width, lh);
-    if (lh > area.size.height) _transcriptScroll.contentOffset = CGPointMake(0, lh - area.size.height);
+    BOOL moved = !CGRectEqualToRect(_transcriptScroll.frame, area);
+    if (moved) _transcriptScroll.frame = area;
+    // Measure the transcript only when it or its width changed, and keep the newest
+    // line in view only then: a state change must not jump the text being read.
+    BOOL grown = _measuredRevision != _transcriptRevision || _measuredWidth != area.size.width;
+    if (grown) {
+        _measuredRevision = _transcriptRevision; _measuredWidth = area.size.width;
+        _transcriptHeight = _transcript.length ? ceil([_transcript boundingRectWithSize:CGSizeMake(area.size.width, 100000) options:NSStringDrawingUsesLineFragmentOrigin context:nil].size.height) + 4 : 0;
+        _transcriptLabel.frame = CGRectMake(0, 0, area.size.width, _transcriptHeight);
+        _transcriptScroll.contentSize = CGSizeMake(area.size.width, _transcriptHeight);
+    }
+    CGFloat lh = _transcriptHeight;
+    if ((grown || moved) && lh > area.size.height) _transcriptScroll.contentOffset = CGPointMake(0, lh - area.size.height);
     CGFloat nh = CGXMeasureText(_noticeLabel.text, _noticeLabel.font, area.size.width - 20).height;
     _noticeBox.frame = CGRectMake(area.origin.x, ty, aw, nh + 20);
     _noticeLabel.frame = CGRectMake(10, 10, area.size.width - 20, nh);
@@ -345,7 +449,8 @@ static UIButton *CGXVoiceBarButton(NSString *title, UIImage *image, id target, S
     for (UIView *b in buttons) { b.frame = CGRectMake(x, buttonsTop, 64, 86); x += 88; }
 }
 
-- (void)setState:(CGXVoiceState)s { _state = s; [self refresh]; UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, _stateLabel.text); }
+// Announced once the batch settles (with its state text), and only when the line changed.
+- (void)setState:(CGXVoiceState)s { _state = s; if ([self isViewLoaded]) _announce = YES; [self refresh]; }
 - (void)setMuted:(BOOL)m { _muted = m; [self refresh]; }
 - (void)setSoundOff:(BOOL)m { _soundOff = m; [self refresh]; }
 - (void)setShowsMuteControls:(BOOL)v { _showsMuteControls = v; [self refresh]; }
@@ -359,10 +464,15 @@ static UIButton *CGXVoiceBarButton(NSString *title, UIImage *image, id target, S
 
 - (void)appendTranscriptLine:(NSString *)text speaker:(NSString *)speaker {
     if (!text.length) return;
-    [_lines addObject:[NSArray arrayWithObjects:(speaker ? speaker : @""), text, nil]];
+    NSMutableParagraphStyle *ps = [[[NSMutableParagraphStyle alloc] init] autorelease];
+    ps.lineBreakMode = NSLineBreakByWordWrapping; ps.paragraphSpacing = 6;
+    if (_transcript.length) [_transcript appendAttributedString:[[[NSAttributedString alloc] initWithString:@"\n" attributes:[NSDictionary dictionaryWithObject:ps forKey:NSParagraphStyleAttributeName]] autorelease]];
+    [_transcript appendAttributedString:[[[NSAttributedString alloc] initWithString:[(speaker ? speaker : @"") stringByAppendingString:@": "] attributes:[NSDictionary dictionaryWithObjectsAndKeys:[UIFont boldSystemFontOfSize:14], NSFontAttributeName, CGXHex(0x8fe6b9), NSForegroundColorAttributeName, ps, NSParagraphStyleAttributeName, nil]] autorelease]];
+    [_transcript appendAttributedString:[[[NSAttributedString alloc] initWithString:text attributes:[NSDictionary dictionaryWithObjectsAndKeys:[UIFont systemFontOfSize:14], NSFontAttributeName, CGXHexA(0xe6f2ec, .9), NSForegroundColorAttributeName, ps, NSParagraphStyleAttributeName, nil]] autorelease]];
+    _transcriptRevision++;
     [self refresh];
 }
-- (void)clearTranscript { [_lines removeAllObjects]; [self refresh]; }
+- (void)clearTranscript { if (!_transcript.length) return; [_transcript deleteCharactersInRange:NSMakeRange(0, _transcript.length)]; _transcriptRevision++; [self refresh]; }
 
 - (void)orbTapped { [_delegate voiceDidTapOrb:self]; }
 - (void)endTapped { [_delegate voiceDidEnd:self]; }
