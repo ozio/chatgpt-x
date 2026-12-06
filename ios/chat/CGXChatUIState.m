@@ -74,12 +74,17 @@ static NSDictionary*CGXChatSourceRow(NSDictionary*d,NSMutableSet*seen){
  if(CGXChatPartString(d,@"id",128))r[@"id"]=d[@"id"];if(CGXChatPartString(d,@"matched_text",4096))r[@"matched_text"]=d[@"matched_text"];return r;
 }
 static BOOL CGXChatFileID(id v){if(![v isKindOfClass:NSString.class]||![v length]||[v length]>128||!([v hasPrefix:@"file-"]||[v hasPrefix:@"file_"]))return NO;NSCharacterSet*bad=[[NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"]invertedSet];return[v rangeOfCharacterFromSet:bad].location==NSNotFound&&[v length]>5;}
-static NSDictionary*CGXChatMessageExtras(id parts){
- NSMutableArray*reasoning=[NSMutableArray array],*sources=[NSMutableArray array],*unsupported=[NSMutableArray array],*files=[NSMutableArray array],*images=[NSMutableArray array];NSMutableDictionary*context=[NSMutableDictionary dictionary];NSMutableSet*seen=[NSMutableSet set],*imageIDs=[NSMutableSet set],*fileIDs=[NSMutableSet set];
+NSDictionary*CGXChatMessageExtras(id parts){
+ NSMutableArray*reasoning=[NSMutableArray array],*sources=[NSMutableArray array],*markers=[NSMutableArray array],*unsupported=[NSMutableArray array],*files=[NSMutableArray array],*images=[NSMutableArray array];NSMutableDictionary*context=[NSMutableDictionary dictionary];NSMutableSet*seen=[NSMutableSet set],*imageIDs=[NSMutableSet set],*fileIDs=[NSMutableSet set];
  if([parts isKindOfClass:NSArray.class])for(NSDictionary*p in parts){if(![p isKindOfClass:NSDictionary.class])continue;NSString*kind=p[@"kind"];NSDictionary*d=[p[@"data"]isKindOfClass:NSDictionary.class]?p[@"data"]:p;
   if([kind isEqual:@"context"]){for(NSString*key in @[@"researchReport",@"pendingQuestions",@"pendingAction"])if([d[key]isEqual:@YES])context[key]=@YES;NSString*mid=CGXChatPartString(d,@"pendingMessageId",128);if(mid)context[@"pendingMessageId"]=mid;}
   else if([kind isEqual:@"reasoning"]){NSString*t=CGXChatPartString(p,@"text",240);if(t&&reasoning.count<32)[reasoning addObject:t];}
-  else if([kind isEqual:@"citation"]){if(sources.count>=64)continue;
+  else if([kind isEqual:@"citation"]){
+   // A reference that stands for something in the text (pictures, a widget's fallback):
+   // the text resolver puts it in place of its marker.
+   NSString*marker=CGXChatPartString(d,@"matched_text",4096);
+   if(marker&&markers.count<64&&([d[@"images"]isKindOfClass:NSArray.class]||CGXChatPartString(d,@"alt",8192))){NSMutableDictionary*m=[NSMutableDictionary dictionaryWithObject:marker forKey:@"matched_text"];for(NSString*k in @[@"type",@"alt",@"layout",@"images"])if(d[k])m[k]=d[k];[markers addObject:m];}
+   if(sources.count>=64)continue;
    NSMutableDictionary*existing=nil;for(NSMutableDictionary*s in sources)if([s[@"url"]isEqual:d[@"url"]]){existing=s;break;}
    if(existing){NSMutableArray*aliases=[NSMutableArray arrayWithArray:existing[@"aliases"]?:@[]];for(NSString*k in @[@"id",@"matched_text"]){NSString*v=CGXChatPartString(d,k,4096);if(v&&![aliases containsObject:v]&&aliases.count<128)[aliases addObject:v];}existing[@"aliases"]=aliases;}
    else{NSDictionary*s=CGXChatSourceRow(d,seen);if(s)[sources addObject:s];}}
@@ -93,7 +98,7 @@ static NSDictionary*CGXChatMessageExtras(id parts){
   else if([kind isEqual:@"unsupported"]){NSString*type=CGXChatPartString(p,@"type",100000)?:CGXChatPartString(d,@"type",100000)?:@"unknown";if(unsupported.count<16)[unsupported addObject:[type substringToIndex:MIN(type.length,(NSUInteger)64)]];}
  }
  NSMutableArray*plain=[NSMutableArray array];for(NSDictionary*f in files)if(![imageIDs containsObject:f[@"fileId"]])[plain addObject:f]; // an image's attachment entry is the same file
- NSMutableDictionary*out=[NSMutableDictionary dictionaryWithDictionary:context];if(reasoning.count)out[@"reasoningSteps"]=reasoning;if(sources.count)out[@"sources"]=sources;if(unsupported.count)out[@"unsupported"]=unsupported;if(plain.count)out[@"files"]=plain;if(images.count)out[@"images"]=images;return out;
+ NSMutableDictionary*out=[NSMutableDictionary dictionaryWithDictionary:context];if(reasoning.count)out[@"reasoningSteps"]=reasoning;if(sources.count)out[@"sources"]=sources;if(markers.count)out[@"markers"]=markers;if(unsupported.count)out[@"unsupported"]=unsupported;if(plain.count)out[@"files"]=plain;if(images.count)out[@"images"]=images;return out;
 }
 // search.web Source DTOs → the same safe rows as history citations.
 static NSArray*CGXChatSourceRows(id dtos){NSMutableArray*out=[NSMutableArray array];NSMutableSet*seen=[NSMutableSet set];if([dtos isKindOfClass:NSArray.class])for(NSDictionary*d in dtos){if(![d isKindOfClass:NSDictionary.class]||out.count>=100)continue;NSDictionary*s=CGXChatSourceRow(d,seen);if(s)[out addObject:s];}return out;}

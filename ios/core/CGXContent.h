@@ -10,6 +10,11 @@ NSData *CGXContentDecodeBase64(NSString *value, NSUInteger maximumBytes);
 // Vendor citation markers → numbered Markdown links to validated source rows.
 // Incomplete markers are held back during streaming; unresolved locators are never printed.
 NSString *CGXContentResolveCitations(NSString *source, NSArray *sources);
+// The same with the answer's other references (CGXChat "markers": pictures, fallback text).
+// Returns text: the Markdown, where each citation is one pill linking to cgxcite:<n> and
+// each picture is ![](cgx-picture:<n>); citations: the source rows of pill n;
+// pictures: {layout, images: [{thumb, full, page, title, attribution, width, height}]}.
+NSDictionary *CGXContentResolveAnswer(NSString *source, NSArray *sources, NSArray *markers);
 // <MemoryCite …/> markers (where an answer drew on saved memory or a past chat) carry
 // no readable text: removed outside code, a half-arrived one at the end held back.
 NSString *CGXContentStripMemoryCitations(NSString *source);

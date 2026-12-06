@@ -303,7 +303,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  c.textMode=[self richText]?CGXAnswerTextMarkdown:CGXAnswerTextPlain;c.copyCodeEnabled=YES;BOOL hasText=[[r[@"text"]stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]length]>0;c.copyMenuEnabled=hasText&&[self copyAvailable];c.selectMenuEnabled=hasText&&[self copyAvailable];
  c.state=(CGXAnswerState)[r[@"state"]intValue];c.cutNoteText=r[@"note"]?:CGXL(@"The answer is incomplete");c.continueAvailable=NO;c.showsReasoning=r[@"reasoning"]!=nil;c.reasoningTitle=r[@"reasoning"];c.reasoningSteps=r[@"reasoningSteps"];c.reasoningExpanded=[r[@"reasoningExpanded"]boolValue];
  NSMutableSet *citationURLs=[NSMutableSet set];for(NSDictionary *source in r[@"sources"])if([source[@"url"]isKindOfClass:NSString.class])[citationURLs addObject:source[@"url"]];c.citationURLs=citationURLs;
- c.text=CGXContentResolveCitations(r[@"text"],r[@"sources"]);c.visual=[self richText]?r[@"visual"]:nil; // a visual answer runs natively; the text is its fallback
+ NSDictionary*answer=[self resolvedAnswerForRow:r];c.text=answer[@"text"];c.pictures=answer[@"pictures"];c.visual=[self richText]?r[@"visual"]:nil; // a visual answer runs natively; the text is its fallback
  // The placeholders and file cards built here are kept per message while their inputs stay the same: a
  // cell scrolling back in, a stream tick or a download step no longer rebuilds them (the height card
  // always gets its own, as it must not take views off a card on screen).
@@ -330,7 +330,10 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  c.actionBar.sourceIcons=CGXChatSourceIcons(r[@"sources"],c!=_measureCard);c.actionBar.pagerCount=0;
  c.accessibilityIdentifier=@"chat.message.assistant";
 }
-- (NSString*)heightKey:(NSDictionary*)r{NSString*t=[r[@"kind"]isEqual:@"answer"]?CGXContentResolveCitations(r[@"text"],r[@"sources"]):r[@"text"]?:@"";return[NSString stringWithFormat:@"%@|%@|%lu|%lu|%@|%@|%@|%lu|%lu|%@|%lu|%lu|%lu|%@|%@",r[@"kind"],r[@"id"],(unsigned long)t.length,(unsigned long)t.hash,r[@"state"]?:@"",r[@"delivery"]?:@"",r[@"meta"]?:@"",(unsigned long)[r[@"unsupported"]count],(unsigned long)[r[@"sources"]count],[NSString stringWithFormat:@"%@%@%@",r[@"reasoning"]?:@"",r[@"reasoningExpanded"]?:@NO,r[@"reasoningSteps"]?:@[]],(unsigned long)[r[@"downloads"]description].hash,(unsigned long)([r[@"images"]count]+[r[@"files"]count]),(unsigned long)[r[@"attachments"]count],r[@"note"]?:@"",[NSString stringWithFormat:@"%@%@%@",r[@"detached"]?:@"",r[@"toolOperation"]?:@"",[NSString stringWithFormat:@"%@%@%@",r[@"handoffRevision"]?:@"",r[@"readAloudRevision"]?:@"",r[@"visual"]?[NSString stringWithFormat:@"v%@",_visualRevisions[r[@"id"]]?:@0]:@""]]];}
+// The answer as the card shows it: citation pills (cgxcite:<n> → citations[n]), pictures of
+// its references (![](cgx-picture:<n>) → pictures[n]); CGXContentResolveAnswer.
+- (NSDictionary*)resolvedAnswerForRow:(NSDictionary*)r{return CGXContentResolveAnswer(r[@"text"],r[@"sources"],r[@"markers"]);}
+- (NSString*)heightKey:(NSDictionary*)r{NSString*t=[r[@"kind"]isEqual:@"answer"]?[self resolvedAnswerForRow:r][@"text"]:r[@"text"]?:@"";return[NSString stringWithFormat:@"%@|%@|%lu|%lu|%@|%@|%@|%lu|%lu|%@|%lu|%lu|%lu|%@|%@",r[@"kind"],r[@"id"],(unsigned long)t.length,(unsigned long)t.hash,r[@"state"]?:@"",r[@"delivery"]?:@"",r[@"meta"]?:@"",(unsigned long)[r[@"unsupported"]count],(unsigned long)[r[@"sources"]count],[NSString stringWithFormat:@"%@%@%@",r[@"reasoning"]?:@"",r[@"reasoningExpanded"]?:@NO,r[@"reasoningSteps"]?:@[]],(unsigned long)[r[@"downloads"]description].hash,(unsigned long)([r[@"images"]count]+[r[@"files"]count]),(unsigned long)[r[@"attachments"]count],r[@"note"]?:@"",[NSString stringWithFormat:@"%@%@%@",r[@"detached"]?:@"",r[@"toolOperation"]?:@"",[NSString stringWithFormat:@"%@%@%@",r[@"handoffRevision"]?:@"",r[@"readAloudRevision"]?:@"",r[@"visual"]?[NSString stringWithFormat:@"v%@",_visualRevisions[r[@"id"]]?:@0]:@""]]];}
 - (CGFloat)heightForRow:(NSDictionary*)r index:(NSUInteger)i{
  if([r[@"kind"]isEqual:@"earlier"])return 52;
  // A streaming row's height is never cached (its text changes every tick): skip the key, which resolves
@@ -910,7 +913,12 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
  if(card.reasoningExpanded)[_reasoningOpen addObject:r[@"id"]];else[_reasoningOpen removeObject:r[@"id"]];
  [self render:NO];
 }
-- (void)answerCard:(CGXAnswerCardView*)c didSelectLinkURL:(NSURL*)url title:(NSString*)title{(void)c;[self openLink:url title:title];}
+- (void)answerCard:(CGXAnswerCardView*)c didSelectLinkURL:(NSURL*)url title:(NSString*)title{
+ if([[url.scheme lowercaseString]isEqual:@"cgxcite"]){ // a source pill: the sources it stands for
+  NSDictionary*r=[self rowForView:c];NSArray*groups=r?[self resolvedAnswerForRow:r][@"citations"]:nil;NSInteger n=[url.resourceSpecifier integerValue];
+  if(n>=0&&(NSUInteger)n<groups.count&&[groups[n]count]&&[self sourcesAvailable])[self showSources:groups[n] messageId:r[@"id"]];
+  return;}
+ [self openLink:url title:title];}
 // A picture in a visual answer: the viewer shows what the frame shows at once, then the
 // full-size picture when it has loaded (the same loader, the same allowed URL).
 - (void)answerCard:(CGXAnswerCardView*)c didSelectImage:(UIImage*)image fullURL:(NSURL*)full title:(NSString*)title{(void)c;
@@ -937,7 +945,7 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
  else if(action==CGXAnswerActionSources){NSArray*sources=r[@"sources"];if(sources.count)[self showSources:sources messageId:r[@"id"]];}
  else if(action==CGXAnswerActionMore){[_sheetRow release];_sheetRow=[r retain];UIActionSheet*s=[[[UIActionSheet alloc]initWithTitle:nil delegate:self cancelButtonTitle:nil destructiveButtonTitle:nil otherButtonTitles:nil]autorelease];if([[r[@"text"]stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]length]&&[self translateAvailable])[s addButtonWithTitle:CGXL(@"Translate")];if([self shareAvailable]&&!(c.actionBar.actions&CGXAnswerActionShare))[s addButtonWithTitle:CGXL(@"Share")];BOOL last=[r[@"index"]isKindOfClass:NSNumber.class]&&[r[@"index"]unsignedIntegerValue]+1==_state.messages.count;for(NSString*t in [_conversationInteractions moreTitlesForRow:r isLast:last])[s addButtonWithTitle:t];for(NSString*t in [_accountFeatureActions moreTitlesForRow:r isLast:last]){NSInteger button=[s addButtonWithTitle:t];if([t isEqual:CGXL(@"Report…")])s.destructiveButtonIndex=button;}if(!CGXIsPad())s.cancelButtonIndex=[s addButtonWithTitle:CGXL(@"Cancel")];s.tag=CGXSheetMore;[self trackSheet:s];if(CGXIsPad()&&c.actionBar.window)[s showFromRect:c.actionBar.bounds inView:c.actionBar animated:YES];else[s showInView:self.view.window?:self.view];}
 }
-- (NSString*)readableTextForRow:(NSDictionary*)r{return[CGXMarkdownView readableTextFromMarkdown:CGXContentResolveCitations(r[@"text"],r[@"sources"])];}
+- (NSString*)readableTextForRow:(NSDictionary*)r{return[CGXMarkdownView readableTextFromMarkdown:[self resolvedAnswerForRow:r][@"text"]];}
 - (void)selectRow:(NSDictionary*)r{
  NSUInteger i=[r[@"index"]unsignedIntegerValue];NSArray*messages=_state.messages;if(!r||i>=messages.count)return;[_composer resignFirstResponder];
  UIViewController*select=CGXChatCreateSelectController(_core,messages[i],[self readableTextForRow:r]);if(select)[self.navigationController pushViewController:select animated:YES];

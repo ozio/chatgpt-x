@@ -258,22 +258,40 @@ NSString *CGXContentStripMemoryCitations(NSString *source) {
     return out;
 }
 
-NSString *CGXContentResolveCitations(NSString *source, NSArray *sources) {
+NSString *CGXContentResolveCitations(NSString *source, NSArray *sources) { return CGXContentResolveAnswer(source, sources, nil)[@"text"]; }
+
+// The pictures of an image reference, as the Markdown view shows them: a thumbnail to
+// draw, the full picture for the viewer, its title and the page it comes from. Only
+// https addresses of named hosts (CGXContentSafeURL for images) survive.
+static NSDictionary *CGXContentPicture(NSDictionary *marker) {
+    NSMutableArray *images = [NSMutableArray array];
+    for (NSDictionary *i in marker[@"images"]) {
+        if (![i isKindOfClass:NSDictionary.class] || images.count >= 24) continue;
+        NSString *full = CGXContentSafeURL(i[@"content_url"], YES), *thumb = CGXContentSafeURL(i[@"thumbnail_url"], YES) ?: full;
+        if (!thumb) continue;
+        NSMutableDictionary *p = [NSMutableDictionary dictionaryWithObject:thumb forKey:@"thumb"];
+        if (full) p[@"full"] = full;
+        NSString *page = CGXContentSafeURL(i[@"url"], NO); if (page) p[@"page"] = page;
+        for (NSString *k in @[@"title", @"attribution"]) if ([i[k] isKindOfClass:NSString.class] && [i[k] length]) p[k] = [i[k] substringToIndex:MIN([i[k] length], (NSUInteger)300)];
+        for (NSString *k in @[@"width", @"height", @"thumbnail_width", @"thumbnail_height"]) if ([i[k] isKindOfClass:NSNumber.class]) p[k] = i[k];
+        [images addObject:p];
+    }
+    if (!images.count) return nil;
+    NSString *layout = [marker[@"layout"] isKindOfClass:NSString.class] ? marker[@"layout"] : ([marker[@"type"] isEqual:@"image_group"] ? @"carousel" : @"single");
+    return @{@"layout": layout, @"images": images};
+}
+
+static NSString *CGXContentResolveInto(NSString *source, NSArray *sources, NSArray *markers, NSMutableArray *groups, NSMutableArray *pictures);
+NSDictionary *CGXContentResolveAnswer(NSString *source, NSArray *sources, NSArray *markers) {
+    NSMutableArray *groups = [NSMutableArray array], *pictures = [NSMutableArray array];
+    NSString *text = CGXContentResolveInto(source, sources, markers, groups, pictures);
+    return @{@"text": text, @"citations": groups, @"pictures": pictures};
+}
+
+static NSString *CGXContentResolveInto(NSString *source, NSArray *sources, NSArray *markers, NSMutableArray *groups, NSMutableArray *pictures) {
     if (![source isKindOfClass:NSString.class]) return @"";
     source = CGXContentStripMemoryCitations(source);
     source = CGXContentFlattenVisualMarkup(source);
-    if ([source rangeOfString:@"- ["].location != NSNotFound) { // GFM task list items
-        NSMutableArray *rows = [NSMutableArray array]; BOOL fence = NO;
-        for (NSString *line in [source componentsSeparatedByString:@"\n"]) {
-            NSString *trim = [line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
-            if ([trim hasPrefix:@"```"]) fence = !fence;
-            NSString *row = line;
-            if (!fence) for (NSArray *pair in @[@[@"- [ ] ", @"- \u2610 "], @[@"- [x] ", @"- \u2611 "], @[@"- [X] ", @"- \u2611 "]])
-                if ([trim hasPrefix:pair[0]]) { row = [pair[1] stringByAppendingString:[trim substringFromIndex:[pair[0] length]]]; break; }
-            [rows addObject:row];
-        }
-        source = [rows componentsJoinedByString:@"\n"];
-    }
     if ([source rangeOfString:@"\uE200"].location == NSNotFound) return source;
     NSMutableString *out = [NSMutableString string]; NSUInteger at = 0;
     while (at < source.length) {
@@ -285,18 +303,23 @@ NSString *CGXContentResolveCitations(NSString *source, NSArray *sources) {
         NSString *marker = [source substringWithRange:NSMakeRange(open.location,NSMaxRange(close)-open.location)];
         NSString *body = [marker substringWithRange:NSMakeRange(1,marker.length-2)];
         if ([body hasPrefix:@"cite\uE202"] || [body hasPrefix:@"cite\uE201"] || [body isEqual:@"cite"]) {
+            // One pill per marker: the first site's name and "+N" for the others; it opens
+            // this group's sources (cgxcite:<index> into the returned citation groups).
             NSArray *ids = [body componentsSeparatedByString:@"\uE202"];
+            NSMutableArray *group = [NSMutableArray array]; NSMutableSet *urls = [NSMutableSet set];
             for (NSDictionary *s in sources) {
                 BOOL match=[s[@"matched_text"]isEqual:marker]||([s[@"id"]isKindOfClass:NSString.class]&&[ids containsObject:s[@"id"]]);
                 for(NSString*alias in s[@"aliases"])if([alias isEqual:marker]||[ids containsObject:alias])match=YES;
-                if(!match)continue;
-                NSString *url = CGXContentSafeURL(s[@"url"],NO);
-                if(!url)continue;
-                url = [[url stringByReplacingOccurrencesOfString:@"(" withString:@"%28"] stringByReplacingOccurrencesOfString:@")" withString:@"%29"];
-                NSString *host = [[[NSURL URLWithString:url] host] lowercaseString]; if ([host hasPrefix:@"www."]) host = [host substringFromIndex:4];
-                if (!host.length) continue;
-                NSString *label = host.length > 30 ? [[host substringToIndex:29] stringByAppendingString:@"…"] : host;
-                [out appendFormat:@"[\u00a0%@\u00a0](%@)",label,url];
+                NSString *url = match ? CGXContentSafeURL(s[@"url"],NO) : nil;
+                if(!url||[urls containsObject:url]||![[NSURL URLWithString:url] host].length)continue;
+                [urls addObject:url]; [group addObject:s];
+            }
+            if (group.count) {
+                NSString *host = [[[NSURL URLWithString:group[0][@"url"]] host] lowercaseString]; if ([host hasPrefix:@"www."]) host = [host substringFromIndex:4];
+                NSString *label = host.length > 24 ? [[host substringToIndex:23] stringByAppendingString:@"…"] : host;
+                if (group.count > 1) label = [label stringByAppendingFormat:@" +%lu", (unsigned long)group.count - 1];
+                [out appendFormat:@"[\u00a0%@\u00a0](cgxcite:%lu)", label, (unsigned long)groups.count];
+                [groups addObject:group];
             }
         } else if ([body hasPrefix:@"entity\uE202"]) { NSString *name = CGXContentEntityName(body); if (name) [out appendString:name]; }
         else if ([body hasPrefix:@"url\uE202"]) { // url<E202>title<E202>address: a plain link
@@ -306,7 +329,18 @@ NSString *CGXContentResolveCitations(NSString *source, NSArray *sources) {
             NSString *label = [[title ?: @"" stringByReplacingOccurrencesOfString:@"[" withString:@"\\["] stringByReplacingOccurrencesOfString:@"]" withString:@"\\]"];
             if (url && label.length) [out appendFormat:@"[%@](%@)", label, url]; else if (label.length) [out appendString:label]; else if (url) [out appendString:url];
         }
-        // Other private control blocks have no readable prose.
+        else {
+            // A marker whose reference stands for pictures or has fallback text; any other
+            // private control block has no readable prose.
+            NSDictionary *ref = nil;
+            for (NSDictionary *m in markers) if ([m isKindOfClass:NSDictionary.class] && [m[@"matched_text"] isEqual:marker]) { ref = m; break; }
+            NSDictionary *picture = ref ? CGXContentPicture(ref) : nil;
+            if (picture) {
+                BOOL block = ![body hasPrefix:@"i\uE202"]; // a group stands on its own; one search picture goes with its sentence
+                [out appendFormat:block ? @"\n\n![](cgx-picture:%lu)\n\n" : @" ![](cgx-picture:%lu) ", (unsigned long)pictures.count];
+                [pictures addObject:picture];
+            } else if ([ref[@"alt"] isKindOfClass:NSString.class] && [[ref[@"alt"] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] length]) [out appendString:ref[@"alt"]];
+        }
         at = NSMaxRange(close);
     }
     if ([source rangeOfString:@"\uE200entity\uE202"].location == NSNotFound) return out;

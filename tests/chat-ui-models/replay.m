@@ -842,6 +842,27 @@ static void MemoryCitations(void) {
     UCheck(CGXContentUsesMemory(@"Hi<MemoryCite />") && !CGXContentUsesMemory(@"Hi"));
     UCheck([CGXContentResolveCitations(@"- \uE200url\uE202METI guide\uE202https://www.meti.go.jp/a.html\uE201\\.", @[]) isEqual:@"- [METI guide](https://www.meti.go.jp/a.html)\\."]);
     UCheck([CGXContentResolveCitations(@"\uE200url\uE202Bad\uE202javascript:alert(1)\uE201", @[]) isEqual:@"Bad"]);
+    // Citations: one pill per marker (first site, "+N"), its sources as group N; a marker
+    // with no valid source, a hidden one or an unknown one leaves no text; an unfinished one
+    // waits for the next snapshot.
+    NSString *cite = @"\uE200cite\uE202turn0search1\uE202turn0search2\uE201";
+    NSArray *rows = @[@{@"matched_text": cite, @"url": @"https://www.example.com/a", @"title": @"A"}, @{@"matched_text": cite, @"url": @"https://news.example.org/b", @"title": @"B"},
+                      @{@"matched_text": cite, @"url": @"https://www.example.com/a", @"title": @"A again"}, @{@"matched_text": cite, @"url": @"javascript:alert(1)", @"title": @"Bad"}];
+    NSDictionary *answer = CGXContentResolveAnswer([NSString stringWithFormat:@"\U0001F9ED Sources follow.%@ Done\uE200hidden\uE201.\uE200cite\uE202turn9", cite], rows, nil);
+    UCheck([answer[@"text"] isEqual:@"\U0001F9ED Sources follow.[\u00a0example.com +1\u00a0](cgxcite:0) Done."]);
+    UCheck([answer[@"citations"] count] == 1 && [answer[@"citations"][0] count] == 2 && [answer[@"citations"][0][1][@"title"] isEqual:@"B"]);
+    UCheck([CGXContentResolveAnswer(@"x\uE200cite\uE202turn5\uE201y", rows, nil)[@"text"] isEqual:@"xy"]);
+    // Pictures: an image group stands as its own block, one search picture goes with its
+    // sentence; only https pictures; a reference with only alt text shows that text.
+    NSString *group = @"\uE200image_group\uE202{}\uE201", *inlineImage = @"\uE200i\uE202turn0image3\uE201", *alt = @"\uE200products\uE202x\uE201";
+    NSArray *markers = @[@{@"matched_text": group, @"type": @"image_group", @"layout": @"bento", @"images": @[@{@"thumbnail_url": @"https://img.example/t1.jpg", @"content_url": @"https://img.example/1.jpg", @"title": @"One", @"width": @800, @"height": @600}, @{@"thumbnail_url": @"http://img.example/plain.jpg"}]},
+                         @{@"matched_text": inlineImage, @"type": @"image_v2", @"images": @[@{@"content_url": @"https://img.example/2.jpg", @"url": @"https://pages.example/2", @"attribution": @"pages.example"}]},
+                         @{@"matched_text": alt, @"type": @"products", @"alt": @"Two products"}];
+    answer = CGXContentResolveAnswer([NSString stringWithFormat:@"Look:%@Then this%@one. %@", group, inlineImage, alt], @[], markers);
+    UCheck([answer[@"text"] isEqual:@"Look:\n\n![](cgx-picture:0)\n\nThen this ![](cgx-picture:1) one. Two products"]);
+    UCheck([answer[@"pictures"] count] == 2 && [answer[@"pictures"][0][@"layout"] isEqual:@"bento"] && [answer[@"pictures"][0][@"images"] count] == 1);
+    UCheck([answer[@"pictures"][0][@"images"][0][@"thumb"] isEqual:@"https://img.example/t1.jpg"] && [answer[@"pictures"][0][@"images"][0][@"width"] isEqual:@800]);
+    UCheck([answer[@"pictures"][1][@"layout"] isEqual:@"single"] && [answer[@"pictures"][1][@"images"][0][@"page"] isEqual:@"https://pages.example/2"]);
 }
 
 // Visual answers: the server's Markdown fallback replaces the raw layout markup (iOS 6 cannot run DIL).
@@ -863,6 +884,23 @@ static void VisualFallback(void) {
                                      @"content_references": @[@{@"type": @"client_defined_widget", @"matched_text": @"x", @"start_idx": @0, @"end_idx": @1, @"data": chart}, @{@"type": @"hidden", @"matched_text": @"y", @"start_idx": @1, @"end_idx": @2}]}));
     UCheck([v[@"code"] isEqual:@"DIL.render(1)"] && [v[@"constants"][@"0"] isEqual:@"a"] && [v[@"widgets"][@"w1"] isEqual:chart] && !v[@"widgets"][@"w2"]);
     UCheck(visual(convo(@{@"model_dil_v2": @{@"fallbackMarkdown": @"f"}})) == nil);
+    // References: an odd one (not an object, a title that is a number, an inverted range)
+    // loses that field or itself, never the answer. Page groups become one citation per
+    // page with the group's marker; an image group keeps its pictures (https or not: the
+    // client filters later).
+    NSString *cite = @"\uE200cite\uE202turn0search1\uE201", *group = @"\uE200image_group\uE202{}\uE201";
+    NSDictionary *refs = convo(@{@"content_references": @[@"odd", @{@"type": @"webpage", @"matched_text": @"z", @"title": @7, @"url": @"https://example.com/z", @"start_idx": @5, @"end_idx": @2},
+        @{@"type": @"grouped_webpages", @"matched_text": cite, @"items": @[@{@"url": @"https://example.com/a", @"title": @"A"}, @"odd", @{@"url": @"https://example.org/b", @"title": @"B"}]},
+        @{@"type": @"sources_footnote", @"matched_text": @" ", @"sources": @[@{@"url": @"https://example.net/c", @"title": @"C"}]},
+        @{@"type": @"image_group", @"matched_text": group, @"layout": @"bento", @"images": @[@{@"image_result": @{@"content_url": @"https://img.example/1.jpg", @"thumbnail_url": @"https://img.example/t1.jpg", @"title": @"One", @"content_size": @[@800, @600]}}, @{@"title": @"no picture"}]}]});
+    NSArray *parts = nil; for (NSDictionary *m in refs[@"messages"]) if ([m[@"role"] isEqual:@"assistant"]) parts = m[@"parts"];
+    UCheck(parts != nil);
+    NSMutableArray *urls = [NSMutableArray array]; NSDictionary *pictures = nil, *odd = nil;
+    for (NSDictionary *part in parts) { NSDictionary *p = [part[@"kind"] isEqual:@"citation"] ? part[@"data"] : nil; if (p[@"url"]) [urls addObject:p[@"url"]]; if (p[@"images"]) pictures = p; if ([p[@"matched_text"] isEqual:@"z"]) odd = p; }
+    UCheck([urls isEqual:(@[@"https://example.com/z", @"https://example.com/a", @"https://example.org/b", @"https://example.net/c"])]);
+    UCheck(odd && !odd[@"title"] && !odd[@"start_idx"]);
+    for (NSDictionary *part in parts) { NSDictionary *p = part[@"data"]; if ([p[@"url"] isEqual:@"https://example.org/b"]) UCheck([p[@"matched_text"] isEqual:cite] && [p[@"type"] isEqual:@"grouped_webpages"]); }
+    UCheck([pictures[@"layout"] isEqual:@"bento"] && [pictures[@"images"] count] == 1 && [pictures[@"images"][0][@"width"] isEqual:@800] && [pictures[@"images"][0][@"thumbnail_url"] isEqual:@"https://img.example/t1.jpg"]);
 }
 
 int main(int argc, char **argv) {

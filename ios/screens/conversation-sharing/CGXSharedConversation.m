@@ -15,6 +15,7 @@
 #import "CGXGlyph.h"
 #import "../../localization/CGXLocalization.h"
 #import "../../chat/CGXChatUIState.h"
+#import "../../core/CGXContent.h"
 #import "CGXFormViewController.h"
 #import "CGXGridViewController.h"
 #import "CGXShareLinkSheet.h"
@@ -45,8 +46,18 @@ NSString *CGXShareIDFromURL(NSURL *u) {
     NSDictionary *c = _read.result[@"conversation"];
     if (m == _read && !_read.busy && !_read.error && [c isKindOfClass:NSDictionary.class] && self.navigationController) {
         NSMutableString *md = [NSMutableString string]; NSUInteger n = 0;
-        for (NSDictionary *r in CGXChatDisplayRows(c[@"messages"])) { NSString *t = r[@"text"]; if (![t isKindOfClass:NSString.class] || !t.length) continue; n++;
-            [md appendFormat:@"### %@\n\n%@\n\n", [r[@"role"] isEqual:@"user"] ? CGXL(@"Question") : @"ChatGPT", t]; }
+        // Whole messages (one heading for an answer however long), their references
+        // resolved as in the chat: source pills, pictures, nothing raw.
+        NSString *role = nil;
+        for (NSDictionary *m in c[@"messages"]) {
+            if (![m isKindOfClass:NSDictionary.class] || ![@[@"user", @"assistant"] containsObject:m[@"role"] ?: @""] || ![m[@"text"] isKindOfClass:NSString.class]) continue;
+            NSDictionary *extras = CGXChatMessageExtras(m[@"parts"]);
+            NSString *t = [m[@"role"] isEqual:@"assistant"] ? CGXContentResolveAnswer(m[@"text"], extras[@"sources"], nil)[@"text"] : m[@"text"];
+            if (![[t stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] length]) continue;
+            n++;
+            if (![m[@"role"] isEqual:role]) [md appendFormat:@"### %@\n\n", [m[@"role"] isEqual:@"user"] ? CGXL(@"Question") : @"ChatGPT"];
+            [md appendFormat:@"%@\n\n", t]; role = m[@"role"];
+        }
         CGXReportViewController *report = [[[CGXReportViewController alloc] initWithTitle:([c[@"title"] length] ? c[@"title"] : CGXL(@"Shared chat")) markdown:md] autorelease];
         report.meta = [NSString stringWithFormat:CGXL(@"Shared link · read only · %lu messages"), (unsigned long)n]; report.title = CGXL(@"Shared chat");
         NSMutableArray *vcs = [[self.navigationController.viewControllers mutableCopy] autorelease]; NSUInteger i = [vcs indexOfObject:self];

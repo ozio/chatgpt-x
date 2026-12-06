@@ -152,16 +152,38 @@ NSDictionary *CGXAPIWireHistory(NSData *data,NSUInteger offset,NSUInteger limit,
 
 /* A normalized part contains only inert data from a narrow allowlist. Unknown
  * content has an explicit marker; it cannot disappear or become executable UI. */
+// A search picture of an image_v2 or image_group reference: its page, picture and
+// thumbnail addresses, title and size. Anything else in it is left behind.
+static NSDictionary *WImage(id raw) {
+    if(WDict(raw)&&WDict(raw[@"image_result"]))raw=raw[@"image_result"];
+    if(!WDict(raw))return nil;
+    NSMutableDictionary *image=[NSMutableDictionary dictionary];
+    for(NSString *key in @[@"url",@"content_url",@"thumbnail_url",@"title",@"attribution"])if(WString(raw[key],4096)&&[raw[key] length])image[key]=raw[key];
+    for(NSString *key in @[@"content_size",@"thumbnail_size"]) {
+        id size=raw[key];id w=nil,h=nil;
+        if(WDict(size)){w=size[@"width"];h=size[@"height"];}else if(WArray(size)&&[size count]==2){w=size[0];h=size[1];}
+        if(WInteger(w,100000)&&WInteger(h,100000)&&[w integerValue]>0&&[h integerValue]>0)image[[key isEqual:@"content_size"]?@"width":@"thumbnail_width"]=w,image[[key isEqual:@"content_size"]?@"height":@"thumbnail_height"]=h;
+    }
+    return image[@"content_url"]||image[@"thumbnail_url"]?image:nil;
+}
+// One reference. A field of the wrong type or size is left out, and a reference
+// that cannot stand (a file reference without a file ID) returns nil: the caller
+// drops it alone and keeps the message, so one odd reference never hides an answer.
 static NSDictionary *WReference(id raw,NSString *kind,NSError **error) {
     if(!WDict(raw))return WFail(error,1);
     if([kind isEqual:@"asset"]&&raw[@"id"]&&!WFileID(raw[@"id"]))return WFail(error,1);
     NSMutableDictionary *result=[NSMutableDictionary dictionary];
-    for(NSString *key in @[@"id",@"title",@"url",@"name",@"mime_type",@"asset_pointer",@"matched_text",@"type",@"content_type",@"reference_id"]) {
+    for(NSString *key in @[@"id",@"title",@"url",@"name",@"mime_type",@"asset_pointer",@"matched_text",@"type",@"content_type",@"reference_id",@"alt",@"layout",@"attribution"]) {
         id value=raw[key];if(!value||value==WNull())continue;
-        if(!WString(value,[key isEqual:@"matched_text"]?WTEXT:4096))return WFail(error,1);result[key]=value;
+        if(WString(value,[key isEqual:@"matched_text"]||[key isEqual:@"alt"]?WTEXT:4096))result[key]=value;
     }
-    for(NSString *key in @[@"start_idx",@"end_idx",@"size",@"width",@"height"]) {id v=raw[key];if(!v||v==WNull())continue;if(!WInteger(v,1073741824))return WFail(error,1);result[key]=v;}
-    if(result[@"start_idx"]&&result[@"end_idx"]&&[result[@"end_idx"] unsignedIntegerValue]<[result[@"start_idx"] unsignedIntegerValue])return WFail(error,1);
+    for(NSString *key in @[@"start_idx",@"end_idx",@"size",@"width",@"height"]) {id v=raw[key];if(v&&v!=WNull()&&WInteger(v,1073741824))result[key]=v;}
+    if(result[@"start_idx"]&&result[@"end_idx"]&&[result[@"end_idx"] unsignedIntegerValue]<[result[@"start_idx"] unsignedIntegerValue]){[result removeObjectForKey:@"start_idx"];[result removeObjectForKey:@"end_idx"];}
+    if(WArray(raw[@"images"])) {
+        NSMutableArray *images=[NSMutableArray array];
+        for(id item in raw[@"images"]){if(images.count>=24)break;NSDictionary *image=WImage(item);if(image)[images addObject:image];}
+        if(images.count)result[@"images"]=images;
+    }
     id ref=raw[@"ref_id"];
     if(WString(ref,128))result[@"id"]=ref;
     else if(WDict(ref)&&WInteger(ref[@"turn_index"],1000000000)&&WInteger(ref[@"ref_index"],1000000000)&&[@[@"search",@"view",@"news"]containsObject:ref[@"ref_type"]])result[@"id"]=[NSString stringWithFormat:@"turn%@%@%@",ref[@"turn_index"],ref[@"ref_type"],ref[@"ref_index"]];
@@ -243,13 +265,16 @@ static NSDictionary *WMessage(id message,NSString *nodeID,NSError **error) {
     } else [parts addObject:@{@"kind":@"unsupported",@"type":type}];
     for(NSString *key in @[@"citations",@"content_references",@"attachments"]) {
         id references=metadata[key];if(!references||references==WNull())continue;
-        if(!WArray(references)||[references count]>256)return WFail(error,1);
-        for(id raw in references) {if(!WDict(raw))return WFail(error,1);NSString *kind=([key isEqual:@"attachments"]||[raw[@"type"] isEqual:@"file"])?@"asset":@"citation";
-            NSDictionary *part=WReference(raw,kind,error);if(!part)return nil;
-            NSArray *items=raw[@"items"];
-            if([kind isEqual:@"citation"]&&WArray(items)) {
-                if(items.count>100)return WFail(error,2);
-                for(id item in items){if(!WDict(item))return WFail(error,1);NSMutableDictionary *source=[[item mutableCopy]autorelease];if(raw[@"matched_text"])source[@"matched_text"]=raw[@"matched_text"];NSDictionary *nested=WReference(source,kind,error);if(!nested)return nil;[parts addObject:nested];}
+        if(!WArray(references))return WFail(error,1);
+        if([references count]>256)references=[references subarrayWithRange:NSMakeRange(0,256)];
+        for(id raw in references) {if(!WDict(raw))continue;NSString *kind=([key isEqual:@"attachments"]||[raw[@"type"] isEqual:@"file"])?@"asset":@"citation";
+            NSDictionary *part=WReference(raw,kind,NULL);if(!part)continue; // this reference alone is dropped
+            // A group of pages (grouped_webpages, nav lists) and the footnote's source list:
+            // one citation per page, each keeping the marker it belongs to.
+            NSArray *items=WArray(raw[@"items"])?raw[@"items"]:[raw[@"type"] isEqual:@"sources_footnote"]&&WArray(raw[@"sources"])?raw[@"sources"]:nil;
+            if([kind isEqual:@"citation"]&&items) {
+                for(id item in items){if(!WDict(item)||parts.count>=1024)continue;NSMutableDictionary *source=[[item mutableCopy]autorelease];source[@"matched_text"]=raw[@"matched_text"]?:@"";if(!WString(source[@"type"],64))source[@"type"]=raw[@"type"]?:@"webpage";NSDictionary *nested=WReference(source,kind,NULL);if(nested)[parts addObject:nested];}
+                if(part[@"alt"]||part[@"images"])[parts addObject:part]; // the group itself, for its fallback text
             }else [parts addObject:part];}
     }
     // "Visual" answers: their layout arrives as a compiled DIL script (metadata.model_dil_v2.code)
