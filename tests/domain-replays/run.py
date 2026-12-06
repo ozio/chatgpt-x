@@ -478,9 +478,12 @@ def write_recognizer_inputs(directory, build):
             stream.setparams((1, 2, 16000, 0, 'NONE', 'not compressed'))
             stream.writeframes(frames)
     (fixtures / 'malformed.wav').write_bytes(b'RIFF\xff\xff\xff\xffWAVEbad')
-    for target, options in (('goforward.m4a', ('-c:a', 'aac', '-b:a', '64k')),
-                            ('stereo.wav', ('-ar', '44100', '-ac', '2'))):
-        subprocess.run(['ffmpeg', '-v', 'error', '-i', speech, *options, fixtures / target], check=True)
+    # afconvert ships with macOS, so the fixtures need no extra host tools.
+    # Apple's AAC at 16 kHz tops out at 48 kbit/s, which turns "years" into
+    # "meters"; at 44.1 kHz and 96 kbit/s the words survive, as from a phone.
+    for target, options in (('goforward.m4a', ('-f', 'm4af', '-d', 'aac@44100', '-b', '96000')),
+                            ('stereo.wav', ('-f', 'WAVE', '-d', 'LEI16@44100', '-c', '2'))):
+        subprocess.run(['afconvert', *options, speech, fixtures / target], check=True)
     return [fixtures, Path(build['modelDirectory'])]
 
 

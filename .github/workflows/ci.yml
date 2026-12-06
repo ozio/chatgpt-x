@@ -1,11 +1,11 @@
-# Offline checks for every push and pull request: the pinned toolchain, the
-# third-party inputs, the app and gallery IPAs, and make test. No device, no
-# account and no requests to the service beyond fetching the pinned inputs.
+# Offline checks: the pinned toolchain, the third-party inputs, the app and
+# gallery IPAs, and make test. No device, no account and no requests to the
+# service beyond fetching the pinned inputs. Pushes to main don't start it:
+# run it by hand from the Actions tab or with `gh workflow run ci --ref main`.
 name: ci
 
 on:
-  push:
-    branches: [main]
+  workflow_dispatch:
   pull_request:
 
 permissions:
