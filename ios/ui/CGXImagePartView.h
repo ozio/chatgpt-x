@@ -4,7 +4,9 @@
 // previewState: an image that stays on the account until the user asks for it.
 // Offer "Tap to show" (art is the button) → Loading (barber pole) → Shown (the
 // real picture; the art is no longer a button) or Failed (tap retries), Unknown (the
-// download result is not known; nothing is repeated), Unavailable (no preview here).
+// download result is not known; nothing is repeated), Unavailable (no preview here),
+// Deleted (gone from the account) or Blocked (refused by the service): neither retries,
+// shows a picture kept from before, nor offers Save / Send.
 // The app owns the download; the view only reports artButton taps.
 #import "CGXPartView.h"
 #import "CGXButton.h"
@@ -17,7 +19,9 @@ typedef enum {
     CGXImagePreviewShown,        // the downloaded picture, optional viewer tap
     CGXImagePreviewFailed,       // "Could not show the image", tap retries
     CGXImagePreviewUnknown,      // "Download result unknown", not tappable
-    CGXImagePreviewUnavailable   // "Preview unavailable", not tappable
+    CGXImagePreviewUnavailable,  // "Preview unavailable", not tappable
+    CGXImagePreviewDeleted,      // "Image deleted", not tappable, no picture, no Save / Send
+    CGXImagePreviewBlocked       // "Image blocked", the same
 } CGXImagePreviewState;
 
 @interface CGXImagePartView : CGXPartView

@@ -2908,5 +2908,17 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>По размеру экрана</string>
 	<key>Zoomed to %d%%</key>
 	<string>Масштаб %d%%</string>
+	<key>Image deleted</key>
+	<string>Изображение удалено</string>
+	<key>It is no longer in the account</key>
+	<string>Его больше нет в аккаунте</string>
+	<key>Image blocked</key>
+	<string>Изображение заблокировано</string>
+	<key>The service does not show it</key>
+	<string>Сервис его не показывает</string>
+	<key>Deleted — no retry, no picture kept</key>
+	<string>Удалено — без повтора, без сохранённой картинки</string>
+	<key>Blocked by the service — no retry</key>
+	<string>Заблокировано сервисом — без повтора</string>
 </dict>
 </plist>

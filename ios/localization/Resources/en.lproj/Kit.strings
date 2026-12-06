@@ -2908,5 +2908,17 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>Fitted to the screen</string>
 	<key>Zoomed to %d%%</key>
 	<string>Zoomed to %d%%</string>
+	<key>Image deleted</key>
+	<string>Image deleted</string>
+	<key>It is no longer in the account</key>
+	<string>It is no longer in the account</string>
+	<key>Image blocked</key>
+	<string>Image blocked</string>
+	<key>The service does not show it</key>
+	<string>The service does not show it</string>
+	<key>Deleted — no retry, no picture kept</key>
+	<string>Deleted — no retry, no picture kept</string>
+	<key>Blocked by the service — no retry</key>
+	<string>Blocked by the service — no retry</string>
 </dict>
 </plist>

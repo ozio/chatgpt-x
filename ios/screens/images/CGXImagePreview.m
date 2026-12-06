@@ -168,6 +168,11 @@ static NSString *Latch(NSArray *k) { return [NSString stringWithFormat:@"downloa
 - (void)changed { [[self retain] autorelease]; [_delegate chatModelDidChange:self]; }
 - (void)end:(NSArray *)k state:(NSString *)state error:(NSError *)e {
     CGXImagePreviewStore *s = Store(_core, YES); [s->inflight removeObject:k];
+    // Gone or refused for good: no Retry, and a picture kept from before is dropped with its asset.
+    NSString *code = e.userInfo[@"code"];
+    if ([state isEqual:@"failed"] && [@[@"not_found", @"expired"] containsObject:code ?: @""]) state = @"deleted";
+    else if ([state isEqual:@"failed"] && [@[@"access_denied", @"permission_denied"] containsObject:code ?: @""]) state = @"blocked";
+    if ([state isEqual:@"deleted"] || [state isEqual:@"blocked"]) [s forgetAsset:k];
     if (state) s->states[k] = state; else [s->states removeObjectForKey:k];
     [_error release]; _error = [e retain]; [_loading release]; _loading = nil; _downloading = NO; [_task release]; _task = nil;
     [self changed];

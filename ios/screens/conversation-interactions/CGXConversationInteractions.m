@@ -332,7 +332,7 @@ static NSData *DecodeEncodedImage(NSString *s) {
         UIWindow *w = v.window; if (!w) return -1;
         return !v.hidden && CGRectIntersectsRect([v convertRect:v.bounds toView:nil], w.bounds) ? 1 : 0;
     }];
-    v.previewState = [s isEqual:@"loading"] ? CGXImagePreviewLoading : [s isEqual:@"failed"] ? CGXImagePreviewFailed : [s isEqual:@"unknown"] ? CGXImagePreviewUnknown : [s isEqual:@"unavailable"] ? CGXImagePreviewUnavailable : CGXImagePreviewOffer;
+    v.previewState = [s isEqual:@"loading"] ? CGXImagePreviewLoading : [s isEqual:@"failed"] ? CGXImagePreviewFailed : [s isEqual:@"unknown"] ? CGXImagePreviewUnknown : [s isEqual:@"unavailable"] ? CGXImagePreviewUnavailable : [s isEqual:@"deleted"] ? CGXImagePreviewDeleted : [s isEqual:@"blocked"] ? CGXImagePreviewBlocked : CGXImagePreviewOffer;
 }
 // The host puts this into the row: a preview change (loading, shown, failed, evicted) changes exactly
 // the rows whose images it shows, so the host's row diff reconfigures only those (their height is

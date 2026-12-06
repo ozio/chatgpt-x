@@ -221,9 +221,9 @@ static UIImage *CGXGallerySunset(void) {
         _offer.actionsEnabled = YES; _offer.previewState = CGXImagePreviewOffer;
         [_offer.artButton addTarget:self action:@selector(previewTapped:) forControlEvents:UIControlEventTouchUpInside];
         [self addPart:_offer caption:CGXKitL(@"Preview: tap → download → shown") text:CGXKitL(@"Image from chat history:")];
-        CGXImagePreviewState states[] = { CGXImagePreviewShown, CGXImagePreviewFailed, CGXImagePreviewUnknown, CGXImagePreviewUnavailable };
-        NSString *captions[] = { CGXKitL(@"Shown (real image)"), CGXKitL(@"Failed — tap retries"), CGXKitL(@"Result unknown — no retry"), CGXKitL(@"Preview unavailable") };
-        for (int i = 0; i < 4; i++) {
+        CGXImagePreviewState states[] = { CGXImagePreviewShown, CGXImagePreviewFailed, CGXImagePreviewUnknown, CGXImagePreviewUnavailable, CGXImagePreviewDeleted, CGXImagePreviewBlocked };
+        NSString *captions[] = { CGXKitL(@"Shown (real image)"), CGXKitL(@"Failed — tap retries"), CGXKitL(@"Result unknown — no retry"), CGXKitL(@"Preview unavailable"), CGXKitL(@"Deleted — no retry, no picture kept"), CGXKitL(@"Blocked by the service — no retry") };
+        for (int i = 0; i < 6; i++) {
             CGXImagePartView *p = [[[CGXImagePartView alloc] init] autorelease];
             p.actionsEnabled = YES; p.previewState = states[i];
             if (states[i] == CGXImagePreviewShown) { p.image = [CGXTheme appIconImage:57]; p.viewerAvailable = CGXGalleryHas(CGXGalleryCapImageTools); [p.artButton addTarget:self action:@selector(openShownImage:) forControlEvents:UIControlEventTouchUpInside]; }

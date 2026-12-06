@@ -370,7 +370,8 @@ static CGGradientRef CGXIrisGradient(void) {
     CGSize size = _clip.bounds.size;
     if (size.width < 1 || size.height < 1) return; // laid out later
     UIImage *art = _image ? CGXArtForImage(_image, size) : nil;
-    BOOL picture = _image && (_making_ || _previewState != CGXImagePreviewLoading);
+    BOOL gone = !_making_ && (_previewState == CGXImagePreviewDeleted || _previewState == CGXImagePreviewBlocked); // never a picture kept from before
+    BOOL picture = _image && !gone && (_making_ || _previewState != CGXImagePreviewLoading);
     if (picture && !art && _artSource == _image) return;
     if (!picture || !art) art = [CGXImagePartView placeholderArtForSize:size];
     if (_art.image != art) _art.image = art;
@@ -430,6 +431,8 @@ static CGGradientRef CGXIrisGradient(void) {
         case CGXImagePreviewFailed: title = CGXKitL(@"Could not show the image"); detail = CGXKitL(@"Tap to retry"); hint = CGXKitL(@"Downloads the image again"); break;
         case CGXImagePreviewUnknown: title = CGXKitL(@"Download result unknown"); detail = CGXKitL(@"The download is not repeated"); break;
         case CGXImagePreviewUnavailable: title = CGXKitL(@"Preview unavailable"); break;
+        case CGXImagePreviewDeleted: title = CGXKitL(@"Image deleted"); detail = CGXKitL(@"It is no longer in the account"); break;
+        case CGXImagePreviewBlocked: title = CGXKitL(@"Image blocked"); detail = CGXKitL(@"The service does not show it"); break;
         default: break;
     }
     BOOL loading = s == CGXImagePreviewLoading;
@@ -444,6 +447,7 @@ static CGGradientRef CGXIrisGradient(void) {
     _making.hidden = !title || _making_;
     _photo.hidden = !_making_; _art.hidden = _making_; [_photo setActive:_making_];
     BOOL bar = !_making_;
+    if (s == CGXImagePreviewDeleted || s == CGXImagePreviewBlocked) bar = NO; // nothing to save or send
     _shade.hidden = !bar || !_actionsEnabled;
     _save.hidden = _send.hidden = !(bar && _actionsEnabled);
     // The art is a button only where a tap does something: viewer (None), Offer, Failed.
