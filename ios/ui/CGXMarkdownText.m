@@ -71,11 +71,23 @@ static NSString *CGXMDRestore(NSString *s) {
     return o;
 }
 
+NSRegularExpression *CGXCachedRegex(NSString *pattern, NSRegularExpressionOptions options) {
+    static NSMutableDictionary *cache = nil;
+    static dispatch_once_t once; dispatch_once(&once, ^{ cache = [[NSMutableDictionary alloc] init]; });
+    NSString *key = [NSString stringWithFormat:@"%lu|%@", (unsigned long)options, pattern];
+    NSRegularExpression *re;
+    @synchronized (cache) { re = [[[cache objectForKey:key] retain] autorelease]; }
+    if (re) return re;
+    re = [NSRegularExpression regularExpressionWithPattern:pattern options:options error:NULL];
+    if (re) @synchronized (cache) { [cache setObject:re forKey:key]; }
+    return re;
+}
+
 // The service's math placeholders copy as the LaTeX they stand for.
 static NSString *CGXMDMathSource(NSString *md) {
     if ([md rangeOfString:@"$begin:math:"].location == NSNotFound) return md;
-    NSString *t = [[NSRegularExpression regularExpressionWithPattern:@"\\$begin:math:text\\$([\\s\\S]*?)\\$end:math:text\\$" options:0 error:NULL] stringByReplacingMatchesInString:md options:0 range:NSMakeRange(0, md.length) withTemplate:@"\\\\($1\\\\)"];
-    return [[NSRegularExpression regularExpressionWithPattern:@"\\$begin:math:display\\$([\\s\\S]*?)\\$end:math:display\\$" options:0 error:NULL] stringByReplacingMatchesInString:t options:0 range:NSMakeRange(0, t.length) withTemplate:@"\\\\[$1\\\\]"];
+    NSString *t = [CGXCachedRegex(@"\\$begin:math:text\\$([\\s\\S]*?)\\$end:math:text\\$", 0) stringByReplacingMatchesInString:md options:0 range:NSMakeRange(0, md.length) withTemplate:@"\\\\($1\\\\)"];
+    return [CGXCachedRegex(@"\\$begin:math:display\\$([\\s\\S]*?)\\$end:math:display\\$", 0) stringByReplacingMatchesInString:t options:0 range:NSMakeRange(0, t.length) withTemplate:@"\\\\[$1\\\\]"];
 }
 
 NSString *CGXMarkdownPlainText(NSString *md) {
@@ -86,7 +98,7 @@ NSString *CGXMarkdownPlainText(NSString *md) {
     NSArray *rules = [NSArray arrayWithObjects:
         @"```[a-z]*\\n?", @"", @"\\*\\*", @"", @"\\*([^*\\n]+)\\*", @"$1", @"\\[([^\\]]+)\\]\\([^)]*\\)", @"$1", @"`", @"", @"(?m)^#{2,3} ", @"", @"(?m)^- ", @"• ", @"(?m)^> ", @"", @"(?m)^\\|[-| ]+\\|$", @"", @"\\|", @"  ", nil];
     for (NSUInteger i = 0; i + 1 < rules.count; i += 2) {
-        NSRegularExpression *re = [NSRegularExpression regularExpressionWithPattern:[rules objectAtIndex:i] options:0 error:NULL];
+        NSRegularExpression *re = CGXCachedRegex([rules objectAtIndex:i], 0);
         s = [re stringByReplacingMatchesInString:s options:0 range:NSMakeRange(0, s.length) withTemplate:[rules objectAtIndex:i + 1]];
     }
     return protectedText ? CGXMDRestore(s) : s;
@@ -96,12 +108,12 @@ NSString *CGXMarkdownReadableText(NSString *md) {
     md = CGXMDMathSource(md ?: @"");
     NSArray *lines = [(md ? md : @"") componentsSeparatedByString:@"\n"];
     NSMutableArray *out = [NSMutableArray array];
-    NSRegularExpression *link = [NSRegularExpression regularExpressionWithPattern:@"\\[([^\\]]+)\\]\\(([^)]*)\\)" options:0 error:NULL];
-    NSRegularExpression *sep = [NSRegularExpression regularExpressionWithPattern:@"^\\s*\\|[-| :]+\\|\\s*$" options:0 error:NULL];
+    NSRegularExpression *link = CGXCachedRegex(@"\\[([^\\]]+)\\]\\(([^)]*)\\)", 0);
+    NSRegularExpression *sep = CGXCachedRegex(@"^\\s*\\|[-| :]+\\|\\s*$", 0);
     NSArray *inlineRules = [NSArray arrayWithObjects:@"\\*\\*([^*]+)\\*\\*", @"$1", @"(^|[^*])\\*([^*\\s][^*\\n]*)\\*", @"$1$2", @"`([^`]+)`", @"$1", nil];
     NSMutableArray *inlinePatterns = [NSMutableArray arrayWithCapacity:inlineRules.count / 2];
     for (NSUInteger i = 0; i + 1 < inlineRules.count; i += 2)
-        [inlinePatterns addObject:[NSRegularExpression regularExpressionWithPattern:inlineRules[i] options:0 error:NULL]];
+        [inlinePatterns addObject:CGXCachedRegex(inlineRules[i], 0)];
     BOOL code = NO;
     for (NSString *raw in lines) {
         if ([raw hasPrefix:@"```"]) { code = !code; continue; }

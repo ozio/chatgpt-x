@@ -1,5 +1,6 @@
 #import "CGXSVGView.h"
 #import "CGXTheme.h"
+#import "CGXMarkdownText.h"
 #include <math.h>
 
 #pragma mark - Reading
@@ -122,7 +123,7 @@ static UIColor *CGXSVGColor(NSString *s, UIColor *current) {
 static CGAffineTransform CGXSVGTransform(NSString *s) {
     CGAffineTransform t = CGAffineTransformIdentity;
     if (![s isKindOfClass:[NSString class]]) return t;
-    NSRegularExpression *re = [NSRegularExpression regularExpressionWithPattern:@"(matrix|translate|scale|rotate|skewX|skewY)\\s*\\(([^)]*)\\)" options:0 error:NULL];
+    NSRegularExpression *re = CGXCachedRegex(@"(matrix|translate|scale|rotate|skewX|skewY)\\s*\\(([^)]*)\\)", 0);
     for (NSTextCheckingResult *m in [re matchesInString:s options:0 range:NSMakeRange(0, s.length)]) {
         NSString *op = [s substringWithRange:[m rangeAtIndex:1]];
         NSArray *n = CGXSVGNumbers([s substringWithRange:[m rangeAtIndex:2]]);

@@ -1,6 +1,7 @@
 #import "CGXCodeBlockView.h"
 #import "CGXTextStackView.h"
 #import "CGXTheme.h"
+#import "CGXMarkdownText.h"
 #import <QuartzCore/QuartzCore.h> // headers only (layer messages), no QuartzCore link
 
 @interface CGXCodeBlockView () { NSString *_code; UILabel *_lang; CGXTextStackView *_text; UIImageView *_head, *_box; UIButton *_copy; UIScrollView *_scroll; CGSize _textSize; BOOL _dying; }
@@ -25,7 +26,7 @@ static NSAttributedString *CGXHighlight(NSString *code) {
         [NSArray arrayWithObjects:@"@?\"[^\"\\n]*\"|'[^'\\n]*'", CGXHex(0x9fe0a9), nil],
         [NSArray arrayWithObjects:@"//[^\\n]*|#[^\\n]*", CGXHex(0x7c958a), nil], nil];
     for (NSArray *rule in rules) {
-        NSRegularExpression *re = [NSRegularExpression regularExpressionWithPattern:[rule objectAtIndex:0] options:0 error:NULL];
+        NSRegularExpression *re = CGXCachedRegex([rule objectAtIndex:0], 0);
         for (NSTextCheckingResult *m in [re matchesInString:code options:0 range:NSMakeRange(0, code.length)])
             [s addAttribute:NSForegroundColorAttributeName value:[rule objectAtIndex:1] range:m.range];
     }

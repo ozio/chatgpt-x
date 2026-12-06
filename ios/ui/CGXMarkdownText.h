@@ -12,6 +12,9 @@ NSRange CGXMarkdownFindUnescaped(NSString *s, NSString *token, NSRange range); /
 NSString *CGXMarkdownUnescape(NSString *s);                             // "\." → "." (text outside code only)
 NSString *CGXMarkdownPlainText(NSString *markdown);                     // +[CGXMarkdownView plainTextFromMarkdown:]
 NSString *CGXMarkdownReadableText(NSString *markdown);                  // +[CGXMarkdownView readableTextFromMarkdown:]
+// One compiled expression per pattern and options for the life of the process (thread-safe;
+// NSRegularExpression is immutable). Compiling is the expensive part on an A5.
+NSRegularExpression *CGXCachedRegex(NSString *pattern, NSRegularExpressionOptions options);
 #ifdef __cplusplus
 }
 #endif

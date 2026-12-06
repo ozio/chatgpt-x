@@ -113,7 +113,7 @@ static void CGXAppend(NSMutableArray *blocks, NSString *source, NSString *kind, 
          * on UIKit's version-specific data detector or attributed-link behavior. */
         for (NSDictionary *action in actions) [blocks addObject:action];
         if (![kind isEqual:@"code"]) {
-            NSError *error=nil;NSRegularExpression *pattern=[NSRegularExpression regularExpressionWithPattern:@"https?://[^\\s<>\\\"']+" options:NSRegularExpressionCaseInsensitive error:&error];
+            static NSRegularExpression *pattern=nil;static dispatch_once_t once;dispatch_once(&once,^{pattern=[[NSRegularExpression alloc]initWithPattern:@"https?://[^\\s<>\\\"']+" options:NSRegularExpressionCaseInsensitive error:NULL];}); // compiled once
             for (NSTextCheckingResult *match in [pattern matchesInString:text options:0 range:NSMakeRange(0,text.length)]) {
                 NSString *raw=[text substringWithRange:match.range];
                 while (raw.length && [@".,;:!?)]}" rangeOfString:[raw substringFromIndex:raw.length-1]].location!=NSNotFound) raw=[raw substringToIndex:raw.length-1];
