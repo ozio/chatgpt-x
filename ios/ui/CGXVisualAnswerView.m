@@ -805,12 +805,15 @@ static NSURL *CGXVWebURL(NSString *s) {
             [links addObject:@{@"url": u, @"title": CGXVStr(item[@"title"]) ?: CGXVStr(item[@"source_name"]) ?: u.host}];
         }
         if (!links.count) return; // unresolved: nothing to point at
-        CGXVStyle cs = st; cs.bold = NO; cs.italic = NO; cs.size = MAX(10, st.size - 3); cs.color = [CGXTheme linkColor];
+        // The same source pill as in Markdown answers: the first site and "+N" on a tinted ground.
+        CGXVStyle cs = st; cs.bold = YES; cs.italic = NO; cs.size = MAX(10, st.size - 4); cs.color = [CGXTheme answerSecondaryColor];
         NSMutableDictionary *a = [[[self attributes:cs] mutableCopy] autorelease];
+        a[NSBackgroundColorAttributeName] = CGXHex([CGXTheme isDark] ? 0x2c3d35 : 0xe4ece8);
+        [a removeObjectForKey:NSUnderlineStyleAttributeName];
         a[CGXVLinkAttribute] = links;
         NSMutableDictionary *gapA = [[[self attributes:st] mutableCopy] autorelease];
         [out appendAttributedString:[[[NSAttributedString alloc] initWithString:@" " attributes:gapA] autorelease]];
-        [out appendAttributedString:[[[NSAttributedString alloc] initWithString:[NSString stringWithFormat:@"(%@)", CGXDisplayText([self citeLabel:items])] attributes:a] autorelease]];
+        [out appendAttributedString:[[[NSAttributedString alloc] initWithString:[NSString stringWithFormat:@"\u00a0%@\u00a0", CGXDisplayText([self citeLabel:items])] attributes:a] autorelease]];
         return;
     }
     else if ([t isEqual:@"Entity"]) {
