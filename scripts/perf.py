@@ -17,9 +17,10 @@ import phone as P
 
 def main():
  a=argparse.ArgumentParser(description=__doc__,formatter_class=argparse.RawDescriptionHelpFormatter)
- a.add_argument('--output',type=Path,required=True);a.add_argument('--profile',type=Path,default=P.R/'.private/phone.json');a.add_argument('--udid')
+ a.add_argument('--output',type=Path,required=True);a.add_argument('--profile',type=Path,help='device profile (default: the connected device from make phone-setup)');a.add_argument('--device');a.add_argument('--udid')
  a.add_argument('--timeout',type=float,default=180);a.add_argument('commands',nargs='+')
  args=a.parse_args();args.output.mkdir(parents=True,exist_ok=True)
+ if not args.profile:args.profile=P.resolve_profile(args)
  phone=P.Phone(args,args.output/('session-'+P.uuid.uuid4().hex[:8]))
  with phone.connection():
   app=phone.own();box=app['Path'].removesuffix('/ChatGPTX.app')+'/Library/Caches/x-perf/'
@@ -33,10 +34,10 @@ def main():
     time.sleep(1.5)
     try:data=json.loads(phone.remote(['cat',box+tag+'.json']))
     except Exception:continue
-    if 'after' in data or not c.startswith('scroll'):break
+    if 'after' in data or not c.startswith(('scroll','stream')):break
    if data is None:raise SystemExit('no result for '+c)
    (args.output/(tag+'.json')).write_text(json.dumps(data,indent=1))
-   s={k:data.get(k) for k in ['fps','droppedFrames','droppedPercent','longFrames','openMs','untilIdleMs','toggleMs','renderDrawerMs','ms','residentMB','residentPeakMB'] if k in data}
+   s={k:data.get(k) for k in ['fps','droppedFrames','droppedPercent','longFrames','openMs','untilIdleMs','toggleMs','renderDrawerMs','ms','residentMB','residentPeakMB','events','samples','save','error'] if k in data}
    if 'mainThreadWork' in data:s['work']=data['mainThreadWork'];s['interval']=data['interval']
    if 'after' in data:s['after']=data['after']
    print(tag,json.dumps(s))

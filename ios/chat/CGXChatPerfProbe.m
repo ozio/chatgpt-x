@@ -2,6 +2,7 @@
 // and docs/performance.md. MRC, public API only.
 #import "CGXChatPerfProbe.h"
 #import "CGXChatCoordinator.h"
+#import "CGXChatRecoveryStore.h"
 #import <QuartzCore/QuartzCore.h>
 #include <mach/mach.h>
 #include <malloc/malloc.h>
@@ -182,6 +183,147 @@ static void CGXPerfScroll(UIScrollView *view, NSString *tag, double speed, int p
     if (tracking) while (CGXPerfActive == r) { @autoreleasepool { [NSRunLoop.mainRunLoop runMode:UITrackingRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:.1]]; } }
 }
 
+#pragma mark - Stream run
+
+// Grows a local answer the way a stream does (events at a fixed rate, each adding a
+// few characters) through the conversation's own coalesced render, while recording
+// frame intervals and main-thread work per frame, as the scroll run does. With
+// scroll=1 the reader drags the table at the same time (tracking run-loop mode).
+static NSMutableDictionary *CGXPerfSamples;
+void CGXPerfProbeSample(NSString *key, double seconds) {
+    if (!CGXPerfSamples) return;
+    NSMutableArray *a = CGXPerfSamples[key]; if (!a) { a = [NSMutableArray array]; CGXPerfSamples[key] = a; }
+    if (a.count < 20000) [a addObject:@(seconds)];
+}
+static NSString *CGXPerfStreamText(NSUInteger chars, BOOL code) {
+    NSArray *parts = @[@"## Overview\n\nA paragraph with **bold**, *italic*, `inline code` and a [link](https://example.com/a). It keeps going so that it wraps over several lines on the narrow iPhone screen, the way real answers do, and then it ends with a full stop.\n\n",
+        @"- first point with enough words to wrap the line on a phone screen\n- second point, shorter\n- third point with **bold** in it and a little more text after\n\n",
+        code ? @"```python\nimport csv\n\ndef load(path):\n    # read every row of the file\n    with open(path) as f:\n        return [row for row in csv.reader(f)]\n\nrows = load(\"data.csv\")\nprint(len(rows), \"rows\")\n```\n\n" : @"",
+        @"| City | Time | Cost |\n|---|---|---|\n| Kazan | 2 h | 30 |\n| Moscow | 1 h | 45 |\n\n",
+        @"Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore.\n\n"];
+    NSMutableString *t = [NSMutableString string];
+    for (NSUInteger i = 0; t.length < chars; i++) [t appendString:parts[i % parts.count]];
+    return [t substringToIndex:chars];
+}
+
+@interface CGXPerfStream : NSObject {
+@public
+    CGXChatRootController *_root; NSString *_tag, *_text; NSUInteger _at, _chunk, _events; double _rate, _doneAt;
+    NSTimer *_feed; CADisplayLink *_link; CFRunLoopObserverRef _observer; double _lastTick, _tickWall; BOOL _pending, _finished;
+    UIScrollView *_scroll; double _scrollSpeed, _scrollStart, _scrollFrom; BOOL _tracking;
+    double *_dt, *_work; NSUInteger _n, _w, _cap, _residentPeak; NSDictionary *_before;
+}
+@end
+@implementation CGXPerfStream
+static CGXPerfStream *CGXPerfStreaming;
+static void CGXPerfStreamObserver(CFRunLoopObserverRef o, CFRunLoopActivity a, void *info) {
+    (void)o; (void)a; CGXPerfStream *r = (CGXPerfStream *)info;
+    if (!r->_pending) return;
+    r->_pending = NO; if (r->_w < r->_cap) r->_work[r->_w++] = CGXPerfNow() - r->_tickWall;
+}
+- (void)feed:(NSTimer *)t {
+    (void)t;
+    if (_at >= _text.length) {
+        [_feed invalidate]; _feed = nil;
+        [_root perfStreamText:_text phase:2]; _doneAt = CGXPerfNow();
+        return;
+    }
+    _at = MIN(_text.length, _at + _chunk); _events++;
+    [_root perfStreamText:[_text substringToIndex:_at] phase:1];
+}
+- (void)tick:(CADisplayLink *)l {
+    double now = l.timestamp, wall = CGXPerfNow();
+    if (_pending) { _pending = NO; if (_w < _cap) _work[_w++] = wall - _tickWall; }
+    if (_lastTick > 0 && _n < _cap) _dt[_n++] = now - _lastTick;
+    _lastTick = now; _tickWall = wall; _pending = YES;
+    if (_scroll) { // the reader drags a little way up and down while the answer grows
+        double d = fmod(_scrollSpeed * (now - _scrollStart), 600); double y = _scrollFrom - (d < 300 ? d : 600 - d);
+        [_scroll setContentOffset:CGPointMake(0, MAX(-_scroll.contentInset.top, y)) animated:NO];
+    }
+    if (_n % 10 == 0) _residentPeak = MAX(_residentPeak, CGXPerfResident());
+    if (_doneAt > 0 && wall - _doneAt > 1.0) [self finish];
+}
+- (void)finish {
+    if (_finished) return; _finished = YES;
+    [_link invalidate]; _link = nil; [_feed invalidate]; _feed = nil;
+    CFRunLoopRemoveObserver(CFRunLoopGetMain(), _observer, kCFRunLoopCommonModes); CFRelease(_observer); _observer = NULL;
+    double frame = 1.0 / 60, total = 0; NSUInteger dropped = 0, janky = 0, over = 0;
+    for (NSUInteger i = 0; i < _n; i++) { total += _dt[i]; long k = lround(_dt[i] / frame); if (k > 1) dropped += (NSUInteger)(k - 1); if (_dt[i] > 2.5 * frame) janky++; }
+    for (NSUInteger i = 0; i < _w; i++) if (_work[i] > frame) over++;
+    NSMutableDictionary *r = [NSMutableDictionary dictionary];
+    r[@"frames"] = @(_n); r[@"seconds"] = @(round(total * 100) / 100); r[@"fps"] = @(total > 0 ? round(_n / total * 10) / 10 : 0);
+    r[@"droppedFrames"] = @(dropped); r[@"droppedPercent"] = @(_n + dropped ? round(dropped * 1000.0 / (_n + dropped)) / 10 : 0);
+    r[@"longFrames"] = @(janky); r[@"workOverBudget"] = @(over);
+    r[@"interval"] = CGXPerfStats(_dt, _n); r[@"mainThreadWork"] = CGXPerfStats(_work, _w);
+    r[@"events"] = @(_events); r[@"chars"] = @(_text.length); r[@"chunk"] = @(_chunk); r[@"rate"] = @(_rate); r[@"scroll"] = @(_scroll != nil);
+    NSMutableDictionary *samples = [NSMutableDictionary dictionary];
+    for (NSString *k in CGXPerfSamples) { NSArray *a = CGXPerfSamples[k]; double *v = malloc(MAX(1, a.count) * sizeof(double)); for (NSUInteger i = 0; i < a.count; i++) v[i] = [a[i] doubleValue]; samples[k] = CGXPerfStats(v, a.count); free(v); }
+    r[@"samples"] = samples; [CGXPerfSamples release]; CGXPerfSamples = nil;
+    r[@"before"] = _before; r[@"residentPeakMB"] = @(round(_residentPeak / 10485.76) / 100); r[@"info"] = [_root perfInfo];
+    NSDictionary *done = [[r copy] autorelease]; NSString *tag = [[_tag retain] autorelease];
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        NSMutableDictionary *f = [[done mutableCopy] autorelease]; f[@"after"] = CGXPerfMemory(); CGXPerfWrite(tag, f);
+    });
+    if (CGXPerfStreaming == self) { CGXPerfStreaming = nil; [self autorelease]; }
+}
+- (void)dealloc { free(_dt); free(_work); [_root release]; [_tag release]; [_text release]; [_scroll release]; [_before release]; [super dealloc]; }
+@end
+
+static void CGXPerfStreamRun(CGXChatRootController *root, NSString *tag, NSDictionary *q) {
+    if (CGXPerfStreaming || CGXPerfActive) { CGXPerfWrite(tag, @{@"ok": @NO, @"error": @"busy"}); return; }
+    NSUInteger chars = [q[@"chars"] intValue] > 0 ? (NSUInteger)[q[@"chars"] intValue] : 6000;
+    CGXPerfStream *r = [CGXPerfStream new];
+    r->_root = [root retain]; r->_tag = [tag copy]; r->_text = [CGXPerfStreamText(MIN((NSUInteger)60000, chars), ![q[@"code"] isEqual:@"0"]) copy];
+    r->_chunk = [q[@"chunk"] intValue] > 0 ? (NSUInteger)[q[@"chunk"] intValue] : 24; r->_rate = [q[@"rate"] doubleValue] > 0 ? [q[@"rate"] doubleValue] : 25;
+    if (![root perfStreamText:@"" phase:([q[@"scroll"] isEqual:@"1"] ? 4 : 0)]) { CGXPerfWrite(tag, @{@"ok": @NO, @"error": @"no_conversation"}); [r release]; return; }
+    CGXPerfStreaming = r; CGXPerfSamples = [NSMutableDictionary new];
+    r->_cap = 40000; r->_dt = calloc(r->_cap, sizeof(double)); r->_work = calloc(r->_cap, sizeof(double));
+    r->_before = [CGXPerfMemory() retain]; r->_residentPeak = CGXPerfResident();
+    CFRunLoopObserverContext ctx = {0, r, NULL, NULL, NULL};
+    r->_observer = CFRunLoopObserverCreate(NULL, kCFRunLoopBeforeWaiting, YES, INT_MAX, CGXPerfStreamObserver, &ctx);
+    CFRunLoopAddObserver(CFRunLoopGetMain(), r->_observer, kCFRunLoopCommonModes);
+    r->_link = [NSClassFromString(@"CADisplayLink") displayLinkWithTarget:r selector:@selector(tick:)];
+    [r->_link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
+    // Network events reach the main thread through GCD, which runs in every run-loop mode.
+    r->_feed = [NSTimer timerWithTimeInterval:1.0 / r->_rate target:r selector:@selector(feed:) userInfo:nil repeats:YES];
+    [NSRunLoop.mainRunLoop addTimer:r->_feed forMode:NSRunLoopCommonModes];
+    if ([q[@"scroll"] isEqual:@"1"]) {
+        UIScrollView *v = [root perfConversationTable]; [v layoutIfNeeded];
+        r->_scroll = [v retain]; r->_scrollSpeed = 400; r->_scrollStart = CGXPerfNow(); r->_scrollFrom = v.contentOffset.y; r->_tracking = YES;
+        while (CGXPerfStreaming == r) { @autoreleasepool { [NSRunLoop.mainRunLoop runMode:UITrackingRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:.1]]; } }
+    }
+}
+
+#pragma mark - Recovery snapshot cost
+
+// Time of one CGXChatRecoveryStore save (what a stream event pays when the snapshot is
+// written) in a scratch directory, with `files` earlier exchanges already stored.
+static NSString *CGXPerfUUID(void) { CFUUIDRef u = CFUUIDCreate(NULL); NSString *s = [(NSString *)CFUUIDCreateString(NULL, u) autorelease]; CFRelease(u); return s.lowercaseString; }
+static NSDictionary *CGXPerfRecovery(NSDictionary *q) {
+    NSString *dir = [CGXPerfDirectory() stringByAppendingPathComponent:@"recovery-bench"];
+    [NSFileManager.defaultManager removeItemAtPath:dir error:NULL];
+    CGXChatRecoveryStore *store = [[[CGXChatRecoveryStore alloc] initWithDirectory:dir] autorelease];
+    if (!store) return @{@"ok": @NO, @"error": @"store"};
+    NSUInteger files = (NSUInteger)MAX(0, MIN(40, [q[@"files"] intValue])), count = (NSUInteger)MAX(1, MIN(200, [q[@"count"] intValue] ?: 20)), kb = (NSUInteger)MAX(1, MIN(200, [q[@"kb"] intValue] ?: 8));
+    NSDictionary *(^snapshot)(NSString *, NSString *, BOOL) = ^NSDictionary *(NSString *op, NSString *text, BOOL completed) {
+        NSString *cid = CGXPerfUUID();
+        return @{@"schema": @1, @"scope": @"perf-scope", @"operationId": op, @"conversationId": cid, @"userMessageId": CGXPerfUUID(), @"assistantMessageId": CGXPerfUUID(), @"text": text,
+                 @"finished": @(completed), @"completed": @(completed), @"autoResume": @NO, @"updatedAt": @([[NSDate date] timeIntervalSince1970]),
+                 @"request": @{@"operationId": op, @"draftId": CGXPerfUUID(), @"parentMessageId": CGXPerfUUID(), @"modelId": @"web-current", @"text": @"question", @"temporary": @NO, @"attachments": @[], @"conversationId": cid}};
+    };
+    for (NSUInteger i = 0; i < files; i++) [store save:snapshot(CGXPerfUUID(), @"An earlier answer.", YES)];
+    NSString *full = CGXPerfStreamText(kb * 1024, YES), *op = CGXPerfUUID();
+    double *v = calloc(count, sizeof(double)); BOOL ok = YES;
+    for (NSUInteger i = 0; i < count; i++) {
+        NSString *text = [full substringToIndex:full.length * (i + 1) / count];
+        NSDictionary *s = snapshot(op, text, NO);
+        double t0 = CGXPerfNow(); @autoreleasepool { ok = [store save:s] && ok; } v[i] = CGXPerfNow() - t0;
+    }
+    NSDictionary *stats = CGXPerfStats(v, count); free(v);
+    [NSFileManager.defaultManager removeItemAtPath:dir error:NULL];
+    return @{@"ok": @(ok), @"files": @(files), @"saves": @(count), @"finalKB": @(kb), @"save": stats};
+}
+
 #pragma mark - Commands
 
 static NSDictionary *CGXPerfQuery(NSURL *url) {
@@ -263,6 +405,10 @@ static void CGXPerfRunCommand(NSString *command, NSDictionary *q) {
             r[sel] = @(round((CGXPerfNow() - t0) / 5 * 1e5) / 100);
         }
         CGXPerfWrite(tag, @{@"ok": @YES, @"ms": r});
+    } else if ([command isEqual:@"stream"]) {
+        CGXPerfStreamRun(root, tag, q);
+    } else if ([command isEqual:@"recovery"]) {
+        CGXPerfWrite(tag, CGXPerfRecovery(q));
     } else if ([command isEqual:@"info"]) {
         NSMutableDictionary *r = [[CGXPerfMemory() mutableCopy] autorelease]; r[@"info"] = [root perfInfo]; CGXPerfWrite(tag, r);
     } else CGXPerfWrite(tag, @{@"ok": @NO, @"error": @"unknown_command"});

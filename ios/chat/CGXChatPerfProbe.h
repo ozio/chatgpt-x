@@ -8,10 +8,16 @@
 #import <UIKit/UIKit.h>
 #import "CGXChatRootController.h"
 #import "CGXChatConversationController.h"
+#import "CGXChatUIState.h"
 @class CGXChatCoordinator;
 void CGXPerfProbeStart(CGXChatCoordinator *coordinator);
 BOOL CGXPerfProbeHandleURL(NSURL *url);
 void CGXPerfProbeMark(NSString *name); // launch milestones; the first occurrence wins
+void CGXPerfProbeSample(NSString *key, double seconds); // timed samples, kept only while a stream run records
+
+@interface CGXChatConversationState (CGXPerfProbe)
+- (void)perfSetLastMessage:(NSDictionary *)message append:(BOOL)append;
+@end
 
 @interface CGXChatRootController (CGXPerfProbe)
 - (UIScrollView *)perfDrawerTable;
@@ -22,6 +28,7 @@ void CGXPerfProbeMark(NSString *name); // launch milestones; the first occurrenc
 - (void)perfSetSyntheticHistory:(NSUInteger)count;
 - (NSDictionary *)perfInfo;
 - (void)perfShowAllEarlier;
+- (BOOL)perfStreamText:(NSString *)text phase:(int)phase;
 @end
 
 @interface CGXChatConversationController (CGXPerfProbe)
@@ -29,5 +36,6 @@ void CGXPerfProbeMark(NSString *name); // launch milestones; the first occurrenc
 - (void)perfShowAllEarlier;
 - (NSDictionary *)perfInfo;
 - (BOOL)perfInject:(NSDictionary *)conversation;
+- (void)perfStreamText:(NSString *)text phase:(int)phase; // 0 start (following the end), 4 start (reader scrolled away), 1 grow, 2 finish
 @end
 #endif

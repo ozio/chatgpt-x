@@ -287,6 +287,10 @@ static NSArray*CGXChatSourceRows(id dtos){NSMutableArray*out=[NSMutableArray arr
  struct stat st;BOOL same=lstat(path.fileSystemRepresentation,&st)==0&&(long long)st.st_dev==[d[@"device"]longLongValue]&&(unsigned long long)st.st_ino==[d[@"inode"]unsignedLongLongValue];
  return same&&unlink(path.fileSystemRepresentation)==0?@"imported":@"imported-file-kept";
 }
+#ifdef CGX_PERF_PROBE
+// Performance probe only (CGXChatPerfProbe.h): a local answer that grows like a stream; nothing is sent.
+- (void)perfSetLastMessage:(NSDictionary*)message append:(BOOL)append{if(append||!_messages.count)[_messages addObject:message];else _messages[_messages.count-1]=message;}
+#endif
 - (NSDictionary*)diagnostics{return @{@"draftSHA256":_text.length?CGXChatDraftSHA256(_text):@"",@"phase":_phase,@"messageCount":@(_messages.count),@"sending":@(_sending),@"uncertain":@(_uncertain),@"loaded":@(_loaded),@"hasConversation":@(_conversationId!=nil),@"draftLength":@(_text.length),@"streamSequence":@(_sequence),@"temporary":@(_temporary),@"kind":_kind,@"generationPhase":_generationPhase?:@"",@"attachments":@(_attachments.count),@"customModel":@(![_modelId isEqual:@"web-current"]),@"customEffort":@(_effort!=nil),@"repeatAvailable":@(_rejected!=nil),@"optionsLocked":@(_optionsLocked)};}
 - (void)dealloc{[_messages release];[_conversationId release];[_conversationTitle release];[_parentId release];[_draftId release];[_text release];[_operationId release];[_submittedText release];[_phase release];[_modelId release];[_effort release];[_kind release];[_generationPhase release];[_attachments release];[_sentAttachments release];[_restore release];[_rejected release];[super dealloc];}
 @end
