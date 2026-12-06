@@ -60,6 +60,7 @@ P1 work done so far, each committed with offline checks:
 | Declarative templates: an unknown component shows the fallback its node carries, in place | `2d104a5` |
 | Inline citations in visual answers: a Cite pill starts with its site's icon, as in Markdown | `7c62666` |
 | Inline image actions: a long press or the viewer saves, copies and shares the full-size picture and opens its source page | `b449824` |
+| Suggested follow-ups: `followup_a` and its kin decoded; a list under the latest answer or a dotted link in its text; a tap fills the message field and never sends | `e3c32dc` |
 
 | P0 feature | Built in |
 |---|---|
@@ -127,7 +128,7 @@ P1 work done so far, each committed with offline checks:
 | Structured chart widgets | Axes, formats and bands ignored | M |
 | Chart interactions | No legend toggles or horizontal scroll | M |
 | Link lists and summaries | Marker dropped | M |
-| Suggested follow-ups | Not decoded | M |
+| Suggested follow-ups | Done for content references; the separate follow-up shelf above the composer (a request of its own) is not decoded | M |
 | Forms and clarifications | Only from the ⋯ menu, last message only | M |
 | Widget invocation in a message | No expanded presentation | M |
 | Reasoning and interrupted output | Done apart from a recap kept across a reload (needs the recap in the history row) | S |
