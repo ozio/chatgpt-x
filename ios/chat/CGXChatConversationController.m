@@ -52,6 +52,12 @@
 #import "CGXChatFavicons.h"
 #ifdef CGX_PERF_PROBE
 #import "CGXChatPerfProbe.h"
+// Spans of render: and of a row's measuring, sampled by the probe (docs/performance.md); empty elsewhere.
+#define PSPAN0 CFAbsoluteTime _ps=CFAbsoluteTimeGetCurrent();
+#define PSPAN(k) {CFAbsoluteTime _n=CFAbsoluteTimeGetCurrent();CGXPerfProbeSample(k,_n-_ps);_ps=_n;}
+#else
+#define PSPAN0
+#define PSPAN(k)
 #endif
 
 enum { CGXSheetRetry = 1, CGXSheetCheck, CGXSheetLink, CGXSheetMore, CGXSheetSources };
@@ -81,11 +87,11 @@ enum { CGXSheetRetry = 1, CGXSheetCheck, CGXSheetLink, CGXSheetMore, CGXSheetSou
 @interface CGXChatConversationController()<UITableViewDataSource,UITableViewDelegate,UIActionSheetDelegate,UIPopoverControllerDelegate,CGXComposerViewDelegate,CGXAnswerCardViewDelegate,CGXUserMessageViewDelegate,CGXCodeBlockViewDelegate,CGXDictationModelDelegate,CGXActivitySheetDelegate,CGXChatModelDelegate,CGXConversationInteractionHost,CGXVoiceConversationHost>{
  CGXAPICore*_core;CGXChatConversationState*_state;CGXGenerationActions*_actions;CGXDictationModel*_dictation;
  id<CGXChatConversationHost>_host;NSString*_conversationTitle;NSDictionary*_summary;
- UITableView*_table;CGXRefreshControl*_refresh;CGXBottomRefreshView*_bottomRefresh;CGXScrollToBottomButton*_toBottom;NSString*_lastRowSignature;CGXComposerView*_composer;CGXTitleView*_titleView;CGXBannerView*_banner;CGXEmptyChatView*_empty;
+ UITableView*_table;CGXRefreshControl*_refresh;CGXBottomRefreshView*_bottomRefresh;CGXScrollToBottomButton*_toBottom;NSString*_lastRowSignature;CFMutableSetRef _configuredRows;CGXComposerView*_composer;CGXTitleView*_titleView;CGXBannerView*_banner;CGXEmptyChatView*_empty;
  CGXAnswerCardView*_measureCard;CGXUserMessageView*_measureUser;NSMutableDictionary*_heights;NSMutableSet*_reasoningOpen;CGFloat _heightsWidth;
  NSArray*_rows;id<CGXAPITask>_request,_stopRequest;NSUInteger _epoch,_stopEpoch;NSString*_notice,*_stopIssue;
  CGFloat _keyboardHeight;CGRect _keyboardFrame;NSUInteger _editorEpoch;BOOL _busy,_draftPrepared,_sendRequested,_sessionReady,_disposed,_stickToBottom,_stopped,_dictationDone,_dictationInserted;
- NSUInteger _windowStart;BOOL _windowSet;NSMutableDictionary*_cards,*_visualRevisions;NSMutableArray*_cardOrder;NSMutableArray*_rowHeights; // per-row heights of _rows (NSNull: not measured yet)
+ NSUInteger _windowStart;BOOL _windowSet;NSMutableDictionary*_cards,*_visualRevisions,*_partCache;NSMutableArray*_cardOrder;NSMutableArray*_rowHeights; // per-row heights of _rows (NSNull: not measured yet)
  NSDictionary*_pendingRecovery;NSString*_recoveryOperation;BOOL _recoveryLatched,_hydrateLatched,_recoveryHydrate,_hydrating,_recoveryOff;
  NSTimer*_historyPoll;NSUInteger _historyPolls,_historyReads,_historyRefreshes,_historyReadSuccesses;NSTimer*_streamTimer,*_clock;UIActionSheet*_openSheet;NSDate*_sendStarted,*_dictationStarted;NSDictionary*_sheetRow;NSURL*_sheetURL;NSArray*_sheetSources;
  // Draft files, downloads, shared model catalog, explicit web search mode, search status polling.
@@ -109,7 +115,7 @@ enum { CGXSheetRetry = 1, CGXSheetCheck, CGXSheetLink, CGXSheetMore, CGXSheetSou
  if((self=[super init])){
   _sessionReady=YES;_stickToBottom=YES;_core=[core retain];_state=[[CGXChatConversationState alloc]initWithConversationId:identifier];_actions=[[CGXGenerationActions alloc]initWithState:_state];
   _dictation=[[CGXDictationModel alloc]initWithCore:core recordingId:[NSUserDefaults.standardUserDefaults objectForKey:CGXActiveRecordingPreferenceKey]];_dictation.delegate=self;
-  _heights=[NSMutableDictionary new];_reasoningOpen=[NSMutableSet new];_cards=[NSMutableDictionary new];_visualRevisions=[NSMutableDictionary new];_cardOrder=[NSMutableArray new];_rowHeights=[NSMutableArray new];
+  _heights=[NSMutableDictionary new];_reasoningOpen=[NSMutableSet new];_cards=[NSMutableDictionary new];_partCache=[NSMutableDictionary new];_visualRevisions=[NSMutableDictionary new];_cardOrder=[NSMutableArray new];_rowHeights=[NSMutableArray new];
   _files=[[CGXDraftAttachments alloc]initWithCore:core];_files.delegate=self;_downloads=[[CGXAttachmentDownloads alloc]initWithCore:core];_downloads.delegate=self;_conversationInteractions=[[CGXConversationInteractions alloc]initWithCore:core host:self];_accountFeatureActions=[[CGXConversationFeatureActions alloc]initWithCore:core host:self interactions:_conversationInteractions];_extensionActions=[[CGXConversationExtensionActions alloc]initWithCore:core host:self];
   NSNotificationCenter*nc=NSNotificationCenter.defaultCenter;
   for(NSString*name in @[CGXThemeTextSizeDidChangeNotification,CGXThemeAppearanceDidChangeNotification])[nc addObserver:self selector:@selector(lookChanged:)name:name object:nil];
@@ -122,7 +128,7 @@ enum { CGXSheetRetry = 1, CGXSheetCheck, CGXSheetLink, CGXSheetMore, CGXSheetSou
 - (CGXModelCatalog*)catalog{return _catalog;}
 - (void)setCatalog:(CGXModelCatalog*)c{if(c==_catalog)return;_accountFeatureActions.catalog=c;if(_catalog.delegate==(id)self)_catalog.delegate=nil;[_catalog release];_catalog=[c retain];if(self.isViewLoaded&&self.view.window)_catalog.delegate=self;[self renderTitle];}
 - (NSString*)conversationTitle{return _conversationTitle;}
-- (void)setConversationTitle:(NSString*)t{[_conversationTitle release];_conversationTitle=[t copy];[self renderTitle];}
+- (void)setConversationTitle:(NSString*)t{if(t==_conversationTitle||[t isEqual:_conversationTitle])return;[_conversationTitle release];_conversationTitle=[t copy];[self renderTitle];}
 
 #pragma mark View
 
@@ -240,7 +246,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
 - (BOOL)photosAvailable{return[self supportsFeature:CGXChatFeaturePhotos]&&CGXChatPickerSource(UIImagePickerControllerSourceTypePhotoLibrary);}
 - (BOOL)filesAvailable{return[self supportsFeature:CGXChatFeatureFiles];}
 - (BOOL)attachAvailable{return[self cameraAvailable]||[self photosAvailable]||[self filesAvailable];}
-- (BOOL)plusAvailable{NSMutableArray*i=[NSMutableArray array],*a=[NSMutableArray array];[_conversationInteractions addPlusItems:i actions:a];[_accountFeatureActions addPlusItems:i actions:a];return[self attachAvailable]||[self webSearchAvailable]||a.count>0;}
+- (BOOL)plusAvailable{if([self attachAvailable]||[self webSearchAvailable])return YES;NSMutableArray*i=[NSMutableArray array],*a=[NSMutableArray array];[_conversationInteractions addPlusItems:i actions:a];[_accountFeatureActions addPlusItems:i actions:a];return[self attachAvailable]||[self webSearchAvailable]||a.count>0;}
 
 - (NSArray*)buildRows{
  NSMutableArray*rows=[NSMutableArray array];NSArray*messages=_state.messages;NSUInteger n=messages.count;
@@ -287,22 +293,33 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  v.tag=(NSInteger)index;v.delegate=self;v.text=r[@"text"];v.delivery=(CGXDeliveryState)[r[@"delivery"]intValue];v.metaText=r[@"meta"];v.copyMenuEnabled=[self copyAvailable];v.editMenuEnabled=[r[@"editable"]boolValue];v.tint=_state.temporary?CGXBubbleGraphite:CGXBubbleGreen;v.attachments=CGXMessageBubbleAttachments(r);
  v.isAccessibilityElement=YES;v.accessibilityIdentifier=@"chat.message.user";v.accessibilityLabel=[NSString stringWithFormat:@"%@. %@",CGXL(@"You"),r[@"text"]?:@""];v.accessibilityHint=r[@"meta"];
 }
-- (void)faviconsLoaded:(NSNotification *)note { if (_disposed || !self.isViewLoaded) return; for (NSIndexPath *p in [_table indexPathsForVisibleRows]) { CGXChatMessageCell *cell=(id)[_table cellForRowAtIndexPath:p]; if ([cell.item isKindOfClass:CGXAnswerCardView.class] && (NSUInteger)p.row < _rows.count) { NSDictionary *row=_rows[p.row]; ((CGXAnswerCardView *)cell.item).actionBar.sourceIcons=CGXChatSourceIcons(row[@"sources"],NO); } } }
+// Icons arrive one host at a time (from disk or the network): apply them all once per run-loop pass.
+- (void)faviconsLoaded:(NSNotification *)note { (void)note; if (_disposed || !self.isViewLoaded) return; [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(applyFavicons) object:nil]; [self performSelector:@selector(applyFavicons) withObject:nil afterDelay:0]; }
+- (void)applyFavicons { if (_disposed || !self.isViewLoaded) return; for (NSIndexPath *p in [_table indexPathsForVisibleRows]) { CGXChatMessageCell *cell=(id)[_table cellForRowAtIndexPath:p]; if ([cell.item isKindOfClass:CGXAnswerCardView.class] && (NSUInteger)p.row < _rows.count) { NSDictionary *row=_rows[p.row]; ((CGXAnswerCardView *)cell.item).actionBar.sourceIcons=CGXChatSourceIcons(row[@"sources"],NO); } } }
 - (void)configureAnswer:(CGXAnswerCardView*)c row:(NSDictionary*)r index:(NSUInteger)index{
  c.tag=(NSInteger)index;c.delegate=self;c.codeDelegate=self;c.assistantName=@"ChatGPT";
  c.textMode=[self richText]?CGXAnswerTextMarkdown:CGXAnswerTextPlain;c.copyCodeEnabled=YES;BOOL hasText=[[r[@"text"]stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]length]>0;c.copyMenuEnabled=hasText&&[self copyAvailable];c.selectMenuEnabled=hasText&&[self copyAvailable];
  c.state=(CGXAnswerState)[r[@"state"]intValue];c.cutNoteText=r[@"note"]?:CGXL(@"The answer is incomplete");c.continueAvailable=NO;c.showsReasoning=r[@"reasoning"]!=nil;c.reasoningTitle=r[@"reasoning"];c.reasoningSteps=r[@"reasoningSteps"];c.reasoningExpanded=[r[@"reasoningExpanded"]boolValue];
  NSMutableSet *citationURLs=[NSMutableSet set];for(NSDictionary *source in r[@"sources"])if([source[@"url"]isKindOfClass:NSString.class])[citationURLs addObject:source[@"url"]];c.citationURLs=citationURLs;
  c.text=CGXContentResolveCitations(r[@"text"],r[@"sources"]);c.visual=[self richText]?r[@"visual"]:nil; // a visual answer runs natively; the text is its fallback
- NSMutableArray*parts=[NSMutableArray array];for(NSString*type in r[@"unsupported"]){BOOL image=[type rangeOfString:@"image"].location!=NSNotFound;[parts addObject:[[[CGXPartPlaceholderView alloc]initWithGlyph:(image?@"photo":@"file")tile:(image?CGXTileBlue:CGXTileGray)title:(image?CGXL(@"Image"):CGXL(@"Answer element"))text:[CGXPartPlaceholderView defaultText]]autorelease]];}
+ // The placeholders and file cards built here are kept per message while their inputs stay the same: a
+ // cell scrolling back in, a stream tick or a download step no longer rebuilds them (the height card
+ // always gets its own, as it must not take views off a card on screen).
+ BOOL download=[self downloadAvailable]&&![r[@"id"]hasPrefix:@"local-"];NSString*partsKey=[NSString stringWithFormat:@"%@|%lu|%@|%@|%d|%@",r[@"unsupported"],(unsigned long)[r[@"images"]count],r[@"files"],r[@"downloads"],download,r[@"detached"]];
+ NSArray*cachedParts=nil;if(c!=_measureCard&&r[@"id"]){NSArray*hit=_partCache[r[@"id"]];if([hit[0]isEqual:partsKey])cachedParts=hit[1];}
+ NSMutableArray*parts=cachedParts?[NSMutableArray arrayWithArray:cachedParts]:[NSMutableArray array];
+ if(!cachedParts){
+  for(NSString*type in r[@"unsupported"]){BOOL image=[type rangeOfString:@"image"].location!=NSNotFound;[parts addObject:[[[CGXPartPlaceholderView alloc]initWithGlyph:(image?@"photo":@"file")tile:(image?CGXTileBlue:CGXTileGray)title:(image?CGXL(@"Image"):CGXL(@"Answer element"))text:[CGXPartPlaceholderView defaultText]]autorelease]];}
   for(NSDictionary*i in r[@"images"]){(void)i;[parts addObject:[[[CGXPartPlaceholderView alloc]initWithGlyph:@"photo"tile:CGXTileBlue title:CGXL(@"Image")text:[CGXPartPlaceholderView defaultText]]autorelease]];}
  // Answer files: assets.download into the private vault; elsewhere an honest placeholder.
- NSArray*files=r[@"files"];BOOL download=[self downloadAvailable]&&![r[@"id"]hasPrefix:@"local-"];
+ NSArray*files=r[@"files"];
  for(NSUInteger k=0;k<files.count;k++){NSDictionary*f=files[k];
   if(!download){[parts addObject:[[[CGXPartPlaceholderView alloc]initWithGlyph:@"file"tile:CGXTileGray title:([f[@"name"]length]?f[@"name"]:CGXL(@"File"))text:[CGXPartPlaceholderView defaultText]]autorelease]];continue;}
   NSDictionary*state=k<[r[@"downloads"]count]?r[@"downloads"][k]:@{};CGXFilePartView*part=CGXAttachmentFileView(f,state);
   objc_setAssociatedObject(part.actionButton,@selector(downloadTapped:),@{@"fileId":f[@"fileId"],@"messageId":r[@"id"]},OBJC_ASSOCIATION_RETAIN_NONATOMIC);[part.actionButton addTarget:self action:@selector(downloadTapped:)forControlEvents:UIControlEventTouchUpInside];[parts addObject:part];}
  if([r[@"detached"]boolValue])[parts addObject:[[[CGXPartPlaceholderView alloc]initWithGlyph:@"globe"tile:CGXTileBlue title:CGXL(@"Web search")text:CGXL(@"A separate web search, not part of this conversation. The service may keep it as its own chat.")]autorelease]];
+  if(c!=_measureCard&&r[@"id"]){if(_partCache.count>=100)[_partCache removeAllObjects];_partCache[r[@"id"]]=@[partsKey,[[parts copy]autorelease]];}
+ }
  [_conversationInteractions configureAnswerRow:r card:c parts:parts isLast:[r[@"index"]isKindOfClass:NSNumber.class]&&[r[@"index"]unsignedIntegerValue]+1==_state.messages.count measuring:c==_measureCard]; // continue, images, audio, research card; the height card never takes live views
  [_accountFeatureActions configureAnswerRow:r parts:parts isLast:[r[@"index"]isKindOfClass:NSNumber.class]&&[r[@"index"]unsignedIntegerValue]+1==_state.messages.count measuring:c==_measureCard]; // Work handoff offer
  c.partViews=parts;
@@ -314,12 +331,17 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
 - (NSString*)heightKey:(NSDictionary*)r{NSString*t=[r[@"kind"]isEqual:@"answer"]?CGXContentResolveCitations(r[@"text"],r[@"sources"]):r[@"text"]?:@"";return[NSString stringWithFormat:@"%@|%@|%lu|%lu|%@|%@|%@|%lu|%lu|%@|%lu|%lu|%lu|%@|%@",r[@"kind"],r[@"id"],(unsigned long)t.length,(unsigned long)t.hash,r[@"state"]?:@"",r[@"delivery"]?:@"",r[@"meta"]?:@"",(unsigned long)[r[@"unsupported"]count],(unsigned long)[r[@"sources"]count],[NSString stringWithFormat:@"%@%@%@",r[@"reasoning"]?:@"",r[@"reasoningExpanded"]?:@NO,r[@"reasoningSteps"]?:@[]],(unsigned long)[r[@"downloads"]description].hash,(unsigned long)([r[@"images"]count]+[r[@"files"]count]),(unsigned long)[r[@"attachments"]count],r[@"note"]?:@"",[NSString stringWithFormat:@"%@%@%@",r[@"detached"]?:@"",r[@"toolOperation"]?:@"",[NSString stringWithFormat:@"%@%@%@",r[@"handoffRevision"]?:@"",r[@"readAloudRevision"]?:@"",r[@"visual"]?[NSString stringWithFormat:@"v%@",_visualRevisions[r[@"id"]]?:@0]:@""]]];}
 - (CGFloat)heightForRow:(NSDictionary*)r index:(NSUInteger)i{
  if([r[@"kind"]isEqual:@"earlier"])return 52;
- NSString*key=[self heightKey:r];NSNumber*cached=_heights[key];if(cached)return cached.floatValue;CGFloat w=_table.bounds.size.width?:320,h;
+ // A streaming row's height is never cached (its text changes every tick): skip the key, which resolves
+ // citations and hashes the whole answer.
+ BOOL streaming=[r[@"state"]isEqual:@(CGXAnswerStreaming)];
+ NSString*key=streaming?nil:[self heightKey:r];NSNumber*cached=key?_heights[key]:nil;if(cached)return cached.floatValue;CGFloat w=_table.bounds.size.width?:320,h;
  // A plain answer (text only, no image, file, player, tool or Work card) is measured with the card that
  // will show it: the Markdown views are built once instead of once for the height and again on screen.
- if([r[@"kind"]isEqual:@"user"]){[self configureUser:_measureUser row:r index:i];h=[_measureUser heightForWidth:w];}else{CGXAnswerCardView*c=([self plainAnswerRow:r]||r[@"visual"])?[self cardForRow:r]:_measureCard;[self configureAnswer:c row:r index:i];h=[c heightForWidth:w];}
+ if([r[@"kind"]isEqual:@"user"]){[self configureUser:_measureUser row:r index:i];h=[_measureUser heightForWidth:w];}else{CGXAnswerCardView*c=([self plainAnswerRow:r]||r[@"visual"])?[self cardForRow:r]:_measureCard;
+  // render: just configured this very row on this card (the table asks for its height in endUpdates).
+  if(!(c!=_measureCard&&_configuredRows&&CFSetContainsValue(_configuredRows,r)))[self configureAnswer:c row:r index:i];h=[c heightForWidth:w];}
  // Streaming text changes every chunk: do not grow the cache with intermediate keys.
- if(![r[@"state"]isEqual:@(CGXAnswerStreaming)])_heights[key]=@(h);return h;
+ if(key)_heights[key]=@(h);return h;
 }
 
 - (BOOL)plainAnswerRow:(NSDictionary*)r{return[r[@"id"]isKindOfClass:NSString.class]&&![r[@"images"]count]&&![r[@"files"]count]&&![r[@"unsupported"]count]&&!r[@"toolOperation"]&&!r[@"handoffRevision"]&&![r[@"detached"]boolValue];}
@@ -334,7 +356,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
 - (NSSet*)visibleCards{NSMutableSet*v=[NSMutableSet set];for(UITableViewCell*cell in _table.visibleCells)if([cell isKindOfClass:CGXChatMessageCell.class]&&((CGXChatMessageCell*)cell).item)[v addObject:((CGXChatMessageCell*)cell).item];return v;}
 // Memory warning: built cards that are not on screen go (rebuilt when needed); heights stay (they are
 // small). A card held by a cell waiting for reuse is not on screen either.
-- (void)memoryWarning:(NSNotification*)n{(void)n;if(!self.isViewLoaded)return;NSSet*shown=[self visibleCards];for(NSString*k in _cards.allKeys){CGXAnswerCardView*c=_cards[k];if(![shown containsObject:c]){[c discardRenderedText];c.delegate=nil;c.codeDelegate=nil;[_cards removeObjectForKey:k];[_cardOrder removeObject:k];}}[_measureCard discardRenderedText];}
+- (void)memoryWarning:(NSNotification*)n{(void)n;if(!self.isViewLoaded)return;NSSet*shown=[self visibleCards];for(NSString*k in _cards.allKeys){CGXAnswerCardView*c=_cards[k];if(![shown containsObject:c]){[c discardRenderedText];c.delegate=nil;c.codeDelegate=nil;[_cards removeObjectForKey:k];[_cardOrder removeObject:k];}}[_measureCard discardRenderedText];[_partCache removeAllObjects];}
 // Cards kept for scrolling back hold their text bitmaps (about 2.5 MB for a screen of text). Only the
 // most recently shown keep them; older ones keep their views and draw again if they come back.
 - (void)trimCardBitmaps{NSUInteger keep=8,n=_cardOrder.count;if(n<=keep)return;NSSet*shown=[self visibleCards];for(NSUInteger i=0;i+keep<n;i++){CGXAnswerCardView*c=_cards[_cardOrder[i]];if(c&&![shown containsObject:c])[c discardRenderedText];}}
@@ -397,7 +419,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  // While a safe Retry waits, its reserved draft keeps temporary/model/files (the journal replays them).
  CGXSyncGenerationRetryLock(_state,_actions,_files,[self retryAvailable]);
  if(!self.isViewLoaded)return;
- NSArray*rows=[self buildRows];BOOL structural=rows.count!=_rows.count;
+ PSPAN0 NSArray*rows=[self buildRows];BOOL structural=rows.count!=_rows.count;PSPAN(@"r1buildRows")
  // Heights of rows that did not change carry over (matched by ID): a stream tick or a reload no longer
  // rebuilds every row's height key (citation resolving, hashing the whole text) for each row.
  NSMutableArray*heights=[NSMutableArray arrayWithCapacity:rows.count];NSMutableDictionary*previous=[NSMutableDictionary dictionaryWithCapacity:_rows.count];
@@ -406,11 +428,12 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  [_rowHeights setArray:heights];
  if(!structural)for(NSUInteger i=0;i<rows.count;i++){NSDictionary*a=rows[i],*b=_rows[i];if(![a[@"id"]isEqual:b[@"id"]]||![a[@"kind"]isEqual:b[@"kind"]]){structural=YES;break;}}
  NSArray*old=[_rows retain];[_rows release];_rows=[rows retain];
- if(structural||!old)[_table reloadData];
+ PSPAN(@"r2diffPrep") if(structural||!old)[_table reloadData];
  else{
   NSMutableArray*changed=[NSMutableArray array];for(NSUInteger i=0;i<rows.count;i++)if(![rows[i]isEqual:old[i]])[changed addObject:[NSIndexPath indexPathForRow:(NSInteger)i inSection:0]];
-  if(changed.count){for(NSIndexPath*p in changed){CGXChatMessageCell*cell=(id)[_table cellForRowAtIndexPath:p];if(cell)[self configureCell:cell index:(NSUInteger)p.row];}
-   [UIView setAnimationsEnabled:NO];[_table beginUpdates];[_table endUpdates];[UIView setAnimationsEnabled:YES];}
+  if(changed.count){CFMutableSetRef configured=CFSetCreateMutable(NULL,0,NULL); // row pointers; rows stay alive in _rows
+   for(NSIndexPath*p in changed){CGXChatMessageCell*cell=(id)[_table cellForRowAtIndexPath:p];if(cell){[self configureCell:cell index:(NSUInteger)p.row];CFSetAddValue(configured,rows[(NSUInteger)p.row]);}}PSPAN(@"r3configure")
+   _configuredRows=configured;[UIView setAnimationsEnabled:NO];[_table beginUpdates];[_table endUpdates];[UIView setAnimationsEnabled:YES];_configuredRows=NULL;CFRelease(configured);PSPAN(@"r4updates")}
  }
  [old release];
  BOOL loadingHistory=_state.conversationId&&!_state.loaded&&!_notice&&_sessionReady;
@@ -419,7 +442,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  _empty.hidden=rows.count>0||_state.conversationId!=nil;_empty.showsTemporaryToggle=[self temporaryAvailable];_empty.temporarySwitch.on=_state.temporary;
  if(_empty.temporary!=_state.temporary){_empty.temporary=_state.temporary;_empty.title=_state.temporary?CGXL(@"Temporary chat"):CGXL(@"What can I help with?");CGXEmptyChatViewSetMessage(_empty);}
  _refresh.enabled=_sessionReady&&_state.conversationId!=nil&&!_busy&&!_state.sending&&!_state.uncertain&&!_conversationInteractions.running;_refresh.hidden=_state.conversationId==nil;BOOL playerShown=_readAloud.presented;[_extensionActions readAloudBar];[self renderTitle];[self renderBanner];[self renderComposer];[self renderActionsButton];if(playerShown!=_readAloud.presented&&self.view.window)[UIView animateWithDuration:[CGXReadAloudBar presentationDuration]delay:0 options:UIViewAnimationOptionBeginFromCurrentState|UIViewAnimationOptionCurveEaseInOut animations:^{[self layout];[_readAloud layoutIfNeeded];}completion:nil];else[self layout]; // read-aloud player slides in/out with the chat
- if(scroll||_stickToBottom)[self scrollToBottom:NO];
+ PSPAN(@"r5chrome") if(scroll||_stickToBottom)[self scrollToBottom:NO];PSPAN(@"r6scroll")
  // Something new below while the reader is further up: a dot on the scroll-to-bottom button.
  NSDictionary*lastRow=rows.lastObject;NSString*signature=lastRow?[NSString stringWithFormat:@"%@|%lu|%@",lastRow[@"id"],(unsigned long)[lastRow[@"text"]length],lastRow[@"state"]?:@""]:nil;
  if(_lastRowSignature&&signature&&![signature isEqual:_lastRowSignature]&&!_stickToBottom&&!scroll)_toBottom.hasNewContent=YES;
@@ -455,7 +478,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
 - (NSInteger)tableView:(UITableView*)t numberOfRowsInSection:(NSInteger)s{(void)t;(void)s;return (NSInteger)_rows.count;}
 - (CGFloat)tableView:(UITableView*)t heightForRowAtIndexPath:(NSIndexPath*)p{(void)t;NSUInteger i=(NSUInteger)p.row;
  while(_rowHeights.count<_rows.count)[_rowHeights addObject:NSNull.null];id cached=_rowHeights[i];if(cached!=NSNull.null)return[cached floatValue];
- CGFloat h=[self heightForRow:_rows[i]index:i];if(![_rows[i][@"state"]isEqual:@(CGXAnswerStreaming)])_rowHeights[i]=@(h);return h;}
+ PSPAN0 CGFloat h=[self heightForRow:_rows[i]index:i];PSPAN(@"heightForRow")if(![_rows[i][@"state"]isEqual:@(CGXAnswerStreaming)])_rowHeights[i]=@(h);return h;}
 - (void)configureCell:(CGXChatMessageCell*)cell index:(NSUInteger)i{
  NSDictionary*r=_rows[i];
  if([r[@"kind"]isEqual:@"earlier"]){
@@ -552,7 +575,13 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
 // Stream chunks arrive faster than a long Markdown answer can be laid out on an
 // iPhone 5: coalesce them to at most ~6 renders per second.
 - (void)scheduleStreamRender{if(_streamTimer)return;_streamTimer=[NSTimer scheduledTimerWithTimeInterval:.16 target:self selector:@selector(streamTick)userInfo:nil repeats:NO];}
-- (void)streamTick{_streamTimer=nil;[self render:NO];}
+- (void)streamTick{_streamTimer=nil;
+#ifdef CGX_PERF_PROBE
+ CFAbsoluteTime t0=CFAbsoluteTimeGetCurrent();[self render:NO];CGXPerfProbeSample(@"streamRender",CFAbsoluteTimeGetCurrent()-t0);
+#else
+ [self render:NO];
+#endif
+}
 - (void)retryMessage{if(_busy||!_sessionReady)return;NSDictionary*p=[_actions beginRetry];if(p)[self performMessage:@"messages.retry"parameters:p];}
 - (void)stopMessage{
  if(!_sessionReady||_stopRequest)return;NSDictionary*p=[_actions beginStop];if(!p)return;_recoveryOff=YES;[_pendingRecovery release];_pendingRecovery=nil;/* explicit Stop ends automatic recovery */NSUInteger epoch=++_stopEpoch,sendEpoch=_epoch;__block BOOL done=NO;
@@ -601,7 +630,9 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
 - (void)stopStatusPoll{[_statusPoll invalidate];[_statusPoll release];_statusPoll=nil;}
 - (void)pollStatus{
  NSString*op=_state.operationId;if(!_state.sending||!op){[self stopStatusPoll];return;}
- [_core perform:@"generation.status"parameters:@{@"operationId":op}event:nil completion:^(NSDictionary*r,NSError*e){if(e||![op isEqual:_state.operationId])return;if([_state receiveEvent:@{@"name":@"status",@"payload":r}])[self render:NO];}];
+ [_core perform:@"generation.status"parameters:@{@"operationId":op}event:nil completion:^(NSDictionary*r,NSError*e){if(e||![op isEqual:_state.operationId])return;NSString*phase=[NSString stringWithFormat:@"%@|%@",_state.generationPhase,_state.phase];id last=[[_state.messages.lastObject retain]autorelease];
+  // Polled once a second: redraw only when the phase or the thinking steps actually changed.
+  if([_state receiveEvent:@{@"name":@"status",@"payload":r}]&&(![phase isEqual:[NSString stringWithFormat:@"%@|%@",_state.generationPhase,_state.phase]]||![last isEqual:_state.messages.lastObject]))[self render:NO];}];
 }
 
 #pragma mark Recovery of an interrupted send (question + partial persisted by the host)
@@ -1043,6 +1074,12 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
 - (UIScrollView*)perfTable{return _table;}
 - (BOOL)perfInject:(NSDictionary*)conversation{return[_state acceptConversation:conversation];}
 - (void)perfShowAllEarlier{while(_windowStart)[self showEarlier];}
+// A local answer that grows the way a stream does (the same coalesced render); nothing is sent or saved.
+- (void)perfStreamText:(NSString*)text phase:(int)phase{
+ NSDictionary*m=@{@"id":@"perf-stream-answer",@"role":@"assistant",@"text":text?:@"",@"pending":@(phase!=2)};
+ if(phase==0||phase==4){[_state perfSetLastMessage:@{@"id":@"perf-stream-question",@"role":@"user",@"text":@"Stream a long answer, please."}append:YES];[_state perfSetLastMessage:m append:YES];_stickToBottom=YES;[self render:YES];_stickToBottom=phase==0;return;} // 4: the reader has scrolled away
+ [_state perfSetLastMessage:m append:NO];if(phase==2){[_streamTimer invalidate];_streamTimer=nil;[self render:NO];return;}[self scheduleStreamRender];
+}
 - (NSDictionary*)perfInfo{return @{@"rows":@(_rows.count),@"messages":@(_state.messages.count),@"windowStart":@(_windowStart),@"cachedCards":@(_cards.count),@"cachedHeights":@(_heights.count),@"visibleCells":@(_table.visibleCells.count),@"contentHeight":@((int)_table.contentSize.height),@"synthetic":@([_state.conversationId isEqual:@"00000000-0000-4000-8000-00000000c0de"])};}
 #endif
 #ifdef CGX_CHAT_ACCEPTANCE
@@ -1085,7 +1122,7 @@ static NSUInteger CGXResident(void){struct task_basic_info info;mach_msg_type_nu
 - (void)dealloc{
  [NSNotificationCenter.defaultCenter removeObserver:self];[self prepareForBackground];_voiceConversation.host=nil;[_voiceConversation invalidate];[_voiceConversation release];_voiceConversation=nil;_disposed=YES;[_extensionActions detach];[_extensionActions release];_extensionActions=nil;[_accountFeatureActions detach];[_accountFeatureActions release];_accountFeatureActions=nil;[_conversationInteractions detach];[_conversationInteractions release];_conversationInteractions=nil; // detached first: its pending blocks never reach this controller
 _openSheet.delegate=nil;[_openSheet dismissWithClickedButtonIndex:_openSheet.cancelButtonIndex animated:NO];[_openSheet release];_openSheet=nil;_dictation.delegate=nil;[_historyPoll invalidate];[_clock invalidate];[_streamTimer invalidate];_files.delegate=nil;_downloads.delegate=nil;if(_catalog.delegate==(id)self)_catalog.delegate=nil;
- _table.delegate=nil;_table.dataSource=nil;_composer.delegate=nil;_measureCard.delegate=nil;_measureUser.delegate=nil; [_actions release];[_dictation release];[_core release];[_state release];[_rows release];[_table release];[_bottomRefresh release];[_toBottom release];[_lastRowSignature release];[_composer release];[_titleView release];[_banner release];[_empty release];[_historySpinner release];[_measureCard release];[_measureUser release];for(CGXAnswerCardView*c in _cards.allValues){c.delegate=nil;c.codeDelegate=nil;}[_heights release];[_reasoningOpen release];[_cards release];[_visualRevisions release];[_cardOrder release];[_rowHeights release];
+ _table.delegate=nil;_table.dataSource=nil;_composer.delegate=nil;_measureCard.delegate=nil;_measureUser.delegate=nil; [_actions release];[_dictation release];[_core release];[_state release];[_rows release];[_table release];[_bottomRefresh release];[_toBottom release];[_lastRowSignature release];[_composer release];[_titleView release];[_banner release];[_empty release];[_historySpinner release];[_measureCard release];[_measureUser release];for(CGXAnswerCardView*c in _cards.allValues){c.delegate=nil;c.codeDelegate=nil;}[_heights release];[_reasoningOpen release];[_cards release];[_partCache release];[_visualRevisions release];[_cardOrder release];[_rowHeights release];
  [self dismissActivePopover];[_modelBarItem release];[_actionsBarItem release];[_padModelTitle release];[_notice release];[_stopIssue release];[_sendStarted release];[_dictationStarted release];[_sheetRow release];[_sheetURL release];[_sheetSources release];[_conversationTitle release];[_summary release];[_pendingRecovery release];[_recoveryOperation release];[_files release];[_downloads release];[_catalog release];[_plusActions release];[_traySignature release];[super dealloc];
 }
 @end

@@ -6,6 +6,8 @@
 NSString *const CGXChatFaviconDidLoadNotification = @"CGXChatFaviconDidLoad";
 static NSCache *icons;
 static NSMutableSet *attempted;
+static NSMutableSet *checking; // hosts whose disk copy is being read off the main thread
+static NSMutableSet *missing;  // hosts with no fresh disk copy (checked once, not on every configure)
 static NSOperationQueue *queue;
 static NSString *directory;
 static BOOL backgrounded;
@@ -28,7 +30,7 @@ static NSString *Host(NSString *raw) {
 static void Setup(void) {
     if (icons) return;
     lifecycleLock = [NSLock new]; icons = [NSCache new]; icons.countLimit = 64;
-    attempted = [NSMutableSet new]; queue = [NSOperationQueue new]; queue.maxConcurrentOperationCount = 1;
+    attempted = [NSMutableSet new]; checking = [NSMutableSet new]; missing = [NSMutableSet new]; queue = [NSOperationQueue new]; queue.maxConcurrentOperationCount = 1;
     directory = [[NSSearchPathForDirectoriesInDomains(NSCachesDirectory,NSUserDomainMask,YES)[0] stringByAppendingPathComponent:@"SourceFavicons-v1"] copy];
     [[NSFileManager defaultManager] createDirectoryAtPath:directory withIntermediateDirectories:YES attributes:nil error:NULL];
     static CGXChatFaviconLifecycle *life; life = [CGXChatFaviconLifecycle new];
@@ -50,9 +52,25 @@ UIImage *CGXChatFavicon(NSString *raw, BOOL load) {
     NSString *host = Host(raw); if (!host) return nil; Setup();
     UIImage *icon = [icons objectForKey:host]; if (icon) return icon;
     NSString *path = [directory stringByAppendingPathComponent:[host stringByAppendingString:@".png"]];
-    NSDictionary *attrs = [[NSFileManager defaultManager] attributesOfItemAtPath:path error:NULL];
-    if ([attrs[NSFileModificationDate] timeIntervalSinceNow] > -7*86400) {
-        icon = Decode([NSData dataWithContentsOfFile:path]); if (icon) { [icons setObject:icon forKey:host]; return icon; }
+    // An answer row is configured on every stream tick and again to be measured: the disk copy is
+    // looked up and decoded once, in the background, and a miss is remembered. A found icon arrives
+    // like a downloaded one (CGXChatFaviconDidLoadNotification); a miss goes on to the download.
+    if (![missing containsObject:host]) {
+        if (![checking containsObject:host]) {
+            [checking addObject:host]; NSString *copy = [[raw copy] autorelease];
+            dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW,0),^{ @autoreleasepool {
+                NSFileManager *files = [[NSFileManager new] autorelease];
+                NSDictionary *attrs = [files attributesOfItemAtPath:path error:NULL];
+                UIImage *found = [attrs[NSFileModificationDate] timeIntervalSinceNow] > -7*86400 ? Decode([NSData dataWithContentsOfFile:path]) : nil;
+                dispatch_async(dispatch_get_main_queue(),^{
+                    [checking removeObject:host];
+                    if (found) { [icons setObject:found forKey:host]; [NSNotificationCenter.defaultCenter postNotificationName:CGXChatFaviconDidLoadNotification object:host]; return; }
+                    if (missing.count >= 256) [missing removeAllObjects];
+                    [missing addObject:host]; if (load) CGXChatFavicon(copy,YES);
+                });
+            }});
+        }
+        return nil;
     }
     if ([host hasSuffix:@".invalid"] || [host hasSuffix:@".example"]) return nil;
     if (!load || Backgrounded() || [attempted containsObject:host] || attempted.count >= 64) return nil;
@@ -69,11 +87,13 @@ UIImage *CGXChatFavicon(NSString *raw, BOOL load) {
         NSDictionary *r = CGXAPIHTTPPerform(request,[[NSBundle mainBundle] pathForResource:@"roots" ofType:@"pem"],[NSSet setWithObject:@"t0.gstatic.com"],@{@"connectTimeout":@4,@"idleTimeout":@4,@"overallTimeout":@8,@"maxEncodedBytes":@65536,@"maxDecodedBytes":@65536},^BOOL{return Backgrounded();},^BOOL(NSInteger status,NSDictionary *headers){ return status==200; },nil,NULL);
         UIImage *image = [r[@"status"] integerValue]==200 && [r[@"certificateVerified"] boolValue] ? Decode(r[@"data"]) : nil;
         if (!image) return;
+        // The disk copy is trimmed and written here, on the download queue, not on the main thread.
+        NSFileManager *fm = [[NSFileManager new] autorelease];
+        NSArray *files = [fm contentsOfDirectoryAtPath:directory error:NULL];
+        if (files.count >= 64) { NSString *oldest = nil; NSDate *date = nil; for (NSString *f in files) { NSString *p = [directory stringByAppendingPathComponent:f]; NSDate *d = [[fm attributesOfItemAtPath:p error:NULL] objectForKey:NSFileModificationDate]; if (!date || [d compare:date]==NSOrderedAscending) { oldest=p; date=d; } } if (oldest) [fm removeItemAtPath:oldest error:NULL]; }
+        [UIImagePNGRepresentation(image) writeToFile:path atomically:YES];
         dispatch_async(dispatch_get_main_queue(),^{
-            [icons setObject:image forKey:host];
-            NSArray *files = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:directory error:NULL];
-            if (files.count >= 64) { NSString *oldest = nil; NSDate *date = nil; for (NSString *f in files) { NSString *p = [directory stringByAppendingPathComponent:f]; NSDate *d = [[[NSFileManager defaultManager] attributesOfItemAtPath:p error:NULL] objectForKey:NSFileModificationDate]; if (!date || [d compare:date]==NSOrderedAscending) { oldest=p; date=d; } } if (oldest) [[NSFileManager defaultManager] removeItemAtPath:oldest error:NULL]; }
-            [UIImagePNGRepresentation(image) writeToFile:path atomically:YES];
+            [icons setObject:image forKey:host]; [missing removeObject:host];
             [NSNotificationCenter.defaultCenter postNotificationName:CGXChatFaviconDidLoadNotification object:host];
         });
     }}];

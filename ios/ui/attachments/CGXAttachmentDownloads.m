@@ -25,7 +25,10 @@
     id<CGXAPITask> t = [_core perform:@"assets.download" parameters:@{@"operationId": op, @"conversationId": conversationId, @"messageId": messageId, @"fileId": fileId} event:^(NSDictionary *event) {
         NSDictionary *p = event[@"payload"];
         if (epoch != _epoch || finished || ![p[@"operationId"] isEqual:op]) return;
-        _states[key] = @{@"state": @"downloading", @"progress": @(MIN(1.0, [p[@"completedBytes"] doubleValue] / MAX(1.0, [p[@"totalBytes"] doubleValue]))), @"operationId": op};
+        // Each change re-renders the chat: report progress in 2 % steps, not on every chunk.
+        double progress = floor(MIN(1.0, [p[@"completedBytes"] doubleValue] / MAX(1.0, [p[@"totalBytes"] doubleValue])) * 50) / 50;
+        if ([_states[key][@"progress"] doubleValue] == progress && [_states[key][@"state"] isEqual:@"downloading"]) return;
+        _states[key] = @{@"state": @"downloading", @"progress": @(progress), @"operationId": op};
         [_delegate chatModelDidChange:self];
     } completion:^(NSDictionary *r, NSError *e) {
         finished = YES; if (epoch != _epoch) return; [_tasks removeObjectForKey:key]; [_signatures removeObjectForKey:key];
