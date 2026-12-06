@@ -9,9 +9,11 @@
 #import <dispatch/dispatch.h>
 
 static CGXAssetDataReader (^gPreviewResolver)(NSString *);
+static void LocalThumbnailsReset(void);
 void CGXImagePreviewSetResolver(CGXAssetDataReader (^r)(NSString *)) {
     if (r == gPreviewResolver) return;
     [gPreviewResolver release]; gPreviewResolver = [r copy];
+    LocalThumbnailsReset(); // another binding source: nothing decoded for the old one is reused
 }
 NSData *CGXImagePreviewReadData(NSString *assetId) {
     CGXAssetDataReader read = gPreviewResolver && [assetId isKindOfClass:NSString.class] ? gPreviewResolver(assetId) : nil;
@@ -52,6 +54,56 @@ CGImageRef CGXImagePreviewCreateThumbnail(NSData *data, NSUInteger maxPixels) {
 CGImageRef CGXImagePreviewLocalThumbnail(NSString *identifier) {
  if(![identifier isKindOfClass:NSString.class]||!identifier.length||identifier.length>128||!gPreviewResolver)return NULL;
  return CGXImagePreviewCreateThumbnail(CGXImagePreviewReadData(identifier),160);
+}
+
+#pragma mark - Cached local thumbnails
+
+// Attachment thumbnails (sent bubbles, composer tray, library, file cards) were read, checked and
+// decoded again on the main thread at every cell configure and measure (124–375 ms for a 6–8 MB
+// photo on an iPhone 5). Main thread only; cleared with the resolver.
+NSString *const CGXImagePreviewLocalThumbnailDidLoadNotification = @"CGXImagePreviewLocalThumbnailDidLoad";
+static NSCache *gLocalThumbs;          // identifier → CGImage, or NSNumber (retry time after a failed read)
+static NSMutableSet *gLocalInflight;   // identifiers decoding on the worker
+static NSUInteger gLocalEpoch;
+static const CFAbsoluteTime kLocalRetry = 30;
+static void LocalThumbnailsReset(void) { gLocalEpoch++; [gLocalThumbs removeAllObjects]; [gLocalInflight removeAllObjects]; }
+static dispatch_queue_t LocalThumbnailQueue(void) {
+    static dispatch_queue_t queue;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ queue = dispatch_queue_create("io.ozio.chatgptx.local-thumbnail", DISPATCH_QUEUE_SERIAL); });
+    return queue;
+}
+static void LocalThumbnailStore(NSString *identifier, CGImageRef cg) {
+    if (cg) [gLocalThumbs setObject:(id)cg forKey:identifier cost:CGImageGetBytesPerRow(cg) * CGImageGetHeight(cg)];
+    else [gLocalThumbs setObject:@(CFAbsoluteTimeGetCurrent() + kLocalRetry) forKey:identifier];
+}
+CGImageRef CGXImagePreviewCachedLocalThumbnail(NSString *identifier, BOOL wait, BOOL *pending) {
+    if (pending) *pending = NO;
+    if (!NSThread.isMainThread || ![identifier isKindOfClass:NSString.class] || !identifier.length || identifier.length > 128 || !gPreviewResolver) return NULL;
+    CGXAssetDataReader read = gPreviewResolver(identifier); // the exact current binding, asked on every call as before
+    if (!read) return NULL;
+    if (!gLocalThumbs) { gLocalThumbs = [NSCache new]; gLocalThumbs.countLimit = 64; gLocalThumbs.totalCostLimit = 6 * 1024 * 1024; gLocalInflight = [NSMutableSet new]; }
+    id hit = [gLocalThumbs objectForKey:identifier];
+    if (hit && CFGetTypeID((CFTypeRef)hit) == CGImageGetTypeID()) return CGImageRetain((CGImageRef)hit);
+    if ([hit isKindOfClass:NSNumber.class] && CFAbsoluteTimeGetCurrent() < [hit doubleValue]) return NULL; // failed a moment ago
+    if (!wait) { CGImageRef cg = CGXImagePreviewCreateThumbnail(read(), 160); LocalThumbnailStore(identifier, cg); return cg; }
+    if (pending) *pending = YES;
+    if ([gLocalInflight containsObject:identifier]) return NULL;
+    NSString *key = [[identifier copy] autorelease]; NSUInteger epoch = gLocalEpoch;
+    [gLocalInflight addObject:key];
+    dispatch_async(LocalThumbnailQueue(), ^{
+        NSAutoreleasePool *pool = [NSAutoreleasePool new];
+        CGImageRef cg = CGXImagePreviewCreateThumbnail(read(), 160); // the reader verifies its binding's bytes on this worker
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (epoch == gLocalEpoch) { // else the resolver changed: the picture is dropped
+                [gLocalInflight removeObject:key]; LocalThumbnailStore(key, cg);
+                [[NSNotificationCenter defaultCenter] postNotificationName:CGXImagePreviewLocalThumbnailDidLoadNotification object:key userInfo:cg ? @{@"image": (id)cg} : nil];
+            }
+            if (cg) CGImageRelease(cg);
+        });
+        [pool drain];
+    });
+    return NULL;
 }
 
 #pragma mark - Per-Core store

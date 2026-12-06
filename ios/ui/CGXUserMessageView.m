@@ -4,6 +4,25 @@
 #import "CGXComposerView.h"
 #import "CGXTextStackView.h"
 #import <QuartzCore/QuartzCore.h> // headers only (layer messages), no QuartzCore link
+#import <objc/runtime.h>
+
+NSString *const CGXAttachmentThumbnailDidLoadNotification = @"CGXAttachmentThumbnailDidLoad";
+static char gPendingThumbnailKey;
+void CGXAttachmentSetPendingThumbnail(id attachment, NSString *key) { if (attachment) objc_setAssociatedObject(attachment, &gPendingThumbnailKey, key, OBJC_ASSOCIATION_COPY_NONATOMIC); }
+NSString *CGXAttachmentPendingThumbnail(id attachment) { return attachment ? objc_getAssociatedObject(attachment, &gPendingThumbnailKey) : nil; }
+
+static BOOL CGXSameString(NSString *a, NSString *b) { return a == b || [a isEqualToString:b]; }
+static BOOL CGXSameImage(UIImage *a, UIImage *b) {
+    return a == b || (a && b && a.CGImage && a.CGImage == b.CGImage && a.scale == b.scale && a.imageOrientation == b.imageOrientation);
+}
+// What the bubble shows of an attachment: a rebuilt array with the same files and pictures
+// (each configure and measure builds a new one) keeps its thumbnails.
+static BOOL CGXSameAttachment(CGXComposerAttachment *a, CGXComposerAttachment *b) {
+    if (a == b) return YES;
+    if (![a isKindOfClass:CGXComposerAttachment.class] || ![b isKindOfClass:CGXComposerAttachment.class]) return NO;
+    return CGXSameString(a.title, b.title) && CGXSameString(a.glyph, b.glyph) && CGXSameImage(a.image, b.image) && a.failed == b.failed
+        && CGXSameString(CGXAttachmentPendingThumbnail(a), CGXAttachmentPendingThumbnail(b));
+}
 
 #pragma mark - Bubble
 
@@ -123,6 +142,11 @@ static void CGXDrawBubble(CGContextRef ctx, CGSize size, CGXBubbleTint tint, BOO
     NSArray *_attachments;
     NSMutableArray *_thumbs;
     UIButton *_pager;
+    // Measured once per change, shared by -layoutSubviews and -heightForWidth: (cells are
+    // configured, measured and laid out with the same content many times while scrolling).
+    NSAttributedString *_shownText; UIFont *_shownFont; CGFloat _shownLineHeight;
+    CGFloat _textMaxWidth; CGSize _textSize; BOOL _textMeasured;
+    CGFloat _metaMaxWidth; CGSize _metaSize; BOOL _metaMeasured;
 }
 @end
 
@@ -160,6 +184,7 @@ static void CGXDrawBubble(CGContextRef ctx, CGSize size, CGXBubbleTint tint, BOO
         _bubble.userInteractionEnabled = YES;
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(menuWillHide:) name:UIMenuControllerWillHideMenuNotification object:nil];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(appearanceChanged) name:CGXThemeAppearanceDidChangeNotification object:nil];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(thumbnailLoaded:) name:CGXAttachmentThumbnailDidLoadNotification object:nil];
         [self applyDelivery];
     }
     return self;
@@ -170,6 +195,7 @@ static void CGXDrawBubble(CGContextRef ctx, CGSize size, CGXBubbleTint tint, BOO
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [_bubble release]; [_badge release]; [_meta release]; [_metaLamp release];
     [_text release]; [_metaText release]; [_attachments release]; [_thumbs release]; [_pager release];
+    [_shownText release]; [_shownFont release];
     [super dealloc];
 }
 
@@ -182,9 +208,9 @@ static void CGXDrawBubble(CGContextRef ctx, CGSize size, CGXBubbleTint tint, BOO
 
 - (NSString *)text { return _text; }
 // Reused cells set every property on each configure: lay out again only on a change.
-- (void)setText:(NSString *)text { if (text == _text || [text isEqualToString:_text]) return; [_text release]; _text = [text copy]; [self setNeedsLayout]; }
+- (void)setText:(NSString *)text { if (text == _text || [text isEqualToString:_text]) return; [_text release]; _text = [text copy]; [_shownText release]; _shownText = nil; _textMeasured = NO; [self setNeedsLayout]; }
 - (NSString *)metaText { return _metaText; }
-- (void)setMetaText:(NSString *)t { if (t == _metaText || [t isEqualToString:_metaText]) return; [_metaText release]; _metaText = [t copy]; CGXLabelSetText(_meta, t); _meta.textAlignment = NSTextAlignmentRight; [self setNeedsLayout]; }
+- (void)setMetaText:(NSString *)t { if (t == _metaText || [t isEqualToString:_metaText]) return; [_metaText release]; _metaText = [t copy]; _metaMeasured = NO; CGXLabelSetText(_meta, t); _meta.textAlignment = NSTextAlignmentRight; [self setNeedsLayout]; }
 - (void)setTint:(CGXBubbleTint)tint { if (tint == _tint && _bubble->_tint == tint) return; _tint = tint; _bubble->_tint = tint; [_bubble setNeedsLayout]; }
 - (void)setDelivery:(CGXDeliveryState)d { if (d == _delivery) return; _delivery = d; [self applyDelivery]; [self setNeedsLayout]; }
 
@@ -271,13 +297,30 @@ static void CGXDrawBadgeMark(CGContextRef ctx, BOOL uncertain, CGPoint center) {
     }
 }
 
+// Built once per text and text size (the same object each time, so the label keeps it).
 - (NSAttributedString *)attributedText {
-    NSMutableParagraphStyle *ps = [[[NSMutableParagraphStyle alloc] init] autorelease];
+    UIFont *font = [CGXTheme bodyFont];
     CGFloat lh = [CGXTheme bodyLineHeight:NO];
+    if (_shownText && lh == _shownLineHeight && [font isEqual:_shownFont]) return _shownText;
+    NSMutableParagraphStyle *ps = [[[NSMutableParagraphStyle alloc] init] autorelease];
     ps.minimumLineHeight = lh; ps.maximumLineHeight = lh;
     // matte bubble: plain white text, no engraved shadow
-    NSDictionary *a = [NSDictionary dictionaryWithObjectsAndKeys:[CGXTheme bodyFont], NSFontAttributeName, [UIColor whiteColor], NSForegroundColorAttributeName, ps, NSParagraphStyleAttributeName, nil];
-    return [[[NSAttributedString alloc] initWithString:CGXDisplayText(_text ? _text : @"") attributes:a] autorelease];
+    NSDictionary *a = [NSDictionary dictionaryWithObjectsAndKeys:font, NSFontAttributeName, [UIColor whiteColor], NSForegroundColorAttributeName, ps, NSParagraphStyleAttributeName, nil];
+    [_shownText release]; _shownText = [[NSAttributedString alloc] initWithString:CGXDisplayText(_text ? _text : @"") attributes:a];
+    [_shownFont release]; _shownFont = [font retain]; _shownLineHeight = lh; _textMeasured = NO;
+    return _shownText;
+}
+- (CGSize)textSizeForMaxWidth:(CGFloat)mw text:(NSAttributedString *)at {
+    if (_textMeasured && mw == _textMaxWidth && at == _shownText) return _textSize;
+    CGRect tr = [at boundingRectWithSize:CGSizeMake(mw, 10000) options:NSStringDrawingUsesLineFragmentOrigin context:nil];
+    if (at != _shownText) return tr.size;
+    _textMaxWidth = mw; _textSize = tr.size; _textMeasured = YES;
+    return _textSize;
+}
+- (CGSize)metaSizeForMaxWidth:(CGFloat)mw {
+    if (_metaMeasured && mw == _metaMaxWidth) return _metaSize;
+    _metaSize = CGXMeasureText(_metaText, _meta.font, mw); _metaMaxWidth = mw; _metaMeasured = YES;
+    return _metaSize;
 }
 
 // Geometry shared by layout and height: iPhone has 10 pt side margins and 46 pt left inset;
@@ -300,8 +343,8 @@ static void CGXDrawBadgeMark(CGContextRef ctx, BOOL uncertain, CGPoint center) {
     CGFloat margin = pad ? 22 : 10;
     CGFloat leftReserve = pad ? floor((colW - margin * 2) * .22) : 46;
     CGFloat maxBubble = colW - margin * 2 - leftReserve - (badge ? 30 : 0);
-    CGRect tr = [at boundingRectWithSize:CGSizeMake(MAX(40, maxBubble - 26 - 6), 10000) options:NSStringDrawingUsesLineFragmentOrigin context:nil];
-    CGFloat bw = ceil(tr.size.width) + 26 + 6, bh = ceil(tr.size.height) + 17 + 1;
+    CGSize ts = [self textSizeForMaxWidth:MAX(40, maxBubble - 26 - 6) text:at];
+    CGFloat bw = ceil(ts.width) + 26 + 6, bh = ceil(ts.height) + 17 + 1;
     return CGRectMake(rightEdge - bw + 6, [self thumbsHeight], bw, bh);
 }
 
@@ -312,7 +355,7 @@ static void CGXDrawBadgeMark(CGContextRef ctx, BOOL uncertain, CGPoint center) {
     CGFloat lampW = _metaLamp.hidden ? 0 : 10;
     CGFloat colW = [self columnWidthForWidth:width];
     CGFloat margin = CGXIsPad() ? 22 : 10;
-    CGSize s = CGXMeasureText(_metaText, _meta.font, colW - margin * 2 - lampW);
+    CGSize s = [self metaSizeForMaxWidth:colW - margin * 2 - lampW];
     return 3 + ceil(s.height);
 }
 
@@ -326,6 +369,7 @@ static void CGXDrawBadgeMark(CGContextRef ctx, BOOL uncertain, CGPoint center) {
     for (UIView *v in _thumbs) [v removeFromSuperview];
     [_thumbs removeAllObjects];
     for (CGXComposerAttachment *a in _attachments) {
+        // A picture still decoding (CGXAttachmentPendingThumbnail) shows the empty print until it arrives.
         // The sent file itself (CGXFileIcon): Polaroid for pictures, paper sheet for documents.
         UIImageView *t = [[[UIImageView alloc] initWithImage:[CGXFileIcon iconForFileName:a.title glyph:a.glyph photo:a.image size:CGSizeMake(74, 74) failed:a.failed]] autorelease];
         t.frame = CGRectMake(0, 0, 74, 74);
@@ -350,7 +394,7 @@ static void CGXDrawBadgeMark(CGContextRef ctx, BOOL uncertain, CGPoint center) {
     CGRect bf = [self bubbleFrameForWidth:w text:at];
     _bubble.hidden = ![self hasBubble];
     _bubble.frame = bf;
-    _bubble->_label.attributedText = at;
+    if (_bubble->_label.attributedText != at) _bubble->_label.attributedText = at;
     _bubble->_label.frame = CGRectMake(13, 8, MAX(0, bf.size.width - 26 - 6), MAX(0, bf.size.height - 17 - 1));
     [_bubble setNeedsLayout];
     _badge.frame = CGRectMake(bf.origin.x - 6 - 26, CGRectGetMaxY(bf) - 4 - 27 + 1, 26, 27);
@@ -365,7 +409,7 @@ static void CGXDrawBadgeMark(CGContextRef ctx, BOOL uncertain, CGPoint center) {
     _meta.hidden = mh == 0;
     if (mh > 0) {
         CGFloat lampW = _metaLamp.hidden ? 0 : 10;
-        CGSize s = CGXMeasureText(_metaText, _meta.font, colW - margin * 2 - lampW);
+        CGSize s = [self metaSizeForMaxWidth:colW - margin * 2 - lampW];
         CGFloat tw = ceil(s.width);
         _meta.frame = CGRectMake(rightEdge - tw, y + 3, tw, ceil(s.height));
         UIFont *f = _meta.font;
@@ -377,9 +421,25 @@ static void CGXDrawBadgeMark(CGContextRef ctx, BOOL uncertain, CGPoint center) {
 }
 
 - (NSArray *)attachments { return _attachments; }
-- (void)setAttachments:(NSArray *)a { if (a == _attachments || (!a.count && !_attachments.count)) return; [_attachments release]; _attachments = [a copy]; [self rebuildThumbs]; }
-- (void)setPagerIndex:(NSUInteger)i { _pagerIndex = i; [self updatePager]; }
-- (void)setPagerCount:(NSUInteger)n { _pagerCount = n; [self updatePager]; }
+// Reused cells get a new array at every configure: thumbnails are rebuilt only when what they show changes.
+- (void)setAttachments:(NSArray *)a {
+    if (a == _attachments || (!a.count && !_attachments.count)) return;
+    BOOL same = a.count == _attachments.count;
+    for (NSUInteger i = 0; same && i < a.count; i++) same = CGXSameAttachment([a objectAtIndex:i], [_attachments objectAtIndex:i]);
+    [_attachments release]; _attachments = [a copy];
+    if (!same) [self rebuildThumbs];
+}
+- (void)thumbnailLoaded:(NSNotification *)n {
+    UIImage *image = [n.userInfo objectForKey:@"image"];
+    if (![image isKindOfClass:UIImage.class] || ![n.object isKindOfClass:NSString.class] || _thumbs.count != _attachments.count) return;
+    for (NSUInteger i = 0; i < _attachments.count; i++) {
+        CGXComposerAttachment *a = [_attachments objectAtIndex:i];
+        if (a.image || ![CGXAttachmentPendingThumbnail(a) isEqualToString:n.object]) continue; // this cell shows another file now
+        [(UIImageView *)[_thumbs objectAtIndex:i] setImage:[CGXFileIcon iconForFileName:a.title glyph:a.glyph photo:image size:CGSizeMake(74, 74) failed:a.failed]];
+    }
+}
+- (void)setPagerIndex:(NSUInteger)i { if (i == _pagerIndex) return; _pagerIndex = i; [self updatePager]; }
+- (void)setPagerCount:(NSUInteger)n { if (n == _pagerCount) return; _pagerCount = n; [self updatePager]; }
 - (void)updatePager {
     if (_pagerCount < 2) { [self setNeedsLayout]; return; }
     NSString *num = [NSString stringWithFormat:@"%lu / %lu", (unsigned long)_pagerIndex + 1, (unsigned long)_pagerCount];

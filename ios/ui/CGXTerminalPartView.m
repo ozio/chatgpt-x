@@ -9,7 +9,7 @@
 #define CGX_TERM_MAX 200
 // Collapsed, the panel is one line: «$ command…» cut to the characters that fit the
 // width of the monospaced font; the exit status stays in the header.
-@interface CGXTerminalPartView () { UIImageView *_head; UILabel *_title, *_status; CGXLampView *_lamp; UIButton *_stop, *_body; CGXTextStackView *_text; BOOL _dying; NSUInteger _lineChars; }
+@interface CGXTerminalPartView () { UIImageView *_box, *_head; UILabel *_title, *_status; CGXLampView *_lamp; UIButton *_stop, *_body; CGXTextStackView *_text; BOOL _dying; NSUInteger _lineChars; }
 @end
 
 @implementation CGXTerminalPartView
@@ -31,13 +31,31 @@ static UIImage *CGXStopImage(BOOL pressed) {
     if (CGRectIsEmpty(frame)) frame = CGRectMake(0, 0, 300, 80);
     if ((self = [super initWithFrame:frame])) {
         _duration = -1; _lineChars = 36;
-        self.backgroundColor = CGXHex(0x1b2b24);
-        self.layer.cornerRadius = 7; self.layer.borderWidth = 1; self.layer.borderColor = CGXHex(0x10241b).CGColor;
-        self.clipsToBounds = YES;
-        _head = [[UIImageView alloc] initWithImage:[CGXTheme imageForKey:@"code-head" size:CGSizeMake(4, 27) capInsets:UIEdgeInsetsMake(0, 1, 0, 1) drawing:^(CGContextRef ctx, CGRect r) {
+        // Rounded box as stretchable images (CGXCodeBlockView's code-box), not cornerRadius +
+        // clipsToBounds: a masked layer is rendered offscreen on every frame while the chat scrolls.
+        // The 7-pt corners and the 1-pt #10241b border lie on top, as the layer border did.
+        self.backgroundColor = [UIColor clearColor];
+        self.opaque = NO;
+        _box = [[UIImageView alloc] initWithImage:[CGXTheme imageForKey:@"code-box" size:CGSizeMake(17, 17) capInsets:UIEdgeInsetsMake(8, 8, 8, 8) drawing:^(CGContextRef ctx, CGRect r) {
+            CGPathRef p = CGXCreateRoundedRectPath(CGRectInset(r, .5, .5), 6.5);
+            CGContextAddPath(ctx, p); CGContextSetFillColorWithColor(ctx, CGXHex(0x1b2b24).CGColor); CGContextFillPath(ctx);
+            CGContextAddPath(ctx, p); CGContextSetStrokeColorWithColor(ctx, CGXHex(0x10241b).CGColor); CGContextSetLineWidth(ctx, 1); CGContextStrokePath(ctx);
+            CGPathRelease(p);
+        }]];
+        [self addSubview:_box];
+        // The header with the box's top corners and border; its top highlight stays under the
+        // border (row 0), where the clipped layer kept it.
+        _head = [[UIImageView alloc] initWithImage:[CGXTheme imageForKey:@"term-head-rounded" size:CGSizeMake(17, 27) capInsets:UIEdgeInsetsMake(0, 8, 0, 8) drawing:^(CGContextRef ctx, CGRect r) {
+            CGPathRef outline = CGXCreateRoundedRectPath(CGRectMake(.5, .5, r.size.width - 1, r.size.height + 10), 6.5);
+            CGPathRef clip = CGXCreateRoundedRectPath(CGRectMake(0, 0, r.size.width, r.size.height + 10), 7);
+            CGContextSaveGState(ctx);
+            CGContextAddPath(ctx, clip); CGContextClip(ctx);
             CGXDrawVerticalGradient(ctx, CGRectMake(0, 0, r.size.width, 26), [NSArray arrayWithObjects:CGXHex(0x3a5045), CGXHex(0x26392f), nil], nil);
             CGContextSetFillColorWithColor(ctx, CGXHex(0x0c1a13).CGColor); CGContextFillRect(ctx, CGRectMake(0, 26, r.size.width, 1));
             CGContextSetFillColorWithColor(ctx, CGXHexA(0xffffff, .08).CGColor); CGContextFillRect(ctx, CGRectMake(0, 0, r.size.width, 1));
+            CGContextRestoreGState(ctx);
+            CGContextAddPath(ctx, outline); CGContextSetStrokeColorWithColor(ctx, CGXHex(0x10241b).CGColor); CGContextSetLineWidth(ctx, 1); CGContextStrokePath(ctx);
+            CGPathRelease(outline); CGPathRelease(clip);
         }]];
         [self addSubview:_head];
         _title = [[UILabel alloc] initWithFrame:CGRectZero]; _title.backgroundColor = [UIColor clearColor];
@@ -61,7 +79,12 @@ static UIImage *CGXStopImage(BOOL pressed) {
         [_stop addTarget:self action:@selector(tapStop) forControlEvents:UIControlEventTouchUpInside];
         [self addSubview:_stop];
         _body = [[UIButton buttonWithType:UIButtonTypeCustom] retain];
-        [_body setBackgroundImage:[CGXTheme imageForKey:@"cx-term-hl" size:CGSizeMake(4, 4) capInsets:UIEdgeInsetsMake(1, 1, 1, 1) drawing:^(CGContextRef ctx, CGRect r) { CGContextSetFillColorWithColor(ctx, CGXHex(0x23382e).CGColor); CGContextFillRect(ctx, r); }] forState:UIControlStateHighlighted];
+        // The body sits inside the 1-pt border; its highlight keeps the box's inner bottom corners (6 pt).
+        [_body setBackgroundImage:[CGXTheme imageForKey:@"cx-term-hl-rounded" size:CGSizeMake(15, 15) capInsets:UIEdgeInsetsMake(7, 7, 7, 7) drawing:^(CGContextRef ctx, CGRect r) {
+            CGPathRef p = CGXCreateRoundedRectPath(CGRectMake(0, -10, r.size.width, r.size.height + 10), 6);
+            CGContextAddPath(ctx, p); CGContextSetFillColorWithColor(ctx, CGXHex(0x23382e).CGColor); CGContextFillPath(ctx);
+            CGPathRelease(p);
+        }] forState:UIControlStateHighlighted];
         [_body addTarget:self action:@selector(toggle) forControlEvents:UIControlEventTouchUpInside];
         _body.isAccessibilityElement = YES; _body.accessibilityTraits = UIAccessibilityTraitButton | UIAccessibilityTraitStaticText;
         [self addSubview:_body];
@@ -71,7 +94,7 @@ static UIImage *CGXStopImage(BOOL pressed) {
     }
     return self;
 }
-- (void)dealloc { _dying = YES; [_command release]; [_outputLines release]; [_head release]; [_title release]; [_status release]; [_lamp release]; [_stop release]; [_body release]; [_text release]; [super dealloc]; }
+- (void)dealloc { _dying = YES; [_command release]; [_outputLines release]; [_box release]; [_head release]; [_title release]; [_status release]; [_lamp release]; [_stop release]; [_body release]; [_text release]; [super dealloc]; }
 
 - (NSArray *)shownLines {
     if (!_expanded) return [NSArray array];
@@ -160,14 +183,15 @@ static UIImage *CGXStopImage(BOOL pressed) {
     if (_dying) return;
     CGFloat w = self.bounds.size.width, sx = w - 8;
     [self fitWidth:w];
+    _box.frame = self.bounds;
     _head.frame = CGRectMake(0, 0, w, CGX_TERM_HEAD);
     if (!_stop.hidden) { CGFloat bw = MAX(44, [_stop.currentTitle sizeWithFont:_stop.titleLabel.font].width + 16); _stop.frame = CGRectMake(w - 6 - bw, 4, bw, 19); sx = w - 6 - bw - 8; }
     CGFloat stw = [_status.text sizeWithFont:_status.font].width;
     _status.frame = CGRectMake(sx - stw, 0, stw, 26);
     _lamp.center = CGPointMake(sx - stw - 8, 13.5);
     _title.frame = CGRectMake(8, 0, MAX(0, sx - stw - 20 - 8), 26);
-    _body.frame = CGRectMake(0, CGX_TERM_HEAD, w, self.bounds.size.height - CGX_TERM_HEAD);
-    _text.frame = CGRectMake(10, 8, w - 20, ceil([_text heightForWidth:w - 20]));
+    _body.frame = CGRectMake(1, CGX_TERM_HEAD, MAX(0, w - 2), MAX(0, self.bounds.size.height - CGX_TERM_HEAD - 1)); // inside the border
+    _text.frame = CGRectMake(9, 8, w - 20, ceil([_text heightForWidth:w - 20]));
 }
 
 - (void)tapStop { if ([_delegate respondsToSelector:@selector(terminalPartDidTapStop:)]) [_delegate terminalPartDidTapStop:self]; }

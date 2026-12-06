@@ -16,6 +16,14 @@ typedef enum {
 
 typedef enum { CGXBubbleGreen = 0, CGXBubbleGraphite } CGXBubbleTint;
 
+// Attachment pictures decoded off the main thread: the app marks a CGXComposerAttachment whose
+// picture is still decoding with a key (image nil); the bubble shows the empty print and swaps in
+// the picture when the app posts CGXAttachmentThumbnailDidLoadNotification (object: the key,
+// userInfo @"image": the UIImage) while it still shows that attachment.
+extern NSString *const CGXAttachmentThumbnailDidLoadNotification;
+void CGXAttachmentSetPendingThumbnail(id attachment, NSString *key);
+NSString *CGXAttachmentPendingThumbnail(id attachment);
+
 @class CGXUserMessageView;
 @protocol CGXUserMessageViewDelegate <NSObject>
 @optional

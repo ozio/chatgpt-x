@@ -45,6 +45,15 @@ CGXAssetDataReader (^CGXImagePreviewCopyResolverForFixture(void))(NSString *asse
 NSData *CGXImagePreviewReadData(NSString *assetId);
 // Pure local cache read; caller owns the bounded image. Never downloads.
 CGImageRef CGXImagePreviewLocalThumbnail(NSString *identifier) CF_RETURNS_RETAINED;
+// Main thread. CGXImagePreviewLocalThumbnail with a memory cache: the current resolver must bind
+// the identifier on every call (no binding → NULL, cached or not); the cache only spares the read,
+// SHA-256 check and decode of bytes already verified for this resolver (dropped when it changes).
+// wait NO: a miss is read and decoded here. wait YES: a miss with a bound copy returns NULL,
+// sets *pending and decodes on a worker; CGXImagePreviewLocalThumbnailDidLoadNotification
+// (object: the identifier; userInfo @"image": the CGImage, absent when the read failed) follows on
+// the main thread. A failed read is not tried again for 30 s.
+CGImageRef CGXImagePreviewCachedLocalThumbnail(NSString *identifier, BOOL wait, BOOL *pending) CF_RETURNS_RETAINED;
+extern NSString *const CGXImagePreviewLocalThumbnailDidLoadNotification;
 // Bounded decode: PNG/JPEG only, at most 8 MB and 24 Mpx in, longest side <= maxPixels out.
 CGImageRef CGXImagePreviewCreateThumbnail(NSData *data, NSUInteger maxPixels) CF_RETURNS_RETAINED;
 #ifdef __cplusplus

@@ -220,10 +220,19 @@ static CGXFileBand CGXFileBandForKind(CGXFileKind k) {
             (void)ctx; (void)r; [CGXFileIcon drawPolaroidInCanvas:size photo:nil tilt:degrees failed:failed];
         }];
     }
+    // A print of a photo is cached per picture (its CGImage, which the entry keeps alive, so the
+    // address cannot be reused while cached), size, tilt and failed state: chat cells ask for the
+    // same print at every configure.
+    static NSCache *prints;
+    if (!prints) { prints = [[NSCache alloc] init]; prints.countLimit = 48; }
+    NSString *key = [NSString stringWithFormat:@"%p-%g-%d-%gx%g-%g-%d", (void *)photo.CGImage, photo.scale, (int)photo.imageOrientation, size.width, size.height, degrees, failed ? 1 : 0];
+    NSArray *hit = photo.CGImage ? [prints objectForKey:key] : nil;
+    if (hit && [[hit objectAtIndex:0] CGImage] == photo.CGImage) return [hit objectAtIndex:1];
     UIGraphicsBeginImageContextWithOptions(size, NO, 0);
     [self drawPolaroidInCanvas:size photo:photo tilt:degrees failed:failed];
     UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
     UIGraphicsEndImageContext();
+    if (img && photo.CGImage) [prints setObject:[NSArray arrayWithObjects:photo, img, nil] forKey:key];
     return img;
 }
 

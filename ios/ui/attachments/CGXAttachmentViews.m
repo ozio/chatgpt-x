@@ -5,10 +5,31 @@
 #import "../../chat/CGXChatUIState.h"
 #import "../../localization/CGXLocalization.h"
 #import "CGXComposerView.h"
+#import "CGXUserMessageView.h"
 
+// Cached per resolver (CGXImagePreviewCachedLocalThumbnail): the tray, the library and file cards
+// decode a picture once, here, as before; later calls reuse it.
 UIImage *CGXAttachmentLocalThumbnail(NSString *identifier) {
- CGImageRef cg=CGXImagePreviewLocalThumbnail(identifier);if(!cg)return nil;
+ CGImageRef cg=CGXImagePreviewCachedLocalThumbnail(identifier,NO,NULL);if(!cg)return nil;
  UIImage*image=[UIImage imageWithCGImage:cg];CGImageRelease(cg);return image;
+}
+// Sent bubbles are configured and measured on every scroll step: a picture that is not decoded yet
+// is decoded on a worker and the attachment is marked pending (CGXUserMessageView shows the empty
+// print, then the picture through CGXAttachmentThumbnailDidLoadNotification).
+static UIImage *BubbleThumbnail(NSString *identifier, BOOL *pending) {
+ static id observer;
+ if(!observer)observer=[[[NSNotificationCenter defaultCenter]addObserverForName:CGXImagePreviewLocalThumbnailDidLoadNotification object:nil queue:nil usingBlock:^(NSNotification*n){
+  CGImageRef cg=(CGImageRef)n.userInfo[@"image"];
+  [[NSNotificationCenter defaultCenter]postNotificationName:CGXAttachmentThumbnailDidLoadNotification object:n.object userInfo:cg?@{@"image":[UIImage imageWithCGImage:cg]}:nil];
+ }]retain];
+ CGImageRef cg=CGXImagePreviewCachedLocalThumbnail(identifier,YES,pending);if(!cg)return nil;
+ UIImage*image=[UIImage imageWithCGImage:cg];CGImageRelease(cg);return image;
+}
+static CGXComposerAttachment *BubbleImageAttachment(NSString *title, NSString *identifier) {
+ BOOL pending=NO;UIImage*local=BubbleThumbnail(identifier,&pending);
+ CGXComposerAttachment*a=[CGXComposerAttachment attachmentWithTitle:title glyph:@"photo" image:local];
+ if(pending)CGXAttachmentSetPendingThumbnail(a,identifier);
+ return a;
 }
 NSArray *CGXDraftTrayAttachments(NSArray *items) {
     NSMutableArray *out = [NSMutableArray array];
@@ -41,9 +62,9 @@ NSString *CGXDraftAttachmentStatus(NSDictionary *i) {
 
 NSArray *CGXMessageBubbleAttachments(NSDictionary *row) {
     NSMutableArray *out = [NSMutableArray array];
-    for (NSDictionary *a in row[@"attachments"]) [out addObject:[CGXComposerAttachment attachmentWithTitle:([a[@"name"] length] ? a[@"name"] : ([a[@"image"] boolValue] ? CGXL(@"Image") : CGXL(@"File"))) glyph:([a[@"image"] boolValue] ? @"photo" : @"file") image:([a[@"image"]boolValue]?CGXAttachmentLocalThumbnail(a[@"assetId"]):nil)]];
+    for (NSDictionary *a in row[@"attachments"]) [out addObject:[a[@"image"] boolValue] ? BubbleImageAttachment([a[@"name"] length] ? a[@"name"] : CGXL(@"Image"), a[@"assetId"]) : [CGXComposerAttachment attachmentWithTitle:([a[@"name"] length] ? a[@"name"] : CGXL(@"File")) glyph:@"file" image:nil]];
     if (out.count) return out;
-    for (NSDictionary *i in row[@"images"]) [out addObject:[CGXComposerAttachment attachmentWithTitle:CGXL(@"Image") glyph:@"photo" image:CGXAttachmentLocalThumbnail(i[@"fileId"])]];
+    for (NSDictionary *i in row[@"images"]) [out addObject:BubbleImageAttachment(CGXL(@"Image"), i[@"fileId"])];
     for (NSDictionary *f in row[@"files"]) [out addObject:[CGXComposerAttachment attachmentWithTitle:([f[@"name"] length] ? f[@"name"] : CGXL(@"File")) glyph:@"file" image:nil]];
     return out;
 }

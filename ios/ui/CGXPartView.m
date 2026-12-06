@@ -1,7 +1,7 @@
 #import "CGXPartView.h"
 #import "CGXTheme.h"
 
-@interface CGXPartView () { NSMutableArray *_roleLabels; }
+@interface CGXPartView () { NSMutableArray *_roleLabels; BOOL _drawsContent; }
 @end
 
 @implementation CGXPartView
@@ -25,6 +25,11 @@
         self.contentMode = UIViewContentModeRedraw;
         _fillTop = 0xfdfefd; _fillBottom = 0xf1f5f3;
         _roleLabels = [[NSMutableArray alloc] init];
+        // Only a part that draws its own content (hairlines, footers at laid-out positions) is
+        // redrawn on every layout; the plain box depends on the size (contentMode redraw), the fill
+        // setters and the appearance, so an image part's progress no longer redraws it.
+        IMP base = [CGXPartView instanceMethodForSelector:@selector(drawContent:)], baseDraw = [CGXPartView instanceMethodForSelector:@selector(drawRect:)];
+        _drawsContent = [self methodForSelector:@selector(drawContent:)] != base || [self methodForSelector:@selector(drawRect:)] != baseDraw;
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(applyAppearance) name:CGXThemeAppearanceDidChangeNotification object:nil];
     }
     return self;
@@ -51,7 +56,11 @@
 - (CGFloat)layoutForWidth:(CGFloat)width apply:(BOOL)apply { return 50; }
 - (CGFloat)heightForWidth:(CGFloat)width { return [self layoutForWidth:width apply:NO]; }
 - (CGSize)sizeThatFits:(CGSize)size { return CGSizeMake(size.width, [self heightForWidth:size.width]); }
-- (void)layoutSubviews { [super layoutSubviews]; [self layoutForWidth:self.bounds.size.width apply:YES]; [self setNeedsDisplay]; }
+- (void)layoutSubviews { [super layoutSubviews]; [self layoutForWidth:self.bounds.size.width apply:YES]; if (_drawsContent) [self setNeedsDisplay]; }
+- (void)setDashed:(BOOL)v { if (v == _dashed) return; _dashed = v; [self setNeedsDisplay]; }
+- (void)setPlainFill:(BOOL)v { if (v == _plainFill) return; _plainFill = v; [self setNeedsDisplay]; }
+- (void)setFillTop:(unsigned)v { if (v == _fillTop) return; _fillTop = v; [self setNeedsDisplay]; }
+- (void)setFillBottom:(unsigned)v { if (v == _fillBottom) return; _fillBottom = v; [self setNeedsDisplay]; }
 - (void)notifyHeightChange { [self setNeedsLayout]; if ([_delegate respondsToSelector:@selector(partViewDidChangeHeight:)]) [_delegate partViewDidChangeHeight:self]; }
 - (void)drawContent:(CGContextRef)ctx {}
 
