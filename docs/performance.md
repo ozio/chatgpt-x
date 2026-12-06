@@ -1,4 +1,4 @@
-# Chat and chat list performance (18 November 2026)
+# Chat and chat list performance (18 November, 6 December 2026)
 
 What was measured on the iPhone 5 (iPhone5,2, iOS 6.1.4, USB), what changed in
 the conversation screen and the side menu (chat list), what did not pay off, and
@@ -27,11 +27,107 @@ python3 scripts/perf.py --output /tmp/perf 'synth?count=200&tag=open' 'scroll?ta
 | `mem?warn=1` | Reports resident and malloc memory, then posts a memory warning and reports both again. |
 | `launch` | Reports launch milestones measured from process start. |
 | `receipt`, `receiptparts` | Time the `ChatUIState.json` receipt pass, in total and by module. |
+| `stream?chars=6000&rate=25&chunk=24&code=1&scroll=0` | Grows a local answer in the open chat as a stream would: `rate` events a second of `chunk` characters up to `chars`, with code blocks unless `code=0`. `scroll=1` scrolls away first (tracking mode), as a reader going back up would. Records frames as `scroll` does, plus the main-thread spans of each render under `samples` (`streamRender`, `r1buildRows`…`r6scroll`, `heightForRow`, `mdRebuild`, `inkPaint`). Nothing is sent. |
+| `recovery?files=10&kb=8&count=30` | Times `CGXChatRecoveryStore -save:` of a growing answer in a private scratch folder next to `files` other exchanges. |
 
 Resident memory comes from `task_info` and includes framework pages, so compare
 it only between runs of the same sequence. Live traffic for all rounds stayed
 small: one chat list read per round and five conversation reads in all, plus one
 bottom-refresh read. There were no rate limits or challenges.
+
+## Results: build 219 (before) → build 223 (after), 6 December 2026
+
+The same iPhone 5 and the same probe commands; only local, synthetic content (no
+requests). Raw JSON: `.artifacts/perf-20261206/{before,after1,final}`; build 224
+(`final`, with the API changes too) repeated the chat and chat list rows within
+noise (long stream 49.5 fps, render p50 24 ms). All are
+`CGX_PERF_PROBE=1` builds, which write the dev receipt; a release build has none.
+
+| Measure | Before (219) | After (223) |
+|---|---|---|
+| Streaming a 6,000-character answer with code, 25 events/s | **21 fps**, 65 % frames dropped; one render p50 / p90 / max 178 / 289 / 312 ms | **49 fps**, 17.6 % dropped; 24 / 30 / 100 ms |
+| Streaming 1,500 characters of plain text | 39 fps, 35 % dropped; render p50 67 ms | 53 fps, 11.9 % dropped; 20 ms |
+| Streaming while scrolled away (tracking mode) | 59.5 fps, 0.9 % | 58.2 fps, 3 % (the one catch-up render when the scroll ends) |
+| Scrolling the synthetic 200-message chat (tracking) | 1.3 % dropped, 5 long frames | 0.1 %, none |
+| Opening it: first render / idle | 391 / 548 ms | 358 / 456 ms |
+| Recovery snapshot of a growing answer (main thread) | 22.7 ms per save, on every `messageSnapshot` | 3.2 ms per save, at most once a second and off the main thread |
+| Chat list rebuild, 300 chats | 30.7 ms after every change | 8.4 ms, only while the list can be seen |
+| Chat list scroll, 300 chats | 0 % | 0 % |
+| Receipt pass | 32 ms, once a second and on every UI change | 32 ms, once a second and coalesced; **none in release builds** |
+
+Where the streaming time went (build 219, per render of the long answer): the
+table's `beginUpdates`/`endUpdates` asked for the streaming row's height, which
+re-parsed the whole Markdown (about 50 ms) and measured every label again; the
+rest of `render:` was about 12 ms.
+
+## What changed on 6 December
+
+Streaming (the chat screen):
+
+- **`CGXMarkdownView`** keeps the blocks before the changed tail when the new
+  Markdown extends the old one (each block remembers its source lines), so a
+  stream tick parses and builds only the last paragraph or two. Label frames are
+  stored per width, so measuring and laying out no longer run the text system
+  twice; a table at the same width keeps its layout and grid. The cursor blink
+  repaints without invalidating heights. Hot regular expressions are compiled
+  once (`CGXCachedRegex`).
+- **Ink fade** (`CGXInkFade`): 8 alpha steps and at most 20 repaints a second,
+  skipped when no step changed (was 30 a second, each a full relayout of the
+  paragraph).
+- **`CGXChatConversationController`**: a card configured in `render:` is not
+  configured again when the table asks for its height in `endUpdates`; a
+  streaming row skips the height key; the status poll redraws only when the
+  phase or thinking steps change; the composer's `+` check stops at the first
+  available item; part views (placeholders, file cards) are kept per message;
+  favicon updates are applied once per run-loop pass.
+- **`CGXAnswerCardView`**: reasoning step labels are rebuilt only when they
+  change; plain-text mode converts and measures its text once per text.
+- **Favicons**: disk lookups and decoding happen off the main thread, a miss is
+  remembered, and downloads are written to disk on their own queue.
+- **Downloads** report progress in 2 % steps (each step re-renders the chat).
+
+Background and API:
+
+- **Recovery** (`CGXChatRecoveryStore`, `CGXChatNativeProvider`): one serial
+  queue; a growing answer is saved at most once a second with `-saveLater:`,
+  rewriting its own file without scanning the folder or syncing the directory
+  (the file is still fsync'd before the rename). The first save, dispatch and the
+  final save stay synchronous; a pending save is flushed when the app goes to the
+  background or terminates, and a failed background write fails the send as a
+  failed synchronous one did.
+- **Receipt** (`Documents/ChatUIState.json`): compiled only into tooling builds
+  (`CGX_DEV_RECEIPT`, off with `build-chat.py --release`), and UI changes write it
+  once 0.3 s later instead of at once.
+- **API event path**: `CGXAPIJSONSnapshot` builds the immutable copy directly
+  (no JSON write and re-parse) and remembers the length of what it made, so
+  snapshotting it again is free; the stream decoder copies only the patched
+  path instead of the whole state per delta (800 deltas: 148 → 49 ms on a Mac).
+- **Operation journal**: entry counts and sizes are kept instead of scanning the
+  folder on every write; completed records older than 30 days are pruned in the
+  background past 2,048 entries.
+- **Cookies**: a change to `__cf_bm` or `_cfuvid` alone is written to the Keychain
+  within 30 s (or on background/terminate), not on every response.
+
+Other screens (not measured on the device yet; checked in the kit gallery):
+
+- Chat list: the animated diff moves only rows whose order changed, reconfigures
+  only rows that look different, waits until the menu has settled, and a closed
+  menu is rebuilt when it opens; search folds titles once and filters 0.15 s
+  after typing stops.
+- Codex: the model no longer re-posts a change for stream events that change
+  nothing in it, hands out one cached copy of its data, and the task screen keeps
+  row heights; section screens render once per run-loop pass and not while hidden.
+- Voice: the orb's glow is two pre-drawn images instead of an animated layer
+  shadow; one refresh per batch of changes; the poll timer waits while scrolling.
+- Kit: photo thumbnails in sent bubbles decode in the background and are cached;
+  image parts draw their own rounded corners instead of clipping (no offscreen
+  pass) and big pictures are scaled down off the main thread; the terminal and
+  progress bar avoid clipping masks; the composer caches its text height; the send lamp pulses only while visible;
+  visual answers cache their measurements; glyph and favicon composites are cached.
+
+Not changed: send preparation still polls the sentinel page with a synchronous
+`stringByEvaluatingJavaScriptFromString` every 0.15 s (iOS 6's UIWebView has no
+asynchronous call); measuring its effect needs live sends.
 
 ## Results: build 78 (before) → build 82 (after, same probe)
 
