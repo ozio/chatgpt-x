@@ -26,6 +26,9 @@ ROOTS = R / 'third-party/mbedtls/system-public-roots.pem'
 SSH_DIR = DEPS / 'libssh2'
 SSH_SOURCE = SSH_DIR / 'libssh2-1.11.1'
 SSH_BUILD = SSH_DIR / 'build.json'
+MD4C_DIR = DEPS / 'md4c'
+MD4C_SOURCE = MD4C_DIR / 'md4c-release-0.5.2'
+MD4C_BUILD = MD4C_DIR / 'build.json'
 VOICE_DIR = DEPS / 'voice'
 VOICE_BUILD = VOICE_DIR / 'armv7/build.json'
 VOICE_NOTICES = VOICE_DIR / 'THIRD_PARTY_NOTICES.txt'
@@ -153,6 +156,9 @@ STEPS = [
     dict(name='libssh2', what='libssh2 1.11.1 on Mbed TLS, armv7', run=lambda: _run_script(R / 'third-party/libssh2/build.py'),
          recipe=['third-party/libssh2/build.py'], pins=['libssh2'], after=['mbedtls'],
          outputs=lambda: {'build.json': SSH_BUILD, 'libssh2.a': SSH_DIR / 'armv7/src/libssh2.a'}),
+    dict(name='md4c', what='md4c 0.5.2 Markdown parser, host and armv7 archives', run=lambda: _run_script(R / 'third-party/md4c/build.py'),
+         recipe=['third-party/md4c/build.py'], pins=['md4c'],
+         outputs=lambda: {'build.json': MD4C_BUILD, 'libmd4c-armv7.a': MD4C_DIR / 'libmd4c-armv7.a', 'libmd4c-host.a': MD4C_DIR / 'libmd4c-host.a'}),
     dict(name='voice', what='realtime voice: libpeer, libsrtp, usrsctp, Opus, private Mbed TLS', run=lambda: _run_script(R / 'third-party/voice/build.py', '--target', 'armv7'),
          recipe=['third-party/voice/build.py', 'third-party/voice/mbed-voice.h', 'third-party/voice/clock.c',
                  'ios/voice/CGXVoicePeer.c', 'ios/voice/CGXVoicePacket.c', 'ios/voice/CGXVoicePCM.c',

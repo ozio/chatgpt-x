@@ -19,6 +19,6 @@ ChatGPTXKit_FILES := main.m $(CGXKIT_FILES)
 ChatGPTXKit_FRAMEWORKS := $(CGXKIT_FRAMEWORKS)
 ChatGPTXKit_USE_MODULES := 0
 ChatGPTXKit_CFLAGS := $(CGXKIT_CFLAGS) -Wall -Werror -Wno-unused-function
-ChatGPTXKit_LDFLAGS := -fuse-ld=$(THEOS_LEGACY_PREFIX)/bin/arm-apple-darwin11-ld -mlinker-version=450 -Wl,-no_data_const -Wl,-no_fixup_chains -Wl,-sdk_version,6.1
+ChatGPTXKit_LDFLAGS := $(CGXKIT_LDFLAGS) -fuse-ld=$(THEOS_LEGACY_PREFIX)/bin/arm-apple-darwin11-ld -mlinker-version=450 -Wl,-no_data_const -Wl,-no_fixup_chains -Wl,-sdk_version,6.1
 ChatGPTXKit_RESOURCE_DIRS := Resources $(CGXKIT_RESOURCE_DIRS)
 include $(THEOS_MAKE_PATH)/application.mk

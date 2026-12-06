@@ -1,0 +1,150 @@
+[
+ {
+  "name": "python",
+  "language": "py",
+  "code": [
+   "def area(r):",
+   "    \"\"\"Circle \"area\".\"\"\"",
+   "    return 3.14 * r ** 2  # pi r²",
+   "print(f'{area(2)}')"
+  ],
+  "tokens": [
+   "kw:def",
+   "str:\"\"\"Circle \"area\".\"\"\"",
+   "kw:return",
+   "num:3.14",
+   "num:2",
+   "com:# pi r²",
+   "kw:print",
+   "str:'{area(2)}'"
+  ]
+ },
+ {
+  "name": "javascript",
+  "language": "tsx",
+  "code": [
+   "const total = items.reduce((a, b) => a + b, 0); // sum",
+   "let s = `line ${total}",
+   "next`; /* done */"
+  ],
+  "tokens": [
+   "kw:const",
+   "num:0",
+   "com:// sum",
+   "kw:let",
+   "str:`line ${total}\nnext`",
+   "com:/* done */"
+  ]
+ },
+ {
+  "name": "objc",
+  "language": "objective-c",
+  "code": [
+   "#import <UIKit/UIKit.h>",
+   "@interface Pad : NSObject",
+   "@property (nonatomic, copy) NSString *name; // \"x\"",
+   "@end"
+  ],
+  "tokens": [
+   "kw:#import",
+   "type:UIKit",
+   "type:UIKit",
+   "kw:@interface",
+   "type:Pad",
+   "type:NSObject",
+   "kw:@property",
+   "kw:nonatomic",
+   "kw:copy",
+   "type:NSString",
+   "com:// \"x\"",
+   "kw:@end"
+  ]
+ },
+ {
+  "name": "bash",
+  "language": "sh",
+  "code": [
+   "echo $# \"args\" # count",
+   "curl https://example.com/#top"
+  ],
+  "tokens": [
+   "kw:echo",
+   "str:\"args\"",
+   "com:# count"
+  ]
+ },
+ {
+  "name": "sql",
+  "language": "SQL",
+  "code": [
+   "SELECT name, COUNT(*) FROM users -- all",
+   "WHERE age > 18 AND city = 'Kazan';"
+  ],
+  "tokens": [
+   "kw:SELECT",
+   "kw:COUNT",
+   "kw:FROM",
+   "com:-- all",
+   "kw:WHERE",
+   "num:18",
+   "kw:AND",
+   "str:'Kazan'"
+  ]
+ },
+ {
+  "name": "html",
+  "language": "html",
+  "code": [
+   "<!-- note --><a href=\"https://x.y\">it's \"text\"</a>"
+  ],
+  "tokens": [
+   "com:<!-- note -->",
+   "tag:<a",
+   "str:\"https://x.y\"",
+   "tag:>",
+   "tag:</a",
+   "tag:>"
+  ]
+ },
+ {
+  "name": "json",
+  "language": "json",
+  "code": [
+   "{\"a\": [1, 2.5, true, null], \"b\": \"x\\\"y\"}"
+  ],
+  "tokens": [
+   "str:\"a\"",
+   "num:1",
+   "num:2.5",
+   "kw:true",
+   "kw:null",
+   "str:\"b\"",
+   "str:\"x\\\"y\""
+  ]
+ },
+ {
+  "name": "unknown",
+  "language": "",
+  "code": [
+   "int main() { return 0x1F; } // ok"
+  ],
+  "tokens": [
+   "kw:int",
+   "kw:return",
+   "num:0x1F",
+   "com:// ok"
+  ]
+ },
+ {
+  "name": "unterminated",
+  "language": "python",
+  "code": [
+   "s = 'open string",
+   "x = 1"
+  ],
+  "tokens": [
+   "str:'open string",
+   "num:1"
+  ]
+ }
+]

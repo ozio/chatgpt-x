@@ -25,7 +25,12 @@ def build(output=None):
     src = out / 'src'
     shutil.copytree(R / 'ios', src, ignore=shutil.ignore_patterns('.theos', '*.o', '.stamp', 'packages'))
     project = src / 'ui/gallery-app'
-    env = dict(os.environ, THEOS=os.environ.get('THEOS', str(Path.home() / 'theos')))
+    sys.path.insert(0, str(R / 'scripts'))
+    import deps
+    deps.require('md4c')
+    md4c = json.loads(deps.MD4C_BUILD.read_text())
+    env = dict(os.environ, THEOS=os.environ.get('THEOS', str(Path.home() / 'theos')),
+               CGX_MD4C_INCLUDE=md4c['include'], CGX_MD4C_ARCHIVE=md4c['armv7Archive']['path'])
     with (out / 'build.log').open('w') as log:
         result = subprocess.run(['gmake', 'clean', 'stage', 'messages=yes'], cwd=project, env=env,
                                 stdout=log, stderr=subprocess.STDOUT)

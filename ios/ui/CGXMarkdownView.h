@@ -1,16 +1,22 @@
-// CGXMarkdownView — answer body as native views (app.css .md): paragraphs with
-// bold/italic/inline code/links, ## and ### headings, bullet and numbered lists,
-// quotes, thematic rules, tables and fenced code (CGXCodeBlockView). Text size follows CGXTheme;
-// colours follow the appearance. Use +plainTextFromMarkdown: for plain text.
+// CGXMarkdownView — answer body as native views (app.css .md), laid out from the Markdown
+// tree (CGXMarkdownDocument, CommonMark with GFM tables, task lists, strikethrough and
+// autolinks): paragraphs with bold, italic, struck, inline code, links and source pills;
+// headings; nested quotes and lists (any start number, task check marks); rules; tables
+// with column alignment that scroll sideways; fenced code (CGXCodeBlockView, SVG drawn);
+// formulas; pictures. Text size follows CGXTheme; colours follow the appearance.
 #import <UIKit/UIKit.h>
 #import "CGXCodeBlockView.h"
 @class CGXMarkdownView;
 @protocol CGXMarkdownViewDelegate <NSObject>
 @optional
-// A link was tapped. A tap on a paragraph/list item/cell with one link selects it;
-// with several, the view first asks which one (action sheet). Validate the URL
-// before opening it; the view only accepts http, https and mailto.
+// A link was tapped: the link under the finger; a tap beside the links of a paragraph
+// with several asks which one (action sheet). Validate the URL before opening it; the
+// view only accepts http, https and mailto, and cgxcite:N for the source pills that
+// CGXContentResolveAnswer writes (N is its citation group).
 - (void)markdownView:(CGXMarkdownView *)view didSelectLinkURL:(NSURL *)url title:(NSString *)title;
+// A picture was tapped (one that is not itself a link): show it in the image viewer.
+// `fullURL` is the full-size picture when there is one (load it with the same loader).
+- (void)markdownView:(CGXMarkdownView *)view didSelectImage:(UIImage *)image fullURL:(NSURL *)fullURL title:(NSString *)title;
 @end
 
 // LaTeX as readable text (fractions as (a)/(b), Greek letters, ×, ≤, ², \\text{…}):
@@ -23,6 +29,11 @@ NSString *CGXMathReadableText(NSString *tex);
 @interface CGXMarkdownView : UIView
 @property (nonatomic, copy) NSString *markdown;
 @property (nonatomic, copy) NSSet *citationURLs; // source links use compact site labels
+// The pictures of the answer's content references, for ![](cgx-picture:N) in the text
+// (CGXContentResolveAnswer): {layout: carousel / bento / full_width / inline, images:
+// [{thumb, full, page, title, attribution, width, height}]}. Loaded with
+// +[CGXVisualAnswerView imageLoader]; without a loader they show their placeholder.
+@property (nonatomic, copy) NSArray *pictures;
 @property (nonatomic, assign) BOOL copyCodeEnabled;   // "Copy" in code headers
 @property (nonatomic, assign) BOOL showsCursor;       // streaming: ▌ after the last text
 @property (nonatomic, assign) BOOL cursorOn;          // blink phase (cheap: recolours one label)
@@ -31,9 +42,10 @@ NSString *CGXMathReadableText(NSString *tex);
 @property (nonatomic, readonly) NSArray *links; // NSDictionary {title, url} in reading order
 - (CGFloat)heightForWidth:(CGFloat)width;
 - (void)reload; // re-render after text size or appearance changes
-// Markers removed, as the prototype's plain-text renderer (S.plain).
+// Markers removed, links by their label (the prototype's plain-text renderer, S.plain).
 + (NSString *)plainTextFromMarkdown:(NSString *)markdown;
-// Readable text for Copy: no Markdown markers, code kept verbatim, links as
-// "title (url)", list bullets "•", table cells separated by tabs.
+// Readable text for Copy and VoiceOver (CGXMarkdownDocumentReadableText): no Markdown
+// markers, code kept verbatim, links as "title (url)", source pills by their label,
+// list items with "•" or their number, table cells separated by tabs, math as TeX.
 + (NSString *)readableTextFromMarkdown:(NSString *)markdown;
 @end

@@ -2814,5 +2814,53 @@ plt.title("Выручка, млн ₽")</string>
 	<string>Казань с реки и с кремлёвских стен.</string>
 	<key>Pictures in an answer come from its image search results: a rounded frame shows the thumbnail and opens the picture when touched. A picture that cannot be loaded leaves its frame with a mark.</key>
 	<string>Картинки в ответе берутся из результатов поиска изображений: в скруглённой рамке видна миниатюра, касание открывает картинку. Если картинку загрузить не удалось, в рамке остаётся значок.</string>
+	<key>Tasks, nested quotes, aligned columns</key>
+	<string>Задачи, вложенные цитаты, выравнивание столбцов</string>
+	<key>Book the hotel</key>
+	<string>Забронировать отель</string>
+	<key>Buy tickets</key>
+	<string>Купить билеты</string>
+	<key>the train back</key>
+	<string>поезд обратно</string>
+	<key>Plan B:</key>
+	<string>План Б:</string>
+	<key>if it rains, the museums.</key>
+	<string>если пойдёт дождь — музеи.</string>
+	<key>Day</key>
+	<string>День</string>
+	<key>Steps</key>
+	<string>Шаги</string>
+	<key>Cost</key>
+	<string>Стоимость</string>
+	<key>Saturday</key>
+	<string>Суббота</string>
+	<key>Sunday</key>
+	<string>Воскресенье</string>
+	<key>Task items show a box or a check; a quote inside a quote gets a second bar; columns follow the table's :--- alignment, and \| is a bar inside a cell. A ~~~ fence ends only at ~~~.</key>
+	<string>У задач — пустой квадрат или галочка; у цитаты внутри цитаты — вторая полоса; столбцы выравниваются по :--- таблицы, а \| — это черта внутри ячейки. Блок ~~~ закрывается только ~~~.</string>
+	<key>Sources and pictures</key>
+	<string>Источники и картинки</string>
+	<key>Kazan stands where the Kazanka meets the Volga</key>
+	<string>Казань стоит там, где Казанка впадает в Волгу</string>
+	<key>Its Kremlin is a World Heritage site</key>
+	<string>Её кремль — объект Всемирного наследия</string>
+	<key>The embankment at dusk</key>
+	<string>Набережная в сумерках</string>
+	<key>is a favourite walk.</key>
+	<string>— любимое место прогулок.</string>
+	<key>A source pill names the first site and how many more; a tap opens that group's sources. Search pictures sit where the answer puts them: a grid, one picture with its caption, a carousel that scrolls sideways. A picture that does not load keeps its place.</key>
+	<string>Плашка источника называет первый сайт и сколько ещё; касание открывает источники этой группы. Картинки поиска стоят там, где их поставил ответ: сеткой, одной картинкой с подписью или каруселью, которая листается вбок. Картинка, которая не загрузилась, сохраняет своё место.</string>
+	<key>Markdown pictures</key>
+	<string>Картинки Markdown</string>
+	<key>A picture over plain http is not loaded</key>
+	<string>Картинка по простому http не загружается</string>
+	<key>Pictures side by side share a row; a picture inside a link opens the link; one that cannot be shown keeps its description.</key>
+	<string>Картинки подряд встают в один ряд; картинка внутри ссылки открывает ссылку; та, что не показывается, оставляет своё описание.</string>
+	<key>Unchecked</key>
+	<string>Не отмечено</string>
+	<key>Empty cell</key>
+	<string>Пустая ячейка</string>
+	<key>Row %lu</key>
+	<string>Строка %lu</string>
 </dict>
 </plist>

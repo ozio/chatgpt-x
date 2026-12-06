@@ -11,7 +11,7 @@ CGXKIT_DIR ?= ../../ui
 CGXKIT_SOURCES := CGXTheme.m CGXGlyph.m CGXLampView.m CGXButton.m CGXTitleView.m CGXBannerView.m \
 	CGXUserMessageView.m CGXAnswerCardView.m CGXActionBar.m CGXPartPlaceholderView.m \
 	CGXComposerView.m CGXActivitySheet.m CGXRevealController.m CGXDrawerController.m \
-	CGXProgressView.m CGXHUD.m CGXCodeBlockView.m CGXMarkdownView.m CGXMarkdownText.m CGXInkFade.m CGXSVGView.m CGXChartView.m CGXVisualAnswerView.m CGXPartView.m CGXImagePartView.m \
+	CGXProgressView.m CGXHUD.m CGXCodeBlockView.m CGXCodeHighlight.m CGXMarkdownView.m CGXMarkdownDocument.m CGXMarkdownText.m CGXInkFade.m CGXSVGView.m CGXChartView.m CGXVisualAnswerView.m CGXPartView.m CGXImagePartView.m \
 	CGXChartPartView.m CGXTaskPartView.m CGXMailPartView.m CGXClarifyPartView.m CGXFilePartView.m \
 	CGXEmptyChatView.m CGXDictationView.m CGXTextStackView.m CGXTransition.m
 # Shell screens and small elements (second kit pass).
@@ -37,6 +37,12 @@ CGXKIT_SOURCES += CGXTaskCell.m CGXListHeaderView.m CGXEmptyStateView.m CGXCompo
 CGXKIT_SOURCES += CGXScrollToBottomButton.m CGXBottomRefreshView.m
 CGXKIT_FILES := $(addprefix $(CGXKIT_DIR)/,$(CGXKIT_SOURCES))
 CGXKIT_CFLAGS := -fno-objc-arc -fblocks -I$(THEOS_PROJECT_DIR)/$(CGXKIT_DIR)
+# md4c parses Markdown (CGXMarkdownDocument); `make deps` builds it. The app and gallery
+# builds pass its include folder and armv7 archive; by default both come from .artifacts.
+CGX_MD4C_INCLUDE ?= $(THEOS_PROJECT_DIR)/$(CGXKIT_DIR)/../../.artifacts/deps/md4c/md4c-release-0.5.2/src
+CGX_MD4C_ARCHIVE ?= $(THEOS_PROJECT_DIR)/$(CGXKIT_DIR)/../../.artifacts/deps/md4c/libmd4c-armv7.a
+CGXKIT_CFLAGS += -I$(CGX_MD4C_INCLUDE)
+CGXKIT_LDFLAGS := $(CGX_MD4C_ARCHIVE)
 CGXKIT_FRAMEWORKS := UIKit Foundation CoreGraphics CoreText
 CGXKIT_RESOURCE_DIRS := $(CGXKIT_DIR)/Resources
 ifeq ($(CGX_UI_GALLERY),1)

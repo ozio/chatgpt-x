@@ -40,7 +40,7 @@ ifeq ($(CGX_LEGACY_REALTIME_ABI),1)
 ChatGPTX_CFLAGS += -include $(THEOS_PROJECT_DIR)/../voice/CGXLegacyRealtimeABI.h
 endif
 ChatGPTX_CFLAGS += $(CGX_ASR_INCLUDE_FLAGS) -DCGX_ATTACHMENT_REAL_HTTP=1 -I$(CGX_CODEX_SSH_SOURCE)/include
-ChatGPTX_LDFLAGS := $(CGX_REALTIME_ARCHIVE) -fuse-ld=$(THEOS_LEGACY_PREFIX)/bin/arm-apple-darwin11-ld -mlinker-version=450 -Wl,-no_data_const -Wl,-no_fixup_chains -Wl,-sdk_version,6.1 $(CGX_CODEX_SSH_ARCHIVE) $(CGX_API_MBED_ARCHIVE) $(CGX_ASR_ARCHIVE)
+ChatGPTX_LDFLAGS := $(CGX_REALTIME_ARCHIVE) $(CGXKIT_LDFLAGS) -fuse-ld=$(THEOS_LEGACY_PREFIX)/bin/arm-apple-darwin11-ld -mlinker-version=450 -Wl,-no_data_const -Wl,-no_fixup_chains -Wl,-sdk_version,6.1 $(CGX_CODEX_SSH_ARCHIVE) $(CGX_API_MBED_ARCHIVE) $(CGX_ASR_ARCHIVE)
 ifeq ($(CGX_CHAT_ACCEPTANCE),1)
 ChatGPTX_FILES += ../../tests/stock-production/PhoneCycle.m ../../tests/codex-ui/PhoneFixture.m ../../tests/codex-pair/key-phone.m
 ChatGPTX_FILES += ../chat/CGXChatAcceptance.m ../../tests/operation-controls-device/PhoneFixture.m

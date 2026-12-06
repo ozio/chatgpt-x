@@ -150,6 +150,11 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
 - (void)setContinueAvailable:(BOOL)v { if (v == _continueAvailable) return; _continueAvailable = v; [self refresh]; }
 - (NSSet *)citationURLs { return _md.citationURLs; }
 - (void)setCitationURLs:(NSSet *)urls { _md.citationURLs = urls; }
+- (NSArray *)pictures { return _md.pictures; }
+- (void)setPictures:(NSArray *)p { _md.pictures = p; }
+- (void)markdownView:(CGXMarkdownView *)view didSelectImage:(UIImage *)image fullURL:(NSURL *)fullURL title:(NSString *)title {
+    if ([_delegate respondsToSelector:@selector(answerCard:didSelectImage:fullURL:title:)]) [_delegate answerCard:self didSelectImage:image fullURL:fullURL title:title];
+}
 - (void)setTextMode:(CGXAnswerTextMode)m { if (m == _textMode) return; _textMode = m; [self refresh]; }
 - (void)setCopyCodeEnabled:(BOOL)v { if (v == _copyCodeEnabled) return; _copyCodeEnabled = v; _md.copyCodeEnabled = v; }
 - (void)setCodeDelegate:(id<CGXCodeBlockViewDelegate>)d { _codeDelegate = d; _md.codeDelegate = d; }

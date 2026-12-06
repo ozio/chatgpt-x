@@ -1,0 +1,280 @@
+[
+ {
+  "name": "native-markdown",
+  "markdown": [
+   "\\*not em\\* and ## not a heading",
+   "## Heading",
+   "",
+   "1. one",
+   "   - nested",
+   "2. two",
+   "",
+   "![cat](https://example.com/cat.png)",
+   "",
+   "```python",
+   "print(\"\\(x\\)\")",
+   "x = 1"
+  ],
+  "tree": [
+   "(p \"*not em* and ## not a heading\")",
+   "(h2 \"Heading\")",
+   "(list 1. (li (p \"one\") (list - (li (p \"nested\")))) (li (p \"two\")))",
+   "(p (img \"https://example.com/cat.png\" \"cat\"))",
+   "(code \"python\" \"print(\\\"\\\\(x\\\\)\\\")\\nx = 1\")"
+  ],
+  "readable": [
+   "*not em* and ## not a heading",
+   "",
+   "Heading",
+   "",
+   "1. one",
+   "  • nested",
+   "2. two",
+   "",
+   "cat",
+   "",
+   "print(\"\\(x\\)\")",
+   "x = 1"
+  ]
+ },
+ {
+  "name": "quotes-lists-divider",
+  "markdown": [
+   "> > quote",
+   "",
+   "4. four",
+   "5. five",
+   "   - [ ] open",
+   "   - [x] done",
+   "",
+   "---",
+   "after"
+  ],
+  "tree": [
+   "(quote (quote (p \"quote\")))",
+   "(list 4. (li (p \"four\")) (li (p \"five\") (list - (li [ ] (p \"open\")) (li [x] (p \"done\")))))",
+   "(hr)",
+   "(p \"after\")"
+  ],
+  "readable": [
+   "quote",
+   "",
+   "4. four",
+   "5. five",
+   "  • ☐ open",
+   "  • ☑ done",
+   "",
+   "after"
+  ]
+ },
+ {
+  "name": "table",
+  "markdown": [
+   "| A | Left | Center | Right | E |",
+   "|---|:---|:---:|---:|---|",
+   "| A\\|B | [link](https://example.com) | c | 3 | |"
+  ],
+  "tree": [
+   "(table (tr (td th \"A\") (td th < \"Left\") (td th = \"Center\") (td th > \"Right\") (td th \"E\")) (tr (td \"A|B\") (td < (a \"https://example.com\" \"link\")) (td = \"c\") (td > \"3\") (td)))"
+  ],
+  "readable": [
+   "A\tLeft\tCenter\tRight\tE",
+   "A|B\tlink (https://example.com)\tc\t3"
+  ]
+ },
+ {
+  "name": "tilde-fence",
+  "markdown": [
+   "~~~~python",
+   "s = '```'   ",
+   "~~~",
+   "~~~~",
+   "after"
+  ],
+  "tree": [
+   "(code \"python\" \"s = '```'   \\n~~~\")",
+   "(p \"after\")"
+  ],
+  "readable": [
+   "s = '```'   ",
+   "~~~",
+   "",
+   "after"
+  ]
+ },
+ {
+  "name": "math",
+  "markdown": [
+   "Speed \\(v=\\frac{d}{t}\\).",
+   "",
+   "\\[x^2+y^2=r^2\\]",
+   "",
+   "Code `\\(x\\)` stays."
+  ],
+  "tree": [
+   "(p \"Speed \" (math \"v=\\\\frac{d}{t}\") \".\")",
+   "(math-block \"x^2+y^2=r^2\")",
+   "(p \"Code \" (code-span \"\\\\(x\\\\)\") \" stays.\")"
+  ],
+  "readable": [
+   "Speed \\(v=\\frac{d}{t}\\).",
+   "",
+   "\\[x^2+y^2=r^2\\]",
+   "",
+   "Code \\(x\\) stays."
+  ]
+ },
+ {
+  "name": "display-math-in-paragraph",
+  "markdown": [
+   "Before",
+   "$$a+b$$ after",
+   "end"
+  ],
+  "tree": [
+   "(p \"Before\")",
+   "(math-block \"a+b\")",
+   "(p \"after\" (soft) \"end\")"
+  ],
+  "readable": [
+   "Before",
+   "",
+   "\\[a+b\\]",
+   "",
+   "after end"
+  ]
+ },
+ {
+  "name": "service-math-markers",
+  "markdown": [
+   "Area $begin:math:text$\\pi r^2$end:math:text$ and",
+   "$begin:math:display$",
+   "E=mc^2",
+   "$end:math:display$"
+  ],
+  "tree": [
+   "(p \"Area \" (math \"\\\\pi r^2\") \" and\")",
+   "(math-block \"E=mc^2\")"
+  ],
+  "readable": [
+   "Area \\(\\pi r^2\\) and",
+   "",
+   "\\[E=mc^2\\]"
+  ]
+ },
+ {
+  "name": "open-display-math",
+  "markdown": [
+   "Text",
+   "",
+   "\\[",
+   "\\frac{1}{"
+  ],
+  "tree": [
+   "(p \"Text\")",
+   "(math-block open \"\\\\frac{1}{\")"
+  ],
+  "readable": [
+   "Text",
+   "",
+   "\\[\\frac{1}{\\]"
+  ]
+ },
+ {
+  "name": "dollar-is-text",
+  "markdown": [
+   "It costs $5 and $10."
+  ],
+  "tree": [
+   "(p \"It costs $5 and $10.\")"
+  ],
+  "readable": "It costs $5 and $10."
+ },
+ {
+  "name": "inline-formatting",
+  "markdown": [
+   "日本語の**太字**と [link](https://example.com) と `code` と _em_ ~~gone~~ www.example.com",
+   "line one  ",
+   "line two<br>three"
+  ],
+  "tree": [
+   "(p \"日本語の\" (strong \"太字\") \"と \" (a \"https://example.com\" \"link\") \" と \" (code-span \"code\") \" と \" (em \"em\") \" \" (del \"gone\") \" \" (a \"http://www.example.com\" \"www.example.com\") (soft) \"line one\" (br) \"line two\" (br) \"three\")"
+  ],
+  "readable": [
+   "日本語の太字と link (https://example.com) と code と em gone www.example.com line one",
+   "line two",
+   "three"
+  ]
+ },
+ {
+  "name": "entities-and-html",
+  "markdown": [
+   "&amp; &copy; &#169; &#x1F600; <span>x</span> H<sub>2</sub>O"
+  ],
+  "tree": [
+   "(p \"& © © 😀 <span>x</span> H2O\")"
+  ],
+  "readable": "& © © 😀 <span>x</span> H2O"
+ },
+ {
+  "name": "adjacent-images",
+  "markdown": [
+   "![a](https://example.com/a.png)![b](https://example.com/b.png)",
+   "",
+   "[![c](https://example.com/c.png)](https://example.com/page)",
+   "",
+   "![broken alt](nota-url)"
+  ],
+  "tree": [
+   "(p (img \"https://example.com/a.png\" \"a\") (img \"https://example.com/b.png\" \"b\"))",
+   "(p (a \"https://example.com/page\" (img \"https://example.com/c.png\" \"c\")))",
+   "(p (img \"nota-url\" \"broken alt\"))"
+  ],
+  "readable": [
+   "ab",
+   "",
+   "c (https://example.com/page)",
+   "",
+   "broken alt"
+  ]
+ },
+ {
+  "name": "unterminated-fence",
+  "markdown": [
+   "```",
+   "code \\[x\\] here"
+  ],
+  "tree": [
+   "(code \"\" \"code \\\\[x\\\\] here\")"
+  ],
+  "readable": "code \\[x\\] here"
+ },
+ {
+  "name": "fence-in-list",
+  "markdown": [
+   "- item",
+   "",
+   "  ```js",
+   "  let a = 1;",
+   "  ```"
+  ],
+  "tree": [
+   "(list - loose (li (p \"item\") (code \"js\" \"let a = 1;\")))"
+  ],
+  "readable": [
+   "• item",
+   "",
+   "  let a = 1;"
+  ]
+ },
+ {
+  "name": "citation-pill",
+  "markdown": [
+   "Fact [ example.com ](cgxcite:0) here."
+  ],
+  "tree": [
+   "(p \"Fact \" (a \"cgxcite:0\" \" example.com \") \" here.\")"
+  ],
+  "readable": "Fact example.com here."
+ }
+]

@@ -1,6 +1,6 @@
 // CGXCodeBlockView — fenced code in an answer (app.css .code): dark green panel,
 // uppercase language header with optional "Copy", monospaced body
-// that scrolls sideways, light keyword/string/comment highlighting.
+// that scrolls sideways, highlighted by language (CGXCodeHighlight).
 #import <UIKit/UIKit.h>
 
 @class CGXCodeBlockView;
@@ -21,5 +21,5 @@
 @property (nonatomic, assign) NSInteger blockIndex;
 @property (nonatomic, assign) id<CGXCodeBlockViewDelegate> delegate;
 - (CGFloat)heightForWidth:(CGFloat)width;
-+ (UIFont *)codeFont; // Menlo when present, Courier on iOS 6
++ (UIFont *)codeFont; // Menlo when present, Courier on iOS 6; scaled with the text size
 @end

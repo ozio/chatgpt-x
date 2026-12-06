@@ -1,24 +1,29 @@
 #import "CGXMarkdownView.h"
+#import "CGXMarkdownDocument.h"
 #import "CGXInkFade.h"
 #import "CGXMarkdownText.h"
 #import "CGXTheme.h"
 #import "CGXTextStackView.h"
 #import "CGXSVGView.h"
+#import "CGXVisualAnswerView.h"
+#import <CoreText/CoreText.h>
 #import <QuartzCore/QuartzCore.h> // headers only (layer messages), no QuartzCore link
 
 static NSString *const CGXMDLinkAttribute = @"CGXMDLink";
 
-static NSURL *CGXMDSafeURL(NSString *raw) {
+static NSURL *CGXMDSafeURL(NSString *raw, BOOL imagesOnly) {
     NSString *t = [raw stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     if (!t.length || t.length > 2048) return nil;
     NSURL *u = [NSURL URLWithString:t];
     NSString *scheme = [u.scheme lowercaseString];
+    if (imagesOnly) return [scheme isEqualToString:@"https"] && u.host.length ? u : nil;
+    if ([scheme isEqualToString:@"cgxcite"]) return u; // a source pill (CGXContentResolveAnswer)
     if (![scheme isEqualToString:@"http"] && ![scheme isEqualToString:@"https"] && ![scheme isEqualToString:@"mailto"]) return nil;
     if (![scheme isEqualToString:@"mailto"] && !u.host.length) return nil;
     return u;
 }
 
-typedef enum { CGXMDPara, CGXMDHeading2, CGXMDHeading3, CGXMDList, CGXMDQuote, CGXMDTable, CGXMDCode, CGXMDRule, CGXMDFigure } CGXMDKind;
+typedef enum { CGXMDPara, CGXMDHeading2, CGXMDHeading3, CGXMDTable, CGXMDCode, CGXMDRule, CGXMDFigure, CGXMDMathBlock, CGXMDPictures } CGXMDKind;
 
 #pragma mark - Inline
 
@@ -27,24 +32,20 @@ static NSDictionary *CGXMDBase(UIFont *font, UIColor *color, CGFloat lineHeight)
     ps.minimumLineHeight = lineHeight; ps.maximumLineHeight = lineHeight;
     return [NSDictionary dictionaryWithObjectsAndKeys:font, NSFontAttributeName, color, NSForegroundColorAttributeName, ps, NSParagraphStyleAttributeName, nil];
 }
-
-// "# " … "###### ": the level, or 0 for any other line.
-static NSUInteger CGXMDHeadingLevel(NSString *l) {
-    NSUInteger n = 0;
-    while (n < l.length && n < 7 && [l characterAtIndex:n] == '#') n++;
-    return n >= 1 && n <= 6 && n < l.length && [l characterAtIndex:n] == ' ' ? n : 0;
+static NSDictionary *CGXMDAligned(NSDictionary *base, NSTextAlignment alignment) {
+    if (alignment == NSTextAlignmentLeft) return base;
+    NSMutableParagraphStyle *ps = [[[base objectForKey:NSParagraphStyleAttributeName] mutableCopy] autorelease];
+    ps.alignment = alignment;
+    NSMutableDictionary *a = [[base mutableCopy] autorelease]; [a setObject:ps forKey:NSParagraphStyleAttributeName];
+    return a;
 }
 
-// `code`, **bold**, *italic*, ~~struck~~, [text](url)
-static NSRange CGXMDClosing(NSString*src,NSString*token,NSUInteger start) {
-    for(NSUInteger i=start;i<src.length;i++){
-        unichar c=[src characterAtIndex:i];
-        if(c=='\\'&&i+1<src.length&&CGXMarkdownEscapable([src characterAtIndex:i+1])){i++;continue;}
-        if(c=='`'){NSRange e=[src rangeOfString:@"`" options:0 range:NSMakeRange(i+1,src.length-i-1)];if(e.location!=NSNotFound){i=e.location;continue;}}
-        if([src rangeOfString:token options:NSAnchoredSearch range:NSMakeRange(i,src.length-i)].location==i)return NSMakeRange(i,token.length);
-    }
-    return NSMakeRange(NSNotFound,0);
+// iOS 6's system font is Helvetica; its bold italic face has its own name.
+static UIFont *CGXMDFont(CGFloat size, BOOL bold, BOOL italic) {
+    if (bold && italic) { UIFont *f = [UIFont fontWithName:@"Helvetica-BoldOblique" size:size]; if (f) return f; }
+    return bold ? [UIFont boldSystemFontOfSize:size] : italic ? [UIFont italicSystemFontOfSize:size] : [UIFont systemFontOfSize:size];
 }
+
 // LaTeX as readable text: the commands answers use most, without a math layout engine.
 NSString *CGXMathReadableText(NSString *tex) {
     if (!tex.length) return @"";
@@ -96,116 +97,95 @@ NSString *CGXMathReadableText(NSString *tex) {
     return [s stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 }
 
-// A display formula opens with $$, \[ or the service's $begin:math:display$; returns its opener.
-static NSString *CGXMDMathOpener(NSString *line) {
-    NSString *t = [line stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-    for (NSString *o in @[@"$begin:math:display$", @"$$", @"\\["]) if ([t hasPrefix:o]) return o;
-    return nil;
+// The look of a run of text inside a paragraph, as it nests (emphasis inside a link…).
+typedef struct { BOOL bold, italic, strike, underline; NSURL *link; BOOL pill; } CGXMDStyle;
+
+// Inline content of a paragraph, heading or table cell as attributed text. Pictures in it
+// (Markdown images, ![](cgx-picture:N)) are not text: they go to `pictures`, in order, as
+// {url | group, alt, link}, and the paragraph shows them as a row after its text.
+@interface CGXMDInlineBuilder : NSObject {
+@public
+    NSDictionary *base; BOOL forceBold, dark; NSMutableArray *pictures; NSSet *citationURLs;
 }
-static NSAttributedString *CGXMDInlineDepth(NSString *src, NSDictionary *base, BOOL forceBold,NSUInteger depth,NSSet *citationURLs) {
-    if(depth>8)return [[[NSAttributedString alloc]initWithString:CGXMarkdownUnescape(src) attributes:base]autorelease];
+- (NSAttributedString *)build:(NSArray *)nodes;
+@end
+@implementation CGXMDInlineBuilder
+- (void)dealloc { [base release]; [pictures release]; [citationURLs release]; [super dealloc]; }
+- (NSDictionary *)attributes:(CGXMDStyle)st code:(BOOL)code {
     UIFont *font = [base objectForKey:NSFontAttributeName];
     CGFloat size = font.pointSize;
-    BOOL dark = [CGXTheme isDark];
-    NSMutableAttributedString *out = [[[NSMutableAttributedString alloc] init] autorelease];
-    NSMutableString *run = [NSMutableString string];
-    void (^flush)(void) = ^{
-        if (!run.length) return;
-        NSMutableDictionary *a = [[base mutableCopy] autorelease];
-        if (forceBold) [a setObject:[UIFont boldSystemFontOfSize:size] forKey:NSFontAttributeName];
-        [out appendAttributedString:[[[NSAttributedString alloc] initWithString:run attributes:a] autorelease]];
-        [run setString:@""];
-    };
-    NSUInteger i = 0, n = src.length;
-    while (i < n) {
-        unichar c = [src characterAtIndex:i];
-        NSRange rest = NSMakeRange(i + 1, n - i - 1);
-        // Inline math: \( … \) and the service's $begin:math:text$ … $end:math:text$ placeholders.
-        NSRange mathBody = NSMakeRange(NSNotFound, 0); NSUInteger mathEnd = 0;
-        if (c == '\\' && i + 1 < n && [src characterAtIndex:i + 1] == '(') {
-            NSRange e = [src rangeOfString:@"\\)" options:0 range:NSMakeRange(i + 2, n - i - 2)];
-            if (e.location != NSNotFound) { mathBody = NSMakeRange(i + 2, e.location - i - 2); mathEnd = NSMaxRange(e); }
-        } else if (c == '$' && [src rangeOfString:@"$begin:math:" options:NSAnchoredSearch range:NSMakeRange(i, n - i)].location == i) {
-            NSRange opener = [src rangeOfString:@"$" options:0 range:NSMakeRange(i + 1, n - i - 1)];
-            NSRange e = opener.location == NSNotFound ? opener : [src rangeOfString:@"$end:math:" options:0 range:NSMakeRange(NSMaxRange(opener), n - NSMaxRange(opener))];
-            NSRange closer = e.location == NSNotFound ? e : [src rangeOfString:@"$" options:0 range:NSMakeRange(e.location + 1, n - e.location - 1)];
-            if (closer.location != NSNotFound) { mathBody = NSMakeRange(NSMaxRange(opener), e.location - NSMaxRange(opener)); mathEnd = NSMaxRange(closer); }
-        }
-        if (mathBody.location != NSNotFound) {
-            flush();
-            NSMutableDictionary *a = [[base mutableCopy] autorelease];
-            [a setObject:[UIFont italicSystemFontOfSize:size] forKey:NSFontAttributeName];
-            [out appendAttributedString:[[[NSAttributedString alloc] initWithString:CGXMathReadableText([src substringWithRange:mathBody]) attributes:a] autorelease]];
-            i = mathEnd; continue;
-        }
-        // "\" before ASCII punctuation: the character itself, never a delimiter (\. \, \* \_ \\ \`).
-        if (c == '\\' && i + 1 < n && CGXMarkdownEscapable([src characterAtIndex:i + 1])) { [run appendFormat:@"%C", [src characterAtIndex:i + 1]]; i += 2; continue; }
-        if (c == '`') {
-            NSRange e = [src rangeOfString:@"`" options:0 range:rest];
-            if (e.location != NSNotFound) {
-                flush();
-                NSMutableDictionary *a = [[base mutableCopy] autorelease];
-                UIFont *mono = [UIFont fontWithName:@"Menlo-Regular" size:size - 3]; if (!mono) mono = [UIFont fontWithName:@"Courier" size:size - 2];
-                [a setObject:mono forKey:NSFontAttributeName];
-                [a setObject:CGXHex(dark ? 0x26352e : 0xedf2ef) forKey:NSBackgroundColorAttributeName];
-                NSString *code = [src substringWithRange:NSMakeRange(i + 1, e.location - i - 1)];
-                [out appendAttributedString:[[[NSAttributedString alloc] initWithString:code attributes:a] autorelease]];
-                i = e.location + 1; continue;
-            }
-        }
-        if (c == '~' && i + 1 < n && [src characterAtIndex:i + 1] == '~') {
-            NSRange e = CGXMDClosing(src, @"~~", i+2);
-            if (e.location != NSNotFound && e.location > i + 2) {
-                flush();
-                NSMutableDictionary *a = [[base mutableCopy] autorelease];
-                [a setObject:[NSNumber numberWithInt:NSUnderlineStyleSingle] forKey:NSStrikethroughStyleAttributeName];
-                [out appendAttributedString:CGXMDInlineDepth([src substringWithRange:NSMakeRange(i+2,e.location-i-2)],a,NO,depth+1,citationURLs)];
-                i = e.location + 2; continue;
-            }
-        }
-        if (c == '*' && i + 1 < n && [src characterAtIndex:i + 1] == '*') {
-            NSRange e = CGXMDClosing(src, @"**", i+2);
-            if (e.location != NSNotFound && e.location > i + 2) {
-                flush();
-                NSMutableDictionary *a = [[base mutableCopy] autorelease];
-                [a setObject:[UIFont boldSystemFontOfSize:size] forKey:NSFontAttributeName];
-                [out appendAttributedString:CGXMDInlineDepth([src substringWithRange:NSMakeRange(i+2,e.location-i-2)],a,NO,depth+1,citationURLs)];
-                i = e.location + 2; continue;
-            }
-        }
-        if (c == '*' && !(i + 1 < n && [src characterAtIndex:i + 1] == ' ')) {
-            NSRange e = CGXMDClosing(src, @"*", i+1);
-            if (e.location != NSNotFound && e.location > i + 1) {
-                flush();
-                NSMutableDictionary *a = [[base mutableCopy] autorelease];
-                [a setObject:[UIFont italicSystemFontOfSize:size] forKey:NSFontAttributeName];
-                [out appendAttributedString:CGXMDInlineDepth([src substringWithRange:NSMakeRange(i+1,e.location-i-1)],a,NO,depth+1,citationURLs)];
-                i = e.location + 1; continue;
-            }
-        }
-        if (c == '[') {
-            NSRange mid = CGXMDClosing(src, @"](", i+1);
-            NSRange end = mid.location == NSNotFound ? mid : CGXMarkdownFindUnescaped(src, @")", NSMakeRange(mid.location + 2, n - mid.location - 2));
-            if (mid.location != NSNotFound && end.location != NSNotFound) {
-                flush();
-                NSMutableDictionary *a = [[base mutableCopy] autorelease];
-                [a setObject:[UIFont boldSystemFontOfSize:size] forKey:NSFontAttributeName];
-                [a setObject:(dark ? CGXHex(0x7fdcab) : CGXHex(0x1c7449)) forKey:NSForegroundColorAttributeName];
-                [a setObject:[NSNumber numberWithInt:NSUnderlineStyleSingle] forKey:NSUnderlineStyleAttributeName];
-                NSURL *url = CGXMDSafeURL(CGXMarkdownUnescape([src substringWithRange:NSMakeRange(mid.location + 2, end.location - mid.location - 2)]));
-                if (url) [a setObject:url forKey:CGXMDLinkAttribute];
-                [out appendAttributedString:CGXMDInlineDepth([src substringWithRange:NSMakeRange(i+1,mid.location-i-1)],a,NO,depth+1,citationURLs)];
-                i = end.location + 1; continue;
-            }
-        }
-        [run appendFormat:@"%C", c];
-        i++;
+    NSMutableDictionary *a = [[base mutableCopy] autorelease];
+    BOOL bold = st.bold || forceBold || (st.link && !st.pill);
+    if (code) {
+        UIFont *mono = [UIFont fontWithName:@"Menlo-Regular" size:size - 3]; if (!mono) mono = [UIFont fontWithName:@"Courier" size:size - 2];
+        if (mono) [a setObject:mono forKey:NSFontAttributeName];
+        [a setObject:CGXHex(dark ? 0x26352e : 0xedf2ef) forKey:NSBackgroundColorAttributeName];
+    } else if (st.pill) {
+        [a setObject:[UIFont boldSystemFontOfSize:MAX(10, size - 4)] forKey:NSFontAttributeName];
+        [a setObject:[CGXTheme answerSecondaryColor] forKey:NSForegroundColorAttributeName];
+        [a setObject:CGXHex(dark ? 0x2c3d35 : 0xe4ece8) forKey:NSBackgroundColorAttributeName];
+    } else if (bold || st.italic) {
+        [a setObject:(bold && !st.italic ? [UIFont boldSystemFontOfSize:size] : st.italic && !bold ? [UIFont italicSystemFontOfSize:size] : CGXMDFont(size, YES, YES)) forKey:NSFontAttributeName];
     }
-    flush();
+    if (st.link && !st.pill) [a setObject:[CGXTheme linkColor] forKey:NSForegroundColorAttributeName];
+    if ((st.link && !st.pill) || st.underline) [a setObject:[NSNumber numberWithInt:NSUnderlineStyleSingle] forKey:NSUnderlineStyleAttributeName];
+    if (st.strike) [a setObject:[NSNumber numberWithInt:NSUnderlineStyleSingle] forKey:NSStrikethroughStyleAttributeName];
+    if (st.link) [a setObject:st.link forKey:CGXMDLinkAttribute];
+    return a;
+}
+- (void)append:(NSString *)s style:(CGXMDStyle)st code:(BOOL)code to:(NSMutableAttributedString *)out {
+    if (!s.length) return;
+    [out appendAttributedString:[[[NSAttributedString alloc] initWithString:s attributes:[self attributes:st code:code]] autorelease]];
+}
+- (void)node:(CGXMDNode *)n style:(CGXMDStyle)st to:(NSMutableAttributedString *)out depth:(NSUInteger)depth {
+    if (depth > 24) { [self append:[n plainText] style:st code:NO to:out]; return; }
+    switch (n->type) {
+        case CGXMDNodeText: [self append:CGXDisplayText(n->text) style:st code:NO to:out]; return;
+        case CGXMDNodeSoftBreak: [self append:@" " style:st code:NO to:out]; return;
+        case CGXMDNodeHardBreak: [self append:@"\n" style:st code:NO to:out]; return;
+        case CGXMDNodeInlineCode: [self append:n->text style:st code:YES to:out]; return;
+        case CGXMDNodeMath: { CGXMDStyle m = st; m.italic = YES; [self append:CGXMathReadableText(n->text) style:m code:NO to:out]; return; }
+        case CGXMDNodeImage: {
+            NSString *alt = [[n plainText] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+            NSMutableDictionary *p = [NSMutableDictionary dictionaryWithObject:alt forKey:@"alt"];
+            if ([n->url hasPrefix:@"cgx-picture:"]) [p setObject:[NSNumber numberWithInteger:[[n->url substringFromIndex:12] integerValue]] forKey:@"group"];
+            else { NSURL *u = CGXMDSafeURL(n->url, YES); if (u) [p setObject:u forKey:@"url"]; }
+            if (st.link) [p setObject:st.link forKey:@"link"];
+            [pictures addObject:p];
+            return;
+        }
+        case CGXMDNodeLink: {
+            CGXMDStyle l = st;
+            l.link = CGXMDSafeURL(n->url, NO);
+            l.pill = [l.link.scheme isEqualToString:@"cgxcite"];
+            // A link to one of the answer's sources, written as its address: its site's name.
+            NSString *label = [n plainText];
+            if (l.link && !l.pill && [citationURLs containsObject:n->url] && ([label isEqual:n->url] || [label hasPrefix:@"http"])) {
+                NSString *host = [l.link.host hasPrefix:@"www."] ? [l.link.host substringFromIndex:4] : l.link.host;
+                l.pill = YES; [self append:[NSString stringWithFormat:@" %@ ", host] style:l code:NO to:out]; return;
+            }
+            for (CGXMDNode *c in n->children) [self node:c style:l to:out depth:depth + 1];
+            return;
+        }
+        case CGXMDNodeEmphasis: st.italic = YES; break;
+        case CGXMDNodeStrong: st.bold = YES; break;
+        case CGXMDNodeStrike: st.strike = YES; break;
+        case CGXMDNodeUnderline: st.underline = YES; break;
+        default: break;
+    }
+    for (CGXMDNode *c in n->children) [self node:c style:st to:out depth:depth + 1];
+}
+- (NSAttributedString *)build:(NSArray *)nodes {
+    NSMutableAttributedString *out = [[[NSMutableAttributedString alloc] init] autorelease];
+    CGXMDStyle st = {NO, NO, NO, NO, nil, NO};
+    for (CGXMDNode *n in nodes) [self node:n style:st to:out depth:0];
+    // Text left beside a picture that has moved out: no blank lines at the edges.
+    NSCharacterSet *ws = NSCharacterSet.whitespaceAndNewlineCharacterSet;
+    while (out.length && [ws characterIsMember:[out.string characterAtIndex:out.length - 1]]) [out deleteCharactersInRange:NSMakeRange(out.length - 1, 1)];
+    while (out.length && [ws characterIsMember:[out.string characterAtIndex:0]]) [out deleteCharactersInRange:NSMakeRange(0, 1)];
     return out;
 }
-
-static NSAttributedString *CGXMDInline(NSString*src,NSDictionary*base,BOOL forceBold,NSSet *citationURLs){return CGXMDInlineDepth(src,base,forceBold,0,citationURLs);}
+@end
 
 static CGFloat CGXMDTextHeight(NSAttributedString *s, CGFloat width) {
     if (!s.length) return 0;
@@ -217,10 +197,61 @@ static NSArray *CGXMDLinksIn(NSAttributedString *s) {
     if (!s.length) return links;
     [s enumerateAttribute:CGXMDLinkAttribute inRange:NSMakeRange(0, s.length) options:0 usingBlock:^(id value, NSRange range, BOOL *stop) {
         if (!value) return;
-        NSString *title = [[s.string substringWithRange:range] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-        [links addObject:[NSDictionary dictionaryWithObjectsAndKeys:value, @"url", (title.length ? title : [value absoluteString]), @"title", nil]];
+        NSString *title = [[s.string substringWithRange:range] stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@"  \n\t"]];
+        [links addObject:[NSDictionary dictionaryWithObjectsAndKeys:value, @"url", (title.length ? title : [value absoluteString]), @"title", [NSValue valueWithRange:range], @"range", nil]];
     }];
     return links;
+}
+
+// The link at a point of a label: CoreText lays the label's text out again (UIKit fonts
+// and paragraph styles are not CoreText's on iOS 6, so they are converted) and the
+// character under the finger, within its line, decides. nil between links.
+static NSDictionary *CGXMDLinkAtPoint(UILabel *label, CGPoint p) {
+    NSAttributedString *s = label.attributedText;
+    NSArray *links = CGXMDLinksIn(s);
+    if (!links.count || label.bounds.size.width < 1) return nil;
+    NSMutableAttributedString *ct = [[[NSMutableAttributedString alloc] initWithString:s.string] autorelease];
+    [s enumerateAttributesInRange:NSMakeRange(0, s.length) options:0 usingBlock:^(NSDictionary *a, NSRange r, BOOL *stop) {
+        UIFont *f = [a objectForKey:NSFontAttributeName];
+        if (f) { CTFontRef cf = CTFontCreateWithName((CFStringRef)f.fontName, f.pointSize, NULL); [ct addAttribute:(id)kCTFontAttributeName value:(id)cf range:r]; CFRelease(cf); }
+        NSParagraphStyle *ps = [a objectForKey:NSParagraphStyleAttributeName];
+        if (ps) {
+            CGFloat lo = ps.minimumLineHeight, hi = ps.maximumLineHeight;
+            CTTextAlignment al = ps.alignment == NSTextAlignmentCenter ? kCTCenterTextAlignment : ps.alignment == NSTextAlignmentRight ? kCTRightTextAlignment : kCTLeftTextAlignment;
+            CTParagraphStyleSetting set[] = {{kCTParagraphStyleSpecifierMinimumLineHeight, sizeof(CGFloat), &lo}, {kCTParagraphStyleSpecifierMaximumLineHeight, sizeof(CGFloat), &hi}, {kCTParagraphStyleSpecifierAlignment, sizeof(al), &al}};
+            CTParagraphStyleRef cps = CTParagraphStyleCreate(set, 3);
+            [ct addAttribute:(id)kCTParagraphStyleAttributeName value:(id)cps range:r]; CFRelease(cps);
+        }
+    }];
+    CGFloat tall = 100000;
+    CTFramesetterRef fs = CTFramesetterCreateWithAttributedString((CFAttributedStringRef)ct);
+    CGPathRef path = CGPathCreateWithRect(CGRectMake(0, 0, label.bounds.size.width, tall), NULL);
+    CTFrameRef frame = CTFramesetterCreateFrame(fs, CFRangeMake(0, 0), path, NULL);
+    CFArrayRef lines = CTFrameGetLines(frame);
+    CFIndex n = CFArrayGetCount(lines), index = kCFNotFound;
+    CGPoint *origins = n ? malloc(sizeof(CGPoint) * n) : NULL;
+    if (n) CTFrameGetLineOrigins(frame, CFRangeMake(0, 0), origins);
+    for (CFIndex i = 0; i < n; i++) {
+        CTLineRef line = CFArrayGetValueAtIndex(lines, i);
+        CGFloat ascent = 0, descent = 0, leading = 0, width = CTLineGetTypographicBounds(line, &ascent, &descent, &leading);
+        // A line owns the band from halfway to the line above to halfway to the line below.
+        CGFloat baseline = tall - origins[i].y;
+        CGFloat top = i ? (baseline + (tall - origins[i - 1].y)) / 2 - (ascent - descent) / 2 : -6;
+        CGFloat bottom = i + 1 < n ? (baseline + (tall - origins[i + 1].y)) / 2 - (ascent - descent) / 2 : baseline + descent + 6;
+        if (p.y < top || p.y >= bottom) continue;
+        CGFloat x = p.x - origins[i].x;
+        if (x < -4 || x > width + 4) break;
+        CFRange r = CTLineGetStringRange(line);
+        for (CFIndex k = r.location; k < r.location + r.length; k++) {
+            CGFloat a = CTLineGetOffsetForStringIndex(line, k, NULL), b = CTLineGetOffsetForStringIndex(line, k + 1, NULL);
+            if (x >= MIN(a, b) - 2 && x <= MAX(a, b) + 2) { index = k; break; }
+        }
+        break;
+    }
+    free(origins); CFRelease(frame); CGPathRelease(path); CFRelease(fs);
+    if (index == kCFNotFound) return nil;
+    for (NSDictionary *l in links) if (NSLocationInRange((NSUInteger)index, [[l objectForKey:@"range"] rangeValue])) return l;
+    return nil;
 }
 
 static UILabel *CGXMDLabel(NSAttributedString *s) {
@@ -236,31 +267,106 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
     return l;
 }
 
+#pragma mark - Pictures
+
+// A picture in a rounded frame: placeholder while it loads, the picture fitted to cover
+// the frame, or its description (alt text) when it cannot be shown. Loads through the
+// app's loader (+[CGXVisualAnswerView imageLoader]) once it is on screen with a size.
+@interface CGXMDPictureFrame : UIControl {
+@public
+    NSURL *url, *fullURL, *link; NSString *title; UIImage *image; BOOL failed, requested, settled;
+}
+@end
+@implementation CGXMDPictureFrame
+- (id)initWithFrame:(CGRect)frame {
+    if ((self = [super initWithFrame:frame])) { self.opaque = NO; self.backgroundColor = [UIColor clearColor]; self.contentMode = UIViewContentModeRedraw; self.isAccessibilityElement = YES; }
+    return self;
+}
+- (void)dealloc { [url release]; [fullURL release]; [link release]; [title release]; [image release]; [super dealloc]; }
+- (NSString *)accessibilityLabel {
+    if (url && !image && !failed) return CGXKitL(@"Loading image");
+    if (!image) return title.length ? title : CGXKitL(@"Image unavailable");
+    return title.length ? [NSString stringWithFormat:CGXKitL(@"Open %@"), title] : CGXKitL(@"Open image");
+}
+- (UIAccessibilityTraits)accessibilityTraits { return UIAccessibilityTraitImage | (image || link ? UIAccessibilityTraitButton : 0) | (link ? UIAccessibilityTraitLink : 0); }
+- (void)setHighlighted:(BOOL)h { BOOL was = self.highlighted; [super setHighlighted:h]; if (was != h && (image || link)) [self setNeedsDisplay]; }
+- (void)didMoveToWindow { [super didMoveToWindow]; [self startLoading]; }
+- (void)layoutSubviews { [super layoutSubviews]; [self startLoading]; }
+- (void)startLoading {
+    CGSize size = self.bounds.size;
+    if (requested || !self.window || size.width < 1 || size.height < 1) return;
+    requested = YES;
+    CGXVisualImageLoader loader = [CGXVisualAnswerView imageLoader];
+    if (!url || !loader) { failed = YES; settled = YES; [self setNeedsDisplay]; return; }
+    CGFloat px = MIN(2048, ceil(MAX(size.width, size.height) * [UIScreen mainScreen].scale * 1.6f));
+    NSURL *asked = [[url retain] autorelease];
+    [self retain];
+    loader(asked, px, ^(UIImage *img) {
+        if (asked == url && !image && !failed) {
+            if (img) image = [img retain]; else failed = YES;
+            if (!settled || !self.window) [self setNeedsDisplay];
+            else [UIView transitionWithView:self duration:.2 options:UIViewAnimationOptionTransitionCrossDissolve | UIViewAnimationOptionAllowAnimatedContent animations:^{ [self setNeedsDisplay]; [self.layer displayIfNeeded]; } completion:nil];
+        }
+        [self release];
+    });
+    settled = YES;
+}
+- (void)drawRect:(CGRect)rect {
+    CGRect b = self.bounds;
+    BOOL dark = [CGXTheme isDark];
+    UIBezierPath *path = [UIBezierPath bezierPathWithRoundedRect:b cornerRadius:MIN(10, b.size.height / 4)];
+    [CGXHex(dark ? 0x26352e : 0xe9efec) setFill]; [path fill];
+    if (image) {
+        CGSize s = image.size; if (s.width <= 0 || s.height <= 0) return;
+        CGFloat k = MAX(b.size.width / s.width, b.size.height / s.height);
+        CGSize d = CGSizeMake(s.width * k, s.height * k);
+        CGContextRef c = UIGraphicsGetCurrentContext();
+        CGContextSaveGState(c); [path addClip];
+        CGContextSetInterpolationQuality(c, kCGInterpolationHigh);
+        [image drawInRect:CGRectMake(floor((b.size.width - d.width) / 2), floor((b.size.height - d.height) / 2), ceil(d.width), ceil(d.height))];
+        if (self.highlighted) { [[UIColor colorWithWhite:0 alpha:.2f] setFill]; [path fill]; }
+        CGContextRestoreGState(c);
+    } else if (failed) {
+        NSString *t = title.length ? title : CGXKitL(@"Image unavailable");
+        UIFont *f = [UIFont systemFontOfSize:13];
+        [[CGXTheme answerSecondaryColor] set];
+        CGRect box = CGRectInset(b, 10, 8);
+        CGSize ts = [t sizeWithFont:f constrainedToSize:box.size lineBreakMode:NSLineBreakByTruncatingTail];
+        [t drawInRect:CGRectMake(box.origin.x, floor(CGRectGetMidY(b) - ts.height / 2), box.size.width, ts.height) withFont:f lineBreakMode:NSLineBreakByTruncatingTail alignment:NSTextAlignmentCenter];
+    }
+}
+@end
+
 #pragma mark - Block views
 
-// Text blocks (paragraphs, headings, lists, code) are plain containers with no
-// drawing of their own: a view that implements -drawRect: gets a full-size bitmap
-// even when it draws nothing, which doubled the memory of every answer and made
-// the GPU blend an extra transparent layer under each label. Only rules, quotes
-// and tables draw (CGXMDDrawnBlock). Heights are cached per width: measuring and
-// laying out the same block used to run the text system twice per pass.
-// _srcStart/_srcEnd: the source lines the block was parsed from ([start, end), end = the line the
-// parser went on with), so a streaming answer reuses finished blocks (see -rebuild). _tail: the label
-// the cursor would follow after this block (nil after code, tables, rules and figures). _frames: the
-// label frames measured for _framesWidth, so laying out does not run the text system again.
-@interface CGXMDBlock : UIView { @public CGXMDKind _kind; CGFloat _top, _bottom; NSMutableArray *_labels; NSArray *_rows; BOOL _ordered; CGFloat _cachedWidth, _cachedHeight;
-    NSUInteger _srcStart, _srcEnd; UILabel *_tail; NSArray *_frames; CGFloat _framesWidth, _framesHeight; int _links; }
+// The answer is a flat column of blocks, one per paragraph, heading, code block, table,
+// formula, picture row or rule, however deep it sits in quotes and lists: a block knows
+// its left indent, the list marker it starts with (the first block of an item) and the
+// quotes around it, whose bars the view draws across all their blocks.
+// Text blocks are plain containers with no drawing of their own: a view that implements
+// -drawRect: gets a full-size bitmap even when it draws nothing. Only rules draw
+// (CGXMDDrawnBlock). Heights are cached per width.
+// _root: the top-level Markdown block it came from, so a streaming answer keeps the
+// blocks of finished top-level blocks (see -parseReusing:). _tail: the label the cursor
+// would follow (nil after code, tables, rules and pictures). _frames: the label frames
+// measured for _framesWidth.
+@interface CGXMDBlock : UIView { @public CGXMDKind _kind; CGFloat _top, _bottom, _indent, _markerWidth; NSMutableArray *_labels; NSArray *_rows, *_quotes; UILabel *_marker;
+    CGFloat _cachedWidth, _cachedHeight; NSUInteger _root; UILabel *_tail; NSArray *_frames; CGFloat _framesWidth, _framesHeight; int _links; }
 - (CGFloat)heightForWidth:(CGFloat)w;
 @end
 @interface CGXMDDrawnBlock : CGXMDBlock
 @end
 
 @implementation CGXMDBlock
-- (id)initWithKind:(CGXMDKind)k { if ((self = [super initWithFrame:CGRectZero])) { _kind = k; _labels = [[NSMutableArray alloc] init]; _cachedWidth = -1; _framesWidth = -1; _srcEnd = NSNotFound; self.backgroundColor = [UIColor clearColor]; } return self; }
-- (void)dealloc { [_labels release]; [_rows release]; [_frames release]; [super dealloc]; }
+- (id)initWithKind:(CGXMDKind)k { if ((self = [super initWithFrame:CGRectZero])) { _kind = k; _labels = [[NSMutableArray alloc] init]; _cachedWidth = -1; _framesWidth = -1; self.backgroundColor = [UIColor clearColor]; } return self; }
+- (void)dealloc { [_labels release]; [_rows release]; [_quotes release]; [_frames release]; [super dealloc]; }
 - (void)invalidateHeight { _cachedWidth = -1; _framesWidth = -1; }
 
 - (CGFloat)layout:(CGFloat)w apply:(BOOL)apply {
+    if (apply && _marker) { // the item's marker hangs in the margin to the left of the block
+        CGFloat mh = CGXMDTextHeight(_marker.attributedText, _markerWidth);
+        _marker.frame = CGRectMake(-_markerWidth - 6, _kind == CGXMDHeading3 ? 0 : 0, _markerWidth, mh);
+    }
     if (_kind == CGXMDRule) return 9;
     if (_kind == CGXMDFigure) { // a drawn picture (```svg): its own width, its own aspect
         CGXSVGView *v = [_labels lastObject];
@@ -273,41 +379,17 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
         if (apply) cb.frame = CGRectMake(0, 0, w, self.bounds.size.height);
         return [cb heightForWidth:w];
     }
-    if (_framesWidth == w && _frames) { // measured at this width already: place the labels, measure nothing
+    if (_framesWidth == w && _frames) {
         if (apply) for (NSUInteger i = 0; i < _frames.count && i < _labels.count; i++) [[_labels objectAtIndex:i] setFrame:[[_frames objectAtIndex:i] CGRectValue]];
         return _framesHeight;
     }
     NSMutableArray *fr = [NSMutableArray arrayWithCapacity:_labels.count];
-    CGFloat result;
-    if (_kind == CGXMDList) {
-        // Markers "10." and longer get a wider column instead of wrapping the dot.
-        CGFloat mw = 18;
-        for (NSUInteger i = 0; i + 1 < _labels.count; i += 2) mw = MAX(mw, ceil([[[_labels objectAtIndex:i] attributedText] size].width) + 1);
-        CGFloat y = 0;
-        for (NSUInteger i = 0; i + 1 < _labels.count; i += 2) {
-            UILabel *mark = [_labels objectAtIndex:i], *text = [_labels objectAtIndex:i + 1];
-            NSUInteger level = i / 2 < _rows.count ? [[_rows objectAtIndex:i / 2] unsignedIntegerValue] : 0; // nested items step in
-            CGFloat x = MIN(level * 20.0, w / 3), tw = w - x - mw - 4;
-            CGFloat h = CGXMDTextHeight(text.attributedText, tw);
-            [fr addObject:[NSValue valueWithCGRect:CGRectMake(x, y, mw, CGXMDTextHeight(mark.attributedText, mw))]];
-            [fr addObject:[NSValue valueWithCGRect:CGRectMake(x + mw + 4, y, tw, h)]];
-            y += h + (i + 2 < _labels.count ? 4 : 0);
-        }
-        result = y;
-    } else if (_kind == CGXMDQuote) {
-        UILabel *l = [_labels lastObject];
-        CGFloat h = CGXMDTextHeight(l.attributedText, w - 13);
-        if (l) [fr addObject:[NSValue valueWithCGRect:CGRectMake(13, 2, w - 13, h)]];
-        result = h + 4;
-    } else {
-        UILabel *l = [_labels lastObject];
-        CGFloat h = CGXMDTextHeight(l.attributedText, w);
-        if (l) [fr addObject:[NSValue valueWithCGRect:CGRectMake(0, 0, w, h)]];
-        result = h;
-    }
-    if (fr.count == _labels.count) { [_frames release]; _frames = [fr copy]; _framesWidth = w; _framesHeight = result; }
-    if (apply) for (NSUInteger i = 0; i < fr.count && i < _labels.count; i++) [[_labels objectAtIndex:i] setFrame:[[fr objectAtIndex:i] CGRectValue]];
-    return result;
+    UILabel *l = [_labels lastObject];
+    CGFloat h = CGXMDTextHeight(l.attributedText, w);
+    if (l) [fr addObject:[NSValue valueWithCGRect:CGRectMake(0, 0, w, h)]];
+    [_frames release]; _frames = [fr copy]; _framesWidth = w; _framesHeight = h;
+    if (apply && l) l.frame = CGRectMake(0, 0, w, h);
+    return h;
 }
 - (CGFloat)heightForWidth:(CGFloat)w {
     if (w != _cachedWidth) { _cachedHeight = [self layout:w apply:NO]; _cachedWidth = w; }
@@ -320,13 +402,53 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
 - (id)initWithKind:(CGXMDKind)k { if ((self = [super initWithKind:k])) { self.opaque = NO; self.contentMode = UIViewContentModeRedraw; } return self; }
 - (void)drawRect:(CGRect)rect {
     CGContextRef ctx = UIGraphicsGetCurrentContext();
-    if (_kind == CGXMDRule) {
-        CGContextSetFillColorWithColor(ctx, [CGXTheme cardStrokeColor].CGColor);
-        CGContextFillRect(ctx, CGRectMake(0, 4, self.bounds.size.width, 1 / UIScreen.mainScreen.scale));
-    } else if (_kind == CGXMDQuote) {
-        CGContextSetFillColorWithColor(ctx, CGXHex(0x8fcdb0).CGColor);
-        CGContextFillRect(ctx, CGRectMake(0, 0, 3, self.bounds.size.height));
+    CGContextSetFillColorWithColor(ctx, [CGXTheme cardStrokeColor].CGColor);
+    CGContextFillRect(ctx, CGRectMake(0, 4, self.bounds.size.width, 1 / UIScreen.mainScreen.scale));
+}
+@end
+
+// A row of pictures: one picture as wide as the answer (its own aspect, capped), a
+// carousel that scrolls sideways, or a grid of up to three per row. Its height depends
+// only on the width and the pictures' declared sizes, never on loading.
+@interface CGXMDPicturesBlock : CGXMDBlock { @public NSArray *_items; NSString *_layout; UIScrollView *_scroll; UILabel *_caption; }
+@end
+@implementation CGXMDPicturesBlock
+- (void)dealloc { [_items release]; [_layout release]; [_scroll release]; [super dealloc]; }
+- (BOOL)carousel { return [_layout isEqual:@"carousel"] && _items.count > 1; }
+- (CGFloat)aspectOf:(NSDictionary *)it { CGFloat w = [[it objectForKey:@"width"] floatValue], h = [[it objectForKey:@"height"] floatValue]; return w > 0 && h > 0 ? MAX(.4f, MIN(2.5f, w / h)) : 0; }
+- (CGFloat)layout:(CGFloat)w apply:(BOOL)apply {
+    NSUInteger n = _labels.count;
+    if (!n) return 0;
+    CGFloat gap = 6, y = 0;
+    if ([self carousel]) {
+        CGFloat h = CGXIsPad() ? 190 : 140, x = 0;
+        for (NSUInteger i = 0; i < n; i++) {
+            CGFloat a = [self aspectOf:[_items objectAtIndex:i]]; CGFloat cw = floor(MAX(100, MIN(w * .8f, h * (a > 0 ? a : 1.25f))));
+            if (apply) [[_labels objectAtIndex:i] setFrame:CGRectMake(x, 0, cw, h)];
+            x += cw + gap;
+        }
+        if (apply) { _scroll.frame = CGRectMake(0, 0, w, h); _scroll.contentSize = CGSizeMake(MAX(w, x - gap), h); }
+        y = h;
+    } else if (n == 1) {
+        CGFloat a = [self aspectOf:[_items objectAtIndex:0]], cap = CGXIsPad() ? 440 : 300;
+        CGFloat h = floor(MIN(cap, MAX(90, w / (a > 0 ? a : 1.5f)))), cw = a > 0 ? MIN(w, floor(h * a)) : w;
+        if (apply) [[_labels objectAtIndex:0] setFrame:CGRectMake(0, 0, MAX(cw, MIN(w, 120)), h)];
+        y = h;
+    } else {
+        NSUInteger perRow = n == 2 || n == 4 ? 2 : 3;
+        CGFloat cw = floor((w - gap * (perRow - 1)) / perRow), ch = floor(cw * (perRow == 2 ? .75f : 1));
+        for (NSUInteger i = 0; i < n; i++) {
+            NSUInteger row = i / perRow, col = i % perRow;
+            if (apply) [[_labels objectAtIndex:i] setFrame:CGRectMake(col * (cw + gap), row * (ch + gap), col + 1 == perRow ? w - col * (cw + gap) : cw, ch)];
+        }
+        y = ((n + perRow - 1) / perRow) * (ch + gap) - gap;
     }
+    if (_caption) {
+        CGFloat ch = CGXMDTextHeight(_caption.attributedText, w);
+        if (apply) _caption.frame = CGRectMake(0, y + 4, w, ch);
+        y += 4 + ch;
+    }
+    return y;
 }
 @end
 
@@ -489,7 +611,13 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
 
 #pragma mark - View
 
-@interface CGXMarkdownView () <UIActionSheetDelegate> { NSString *_markdown; NSMutableArray *_blocks; UILabel *_cursorLabel; NSAttributedString *_cursorBase; CGXInkFade *_ink; NSUInteger _inkPainted; NSTimer *_inkTimer; NSArray *_choice; UITapGestureRecognizer *_tap; BOOL _dying; CGFloat _cachedWidth, _cachedHeight; NSArray *_lines; NSString *_env; }
+@interface CGXMarkdownView () <UIActionSheetDelegate> {
+    NSString *_markdown; NSArray *_pictures; NSMutableArray *_blocks, *_bars; NSMutableDictionary *_quoteX; NSUInteger _quoteSeq;
+    UILabel *_cursorLabel; NSAttributedString *_cursorBase; CGXInkFade *_ink; NSUInteger _inkPainted; NSTimer *_inkTimer;
+    NSArray *_choice; UITapGestureRecognizer *_tap; BOOL _dying; CGFloat _cachedWidth, _cachedHeight; NSArray *_sigs; NSString *_env;
+    // While building: the base text attributes and the code block count.
+    NSDictionary *_base; NSInteger _codeBlocks; NSUInteger _root;
+}
 @end
 
 @implementation CGXMarkdownView
@@ -500,6 +628,8 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
     if ((self = [super initWithFrame:frame])) {
         self.backgroundColor = [UIColor clearColor];
         _blocks = [[NSMutableArray alloc] init];
+        _bars = [[NSMutableArray alloc] init];
+        _quoteX = [[NSMutableDictionary alloc] init];
         _cursorOn = YES;
         _tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(tapped:)];
         _tap.enabled = NO;
@@ -507,18 +637,30 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
     }
     return self;
 }
-- (void)dealloc { [_citationURLs release]; _dying = YES; [_tap removeTarget:self action:NULL]; [self removeGestureRecognizer:_tap]; [_tap release]; [_markdown release]; [_blocks release]; [_cursorBase release]; [_ink release]; [_choice release]; [_lines release]; [_env release]; [super dealloc]; }
+- (void)dealloc {
+    _dying = YES; [_tap removeTarget:self action:NULL]; [self removeGestureRecognizer:_tap]; [_tap release];
+    [_citationURLs release]; [_pictures release]; [_markdown release]; [_blocks release]; [_bars release]; [_quoteX release];
+    [_cursorBase release]; [_ink release]; [_choice release]; [_sigs release]; [_env release]; [_base release];
+    [super dealloc];
+}
 
 #pragma mark - Links
 
 - (NSArray *)links {
     NSMutableArray *all = [NSMutableArray array];
-    for (CGXMDBlock *b in _blocks) for (id l in b->_labels) if ([l isKindOfClass:[UILabel class]]) [all addObjectsFromArray:CGXMDLinksIn([(UILabel *)l attributedText])];
+    for (CGXMDBlock *b in _blocks) {
+        if (b->_kind == CGXMDTable) { for (id l in b->_labels) [all addObjectsFromArray:CGXMDLinksIn([(UILabel *)l attributedText])]; continue; }
+        if (b->_kind == CGXMDPictures) { for (CGXMDPictureFrame *f in b->_labels) if (f->link) [all addObject:@{@"url": f->link, @"title": f->title.length ? f->title : f->link.absoluteString}]; continue; }
+        for (id l in b->_labels) if ([l isKindOfClass:[UILabel class]]) [all addObjectsFromArray:CGXMDLinksIn([(UILabel *)l attributedText])];
+    }
+    for (NSUInteger i = 0; i < all.count; i++) { // callers want {title, url}
+        NSDictionary *d = [all objectAtIndex:i];
+        [all replaceObjectAtIndex:i withObject:@{@"url": d[@"url"], @"title": d[@"title"]}];
+    }
     return all;
 }
 
 - (void)setLinkDelegate:(id<CGXMarkdownViewDelegate>)d { _linkDelegate = d; [self updateTap]; }
-// Whether any label has a link; remembered per block (a block's links never change once built).
 - (BOOL)hasLinks {
     for (CGXMDBlock *b in _blocks) {
         if (!b->_links) {
@@ -537,10 +679,10 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
 
 - (void)tapped:(UITapGestureRecognizer *)g {
     if (g.state != UIGestureRecognizerStateEnded) return;
-    // The label under the finger (paragraph, list item, quote, heading or table cell).
+    // The label under the finger (paragraph, heading or table cell), then the link in it.
     UILabel *hit = nil;
     for (CGXMDBlock *b in _blocks) {
-        if (!CGRectContainsPoint(b.frame, [g locationInView:self])) continue;
+        if (!CGRectContainsPoint(CGRectInset(b.frame, 0, -4), [g locationInView:self])) continue;
         CGPoint p = [g locationInView:b];
         CGFloat best = 10000;
         for (id l in b->_labels) {
@@ -550,10 +692,12 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
             CGFloat d = fabs(CGRectGetMidY(f) - p.y);
             if (d < best && p.y >= f.origin.y - 6 && p.y <= CGRectGetMaxY(f) + 6) { best = d; hit = l; }
         }
-        break;
+        if (hit) break;
     }
     NSArray *links = hit ? CGXMDLinksIn(hit.attributedText) : nil;
     if (!links.count) return;
+    NSDictionary *exact = CGXMDLinkAtPoint(hit, [g locationInView:hit]);
+    if (exact) { [self selectLink:exact]; return; }
     if (links.count == 1) { [self selectLink:[links objectAtIndex:0]]; return; }
     [_choice release]; _choice = [links copy];
     UIActionSheet *sheet = [[[UIActionSheet alloc] initWithTitle:CGXKitL(@"Links") delegate:self cancelButtonTitle:nil destructiveButtonTitle:nil otherButtonTitles:nil] autorelease];
@@ -567,28 +711,275 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
     [_choice release]; _choice = nil;
 }
 
+- (void)pictureTapped:(CGXMDPictureFrame *)f {
+    if (f->link) { [self selectLink:@{@"url": f->link, @"title": f->title.length ? f->title : f->link.absoluteString}]; return; }
+    if (!f->image) return;
+    if ([_linkDelegate respondsToSelector:@selector(markdownView:didSelectImage:fullURL:title:)]) [_linkDelegate markdownView:self didSelectImage:f->image fullURL:f->fullURL title:f->title];
+}
+
+#pragma mark - Properties
+
 - (NSString *)markdown { return _markdown; }
 - (void)setMarkdown:(NSString *)md { if ([md isEqualToString:_markdown]) return; [_markdown release]; _markdown = [md copy]; [self rebuildReusing:YES]; }
+- (NSArray *)pictures { return _pictures; }
+- (void)setPictures:(NSArray *)p { if (p == _pictures || [p isEqual:_pictures]) return; [_pictures release]; _pictures = [p copy]; [self rebuild]; }
 - (void)setCopyCodeEnabled:(BOOL)v { if (v == _copyCodeEnabled) return; _copyCodeEnabled = v; [self rebuild]; }
 - (void)setShowsCursor:(BOOL)v { if (v == _showsCursor) return; _showsCursor = v; if (!v) [self stopInk]; [self rebuildReusing:YES]; }
 - (void)setCursorOn:(BOOL)v { if (v == _cursorOn) return; _cursorOn = v; [self paintCursorLabel]; } // same glyph, another colour: no new size
+- (void)setCitationURLs:(NSSet *)urls { if ([_citationURLs isEqual:urls]) return; [_citationURLs release]; _citationURLs = [urls copy]; [self rebuild]; }
+- (void)reload { [self rebuild]; }
 
-+ (NSString *)plainTextFromMarkdown:(NSString *)md { return CGXMarkdownPlainText(md); }
++ (NSString *)plainTextFromMarkdown:(NSString *)md { return CGXMarkdownDocumentPlainText(CGXMarkdownParse(CGXDisplayText(md ? md : @""))); }
++ (NSString *)readableTextFromMarkdown:(NSString *)md { return CGXMarkdownDocumentReadableText(CGXMarkdownParse(CGXDisplayText(md ? md : @""))); }
 
-+ (NSString *)readableTextFromMarkdown:(NSString *)md { return CGXMarkdownReadableText(md); }
+#pragma mark - Building
 
-- (CGXMDBlock *)addBlock:(CGXMDKind)kind top:(CGFloat)top bottom:(CGFloat)bottom {
-    BOOL draws = kind == CGXMDRule || kind == CGXMDQuote;
-    Class cls = kind == CGXMDTable ? [CGXMDTableBlock class] : draws ? [CGXMDDrawnBlock class] : [CGXMDBlock class];
+- (id)addBlock:(CGXMDKind)kind top:(CGFloat)top bottom:(CGFloat)bottom indent:(CGFloat)indent quotes:(NSArray *)quotes marker:(UILabel **)marker width:(CGFloat)markerWidth {
+    Class cls = kind == CGXMDTable ? [CGXMDTableBlock class] : kind == CGXMDRule ? [CGXMDDrawnBlock class] : kind == CGXMDPictures ? [CGXMDPicturesBlock class] : [CGXMDBlock class];
     CGXMDBlock *b = [[[cls alloc] initWithKind:kind] autorelease];
-    b->_top = top; b->_bottom = bottom;
+    b->_top = top; b->_bottom = bottom; b->_indent = indent; b->_quotes = [quotes copy]; b->_root = _root;
+    if (marker && *marker) { b->_marker = *marker; b->_markerWidth = markerWidth; [b addSubview:*marker]; *marker = nil; }
     [self addSubview:b];
     [_blocks addObject:b];
     return b;
 }
 
-- (void)setCitationURLs:(NSSet *)urls { if ([_citationURLs isEqual:urls]) return; [_citationURLs release]; _citationURLs = [urls copy]; [self rebuild]; }
-- (void)reload { [self rebuild]; }
+- (NSDictionary *)quoteBase:(NSDictionary *)base {
+    UIFont *f = [base objectForKey:NSFontAttributeName];
+    NSMutableDictionary *q = [[base mutableCopy] autorelease];
+    [q setObject:[UIFont italicSystemFontOfSize:f.pointSize] forKey:NSFontAttributeName];
+    [q setObject:([CGXTheme isDark] ? CGXHex(0xb8c9c0) : CGXHex(0x3f5249)) forKey:NSForegroundColorAttributeName];
+    return q;
+}
+
+- (NSAttributedString *)inline:(NSArray *)nodes base:(NSDictionary *)base bold:(BOOL)bold pictures:(NSMutableArray *)pictures {
+    CGXMDInlineBuilder *ib = [[[CGXMDInlineBuilder alloc] init] autorelease];
+    ib->base = [base retain]; ib->forceBold = bold; ib->dark = [CGXTheme isDark];
+    ib->pictures = [(pictures ?: [NSMutableArray array]) retain]; ib->citationURLs = [_citationURLs retain];
+    return [ib build:nodes];
+}
+
+// Picture records of a paragraph as frames: Markdown images one by one, each picture
+// group of the answer's references (cgx-picture:N) as its own row, in source order.
+- (void)addPictures:(NSArray *)found indent:(CGFloat)indent quotes:(NSArray *)quotes marker:(UILabel **)marker width:(CGFloat)mw {
+    NSMutableArray *run = [NSMutableArray array];
+    void (^flush)(NSString *, NSString *) = ^(NSString *layout, NSString *caption) {
+        if (!run.count) return;
+        CGXMDPicturesBlock *b = [self addBlock:CGXMDPictures top:2 bottom:10 indent:indent quotes:quotes marker:marker width:mw];
+        b->_items = [run copy]; b->_layout = [layout copy];
+        UIView *host = b;
+        if ([b carousel]) { b->_scroll = [[UIScrollView alloc] initWithFrame:CGRectZero]; b->_scroll.showsVerticalScrollIndicator = NO; b->_scroll.scrollsToTop = NO; b->_scroll.alwaysBounceHorizontal = YES; [b addSubview:b->_scroll]; host = b->_scroll; }
+        for (NSDictionary *it in run) {
+            CGXMDPictureFrame *f = [[[CGXMDPictureFrame alloc] initWithFrame:CGRectZero] autorelease];
+            f->url = [[it objectForKey:@"thumb"] retain]; f->fullURL = [[it objectForKey:@"full"] retain]; f->link = [[it objectForKey:@"link"] retain];
+            f->title = [([it objectForKey:@"title"] ?: @"") copy];
+            [f addTarget:self action:@selector(pictureTapped:) forControlEvents:UIControlEventTouchUpInside];
+            [host addSubview:f]; [b->_labels addObject:f];
+        }
+        if (caption.length) {
+            b->_caption = CGXMDLabel([[[NSAttributedString alloc] initWithString:caption attributes:CGXMDBase([UIFont systemFontOfSize:12], [CGXTheme answerSecondaryColor], 15)] autorelease]);
+            [b addSubview:b->_caption];
+        }
+        [run removeAllObjects];
+    };
+    for (NSDictionary *p in found) {
+        NSNumber *group = [p objectForKey:@"group"];
+        if (group) {
+            flush(nil, nil);
+            NSUInteger g = [group unsignedIntegerValue];
+            NSDictionary *set = g < _pictures.count && [[_pictures objectAtIndex:g] isKindOfClass:[NSDictionary class]] ? [_pictures objectAtIndex:g] : nil;
+            NSString *caption = nil;
+            for (NSDictionary *im in [set objectForKey:@"images"]) {
+                if (![im isKindOfClass:[NSDictionary class]] || run.count >= 9) continue;
+                NSURL *thumb = CGXMDSafeURL([im objectForKey:@"thumb"] ?: [im objectForKey:@"full"], YES), *full = CGXMDSafeURL([im objectForKey:@"full"] ?: [im objectForKey:@"thumb"], YES);
+                if (!thumb && !full) continue;
+                NSMutableDictionary *it = [NSMutableDictionary dictionary];
+                if (thumb ?: full) [it setObject:(thumb ?: full) forKey:@"thumb"];
+                if (full ?: thumb) [it setObject:(full ?: thumb) forKey:@"full"];
+                for (NSString *k in @[@"title", @"width", @"height"]) if ([im objectForKey:k]) [it setObject:[im objectForKey:k] forKey:k];
+                [run addObject:it];
+                if ([[set objectForKey:@"images"] count] == 1) {
+                    NSString *t = [im objectForKey:@"title"], *a = [im objectForKey:@"attribution"];
+                    caption = t.length && a.length ? [NSString stringWithFormat:@"%@ · %@", t, a] : t.length ? t : a;
+                }
+            }
+            NSString *layout = [set objectForKey:@"layout"];
+            flush([layout isKindOfClass:[NSString class]] ? layout : nil, caption);
+            continue;
+        }
+        NSURL *u = [p objectForKey:@"url"];
+        NSMutableDictionary *it = [NSMutableDictionary dictionaryWithObject:[p objectForKey:@"alt"] ?: @"" forKey:@"title"];
+        if (u) { [it setObject:u forKey:@"thumb"]; [it setObject:u forKey:@"full"]; }
+        if ([p objectForKey:@"link"]) [it setObject:[p objectForKey:@"link"] forKey:@"link"];
+        [run addObject:it];
+    }
+    flush(nil, nil);
+}
+
+// One paragraph (or the inline part of a list item): text blocks, huge text cut into
+// several labels (GPU texture limit on iPhone 5), then its pictures.
+- (UILabel *)addParagraph:(CGXMDNode *)p base:(NSDictionary *)base indent:(CGFloat)indent quotes:(NSArray *)quotes marker:(UILabel **)marker width:(CGFloat)mw bottom:(CGFloat)bottom {
+    NSMutableArray *found = [NSMutableArray array];
+    NSAttributedString *text = [self inline:p->children base:base bold:NO pictures:found];
+    UILabel *last = nil;
+    if (text.length) {
+        NSArray *chunks = [CGXTextStackView chunksOfAttributedString:text];
+        for (NSUInteger c = 0; c < chunks.count; c++) {
+            CGXMDBlock *b = [self addBlock:CGXMDPara top:0 bottom:(c + 1 == chunks.count ? bottom : 0) indent:indent quotes:quotes marker:marker width:mw];
+            UILabel *lab = CGXMDLabel([chunks objectAtIndex:c]);
+            [b addSubview:lab]; [b->_labels addObject:lab]; b->_tail = lab; last = lab;
+        }
+    }
+    if (found.count) { [self addPictures:found indent:indent quotes:quotes marker:marker width:mw]; last = nil; ((CGXMDBlock *)[_blocks lastObject])->_bottom = MAX(bottom, 4); }
+    return last;
+}
+
+- (UILabel *)markerLabel:(NSString *)text task:(int)task base:(NSDictionary *)base {
+    NSMutableDictionary *a = [[base mutableCopy] autorelease];
+    if (task == 2) { [a setObject:[UIFont boldSystemFontOfSize:[[base objectForKey:NSFontAttributeName] pointSize]] forKey:NSFontAttributeName]; [a setObject:[CGXTheme linkColor] forKey:NSForegroundColorAttributeName]; }
+    UILabel *l = CGXMDLabel([[[NSAttributedString alloc] initWithString:text attributes:CGXMDAligned(a, NSTextAlignmentRight)] autorelease]);
+    l.textAlignment = NSTextAlignmentRight;
+    if (task) l.accessibilityLabel = CGXKitL(task == 2 ? @"Checked" : @"Unchecked");
+    else if ([text isEqual:@"•"] || [text isEqual:@"◦"] || [text isEqual:@"–"]) l.isAccessibilityElement = NO;
+    return l;
+}
+
+// The blocks of `nodes` (siblings in the tree) at an indent inside the given quotes; the
+// first block takes `marker`. Returns the label the streaming cursor would follow.
+- (UILabel *)addBlocks:(NSArray *)nodes base:(NSDictionary *)base indent:(CGFloat)indent quotes:(NSArray *)quotes marker:(UILabel **)marker width:(CGFloat)mw tight:(BOOL)tight depth:(NSUInteger)depth {
+    UIFont *body = [base objectForKey:NSFontAttributeName];
+    CGFloat size = body.pointSize, lh = [[base objectForKey:NSParagraphStyleAttributeName] minimumLineHeight];
+    UIColor *ink = [base objectForKey:NSForegroundColorAttributeName];
+    BOOL dark = [CGXTheme isDark];
+    UILabel *last = nil;
+    CGFloat gap = tight ? 4 : 9;
+    for (CGXMDNode *n in nodes) {
+        if (depth == 0) _root = [nodes indexOfObjectIdenticalTo:n];
+        switch (n->type) {
+            case CGXMDNodeParagraph: last = [self addParagraph:n base:base indent:indent quotes:quotes marker:marker width:mw bottom:gap]; break;
+            case CGXMDNodeHTMLBlock: {
+                CGXMDBlock *b = [self addBlock:CGXMDPara top:0 bottom:gap indent:indent quotes:quotes marker:marker width:mw];
+                UILabel *lab = CGXMDLabel([[[NSAttributedString alloc] initWithString:n->text ?: @"" attributes:base] autorelease]);
+                [b addSubview:lab]; [b->_labels addObject:lab]; b->_tail = lab; last = lab;
+                break;
+            }
+            case CGXMDNodeHeading: {
+                // # and ## are section titles (# a step larger); ### and deeper are run-in headings.
+                NSUInteger level = n->level; BOOL h2 = level <= 2;
+                NSDictionary *hb = level == 1 ? CGXMDBase([UIFont boldSystemFontOfSize:size + 5], ink, lh + 5) : h2 ? CGXMDBase([UIFont boldSystemFontOfSize:size + 3], ink, lh + 2) : CGXMDBase([UIFont boldSystemFontOfSize:(level == 3 ? size : size - 1)], (dark ? ink : CGXHex(0x2c3d35)), lh - 1);
+                CGXMDBlock *b = [self addBlock:(h2 ? CGXMDHeading2 : CGXMDHeading3) top:(h2 ? 4 : 12) bottom:(h2 ? 8 : 6) indent:indent quotes:quotes marker:marker width:mw];
+                UILabel *lab = CGXMDLabel([self inline:n->children base:hb bold:YES pictures:nil]);
+                lab.accessibilityTraits |= UIAccessibilityTraitHeader;
+                [b addSubview:lab]; [b->_labels addObject:lab]; b->_tail = lab; last = lab;
+                break;
+            }
+            case CGXMDNodeQuote: {
+                NSNumber *qid = [NSNumber numberWithUnsignedInteger:++_quoteSeq];
+                [_quoteX setObject:[NSNumber numberWithFloat:indent] forKey:qid];
+                NSArray *inner = [(quotes ?: @[]) arrayByAddingObject:qid];
+                last = [self addBlocks:n->children base:[self quoteBase:base] indent:indent + 13 quotes:inner marker:marker width:mw tight:NO depth:depth + 1];
+                if (_blocks.count) ((CGXMDBlock *)[_blocks lastObject])->_bottom = 9;
+                break;
+            }
+            case CGXMDNodeList: {
+                // Markers: numbers from the list's start, bullets by depth ("▪" draws as an emoji on iOS 6), task boxes.
+                NSMutableArray *marks = [NSMutableArray array];
+                NSUInteger number = n->start;
+                for (CGXMDNode *item in n->children) {
+                    NSString *m = n->ordered ? [NSString stringWithFormat:@"%lu.", (unsigned long)number++] : (indent < 1 ? @"•" : indent < 40 ? @"◦" : @"–");
+                    if (item->task) m = item->task == 2 ? @"✓" : @"☐";
+                    [marks addObject:m];
+                }
+                CGFloat column = 18;
+                for (NSString *m in marks) column = MAX(column, ceil([m sizeWithFont:body].width) + 1);
+                CGFloat itemIndent = indent + column + 6;
+                NSUInteger k = 0;
+                for (CGXMDNode *item in n->children) {
+                    UILabel *mark = [self markerLabel:[marks objectAtIndex:k] task:item->task base:base];
+                    UILabel *pending = mark;
+                    UILabel *t = [self addBlocks:item->children base:base indent:itemIndent quotes:quotes marker:&pending width:column tight:n->tight depth:depth + 1];
+                    if (pending) { // an empty item: its marker alone
+                        CGXMDBlock *b = [self addBlock:CGXMDPara top:0 bottom:(n->tight ? 4 : 9) indent:itemIndent quotes:quotes marker:&pending width:column];
+                        UILabel *lab = CGXMDLabel([[[NSAttributedString alloc] initWithString:@" " attributes:base] autorelease]);
+                        [b addSubview:lab]; [b->_labels addObject:lab]; b->_tail = lab; t = lab;
+                    }
+                    last = t; k++;
+                }
+                if (_blocks.count) ((CGXMDBlock *)[_blocks lastObject])->_bottom = tight ? 4 : 9;
+                break;
+            }
+            case CGXMDNodeCode: {
+                NSString *lang = n->language ?: @"", *code = n->text ?: @"";
+                // An SVG picture is drawn, not listed; one it cannot read (or still arriving) stays code.
+                BOOL svgish = [lang caseInsensitiveCompare:@"svg"] == NSOrderedSame || (([lang caseInsensitiveCompare:@"xml"] == NSOrderedSame || [lang caseInsensitiveCompare:@"html"] == NSOrderedSame || !lang.length) && [[code stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] hasPrefix:@"<svg"]);
+                CGXSVGView *picture = svgish && !n->open ? [CGXSVGView viewWithSVG:code] : nil;
+                if (picture) {
+                    CGXMDBlock *b = [self addBlock:CGXMDFigure top:4 bottom:12 indent:indent quotes:quotes marker:marker width:mw];
+                    [b addSubview:picture]; [b->_labels addObject:picture];
+                } else {
+                    CGXCodeBlockView *cb = [[[CGXCodeBlockView alloc] initWithCode:code language:lang] autorelease];
+                    cb.copyEnabled = _copyCodeEnabled;
+                    cb.delegate = _codeDelegate;
+                    cb.blockIndex = cb.code.length ? _codeBlocks++ : -1;
+                    CGXMDBlock *b = [self addBlock:CGXMDCode top:2 bottom:10 indent:indent quotes:quotes marker:marker width:mw];
+                    [b addSubview:cb]; [b->_labels addObject:cb];
+                }
+                last = nil;
+                break;
+            }
+            case CGXMDNodeRule: [self addBlock:CGXMDRule top:2 bottom:9 indent:indent quotes:quotes marker:marker width:mw]; last = nil; break;
+            case CGXMDNodeMathBlock: {
+                // Display math: centred, as readable text (the whole formula, even while it arrives).
+                NSString *shown = CGXMathReadableText(n->text);
+                if (!shown.length) break;
+                NSMutableParagraphStyle *ps = [[[NSMutableParagraphStyle alloc] init] autorelease];
+                ps.alignment = NSTextAlignmentCenter; ps.minimumLineHeight = lh + 2; ps.maximumLineHeight = lh + 2;
+                NSDictionary *ma = @{NSFontAttributeName: [UIFont italicSystemFontOfSize:size + 1], NSForegroundColorAttributeName: ink, NSParagraphStyleAttributeName: ps};
+                CGXMDBlock *b = [self addBlock:CGXMDMathBlock top:2 bottom:10 indent:indent quotes:quotes marker:marker width:mw];
+                UILabel *lab = CGXMDLabel([[[NSAttributedString alloc] initWithString:shown attributes:ma] autorelease]);
+                lab.accessibilityLabel = CGXMathReadableText(n->text);
+                [b addSubview:lab]; [b->_labels addObject:lab]; b->_tail = lab; last = lab;
+                break;
+            }
+            case CGXMDNodeTable: {
+                NSMutableArray *rows = [NSMutableArray array], *cells = [NSMutableArray array];
+                NSUInteger columns = 0;
+                for (CGXMDNode *row in n->children) columns = MAX(columns, row->children.count);
+                for (CGXMDNode *row in n->children) {
+                    NSMutableArray *r = [NSMutableArray array];
+                    for (NSUInteger c = 0; c < columns; c++) {
+                        CGXMDNode *cell = c < row->children.count ? [row->children objectAtIndex:c] : nil;
+                        NSTextAlignment al = !cell ? NSTextAlignmentLeft : cell->align == CGXMDAlignCenter ? NSTextAlignmentCenter : cell->align == CGXMDAlignRight ? NSTextAlignmentRight : NSTextAlignmentLeft;
+                        UILabel *lab = CGXMDLabel(cell ? [self inline:cell->children base:CGXMDAligned(base, al) bold:row->header pictures:nil] : [[[NSAttributedString alloc] init] autorelease]);
+                        lab.textAlignment = al;
+                        [r addObject:lab]; [cells addObject:lab];
+                    }
+                    [rows addObject:r];
+                }
+                if (!rows.count) break;
+                // VoiceOver: a body cell reads with its column's heading and its row number.
+                NSArray *head = ((CGXMDNode *)n->children[0])->header ? rows[0] : nil;
+                for (NSUInteger ri = head ? 1 : 0; ri < rows.count; ri++)
+                    for (NSUInteger c = 0; c < columns; c++) {
+                        UILabel *cell = rows[ri][c];
+                        NSString *text = [cell.attributedText.string stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet], *title = head ? [[head[c] attributedText].string stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] : nil;
+                        if (!text.length) text = CGXKitL(@"Empty cell");
+                        cell.isAccessibilityElement = YES;
+                        cell.accessibilityLabel = title.length ? [NSString stringWithFormat:@"%@: %@", title, text] : text;
+                        cell.accessibilityValue = [NSString stringWithFormat:CGXKitL(@"Row %lu"), (unsigned long)(head ? ri : ri + 1)];
+                    }
+                for (UILabel *h in head) h.accessibilityTraits |= UIAccessibilityTraitHeader;
+                CGXMDBlock *b = [self addBlock:CGXMDTable top:2 bottom:10 indent:indent quotes:quotes marker:marker width:mw];
+                [(CGXMDTableBlock *)b setRows:rows];
+                for (UILabel *lab in cells) [(CGXMDTableBlock *)b addCell:lab];
+                last = nil;
+                break;
+            }
+            default: break;
+        }
+    }
+    return last;
+}
 
 #ifdef CGX_PERF_PROBE
 extern void CGXPerfProbeSample(NSString *key, double seconds);
@@ -602,230 +993,54 @@ extern void CGXPerfProbeSample(NSString *key, double seconds);
 #endif
 }
 
-// Blocks created since `from` that have no source range yet get [start, end).
-static void CGXMDMarkSource(NSArray *blocks, NSUInteger from, NSUInteger start, NSUInteger end) {
-    for (NSUInteger k = from; k < blocks.count; k++) { CGXMDBlock *b = [blocks objectAtIndex:k]; if (b->_srcEnd == NSNotFound) { b->_srcStart = start; b->_srcEnd = end; } }
-}
-
-// A streaming answer grows at its end, so the blocks before the last one or two do not change.
-// With reuse, finished blocks whose source lines are unchanged are kept as they are (labels,
-// code views, measured heights) and parsing resumes after them: a stream tick costs the tail of
-// the answer, not all of it. A block is kept only if its own lines, the line that ended it and
-// the line after that (a list looks one line ahead) are all unchanged; a block that ran to the
-// end of the text (a paragraph still being written, an unclosed fence) is always parsed again.
-// Anything else (theme, fonts, citations, code copying) rebuilds everything.
+// A streaming answer grows at its end, so its top-level blocks before the last one do not
+// change. With reuse, the views of every top-level block whose tree is unchanged (equal
+// signatures) and that is not the last one are kept as they are (labels, code views,
+// measured heights); the rest is built again. Anything else (theme, fonts, citations,
+// pictures, code copying) rebuilds everything.
 - (void)parseReusing:(BOOL)reuse {
     _cachedWidth = -1;
     UIFont *body = [CGXTheme bodyFont];
     CGFloat size = body.pointSize, lh = [CGXTheme bodyLineHeight:YES];
     BOOL dark = [CGXTheme isDark];
     UIColor *ink = [CGXTheme answerTextColor];
-    NSDictionary *base = CGXMDBase(body, ink, lh);
-    NSArray *lines = [CGXDisplayText(_markdown ? _markdown : @"") componentsSeparatedByString:@"\n"];
-    NSString *env = [NSString stringWithFormat:@"%@|%g|%g|%d|%@|%d|%p|%p", body.fontName, size, lh, dark, ink, _copyCodeEnabled, _citationURLs, _codeDelegate];
+    [_base release]; _base = [CGXMDBase(body, ink, lh) retain];
+    CGXMDNode *doc = CGXMarkdownParse(CGXDisplayText(_markdown ? _markdown : @""));
+    NSArray *roots = doc.children;
+    NSMutableArray *sigs = [NSMutableArray arrayWithCapacity:roots.count];
+    for (CGXMDNode *r in roots) [sigs addObject:[r signature]];
+    NSString *env = [NSString stringWithFormat:@"%@|%g|%g|%d|%@|%d|%p|%p|%p", body.fontName, size, lh, dark, ink, _copyCodeEnabled, _citationURLs, _codeDelegate, _pictures];
+    NSUInteger keepRoots = 0;
+    if (reuse && _sigs && [env isEqualToString:_env])
+        while (keepRoots + 1 < sigs.count && keepRoots + 1 < _sigs.count && [[sigs objectAtIndex:keepRoots] isEqualToString:[_sigs objectAtIndex:keepRoots]]) keepRoots++;
     NSUInteger keep = 0;
-    if (reuse && _lines && [env isEqualToString:_env]) {
-        NSUInteger same = 0, n = MIN(lines.count, _lines.count);
-        while (same < n && [[lines objectAtIndex:same] isEqualToString:[_lines objectAtIndex:same]]) same++;
-        while (keep < _blocks.count) { CGXMDBlock *b = [_blocks objectAtIndex:keep]; if (b->_srcEnd == NSNotFound || b->_srcEnd + 1 >= same) break; keep++; }
-    }
+    while (keep < _blocks.count && ((CGXMDBlock *)[_blocks objectAtIndex:keep])->_root < keepRoots) keep++;
     // The cursor's label may sit in a kept block: give it back its plain text first.
     if (_cursorLabel && _cursorBase) for (NSUInteger k = 0; k < keep; k++) { CGXMDBlock *b = [_blocks objectAtIndex:k]; if ([b->_labels containsObject:_cursorLabel]) { _cursorLabel.attributedText = _cursorBase; [b invalidateHeight]; break; } }
     for (NSUInteger k = keep; k < _blocks.count; k++) [[_blocks objectAtIndex:k] removeFromSuperview];
     [_blocks removeObjectsInRange:NSMakeRange(keep, _blocks.count - keep)];
     _cursorLabel = nil;
     [_cursorBase release]; _cursorBase = nil;
-    [_lines release]; _lines = [lines retain];
+    [_sigs release]; _sigs = [sigs copy];
     [_env release]; _env = [env copy];
-    NSMutableArray *para = [NSMutableArray array];
-    NSUInteger paraStart = 0;
+    _codeBlocks = 0; // blockIndex: position among non-empty fences (content.copyCode)
+    for (CGXMDBlock *b in _blocks) if (b->_kind == CGXMDCode && [(CGXCodeBlockView *)[b->_labels lastObject] blockIndex] >= 0) _codeBlocks++;
     CGXMDBlock *lastKept = keep ? [_blocks objectAtIndex:keep - 1] : nil;
     UILabel *lastText = lastKept ? lastKept->_tail : nil;
-    NSInteger codeBlocks = 0; // blockIndex: position among non-empty fences (content.copyCode)
-    for (CGXMDBlock *b in _blocks) if (b->_kind == CGXMDCode && [(CGXCodeBlockView *)[b->_labels lastObject] blockIndex] >= 0) codeBlocks++;
-    NSRegularExpression *listRe = CGXCachedRegex(@"^([ \\t]*)([-*+]|(\\d{1,9})[.)])[ \\t]+", 0);
-    NSUInteger i = lastKept ? lastKept->_srcEnd : 0, markFrom = _blocks.count, markStart = i;
-    while (YES) {
-        CGXMDMarkSource(_blocks, markFrom, markStart, i); // what the previous pass made
-        NSString *l = i < lines.count ? [lines objectAtIndex:i] : nil;
-        BOOL isList = l && [listRe firstMatchInString:l options:0 range:NSMakeRange(0, l.length)] != nil;
-        BOOL special = !l || CGXMDMathOpener(l) || CGXMarkdownIsRule(l) || [l hasPrefix:@"```"] || CGXMDHeadingLevel(l) || [l hasPrefix:@">"] || isList || [l hasPrefix:@"|"] || ![l stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]].length;
-        if (special && para.count) {
-            // A huge paragraph is cut into several labels (GPU texture limit on iPhone 5).
-            NSArray *chunks = [CGXTextStackView chunksOfAttributedString:CGXMDInline([para componentsJoinedByString:@" "], base, NO, _citationURLs)];
-            NSUInteger first = _blocks.count;
-            for (NSUInteger c = 0; c < chunks.count; c++) {
-                CGXMDBlock *b = [self addBlock:CGXMDPara top:0 bottom:(c + 1 == chunks.count ? 9 : 0)];
-                UILabel *lab = CGXMDLabel([chunks objectAtIndex:c]);
-                [b addSubview:lab]; [b->_labels addObject:lab]; lastText = lab; b->_tail = lab;
-            }
-            CGXMDMarkSource(_blocks, first, paraStart, i);
-            [para removeAllObjects];
-        }
-        if (!l) break;
-        markFrom = _blocks.count; markStart = i;
-        if (CGXMarkdownIsRule(l)) { [self addBlock:CGXMDRule top:2 bottom:9]; lastText = nil; i++; continue; }
-        if (CGXMDMathOpener(l)) {
-            // Display math: centred, as readable text, up to its closing mark (or the end while it streams).
-            NSString *opener = CGXMDMathOpener(l);
-            NSString *closer = [opener isEqual:@"$$"] ? @"$$" : [opener isEqual:@"\\["] ? @"\\]" : @"$end:math:display$";
-            NSString *t = [l stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-            NSMutableString *tex = [NSMutableString stringWithString:[t substringFromIndex:opener.length]];
-            NSRange end = [tex rangeOfString:closer];
-            i++;
-            for (NSUInteger extra = 0; end.location == NSNotFound && i < lines.count && extra < 80; extra++, i++) { [tex appendFormat:@"\n%@", [lines objectAtIndex:i]]; end = [tex rangeOfString:closer]; }
-            if (end.location != NSNotFound) [tex deleteCharactersInRange:NSMakeRange(end.location, tex.length - end.location)];
-            NSString *shown = CGXMathReadableText(tex);
-            if (shown.length) {
-                NSMutableParagraphStyle *ps = [[[NSMutableParagraphStyle alloc] init] autorelease];
-                ps.alignment = NSTextAlignmentCenter; ps.minimumLineHeight = lh + 2; ps.maximumLineHeight = lh + 2;
-                NSDictionary *ma = @{NSFontAttributeName: [UIFont italicSystemFontOfSize:size + 1], NSForegroundColorAttributeName: ink, NSParagraphStyleAttributeName: ps};
-                CGXMDBlock *b = [self addBlock:CGXMDPara top:2 bottom:10];
-                UILabel *lab = CGXMDLabel([[[NSAttributedString alloc] initWithString:shown attributes:ma] autorelease]);
-                [b addSubview:lab]; [b->_labels addObject:lab]; lastText = lab; b->_tail = lab;
-            }
-            continue;
-        }
-        if ([l hasPrefix:@"```"]) {
-            NSString *lang = [[l substringFromIndex:3] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-            NSMutableArray *code = [NSMutableArray array];
-            i++;
-            while (i < lines.count && ![[lines objectAtIndex:i] hasPrefix:@"```"]) { [code addObject:[lines objectAtIndex:i]]; i++; }
-            i++;
-            // An SVG picture is drawn, not listed; one it cannot read stays code.
-            NSString *body = [code componentsJoinedByString:@"\n"];
-            BOOL svgish = [lang caseInsensitiveCompare:@"svg"] == NSOrderedSame || (([lang caseInsensitiveCompare:@"xml"] == NSOrderedSame || [lang caseInsensitiveCompare:@"html"] == NSOrderedSame || !lang.length) && [[body stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] hasPrefix:@"<svg"]);
-            CGXSVGView *picture = svgish && i <= lines.count ? [CGXSVGView viewWithSVG:body] : nil;
-            if (picture) {
-                CGXMDBlock *b = [self addBlock:CGXMDFigure top:4 bottom:12];
-                [b addSubview:picture]; [b->_labels addObject:picture];
-                lastText = nil;
-                continue;
-            }
-            CGXCodeBlockView *cb = [[[CGXCodeBlockView alloc] initWithCode:body language:lang] autorelease];
-            cb.copyEnabled = _copyCodeEnabled;
-            cb.delegate = _codeDelegate;
-            cb.blockIndex = cb.code.length ? codeBlocks++ : -1;
-            CGXMDBlock *b = [self addBlock:CGXMDCode top:2 bottom:10];
-            [b addSubview:cb]; [b->_labels addObject:cb];
-            lastText = nil;
-            continue;
-        }
-        if (CGXMDHeadingLevel(l)) {
-            // # and ## are section titles (# a step larger); ### and deeper are run-in headings.
-            NSUInteger level = CGXMDHeadingLevel(l);
-            BOOL h2 = level <= 2;
-            NSDictionary *hb = level == 1 ? CGXMDBase([UIFont boldSystemFontOfSize:size + 5], ink, lh + 5) : h2 ? CGXMDBase([UIFont boldSystemFontOfSize:size + 3], ink, lh + 2) : CGXMDBase([UIFont boldSystemFontOfSize:(level == 3 ? size : size - 1)], (dark ? ink : CGXHex(0x2c3d35)), lh - 1);
-            CGXMDBlock *b = [self addBlock:(h2 ? CGXMDHeading2 : CGXMDHeading3) top:(h2 ? 4 : 12) bottom:(h2 ? 8 : 6)];
-            NSString *title = [l substringFromIndex:level + 1];
-            NSRegularExpression *closing = CGXCachedRegex(@"[ \\t]+#+[ \\t]*$", 0);
-            title = [closing stringByReplacingMatchesInString:title options:0 range:NSMakeRange(0, title.length) withTemplate:@""];
-            UILabel *lab = CGXMDLabel(CGXMDInline(title, hb, YES, _citationURLs));
-            [b addSubview:lab]; [b->_labels addObject:lab]; lastText = lab; b->_tail = lab;
-            i++; continue;
-        }
-        if ([l hasPrefix:@">"]) {
-            // Consecutive "> " lines are one quote; a bare ">" separates its paragraphs.
-            NSMutableArray *paras = [NSMutableArray array]; NSMutableArray *cur = [NSMutableArray array];
-            while (i < lines.count && [[lines objectAtIndex:i] hasPrefix:@">"]) {
-                NSString *q = [[[lines objectAtIndex:i] substringFromIndex:1] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-                if (q.length) [cur addObject:q]; else if (cur.count) { [paras addObject:[cur componentsJoinedByString:@" "]]; [cur removeAllObjects]; }
-                i++;
-            }
-            if (cur.count) [paras addObject:[cur componentsJoinedByString:@" "]];
-            if (!paras.count) continue;
-            NSMutableDictionary *qb = [[CGXMDBase([UIFont italicSystemFontOfSize:size], (dark ? CGXHex(0xb8c9c0) : CGXHex(0x3f5249)), lh) mutableCopy] autorelease];
-            CGXMDBlock *b = [self addBlock:CGXMDQuote top:0 bottom:9];
-            UILabel *lab = CGXMDLabel(CGXMDInline([paras componentsJoinedByString:@"\n"], qb, NO, _citationURLs));
-            [b addSubview:lab]; [b->_labels addObject:lab]; lastText = lab; b->_tail = lab;
-            continue;
-        }
-        if (isList) {
-            // Items nest by indentation (up to four levels); an indented line under an item
-            // continues it; a blank line keeps the list going when the list goes on after it.
-            CGXMDBlock *b = [self addBlock:CGXMDList top:0 bottom:9];
-            NSMutableArray *indents = [NSMutableArray array], *levels = [NSMutableArray array], *texts = [NSMutableArray array], *marks = [NSMutableArray array];
-            NSUInteger counters[8] = {0};
-            BOOL topNumbered = NO;
-            while (i < lines.count) {
-                NSString *li = [lines objectAtIndex:i];
-                NSTextCheckingResult *m = [listRe firstMatchInString:li options:0 range:NSMakeRange(0, li.length)];
-                BOOL blank = ![li stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]].length;
-                if (!m) {
-                    if (blank) {
-                        NSString *next = i + 1 < lines.count ? [lines objectAtIndex:i + 1] : nil;
-                        if (next && ([listRe firstMatchInString:next options:0 range:NSMakeRange(0, next.length)] || ([next hasPrefix:@"  "] && texts.count))) { i++; continue; }
-                        break;
-                    }
-                    if (([li hasPrefix:@" "] || [li hasPrefix:@"\t"]) && texts.count && !CGXMarkdownIsRule(li)) { // continuation of the last item
-                        NSString *more = [li stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-                        if ([more hasPrefix:@"```"] || [more hasPrefix:@"|"]) break;
-                        [texts replaceObjectAtIndex:texts.count - 1 withObject:[[texts lastObject] stringByAppendingFormat:@" %@", more]];
-                        i++; continue;
-                    }
-                    break;
-                }
-                NSString *lead = [li substringWithRange:[m rangeAtIndex:1]];
-                BOOL numbered = [m rangeAtIndex:3].location != NSNotFound;
-                if (!lead.length && texts.count && numbered != topNumbered) break; // "1." after "•" starts a new list
-                if (!lead.length) topNumbered = numbered;
-                NSUInteger indent = [[lead stringByReplacingOccurrencesOfString:@"\t" withString:@"    "] length];
-                while (indents.count && indent < [[indents lastObject] unsignedIntegerValue]) [indents removeLastObject];
-                if (!indents.count || indent > [[indents lastObject] unsignedIntegerValue] + 1) [indents addObject:[NSNumber numberWithUnsignedInteger:indent]];
-                NSUInteger level = MIN(indents.count - 1, (NSUInteger)3);
-                for (NSUInteger k = level + 1; k < 8; k++) counters[k] = 0;
-                NSString *mark;
-                if ([m rangeAtIndex:3].location != NSNotFound) {
-                    NSUInteger written = (NSUInteger)[[li substringWithRange:[m rangeAtIndex:3]] longLongValue];
-                    counters[level] = counters[level] ? counters[level] + 1 : written; // a list starts at its first number
-                    mark = [NSString stringWithFormat:@"%lu.", (unsigned long)counters[level]];
-                } else mark = level == 0 ? @"•" : level == 1 ? @"◦" : @"–"; // "▪" draws as an emoji on iOS 6
-                [levels addObject:[NSNumber numberWithUnsignedInteger:level]];
-                [marks addObject:mark];
-                [texts addObject:[li substringFromIndex:m.range.length]];
-                i++;
-            }
-            b->_rows = [levels copy];
-            for (NSUInteger k = 0; k < texts.count; k++) {
-                UILabel *ml = CGXMDLabel([[[NSAttributedString alloc] initWithString:[marks objectAtIndex:k] attributes:base] autorelease]);
-                ml.textAlignment = NSTextAlignmentRight;
-                UILabel *tl = CGXMDLabel(CGXMDInline([texts objectAtIndex:k], base, NO, _citationURLs));
-                [b addSubview:ml]; [b addSubview:tl]; [b->_labels addObject:ml]; [b->_labels addObject:tl];
-                lastText = tl; b->_tail = tl;
-            }
-            continue;
-        }
-        if ([l hasPrefix:@"|"]) {
-            NSMutableArray *rows = [NSMutableArray array];
-            NSRegularExpression *sep = CGXCachedRegex(@"^\\|[-| :]+\\|$", 0);
-            while (i < lines.count && [[lines objectAtIndex:i] hasPrefix:@"|"]) {
-                NSString *r = [[lines objectAtIndex:i] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
-                i++;
-                if ([sep firstMatchInString:r options:0 range:NSMakeRange(0, r.length)]) continue;
-                NSString *inner = [r substringWithRange:NSMakeRange(1, MAX((NSInteger)r.length - 2, 0))];
-                NSMutableArray *cells = [NSMutableArray array];
-                for (NSString *c in [inner componentsSeparatedByString:@"|"]) [cells addObject:[c stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]]];
-                [rows addObject:cells];
-            }
-            CGXMDTableBlock *b = (CGXMDTableBlock *)[self addBlock:CGXMDTable top:2 bottom:10];
-            [b setRows:rows];
-            NSUInteger r = 0;
-            for (NSArray *row in rows) {
-                for (NSString *c in row) [b addCell:CGXMDLabel(CGXMDInline(c, base, r == 0, _citationURLs))];
-                r++;
-            }
-            lastText = nil;
-            continue;
-        }
-        if (![l stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]].length) { i++; continue; }
-        if (!para.count) paraStart = i;
-        [para addObject:l];
-        i++;
+    if (keepRoots < roots.count) {
+        NSArray *rest = [roots subarrayWithRange:NSMakeRange(keepRoots, roots.count - keepRoots)];
+        // addBlocks numbers roots from 0 within the array it gets: shift to the document's.
+        NSUInteger first = _blocks.count;
+        UILabel *t = [self addBlocks:rest base:_base indent:0 quotes:nil marker:NULL width:0 tight:NO depth:0];
+        for (NSUInteger k = first; k < _blocks.count; k++) ((CGXMDBlock *)[_blocks objectAtIndex:k])->_root += keepRoots;
+        lastText = t;
     }
     if (_showsCursor) {
-        if (!lastText || ![[_blocks lastObject] isKindOfClass:[CGXMDBlock class]] || ((CGXMDBlock *)[_blocks lastObject])->_kind == CGXMDCode || ((CGXMDBlock *)[_blocks lastObject])->_kind == CGXMDTable) {
-            CGXMDBlock *b = [self addBlock:CGXMDPara top:0 bottom:0];
-            UILabel *lab = CGXMDLabel([[[NSAttributedString alloc] initWithString:@"" attributes:base] autorelease]);
+        CGXMDBlock *tail = [_blocks lastObject];
+        if (!lastText || !tail || tail->_tail != lastText) {
+            CGXMDBlock *b = [self addBlock:CGXMDPara top:0 bottom:0 indent:0 quotes:nil marker:NULL width:0];
+            b->_root = roots.count;
+            UILabel *lab = CGXMDLabel([[[NSAttributedString alloc] initWithString:@"" attributes:_base] autorelease]);
             [b addSubview:lab]; [b->_labels addObject:lab]; lastText = lab;
         }
         _cursorLabel = lastText;
@@ -883,23 +1098,46 @@ static void CGXMDMarkSource(NSArray *blocks, NSUInteger from, NSUInteger start, 
     _cachedWidth = -1;
 }
 
+// Blocks one under another, each at its indent; a code block reaches 4 pt past the text on
+// both sides. A quote's bar runs from the top of its first block to the bottom of its last.
 - (CGFloat)layout:(CGFloat)w apply:(BOOL)apply {
     CGFloat y = 0;
+    NSMutableDictionary *spans = apply ? [NSMutableDictionary dictionary] : nil;
     for (NSUInteger i = 0; i < _blocks.count; i++) {
         CGXMDBlock *b = [_blocks objectAtIndex:i];
         BOOL last = i + 1 == _blocks.count;
+        CGFloat x = MIN(b->_indent, floor(w / 2)), bw = MAX(40, w - x);
+        if (i > 0 || b->_kind == CGXMDHeading3) y += (i == 0 ? 0 : b->_top);
+        CGFloat top = y, h;
         if (b->_kind == CGXMDCode) {
             CGXCodeBlockView *cb = [b->_labels lastObject];
-            CGFloat h = [cb heightForWidth:w + 8];
-            y += b->_top;
-            if (apply) { b.frame = CGRectMake(-4, y, w + 8, h); cb.frame = b.bounds; [b setNeedsLayout]; }
-            y += h + (last ? 0 : b->_bottom);
-            continue;
+            h = [cb heightForWidth:bw + 8];
+            if (apply) { b.frame = CGRectMake(x - 4, y, bw + 8, h); cb.frame = b.bounds; [b setNeedsLayout]; }
+        } else {
+            h = [b heightForWidth:bw];
+            if (apply) { CGRect f = CGRectMake(x, y, bw, h); if (!CGRectEqualToRect(b.frame, f)) b.frame = f; [b setNeedsLayout]; }
         }
-        if (i > 0 || b->_kind == CGXMDHeading3) y += (i == 0 ? 0 : b->_top);
-        CGFloat h = [b heightForWidth:w];
-        if (apply) { CGRect f = CGRectMake(0, y, w, h); if (!CGRectEqualToRect(b.frame, f)) b.frame = f; [b setNeedsLayout]; }
-        y += h + (last ? 0 : b->_bottom);
+        y += h;
+        if (apply) for (NSNumber *q in b->_quotes) {
+            NSValue *span = [spans objectForKey:q];
+            CGFloat from = span ? [span CGPointValue].x : top;
+            [spans setObject:[NSValue valueWithCGPoint:CGPointMake(from, y)] forKey:q];
+        }
+        y += last ? 0 : b->_bottom;
+    }
+    if (apply) {
+        NSUInteger used = 0;
+        for (NSNumber *q in [[spans allKeys] sortedArrayUsingSelector:@selector(compare:)]) {
+            CGPoint span = [[spans objectForKey:q] CGPointValue];
+            UIView *bar = used < _bars.count ? [_bars objectAtIndex:used] : nil;
+            if (!bar) { bar = [[[UIView alloc] initWithFrame:CGRectZero] autorelease]; bar.userInteractionEnabled = NO; [_bars addObject:bar]; }
+            bar.backgroundColor = CGXHex(0x8fcdb0);
+            [self insertSubview:bar atIndex:0];
+            bar.frame = CGRectMake([[_quoteX objectForKey:q] floatValue], span.x, 3, span.y - span.x);
+            bar.hidden = NO;
+            used++;
+        }
+        for (NSUInteger k = used; k < _bars.count; k++) [[_bars objectAtIndex:k] setHidden:YES];
     }
     return y;
 }

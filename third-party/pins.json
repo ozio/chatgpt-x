@@ -15,6 +15,14 @@
     "sha256": "d9ec76cbe34db98eec3539fe2c899d26b0c837cb3eb466a56b0f109cabf658f7",
     "top": "libssh2-1.11.1"
   },
+  "md4c": {
+    "version": "0.5.2",
+    "url": "https://github.com/mity/md4c/archive/refs/tags/release-0.5.2.tar.gz",
+    "sha256": "55d0111d48fb11883aaee91465e642b8b640775a4d6993c2d0e7a8092758ef21",
+    "top": "md4c-release-0.5.2",
+    "treeFiles": 9,
+    "treeSHA256": "c0329d42f7a0c6f62a9f25d4f29d2e5df9e05bcc5d317da26afcbe18740c7883"
+  },
   "libpeer": {
     "url": "https://github.com/sepfy/libpeer.git",
     "commit": "5b849de378545c31d34759a145413846953e1366"

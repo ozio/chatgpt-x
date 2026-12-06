@@ -2814,5 +2814,53 @@ plt.title("Revenue, M RUB")</string>
 	<string>Kazan from the river and from the Kremlin walls.</string>
 	<key>Pictures in an answer come from its image search results: a rounded frame shows the thumbnail and opens the picture when touched. A picture that cannot be loaded leaves its frame with a mark.</key>
 	<string>Pictures in an answer come from its image search results: a rounded frame shows the thumbnail and opens the picture when touched. A picture that cannot be loaded leaves its frame with a mark.</string>
+	<key>Tasks, nested quotes, aligned columns</key>
+	<string>Tasks, nested quotes, aligned columns</string>
+	<key>Book the hotel</key>
+	<string>Book the hotel</string>
+	<key>Buy tickets</key>
+	<string>Buy tickets</string>
+	<key>the train back</key>
+	<string>the train back</string>
+	<key>Plan B:</key>
+	<string>Plan B:</string>
+	<key>if it rains, the museums.</key>
+	<string>if it rains, the museums.</string>
+	<key>Day</key>
+	<string>Day</string>
+	<key>Steps</key>
+	<string>Steps</string>
+	<key>Cost</key>
+	<string>Cost</string>
+	<key>Saturday</key>
+	<string>Saturday</string>
+	<key>Sunday</key>
+	<string>Sunday</string>
+	<key>Task items show a box or a check; a quote inside a quote gets a second bar; columns follow the table's :--- alignment, and \| is a bar inside a cell. A ~~~ fence ends only at ~~~.</key>
+	<string>Task items show a box or a check; a quote inside a quote gets a second bar; columns follow the table's :--- alignment, and \| is a bar inside a cell. A ~~~ fence ends only at ~~~.</string>
+	<key>Sources and pictures</key>
+	<string>Sources and pictures</string>
+	<key>Kazan stands where the Kazanka meets the Volga</key>
+	<string>Kazan stands where the Kazanka meets the Volga</string>
+	<key>Its Kremlin is a World Heritage site</key>
+	<string>Its Kremlin is a World Heritage site</string>
+	<key>The embankment at dusk</key>
+	<string>The embankment at dusk</string>
+	<key>is a favourite walk.</key>
+	<string>is a favourite walk.</string>
+	<key>A source pill names the first site and how many more; a tap opens that group's sources. Search pictures sit where the answer puts them: a grid, one picture with its caption, a carousel that scrolls sideways. A picture that does not load keeps its place.</key>
+	<string>A source pill names the first site and how many more; a tap opens that group's sources. Search pictures sit where the answer puts them: a grid, one picture with its caption, a carousel that scrolls sideways. A picture that does not load keeps its place.</string>
+	<key>Markdown pictures</key>
+	<string>Markdown pictures</string>
+	<key>A picture over plain http is not loaded</key>
+	<string>A picture over plain http is not loaded</string>
+	<key>Pictures side by side share a row; a picture inside a link opens the link; one that cannot be shown keeps its description.</key>
+	<string>Pictures side by side share a row; a picture inside a link opens the link; one that cannot be shown keeps its description.</string>
+	<key>Unchecked</key>
+	<string>Unchecked</string>
+	<key>Empty cell</key>
+	<string>Empty cell</string>
+	<key>Row %lu</key>
+	<string>Row %lu</string>
 </dict>
 </plist>

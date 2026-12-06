@@ -1,7 +1,7 @@
 #import "CGXCodeBlockView.h"
 #import "CGXTextStackView.h"
 #import "CGXTheme.h"
-#import "CGXMarkdownText.h"
+#import "CGXCodeHighlight.h"
 #import <QuartzCore/QuartzCore.h> // headers only (layer messages), no QuartzCore link
 
 @interface CGXCodeBlockView () { NSString *_code; UILabel *_lang; CGXTextStackView *_text; UIImageView *_head, *_box; UIButton *_copy; UIScrollView *_scroll; CGSize _textSize; BOOL _dying; }
@@ -10,25 +10,25 @@
 @implementation CGXCodeBlockView
 @synthesize code = _code, copyEnabled = _copyEnabled, delegate = _delegate, blockIndex = _blockIndex;
 
+// Code follows the text size: 11.5 pt beside 15 pt body text, in half points.
 + (UIFont *)codeFont {
-    UIFont *f = [UIFont fontWithName:@"Menlo-Regular" size:11.5];
-    return f ? f : [UIFont fontWithName:@"Courier" size:12];
+    CGFloat size = MAX(10, round([CGXTheme bodyFont].pointSize * .77 * 2) / 2);
+    UIFont *f = [UIFont fontWithName:@"Menlo-Regular" size:size];
+    return f ? f : [UIFont fontWithName:@"Courier" size:size + .5f];
 }
 
-static NSAttributedString *CGXHighlight(NSString *code) {
+// Colours per token class (CGXCodeHighlight) on the dark code panel.
+static NSAttributedString *CGXHighlight(NSString *code, NSString *language) {
     UIFont *font = [CGXCodeBlockView codeFont];
     NSMutableParagraphStyle *ps = [[[NSMutableParagraphStyle alloc] init] autorelease];
-    ps.minimumLineHeight = 16; ps.maximumLineHeight = 16;
+    ps.minimumLineHeight = ps.maximumLineHeight = round(font.pointSize * 1.39);
     NSMutableAttributedString *s = [[[NSMutableAttributedString alloc] initWithString:code attributes:
         [NSDictionary dictionaryWithObjectsAndKeys:font, NSFontAttributeName, CGXHex(0xd8efe2), NSForegroundColorAttributeName, ps, NSParagraphStyleAttributeName, nil]] autorelease];
-    NSArray *rules = [NSArray arrayWithObjects:
-        [NSArray arrayWithObjects:@"\\b(import|from|with|as|for|in|if|else|elif|return|def|class|print|open|float|sum|len|list|let|var|const|function|NSString|alloc|init|initWithFormat|release|self)\\b", CGXHex(0xf3b95f), nil],
-        [NSArray arrayWithObjects:@"@?\"[^\"\\n]*\"|'[^'\\n]*'", CGXHex(0x9fe0a9), nil],
-        [NSArray arrayWithObjects:@"//[^\\n]*|#[^\\n]*", CGXHex(0x7c958a), nil], nil];
-    for (NSArray *rule in rules) {
-        NSRegularExpression *re = CGXCachedRegex([rule objectAtIndex:0], 0);
-        for (NSTextCheckingResult *m in [re matchesInString:code options:0 range:NSMakeRange(0, code.length)])
-            [s addAttribute:NSForegroundColorAttributeName value:[rule objectAtIndex:1] range:m.range];
+    NSDictionary *colors = @{@(CGXCodeTokenKeyword): CGXHex(0xf3b95f), @(CGXCodeTokenString): CGXHex(0x9fe0a9), @(CGXCodeTokenComment): CGXHex(0x7c958a),
+                             @(CGXCodeTokenNumber): CGXHex(0xf09a8a), @(CGXCodeTokenType): CGXHex(0x8fd3e8), @(CGXCodeTokenTag): CGXHex(0x8fd3e8)};
+    for (NSArray *t in CGXCodeTokens(code, language, 60000)) {
+        UIColor *c = colors[t[1]];
+        if (c) [s addAttribute:NSForegroundColorAttributeName value:c range:[t[0] rangeValue]];
     }
     return s;
 }
@@ -72,7 +72,7 @@ static NSAttributedString *CGXHighlight(NSString *code) {
         // Long code is a stack of labels and at most 1800 pt wide: on the iPhone 5 a
         // layer beyond the GPU texture limit (2048 pt at 2x) is not drawn.
         _text = [[CGXTextStackView alloc] initWithFrame:CGRectZero];
-        _text.attributedText = CGXHighlight(_code);
+        _text.attributedText = CGXHighlight(_code, language);
         _text.isAccessibilityElement = YES;
         _text.accessibilityLabel = _code;
         [_scroll addSubview:_text];
@@ -102,7 +102,7 @@ static NSAttributedString *CGXHighlight(NSString *code) {
 - (void)dealloc { _dying = YES; [_code release]; [_lang release]; [_text release]; [_head release]; [_box release]; [_copy release]; [_scroll release]; [super dealloc]; }
 
 - (void)setCopyEnabled:(BOOL)v { _copyEnabled = v; _copy.hidden = !v; }
-- (CGFloat)heightForWidth:(CGFloat)width { return 26 + 8 + _textSize.height + 8 + 1; }
+- (CGFloat)heightForWidth:(CGFloat)width { return 26 + 8 + _textSize.height + 8 + 1; } // the font was chosen at init: a new text size builds a new view
 - (CGSize)sizeThatFits:(CGSize)size { return CGSizeMake(size.width, [self heightForWidth:size.width]); }
 
 - (void)layoutSubviews {

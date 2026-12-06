@@ -19,6 +19,8 @@
 #import "CGXVisualAnswerView.h"
 #import "CGXChartView.h"
 
+static void CGXGalleryInstallPictures(void);
+
 static NSString *kMarkdownSample(void) {
     return CGXKitL(@"## Saturday plan\nMorning — **Kremlin** and *Kul Sharif* Mosque, afternoon — Bauman Street. Details at [kazan.travel](https://kazan.travel).\n\n### What to bring\n- comfortable shoes\n- `power bank` 10,000 mAh\n- umbrella: rain is forecast\n\n1. Kremlin — 2 h\n2. Lunch in the Old Quarter\n3. Kazanka embankment\n\n> Mosque entry is free, but a headscarf is required.\n\n| Place | Time | Price |\n|---|---|---|\n| Kremlin | 2 h | 0 ₽ |\n| Chak-Chak Museum | 1 h | 500 ₽ |\n\n```python\n# trip budget\ncosts = [500, 1200, 800]\nprint(\"Total:\", sum(costs))\n```\nHave a nice trip!");
 }
@@ -66,6 +68,34 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
         NSString *svg = [NSString stringWithFormat:@"%@\n\n```svg\n<svg viewBox=\"0 0 340 170\" width=\"100%%\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"110\" y=\"6\" width=\"120\" height=\"34\" rx=\"8\" fill=\"#8b939b\" fill-opacity=\".12\" stroke=\"#8b939b\"/><text x=\"170\" y=\"28\" font-size=\"12\" fill=\"currentColor\" text-anchor=\"middle\">%@</text><path d=\"M170 40V58M166 54L170 59L174 54\" fill=\"none\" stroke=\"#8b939b\" stroke-width=\"1.5\"/><circle cx=\"170\" cy=\"84\" r=\"22\" fill=\"#16a34a\" fill-opacity=\".1\" stroke=\"#16a34a\"/><path d=\"M160 84l7 7 13-14\" fill=\"none\" stroke=\"#16a34a\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M150 96Q66 96 66 131\" fill=\"none\" stroke=\"#dc2626\" stroke-dasharray=\"4 3\"/><path d=\"M190 96Q274 96 274 131\" fill=\"none\" stroke=\"#16a34a\" stroke-dasharray=\"4 3\"/><rect x=\"6\" y=\"132\" width=\"120\" height=\"32\" rx=\"8\" fill=\"#dc2626\" fill-opacity=\".06\" stroke=\"#dc2626\" stroke-opacity=\".55\"/><text x=\"66\" y=\"153\" font-size=\"11\" font-weight=\"600\" fill=\"#dc2626\" text-anchor=\"middle\">%@</text><rect x=\"214\" y=\"132\" width=\"120\" height=\"32\" rx=\"8\" fill=\"#16a34a\" fill-opacity=\".06\" stroke=\"#16a34a\" stroke-opacity=\".6\"/><text x=\"274\" y=\"153\" font-size=\"11\" font-weight=\"600\" fill=\"#16a34a\" text-anchor=\"middle\">%@</text></svg>\n```\n\n%@", CGXKitL(@"How a photo is checked:"), CGXKitL(@"Photo"), CGXKitL(@"Rejected"), CGXKitL(@"Kept"), CGXKitL(@"Only the counts are stored.")];
         CGXAnswerCardView *picture = CGXCard(svg); [self addView:picture];
         [self addNote:CGXKitL(@"An ```svg block is drawn natively: shapes, paths with arcs, dashes, text; currentColor follows the theme. One that cannot be read stays code.")];
+        [self addCaption:CGXKitL(@"Tasks, nested quotes, aligned columns")];
+        CGXAnswerCardView *tasks = CGXCard([NSString stringWithFormat:@"- [x] %@\n- [ ] %@\n  - [ ] %@\n\n> %@\n> > %@\n\n| %@ | %@ | %@ |\n|:---|:---:|---:|\n| %@ | 12 000 | 1 700 ₽ |\n| %@ | 6 500 | 2 \\| 3 |\n\n~~~js\nconst total = 1700 + 2300; // ```\n~~~",
+            CGXKitL(@"Book the hotel"), CGXKitL(@"Buy tickets"), CGXKitL(@"the train back"), CGXKitL(@"Plan B:"), CGXKitL(@"if it rains, the museums."),
+            CGXKitL(@"Day"), CGXKitL(@"Steps"), CGXKitL(@"Cost"), CGXKitL(@"Saturday"), CGXKitL(@"Sunday")]);
+        tasks.codeDelegate = self; [self addView:tasks];
+        [self addNote:CGXKitL(@"Task items show a box or a check; a quote inside a quote gets a second bar; columns follow the table's :--- alignment, and \\| is a bar inside a cell. A ~~~ fence ends only at ~~~.")];
+        CGXGalleryInstallPictures();
+        [self addCaption:CGXKitL(@"Sources and pictures")];
+        NSString *pill = @"[\u00a0%@\u00a0](cgxcite:%d)";
+        NSString *sourced = [NSString stringWithFormat:@"%@ %@. %@ %@.\n\n![](cgx-picture:0)\n\n%@ ![](cgx-picture:1) %@\n\n![](cgx-picture:2)",
+            CGXKitL(@"Kazan stands where the Kazanka meets the Volga"), [NSString stringWithFormat:pill, @"kazan.travel +1", 0],
+            CGXKitL(@"Its Kremlin is a World Heritage site"), [NSString stringWithFormat:pill, @"unesco.org", 1],
+            CGXKitL(@"The embankment at dusk"), CGXKitL(@"is a favourite walk.")];
+        CGXAnswerCardView *refs = CGXCard(sourced);
+        NSDictionary *(^img)(NSString *, NSString *, int, int) = ^NSDictionary *(NSString *file, NSString *title, int w, int h) {
+            NSString *u = [@"https://gallery.invalid/" stringByAppendingString:file];
+            return @{@"thumb": u, @"full": u, @"title": title, @"attribution": @"kazan.travel", @"width": @(w), @"height": @(h)};
+        };
+        refs.pictures = @[@{@"layout": @"bento", @"images": @[img(@"kremlin.png", CGXKitL(@"Kazan Kremlin"), 800, 600), img(@"river.png", CGXKitL(@"The Kazanka river"), 900, 600), img(@"night.png", CGXKitL(@"Kazan at night"), 600, 800)]},
+                          @{@"layout": @"inline", @"images": @[img(@"river.png", CGXKitL(@"The Kazanka river"), 1200, 600)]},
+                          @{@"layout": @"carousel", @"images": @[img(@"kremlin.png", CGXKitL(@"Kazan Kremlin"), 800, 600), img(@"river.png", CGXKitL(@"The Kazanka river"), 600, 800), img(@"kremlin2.png", CGXKitL(@"Kazan Kremlin"), 1600, 900), img(@"river2.png", CGXKitL(@"The Kazanka river"), 800, 800)]}];
+        refs.delegate = self; [self addView:refs];
+        [self addNote:CGXKitL(@"A source pill names the first site and how many more; a tap opens that group's sources. Search pictures sit where the answer puts them: a grid, one picture with its caption, a carousel that scrolls sideways. A picture that does not load keeps its place.")];
+        [self addCaption:CGXKitL(@"Markdown pictures")];
+        CGXAnswerCardView *md = CGXCard([NSString stringWithFormat:@"![%@](https://gallery.invalid/kremlin.png)![%@](https://gallery.invalid/river.png)\n\n[![%@](https://gallery.invalid/night.png)](https://kazan.travel)\n\n![%@](http://gallery.invalid/plain.png)",
+            CGXKitL(@"Kazan Kremlin"), CGXKitL(@"The Kazanka river"), CGXKitL(@"Kazan at night"), CGXKitL(@"A picture over plain http is not loaded")]);
+        md.delegate = self; [self addView:md];
+        [self addNote:CGXKitL(@"Pictures side by side share a row; a picture inside a link opens the link; one that cannot be shown keeps its description.")];
     }
     // Escaped punctuation (as answers come back from history): plain characters outside code; code keeps "\\".
     [self addCaption:CGXKitL(@"Escaped punctuation")];
@@ -102,6 +132,7 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
 
 - (void)codeBlockViewDidCopy:(CGXCodeBlockView *)view { CGXGalleryHUD(self.view, CGXKitL(@"Code copied")); }
 - (void)answerCard:(CGXAnswerCardView *)card didSelectLinkURL:(NSURL *)url title:(NSString *)title { CGXGalleryAlert(title, url.absoluteString); }
+- (void)answerCard:(CGXAnswerCardView *)card didSelectImage:(UIImage *)image fullURL:(NSURL *)fullURL title:(NSString *)title { CGXGalleryAlert(title.length ? title : CGXKitL(@"Image"), fullURL.absoluteString); }
 @end
 
 #pragma mark - Rich parts
