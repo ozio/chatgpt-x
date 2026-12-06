@@ -150,6 +150,8 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
 - (void)setContinueAvailable:(BOOL)v { if (v == _continueAvailable) return; _continueAvailable = v; [self refresh]; }
 - (NSSet *)citationURLs { return _md.citationURLs; }
 - (void)setCitationURLs:(NSSet *)urls { _md.citationURLs = urls; }
+- (NSArray *)pillIcons { return _md.pillIcons; }
+- (void)setPillIcons:(NSArray *)icons { _md.pillIcons = icons; }
 - (NSArray *)pictures { return _md.pictures; }
 - (NSArray *)inlinePartViews { return _md.partViews; }
 - (void)setInlinePartViews:(NSArray *)v { _md.partViews = v.count ? v : nil; }

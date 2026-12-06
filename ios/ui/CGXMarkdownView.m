@@ -14,6 +14,9 @@ static NSString *const CGXMDLinkAttribute = @"CGXMDLink";
 // A typeset inline formula: {formula: CGXMathFormula, scale, tex}. Its text is one no-break
 // space kerned to the formula's width; the label draws the formula over it.
 static NSString *const CGXMDFormulaAttribute = @"CGXMDFormula";
+// The room kept at the start of a source pill for its site's icon: the pill's index (cgxcite:N).
+static NSString *const CGXMDPillIconAttribute = @"CGXMDPillIcon";
+static const CGFloat CGXMDPillIconSide = 13, CGXMDPillIconInset = 3;
 
 static NSURL *CGXMDSafeURL(NSString *raw, BOOL imagesOnly) {
     NSString *t = [raw stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -109,7 +112,7 @@ typedef struct { BOOL bold, italic, strike, underline; NSURL *link; BOOL pill; }
 // {url | group, alt, link}, and the paragraph shows them as a row after its text.
 @interface CGXMDInlineBuilder : NSObject {
 @public
-    NSDictionary *base; BOOL forceBold, dark; NSMutableArray *pictures; NSSet *citationURLs;
+    NSDictionary *base; BOOL forceBold, dark, pillIcons; NSMutableArray *pictures; NSSet *citationURLs;
 }
 - (NSAttributedString *)build:(NSArray *)nodes;
 @end
@@ -184,6 +187,13 @@ typedef struct { BOOL bold, italic, strike, underline; NSURL *link; BOOL pill; }
             CGXMDStyle l = st;
             l.link = CGXMDSafeURL(n->url, NO);
             l.pill = [l.link.scheme isEqualToString:@"cgxcite"];
+            if (l.pill && pillIcons) { // room for the site's icon, drawn by CGXMDTextLabel
+                NSMutableDictionary *a = [[[self attributes:l code:NO] mutableCopy] autorelease];
+                CGFloat space = [@"\u00a0" sizeWithFont:[a objectForKey:NSFontAttributeName]].width;
+                [a setObject:[NSNumber numberWithFloat:CGXMDPillIconInset + CGXMDPillIconSide - space] forKey:NSKernAttributeName];
+                [a setObject:[NSNumber numberWithInteger:[l.link.resourceSpecifier integerValue]] forKey:CGXMDPillIconAttribute];
+                [out appendAttributedString:[[[NSAttributedString alloc] initWithString:@"\u00a0" attributes:a] autorelease]];
+            }
             // A link to one of the answer's sources, written as its address: its site's name.
             NSString *label = [n plainText];
             if (l.link && !l.pill && [citationURLs containsObject:n->url] && ([label isEqual:n->url] || [label hasPrefix:@"http"])) {
@@ -310,6 +320,9 @@ static NSDictionary *CGXMDLinkAtPoint(UILabel *label, CGPoint p) {
     if (!s.length || [s.string rangeOfString:@"\u00a0"].location == NSNotFound) return;
     NSMutableArray *at = [NSMutableArray array];
     [s enumerateAttribute:CGXMDFormulaAttribute inRange:NSMakeRange(0, s.length) options:0 usingBlock:^(id v, NSRange r, BOOL *stop) { if (v) [at addObject:[NSValue valueWithRange:r]]; }];
+    NSArray *icons = nil; // the pill icons of the Markdown view this label is in
+    for (UIView *up = self.superview; up && !icons; up = up.superview) if ([up isKindOfClass:[CGXMarkdownView class]]) icons = ((CGXMarkdownView *)up).pillIcons;
+    if (icons.count) [s enumerateAttribute:CGXMDPillIconAttribute inRange:NSMakeRange(0, s.length) options:0 usingBlock:^(id v, NSRange r, BOOL *stop) { if (v) [at addObject:[NSValue valueWithRange:r]]; }];
     if (!at.count) return;
     CGFloat tall = 100000, w = self.bounds.size.width;
     CGFloat top = rect.origin.y + MAX(0, floor((rect.size.height - CGXMDTextHeight(s, w)) / 2)); // UILabel centres its text
@@ -324,10 +337,22 @@ static NSDictionary *CGXMDLinkAtPoint(UILabel *label, CGPoint p) {
             CTLineRef line = CFArrayGetValueAtIndex(lines, i);
             CFRange r = CTLineGetStringRange(line);
             if ((CFIndex)k < r.location || (CFIndex)k >= r.location + r.length) continue;
+            CGFloat x = origins[i].x + CTLineGetOffsetForStringIndex(line, k, NULL), baseline = top + tall - origins[i].y;
+            NSNumber *pill = [s attribute:CGXMDPillIconAttribute atIndex:k effectiveRange:NULL];
+            if (pill) { // centred on the pill's text, a little rounded
+                NSUInteger n = pill.unsignedIntegerValue; UIImage *icon = n < icons.count ? [icons objectAtIndex:n] : nil;
+                if (![icon isKindOfClass:[UIImage class]]) break;
+                UIFont *font = [s attribute:NSFontAttributeName atIndex:k effectiveRange:NULL];
+                CGFloat middle = baseline - (font ? (font.ascender + font.descender) / 2 : 5);
+                CGRect box = CGRectMake(round(rect.origin.x + x + CGXMDPillIconInset), round(middle - CGXMDPillIconSide / 2), CGXMDPillIconSide, CGXMDPillIconSide);
+                CGContextRef ctx = UIGraphicsGetCurrentContext(); CGContextSaveGState(ctx);
+                [[UIBezierPath bezierPathWithRoundedRect:box cornerRadius:3] addClip]; [icon drawInRect:box];
+                CGContextRestoreGState(ctx);
+                break;
+            }
             NSDictionary *f = [s attribute:CGXMDFormulaAttribute atIndex:k effectiveRange:NULL];
             UIColor *color = [s attribute:NSForegroundColorAttributeName atIndex:k effectiveRange:NULL] ?: self.textColor;
-            CGFloat x = origins[i].x + CTLineGetOffsetForStringIndex(line, k, NULL);
-            [[f objectForKey:@"formula"] drawAtBaseline:CGPointMake(rect.origin.x + x, top + tall - origins[i].y) scale:[[f objectForKey:@"scale"] floatValue] color:color];
+            [[f objectForKey:@"formula"] drawAtBaseline:CGPointMake(rect.origin.x + x, baseline) scale:[[f objectForKey:@"scale"] floatValue] color:color];
             break;
         }
     }
@@ -737,7 +762,7 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
 #pragma mark - View
 
 @interface CGXMarkdownView () <UIActionSheetDelegate> {
-    NSString *_markdown; NSArray *_pictures, *_partViews; NSMutableIndexSet *_placedParts; NSMutableArray *_blocks, *_bars; NSMutableDictionary *_quoteX; NSUInteger _quoteSeq;
+    NSString *_markdown; NSArray *_pictures, *_partViews, *_pillIcons; NSMutableIndexSet *_placedParts; NSMutableArray *_blocks, *_bars; NSMutableDictionary *_quoteX; NSUInteger _quoteSeq;
     UILabel *_cursorLabel; NSAttributedString *_cursorBase; CGXInkFade *_ink; NSUInteger _inkPainted; NSTimer *_inkTimer;
     NSArray *_choice; UITapGestureRecognizer *_tap; BOOL _dying; CGFloat _cachedWidth, _cachedHeight; NSArray *_sigs; NSString *_env;
     // While building: the base text attributes and the code block count.
@@ -764,7 +789,7 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
 }
 - (void)dealloc {
     _dying = YES; [_tap removeTarget:self action:NULL]; [self removeGestureRecognizer:_tap]; [_tap release];
-    [_citationURLs release]; [_pictures release]; [_partViews release]; [_placedParts release]; [_markdown release]; [_blocks release]; [_bars release]; [_quoteX release];
+    [_citationURLs release]; [_pictures release]; [_partViews release]; [_pillIcons release]; [_placedParts release]; [_markdown release]; [_blocks release]; [_bars release]; [_quoteX release];
     [_cursorBase release]; [_ink release]; [_choice release]; [_sigs release]; [_env release]; [_base release];
     [super dealloc];
 }
@@ -861,6 +886,14 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
 
 - (NSString *)markdown { return _markdown; }
 - (void)setMarkdown:(NSString *)md { if ([md isEqualToString:_markdown]) return; [_markdown release]; _markdown = [md copy]; [self rebuildReusing:YES]; }
+- (NSArray *)pillIcons { return _pillIcons; }
+static void CGXMDRedrawLabels(UIView *v) { if ([v isKindOfClass:[CGXMDTextLabel class]]) { [v setNeedsDisplay]; return; } for (UIView *s in v.subviews) CGXMDRedrawLabels(s); }
+- (void)setPillIcons:(NSArray *)icons {
+    if (icons == _pillIcons || [icons isEqualToArray:_pillIcons]) return;
+    BOOL room = !_pillIcons != !icons; // the pills keep room for icons only when there are any
+    [_pillIcons release]; _pillIcons = [icons copy];
+    if (room) [self rebuild]; else CGXMDRedrawLabels(self); // another icon: the same room, drawn again
+}
 - (NSArray *)partViews { return _partViews; }
 - (void)setPartViews:(NSArray *)v {
     if (v == _partViews || [v isEqualToArray:_partViews]) return;
@@ -901,7 +934,7 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
 - (NSAttributedString *)inline:(NSArray *)nodes base:(NSDictionary *)base bold:(BOOL)bold pictures:(NSMutableArray *)pictures {
     CGXMDInlineBuilder *ib = [[[CGXMDInlineBuilder alloc] init] autorelease];
     ib->base = [base retain]; ib->forceBold = bold; ib->dark = [CGXTheme isDark];
-    ib->pictures = [(pictures ?: [NSMutableArray array]) retain]; ib->citationURLs = [_citationURLs retain];
+    ib->pictures = [(pictures ?: [NSMutableArray array]) retain]; ib->citationURLs = [_citationURLs retain]; ib->pillIcons = _pillIcons != nil;
     return [ib build:nodes];
 }
 
@@ -1175,7 +1208,7 @@ extern void CGXPerfProbeSample(NSString *key, double seconds);
     NSArray *roots = doc.children;
     NSMutableArray *sigs = [NSMutableArray arrayWithCapacity:roots.count];
     for (CGXMDNode *r in roots) [sigs addObject:[r signature]];
-    NSString *env = [NSString stringWithFormat:@"%@|%g|%g|%d|%@|%d|%p|%p|%p|%p", body.fontName, size, lh, dark, ink, _copyCodeEnabled, _citationURLs, _codeDelegate, _pictures, _partViews];
+    NSString *env = [NSString stringWithFormat:@"%@|%g|%g|%d|%@|%d|%p|%p|%p|%p|%d", body.fontName, size, lh, dark, ink, _copyCodeEnabled, _citationURLs, _codeDelegate, _pictures, _partViews, _pillIcons != nil];
     NSUInteger keepRoots = 0;
     if (reuse && _sigs && [env isEqualToString:_env])
         while (keepRoots + 1 < sigs.count && keepRoots + 1 < _sigs.count && [[sigs objectAtIndex:keepRoots] isEqualToString:[_sigs objectAtIndex:keepRoots]]) keepRoots++;

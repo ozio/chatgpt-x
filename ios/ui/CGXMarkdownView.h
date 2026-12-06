@@ -33,6 +33,9 @@ NSString *CGXMathReadableText(NSString *tex);
 @interface CGXMarkdownView : UIView
 @property (nonatomic, copy) NSString *markdown;
 @property (nonatomic, copy) NSSet *citationURLs; // source links use compact site labels
+// One icon per source pill, cgxcite:N → pillIcons[N] (a UIImage, or NSNull for none): each
+// pill keeps room for its site's icon before the name. Another set of icons only redraws.
+@property (nonatomic, copy) NSArray *pillIcons;
 // The pictures of the answer's content references, for ![](cgx-picture:N) in the text
 // (CGXContentResolveAnswer): {layout: carousel / bento / full_width / inline, images:
 // [{thumb, full, page, title, attribution, width, height}]}. Loaded with

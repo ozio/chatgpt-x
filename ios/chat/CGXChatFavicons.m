@@ -109,3 +109,11 @@ NSArray *CGXChatSourceIcons(NSArray *sources, BOOL load) {
     }
     return out;
 }
+NSArray *CGXChatPillIcons(NSArray *groups, BOOL load) {
+    NSMutableArray *out = [NSMutableArray array];
+    for (NSArray *group in groups) {
+        NSArray *icon = [group isKindOfClass:NSArray.class] && group.count ? CGXChatSourceIcons(@[group[0]], load) : nil;
+        [out addObject:icon.count ? icon[0] : (id)[NSNull null]];
+    }
+    return out;
+}

@@ -2848,8 +2848,8 @@ plt.title("Выручка, млн ₽")</string>
 	<string>Набережная в сумерках</string>
 	<key>is a favourite walk.</key>
 	<string>— любимое место прогулок.</string>
-	<key>A source pill names the first site and how many more; a tap opens that group's sources. Search pictures sit where the answer puts them: a grid, one picture with its caption, a carousel that scrolls sideways. A picture that does not load keeps its place.</key>
-	<string>Плашка источника называет первый сайт и сколько ещё; касание открывает источники этой группы. Картинки поиска стоят там, где их поставил ответ: сеткой, одной картинкой с подписью или каруселью, которая листается вбок. Картинка, которая не загрузилась, сохраняет своё место.</string>
+	<key>A source pill shows the first site's icon and name and how many more; a tap opens that group's sources. Search pictures sit where the answer puts them: a grid, one picture with its caption, a carousel that scrolls sideways. A picture that does not load keeps its place.</key>
+	<string>Плашка источника показывает значок и имя первого сайта и сколько ещё; касание открывает источники этой группы. Картинки поиска стоят там, где их поставил ответ: сеткой, одной картинкой с подписью или каруселью, которая листается вбок. Картинка, которая не загрузилась, сохраняет своё место.</string>
 	<key>Markdown pictures</key>
 	<string>Картинки Markdown</string>
 	<key>A picture over plain http is not loaded</key>

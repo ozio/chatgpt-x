@@ -9,6 +9,7 @@
 #import "CGXMarkdownView.h"
 #import "CGXPartPlaceholderView.h"
 #import "CGXImagePartView.h"
+#import "CGXSourcesSheet.h"
 #import "CGXImageViewerController.h"
 #import "CGXChartPartView.h"
 #import "CGXTaskPartView.h"
@@ -83,6 +84,7 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
             CGXKitL(@"Its Kremlin is a World Heritage site"), [NSString stringWithFormat:pill, @"unesco.org", 1],
             CGXKitL(@"The embankment at dusk"), CGXKitL(@"is a favourite walk.")];
         CGXAnswerCardView *refs = CGXCard(sourced);
+        refs.pillIcons = @[[CGXSourceRowView tileForSource:[CGXSourceItem sourceWithTitle:nil host:@"kazan.travel" URL:nil]], [CGXSourceRowView tileForSource:[CGXSourceItem sourceWithTitle:nil host:@"unesco.org" URL:nil]]];
         NSDictionary *(^img)(NSString *, NSString *, int, int) = ^NSDictionary *(NSString *file, NSString *title, int w, int h) {
             NSString *u = [@"https://gallery.invalid/" stringByAppendingString:file];
             return @{@"thumb": u, @"full": u, @"title": title, @"attribution": @"kazan.travel", @"width": @(w), @"height": @(h)};
@@ -91,7 +93,7 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
                           @{@"layout": @"inline", @"images": @[img(@"river.png", CGXKitL(@"The Kazanka river"), 1200, 600)]},
                           @{@"layout": @"carousel", @"images": @[img(@"kremlin.png", CGXKitL(@"Kazan Kremlin"), 800, 600), img(@"river.png", CGXKitL(@"The Kazanka river"), 600, 800), img(@"kremlin2.png", CGXKitL(@"Kazan Kremlin"), 1600, 900), img(@"river2.png", CGXKitL(@"The Kazanka river"), 800, 800)]}];
         refs.delegate = self; [self addView:refs];
-        [self addNote:CGXKitL(@"A source pill names the first site and how many more; a tap opens that group's sources. Search pictures sit where the answer puts them: a grid, one picture with its caption, a carousel that scrolls sideways. A picture that does not load keeps its place.")];
+        [self addNote:CGXKitL(@"A source pill shows the first site's icon and name and how many more; a tap opens that group's sources. Search pictures sit where the answer puts them: a grid, one picture with its caption, a carousel that scrolls sideways. A picture that does not load keeps its place.")];
         [self addCaption:CGXKitL(@"Markdown pictures")];
         CGXAnswerCardView *md = CGXCard([NSString stringWithFormat:@"![%@](https://gallery.invalid/kremlin.png)![%@](https://gallery.invalid/river.png)\n\n[![%@](https://gallery.invalid/night.png)](https://kazan.travel)\n\n![%@](http://gallery.invalid/plain.png)",
             CGXKitL(@"Kazan Kremlin"), CGXKitL(@"The Kazanka river"), CGXKitL(@"Kazan at night"), CGXKitL(@"A picture over plain http is not loaded")]);

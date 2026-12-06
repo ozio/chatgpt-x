@@ -58,6 +58,8 @@ typedef enum {
 @property (nonatomic, assign) BOOL copyMenuEnabled;     // long-press callout, default YES
 @property (nonatomic, assign) BOOL selectMenuEnabled;   // adds "Select Text"
 @property (nonatomic, copy) NSSet *citationURLs;
+// Site icons of the source pills (CGXMarkdownView pillIcons).
+@property (nonatomic, copy) NSArray *pillIcons;
 // Pictures of the answer's references for ![](cgx-picture:N) (CGXMarkdownView.pictures);
 // a tap on one calls answerCard:didSelectImage:fullURL:title:.
 @property (nonatomic, copy) NSArray *pictures;
