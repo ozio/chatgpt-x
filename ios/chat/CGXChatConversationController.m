@@ -273,9 +273,10 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
   }else{
    CGXAnswerState s=CGXAnswerDone;NSString*note=nil;
    if(last&&(_state.sending||[m[@"pending"]boolValue]))s=[m[@"text"]length]?CGXAnswerStreaming:CGXAnswerThinking;
-   else if(last&&_state.uncertain){s=CGXAnswerCut;note=CGXL(@"The answer was not received completely");}
+   else if(last&&_state.uncertain){s=CGXAnswerCut;NSString*g=_state.generationPhase;note=[g isEqual:@"failed"]?CGXL(@"The service could not finish the answer"):[g isEqual:@"interrupted"]?CGXL(@"The service interrupted the answer"):CGXL(@"The answer was not received completely");}
    else if(last&&_stopped){s=CGXAnswerCut;note=CGXL(@"Response stopped");}
    else if([m[@"interrupted"]boolValue]){s=CGXAnswerCut;note=CGXL(@"The web search result is unknown. It was not repeated.");}
+   else if([m[@"partial"]boolValue]){s=CGXAnswerCut;note=CGXL(@"The answer stopped before the end");}
    r[@"kind"]=@"answer";r[@"state"]=@(s);NSString*readAloudRevision=[_extensionActions answerRevisionForRow:r];if(readAloudRevision)r[@"readAloudRevision"]=readAloudRevision;if(note)r[@"note"]=note;
    // generation.status: only the phase the service reported, no invented reasoning text.
    if(last&&(_state.sending||_state.awaitingRemoteResponse)&&s==CGXAnswerThinking){r[@"reasoning"]=[m[@"waiting"]boolValue]?CGXL(@"Waiting for the answer…"):CGXGenerationStatusTitle(_state.generationPhase)?:CGXL(@"Thinking…");}else if([m[@"reasoningSteps"]count])r[@"reasoning"]=CGXL(@"Reasoning summary");

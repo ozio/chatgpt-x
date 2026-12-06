@@ -3170,5 +3170,11 @@
 	<string>The chart's picture could not be read.</string>
 	<key>The chart's picture stays in the account; it is not downloaded here.</key>
 	<string>The chart's picture stays in the account; it is not downloaded here.</string>
+	<key>The service could not finish the answer</key>
+	<string>The service could not finish the answer</string>
+	<key>The service interrupted the answer</key>
+	<string>The service interrupted the answer</string>
+	<key>The answer stopped before the end</key>
+	<string>The answer stopped before the end</string>
 </dict>
 </plist>

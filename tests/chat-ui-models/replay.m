@@ -716,6 +716,12 @@ static void EffortRequests(U8Stack s, NSDictionary *registry, NSString *director
     [alias setModelId:@"another-dynamic-model" thinkingEffort:alias.thinkingEffort]; // the model change clears the old effort first
     UCheck([alias.modelId isEqual:@"another-dynamic-model"] && [alias.thinkingEffort isEqual:@"dynamic-thinking-effort-identifier"]);
     // Edit and regenerate carry the current pair; without an effort the old exact DTO stays.
+    // A history answer the service ended early is marked partial (cut, Continue may finish it); a finished or running one is not.
+    CGXChatConversationState *pc = [[[CGXChatConversationState alloc] initWithConversationId:CID] autorelease];
+    UCheck([pc acceptConversation:@{@"id": CID, @"currentNode": AID, @"messages": @[@{@"id": UID, @"role": @"user", @"text": @"q", @"status": @"finished_partial_completion"}, @{@"id": AID, @"role": @"assistant", @"text": @"a", @"status": @"finished_partial_completion"}]}]);
+    UCheck([pc.messages[1][@"partial"] isEqual:@YES] && !pc.messages[0][@"partial"]);
+    UCheck([pc acceptConversation:@{@"id": CID, @"currentNode": AID, @"messages": @[@{@"id": AID, @"role": @"assistant", @"text": @"a", @"status": @"finished_successfully"}, @{@"id": UID, @"role": @"assistant", @"text": @"b", @"status": @"in_progress"}]}]);
+    UCheck(!pc.messages[0][@"partial"] && !pc.messages[1][@"partial"] && [pc.messages[1][@"pending"] isEqual:@YES]);
     CGXChatConversationState *e = [[[CGXChatConversationState alloc] initWithConversationId:CID] autorelease];
     UCheck([e acceptConversation:@{@"id": CID, @"currentNode": AID, @"messages": @[@{@"id": UID, @"role": @"user", @"text": @"q"}, @{@"id": AID, @"role": @"assistant", @"text": @"a"}]}]);
     [e setModelId:@"fam-a-thinking" thinkingEffort:@"extended"];

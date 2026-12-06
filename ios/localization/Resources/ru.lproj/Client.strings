@@ -3170,5 +3170,11 @@
 	<string>Изображение графика не удалось прочитать.</string>
 	<key>The chart's picture stays in the account; it is not downloaded here.</key>
 	<string>Изображение графика хранится в аккаунте и здесь не загружается.</string>
+	<key>The service could not finish the answer</key>
+	<string>Сервис не смог завершить ответ</string>
+	<key>The service interrupted the answer</key>
+	<string>Сервис прервал ответ</string>
+	<key>The answer stopped before the end</key>
+	<string>Ответ остановился раньше конца</string>
 </dict>
 </plist>

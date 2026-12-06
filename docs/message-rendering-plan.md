@@ -55,7 +55,8 @@ P1 work done so far, each committed with offline checks:
 | Deleted, blocked and failed images: no Retry where it cannot work, no cached picture | `3a746ef` |
 | Code versus visual preview: a drawn SVG switches to its source with Copy | `94ada9f` |
 | Copy variants: an answer with a table also copies as HTML | `0f800a3` |
-| Static chart fallback: a run's chart picture whole and titled, opens in the viewer with Share; otherwise its title and why there is no picture | this change |
+| Static chart fallback: a run's chart picture whole and titled, opens in the viewer with Share; otherwise its title and why there is no picture | `1229123` |
+| Reasoning and interrupted output: an answer the service ended early is cut with Continue after a reload; a failed or interrupted run says so | this change |
 
 | P0 feature | Built in |
 |---|---|
@@ -126,7 +127,7 @@ P1 work done so far, each committed with offline checks:
 | Suggested follow-ups | Not decoded | M |
 | Forms and clarifications | Only from the ⋯ menu, last message only | M |
 | Widget invocation in a message | No expanded presentation | M |
-| Reasoning and interrupted output | No separate failed state | S |
+| Reasoning and interrupted output | Done apart from a recap kept across a reload (needs the recap in the history row) | S |
 
 ## P2
 
