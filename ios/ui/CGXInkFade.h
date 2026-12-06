@@ -9,6 +9,9 @@
 - (void)noteText:(NSString *)text; // what is shown now; a new tail starts fading
 - (void)reset;                     // nothing fades (stream ended, text replaced)
 - (BOOL)isFading;
+// Changes only when -apply: would colour the text differently (alphas are quantised to
+// CGXInkLevels steps): a timer tick with the same signature need not repaint.
+- (NSUInteger)signature;
 // A copy whose fading characters have their foreground colours scaled by their alpha.
 - (NSAttributedString *)apply:(NSAttributedString *)text;
 @end

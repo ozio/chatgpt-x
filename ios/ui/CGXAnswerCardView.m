@@ -28,6 +28,10 @@
     NSString *_text, *_assistantName, *_reasoningTitle, *_cutNoteText;
     NSArray *_reasoningSteps, *_partViews;
     BOOL _shimmering;
+    id _stepsKey;                          // what the step labels were built from
+    NSString *_plainSource, *_plainShown;  // plain mode: the text and its display form
+    NSAttributedString *_bodyMeasured; CGFloat _bodyMeasuredWidth, _bodyMeasuredHeight;
+    NSUInteger _inkPainted;
 }
 @end
 
@@ -103,6 +107,7 @@ static UILabel *CGXLabel(UIFont *font, UIColor *color) {
     [_continue release]; _bar.delegate = nil; [_bar release];
     [_text release]; [_assistantName release]; [_reasoningTitle release]; [_cutNoteText release]; [_ink release];
     [_reasoningSteps release]; [_partViews release];
+    [_stepsKey release]; [_plainSource release]; [_plainShown release]; [_bodyMeasured release];
     [super dealloc];
 }
 
@@ -124,6 +129,10 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
 - (NSArray *)partViews { return _partViews; }
 - (void)setPartViews:(NSArray *)views {
     if (!views.count && !_partViews.count) return;
+    if (views.count == _partViews.count) { // the same views again (the chat keeps them per message): nothing to move
+        BOOL same = YES; for (NSUInteger i = 0; i < views.count && same; i++) same = [views objectAtIndex:i] == [_partViews objectAtIndex:i];
+        if (same) return;
+    }
     for (UIView *v in _partViews) [v removeFromSuperview];
     [_partViews release];
     _partViews = [views copy];
@@ -171,7 +180,7 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
     [self setNeedsLayout];
     if ([_delegate respondsToSelector:@selector(answerCardDidChangeHeight:)]) [_delegate answerCardDidChangeHeight:self];
 }
-- (void)themeChanged { [_md reload]; [_visualView reload]; [self refresh]; [self setNeedsLayout]; }
+- (void)themeChanged { [_stepsKey release]; _stepsKey = nil; [_bodyMeasured release]; _bodyMeasured = nil; [_md reload]; [_visualView reload]; [self refresh]; [self setNeedsLayout]; }
 - (BOOL)usesMarkdown { return _textMode == CGXAnswerTextMarkdown; }
 
 #pragma mark - Content
@@ -181,13 +190,22 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
     CGFloat lh = [CGXTheme bodyLineHeight:YES];
     ps.minimumLineHeight = lh; ps.maximumLineHeight = lh;
     NSDictionary *a = [NSDictionary dictionaryWithObjectsAndKeys:[CGXTheme bodyFont], NSFontAttributeName, [CGXTheme answerTextColor], NSForegroundColorAttributeName, ps, NSParagraphStyleAttributeName, nil];
-    NSString *t = _text ? _text : @"";
-    if (_textMode == CGXAnswerTextPlain) t = [CGXMarkdownView plainTextFromMarkdown:t];
-    t = CGXDisplayText(t);
+    // Converting Markdown to plain text runs a dozen expressions over the whole answer: once per
+    // text, not on every layout pass and ink tick.
+    NSString *source = _text ? _text : @"";
+    if (_textMode == CGXAnswerTextPlain) source = [@"plain:" stringByAppendingString:source];
+    if (!_plainShown || ![source isEqualToString:_plainSource]) {
+        NSString *t = _text ? _text : @"";
+        if (_textMode == CGXAnswerTextPlain) t = [CGXMarkdownView plainTextFromMarkdown:t];
+        [_plainSource release]; _plainSource = [source copy];
+        [_plainShown release]; _plainShown = [CGXDisplayText(t) copy];
+    }
+    NSString *t = _plainShown;
     NSMutableAttributedString *s = [[[NSMutableAttributedString alloc] initWithString:t attributes:a] autorelease];
     if (_state == CGXAnswerStreaming) {
         if (!_ink) _ink = [[CGXInkFade alloc] init];
         [_ink noteText:t];
+        _inkPainted = [_ink signature];
         s = [[[_ink apply:s] mutableCopy] autorelease];
         NSMutableDictionary *c = [[a mutableCopy] autorelease];
         [c setObject:(_cursorOn ? CGXHex(0x2fae6c) : [UIColor clearColor]) forKey:NSForegroundColorAttributeName];
@@ -222,9 +240,13 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
     // Inset numbered steps, using the existing answer-card palette.
     _steps.backgroundColor=[CGXTheme cardHeldColor];_steps.layer.cornerRadius=6;
     _steps.layer.borderColor=[CGXTheme cardStrokeColor].CGColor;_steps.layer.borderWidth=.5;
-    // steps
-    for (UIView *v in _steps.subviews) [v removeFromSuperview];
+    // steps: rebuilt only when they, the expansion or the text size changed (a refresh runs on
+    // every state change, several times a second while an answer streams)
     _steps.hidden = !_reasoningExpanded;
+    id stepsKey = _reasoningExpanded ? [NSArray arrayWithObjects:_reasoningSteps ? _reasoningSteps : [NSArray array], [NSNumber numberWithFloat:[CGXTheme bodyFont].pointSize], nil] : [NSNull null];
+    if (![stepsKey isEqual:_stepsKey]) {
+    [_stepsKey release]; _stepsKey = [stepsKey retain];
+    for (UIView *v in _steps.subviews) [v removeFromSuperview];
     if (_reasoningExpanded) {
         NSUInteger number=0;
         for (NSString *step in _reasoningSteps) {
@@ -237,6 +259,7 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
             mark.backgroundColor=[CGXTheme cardColor];mark.layer.cornerRadius=9;mark.layer.borderColor=[CGXTheme cardStrokeColor].CGColor;mark.layer.borderWidth=.5;
             mark.isAccessibilityElement=NO;[_steps addSubview:mark];
         }
+    }
     }
     [self updateTimers];
     [self setNeedsLayout]; // no -drawRect: here or in the bar; nothing to redraw
@@ -252,7 +275,7 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
     } else if (!wantBlink && _blink) { [_blink invalidate]; _blink = nil; }
     if (!wantBlink) [_ink reset];
     BOOL wantInk = wantBlink && ![self usesMarkdown] && [_ink isFading];
-    if (wantInk && !_inkTimer) _inkTimer = [NSTimer scheduledTimerWithTimeInterval:1.0 / 30 target:self selector:@selector(inkTick) userInfo:nil repeats:YES];
+    if (wantInk && !_inkTimer) _inkTimer = [NSTimer scheduledTimerWithTimeInterval:1.0 / 20 target:self selector:@selector(inkTick) userInfo:nil repeats:YES];
     else if (!wantInk && _inkTimer) { [_inkTimer invalidate]; _inkTimer = nil; }
     [self setShimmer:_state == CGXAnswerThinking && self.window];
 }
@@ -276,7 +299,7 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
     _thinkLabel.layer.mask = m;
 }
 - (void)removeFromSuperview { [_blink invalidate]; _blink = nil; [_inkTimer invalidate]; _inkTimer = nil; [super removeFromSuperview]; }
-- (void)inkTick { _body.attributedText = [self bodyText]; [self updateTimers]; }
+- (void)inkTick { if ([_ink signature] != _inkPainted) _body.attributedText = [self bodyText]; [self updateTimers]; }
 - (void)blinkTick {
     _cursorOn = !_cursorOn;
     if ([self usesMarkdown]) _md.cursorOn = _cursorOn;
@@ -325,7 +348,7 @@ static CGFloat CGXViewHeight(UIView *v, CGFloat width) {
     BOOL visual = [self showsVisual];
     if (visual) {
         CGFloat vh = [_visualView heightForWidth:w];
-        if (apply) { _visualView.frame = CGRectMake(x, y, w, vh); [_visualView setNeedsLayout]; }
+        if (apply) _visualView.frame = CGRectMake(x, y, w, vh); // a new size lays it out again
         y += vh;
     } else if ([self showsBody] && [self usesMarkdown]) {
         _md.markdown = _text ? _text : @"";
@@ -335,8 +358,13 @@ static CGFloat CGXViewHeight(UIView *v, CGFloat width) {
         y += mh;
     } else if ([self showsBody]) {
         NSAttributedString *at = [self bodyText];
-        CGFloat bh = 0;
-        for (NSAttributedString *chunk in [CGXTextStackView chunksOfAttributedString:at]) bh += ceil([chunk boundingRectWithSize:CGSizeMake(w, 100000) options:NSStringDrawingUsesLineFragmentOrigin context:nil].size.height);
+        // Measured once per text and width (ink only changes colours, which keep the size).
+        CGFloat bh = _bodyMeasuredHeight;
+        if (!_bodyMeasured || _bodyMeasuredWidth != w || ![_bodyMeasured.string isEqualToString:at.string]) {
+            bh = 0;
+            for (NSAttributedString *chunk in [CGXTextStackView chunksOfAttributedString:at]) bh += ceil([chunk boundingRectWithSize:CGSizeMake(w, 100000) options:NSStringDrawingUsesLineFragmentOrigin context:nil].size.height);
+            [_bodyMeasured release]; _bodyMeasured = [at copy]; _bodyMeasuredWidth = w; _bodyMeasuredHeight = bh;
+        }
         if (apply) { _body.attributedText = at; _body.frame = CGRectMake(x, y, w, bh); [self updateTimers]; }
         y += bh;
     }

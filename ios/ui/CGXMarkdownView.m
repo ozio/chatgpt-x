@@ -49,7 +49,7 @@ static NSRange CGXMDClosing(NSString*src,NSString*token,NSUInteger start) {
 NSString *CGXMathReadableText(NSString *tex) {
     if (!tex.length) return @"";
     NSMutableString *s = [[tex mutableCopy] autorelease];
-    NSRegularExpression *frac = [NSRegularExpression regularExpressionWithPattern:@"\\\\[dt]?frac\\{([^{}]*)\\}\\{([^{}]*)\\}" options:0 error:NULL];
+    NSRegularExpression *frac = CGXCachedRegex(@"\\\\[dt]?frac\\{([^{}]*)\\}\\{([^{}]*)\\}", 0);
     NSCharacterSet *plain = [[NSCharacterSet alphanumericCharacterSet] invertedSet];
     for (int pass = 0; pass < 4; pass++) {
         NSArray *ms = [frac matchesInString:s options:0 range:NSMakeRange(0, s.length)];
@@ -60,9 +60,9 @@ NSString *CGXMathReadableText(NSString *tex) {
             [s replaceCharactersInRange:m.range withString:[parts componentsJoinedByString:@"/"]];
         }
     }
-    NSRegularExpression *sqrt = [NSRegularExpression regularExpressionWithPattern:@"\\\\sqrt\\{([^{}]*)\\}" options:0 error:NULL];
+    NSRegularExpression *sqrt = CGXCachedRegex(@"\\\\sqrt\\{([^{}]*)\\}", 0);
     [sqrt replaceMatchesInString:s options:0 range:NSMakeRange(0, s.length) withTemplate:@"√($1)"];
-    NSRegularExpression *wrap = [NSRegularExpression regularExpressionWithPattern:@"\\\\(?:text|mathrm|mathbf|operatorname|textbf|mathit)\\{([^{}]*)\\}" options:0 error:NULL];
+    NSRegularExpression *wrap = CGXCachedRegex(@"\\\\(?:text|mathrm|mathbf|operatorname|textbf|mathit)\\{([^{}]*)\\}", 0);
     [wrap replaceMatchesInString:s options:0 range:NSMakeRange(0, s.length) withTemplate:@"$1"];
     NSDictionary *map = @{@"\\times": @"×", @"\\cdot": @"·", @"\\div": @"÷", @"\\pm": @"±", @"\\approx": @"≈", @"\\neq": @"≠", @"\\ne": @"≠",
                           @"\\leq": @"≤", @"\\le": @"≤", @"\\geq": @"≥", @"\\ge": @"≥", @"\\infty": @"∞", @"\\to": @"→", @"\\rightarrow": @"→",
@@ -80,7 +80,7 @@ NSString *CGXMathReadableText(NSString *tex) {
                           @"+": @"₊", @"-": @"₋", @"=": @"₌", @"(": @"₍", @")": @"₎"};
     for (NSString *mark in @[@"^", @"_"]) {
         NSDictionary *map = [mark isEqual:@"^"] ? sup : sub;
-        NSRegularExpression *re = [NSRegularExpression regularExpressionWithPattern:[NSString stringWithFormat:@"\\%@(?:\\{([^{}]*)\\}|([A-Za-z0-9+\\-]))", mark] options:0 error:NULL];
+        NSRegularExpression *re = CGXCachedRegex([NSString stringWithFormat:@"\\%@(?:\\{([^{}]*)\\}|([A-Za-z0-9+\\-]))", mark], 0);
         NSArray *ms = [re matchesInString:s options:0 range:NSMakeRange(0, s.length)];
         for (NSTextCheckingResult *m in [ms reverseObjectEnumerator]) {
             NSRange r = [m rangeAtIndex:1].location != NSNotFound ? [m rangeAtIndex:1] : [m rangeAtIndex:2];
@@ -244,16 +244,21 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
 // the GPU blend an extra transparent layer under each label. Only rules, quotes
 // and tables draw (CGXMDDrawnBlock). Heights are cached per width: measuring and
 // laying out the same block used to run the text system twice per pass.
-@interface CGXMDBlock : UIView { @public CGXMDKind _kind; CGFloat _top, _bottom; NSMutableArray *_labels; NSArray *_rows; BOOL _ordered; CGFloat _cachedWidth, _cachedHeight; }
+// _srcStart/_srcEnd: the source lines the block was parsed from ([start, end), end = the line the
+// parser went on with), so a streaming answer reuses finished blocks (see -rebuild). _tail: the label
+// the cursor would follow after this block (nil after code, tables, rules and figures). _frames: the
+// label frames measured for _framesWidth, so laying out does not run the text system again.
+@interface CGXMDBlock : UIView { @public CGXMDKind _kind; CGFloat _top, _bottom; NSMutableArray *_labels; NSArray *_rows; BOOL _ordered; CGFloat _cachedWidth, _cachedHeight;
+    NSUInteger _srcStart, _srcEnd; UILabel *_tail; NSArray *_frames; CGFloat _framesWidth, _framesHeight; int _links; }
 - (CGFloat)heightForWidth:(CGFloat)w;
 @end
 @interface CGXMDDrawnBlock : CGXMDBlock
 @end
 
 @implementation CGXMDBlock
-- (id)initWithKind:(CGXMDKind)k { if ((self = [super initWithFrame:CGRectZero])) { _kind = k; _labels = [[NSMutableArray alloc] init]; _cachedWidth = -1; self.backgroundColor = [UIColor clearColor]; } return self; }
-- (void)dealloc { [_labels release]; [_rows release]; [super dealloc]; }
-- (void)invalidateHeight { _cachedWidth = -1; }
+- (id)initWithKind:(CGXMDKind)k { if ((self = [super initWithFrame:CGRectZero])) { _kind = k; _labels = [[NSMutableArray alloc] init]; _cachedWidth = -1; _framesWidth = -1; _srcEnd = NSNotFound; self.backgroundColor = [UIColor clearColor]; } return self; }
+- (void)dealloc { [_labels release]; [_rows release]; [_frames release]; [super dealloc]; }
+- (void)invalidateHeight { _cachedWidth = -1; _framesWidth = -1; }
 
 - (CGFloat)layout:(CGFloat)w apply:(BOOL)apply {
     if (_kind == CGXMDRule) return 9;
@@ -268,6 +273,12 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
         if (apply) cb.frame = CGRectMake(0, 0, w, self.bounds.size.height);
         return [cb heightForWidth:w];
     }
+    if (_framesWidth == w && _frames) { // measured at this width already: place the labels, measure nothing
+        if (apply) for (NSUInteger i = 0; i < _frames.count && i < _labels.count; i++) [[_labels objectAtIndex:i] setFrame:[[_frames objectAtIndex:i] CGRectValue]];
+        return _framesHeight;
+    }
+    NSMutableArray *fr = [NSMutableArray arrayWithCapacity:_labels.count];
+    CGFloat result;
     if (_kind == CGXMDList) {
         // Markers "10." and longer get a wider column instead of wrapping the dot.
         CGFloat mw = 18;
@@ -278,21 +289,25 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
             NSUInteger level = i / 2 < _rows.count ? [[_rows objectAtIndex:i / 2] unsignedIntegerValue] : 0; // nested items step in
             CGFloat x = MIN(level * 20.0, w / 3), tw = w - x - mw - 4;
             CGFloat h = CGXMDTextHeight(text.attributedText, tw);
-            if (apply) { mark.frame = CGRectMake(x, y, mw, CGXMDTextHeight(mark.attributedText, mw)); text.frame = CGRectMake(x + mw + 4, y, tw, h); }
+            [fr addObject:[NSValue valueWithCGRect:CGRectMake(x, y, mw, CGXMDTextHeight(mark.attributedText, mw))]];
+            [fr addObject:[NSValue valueWithCGRect:CGRectMake(x + mw + 4, y, tw, h)]];
             y += h + (i + 2 < _labels.count ? 4 : 0);
         }
-        return y;
-    }
-    if (_kind == CGXMDQuote) {
+        result = y;
+    } else if (_kind == CGXMDQuote) {
         UILabel *l = [_labels lastObject];
         CGFloat h = CGXMDTextHeight(l.attributedText, w - 13);
-        if (apply) l.frame = CGRectMake(13, 2, w - 13, h);
-        return h + 4;
+        if (l) [fr addObject:[NSValue valueWithCGRect:CGRectMake(13, 2, w - 13, h)]];
+        result = h + 4;
+    } else {
+        UILabel *l = [_labels lastObject];
+        CGFloat h = CGXMDTextHeight(l.attributedText, w);
+        if (l) [fr addObject:[NSValue valueWithCGRect:CGRectMake(0, 0, w, h)]];
+        result = h;
     }
-    UILabel *l = [_labels lastObject];
-    CGFloat h = CGXMDTextHeight(l.attributedText, w);
-    if (apply) l.frame = CGRectMake(0, 0, w, h);
-    return h;
+    if (fr.count == _labels.count) { [_frames release]; _frames = [fr copy]; _framesWidth = w; _framesHeight = result; }
+    if (apply) for (NSUInteger i = 0; i < fr.count && i < _labels.count; i++) [[_labels objectAtIndex:i] setFrame:[[fr objectAtIndex:i] CGRectValue]];
+    return result;
 }
 - (CGFloat)heightForWidth:(CGFloat)w {
     if (w != _cachedWidth) { _cachedHeight = [self layout:w apply:NO]; _cachedWidth = w; }
@@ -349,9 +364,11 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
 @end
 
 static UIImage *CGXMDFadeImage(BOOL towardRight) {
-    CGFloat w = 28;
-    UIGraphicsBeginImageContextWithOptions(CGSizeMake(w, 1), NO, 0);
+    // Drawn once per theme and side (every table used to draw two on every rebuild).
     UIColor *card = [CGXTheme cardColor];
+    NSString *key = [NSString stringWithFormat:@"md-table-fade-%d-%@", towardRight, card];
+    return [CGXTheme imageForKey:key size:CGSizeMake(28, 1) capInsets:UIEdgeInsetsZero drawing:^(CGContextRef ctx, CGRect rect) {
+    (void)ctx; (void)rect; CGFloat w = 28;
     CGFloat r = 1, g = 1, b = 1, a = 1;
     if (![card getRed:&r green:&g blue:&b alpha:&a]) { CGFloat white = 1; [card getWhite:&white alpha:&a]; r = g = b = white; }
     for (int i = 0; i < (int)w; i++) {
@@ -359,12 +376,10 @@ static UIImage *CGXMDFadeImage(BOOL towardRight) {
         [[UIColor colorWithRed:r green:g blue:b alpha:t * t * .95] setFill];
         UIRectFill(CGRectMake(i, 0, 1, 1));
     }
-    UIImage *img = UIGraphicsGetImageFromCurrentImageContext();
-    UIGraphicsEndImageContext();
-    return img;
+    }];
 }
 
-@interface CGXMDTableBlock : CGXMDBlock <UIScrollViewDelegate> { UIScrollView *_scroll; CGXMDTableGrid *_grid; UIImageView *_fadeLeft, *_fadeRight; NSArray *_natural; }
+@interface CGXMDTableBlock : CGXMDBlock <UIScrollViewDelegate> { UIScrollView *_scroll; CGXMDTableGrid *_grid; UIImageView *_fadeLeft, *_fadeRight; NSArray *_natural; CGFloat _appliedWidth; }
 - (void)addCell:(UILabel *)l;
 @end
 @implementation CGXMDTableBlock
@@ -427,6 +442,8 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
 }
 
 - (CGFloat)layout:(CGFloat)w apply:(BOOL)apply {
+    // Cells never change once the block is built: lay out (and redraw the grid) once per width.
+    if (apply && w == _appliedWidth && _appliedWidth > 0) return [self heightForWidth:w];
     NSArray *cols = [self columnsForWidth:w];
     if (!cols.count) return 0;
     CGFloat y = 0, total = 0, header = 0;
@@ -457,6 +474,7 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
         _fadeLeft.frame = CGRectMake(0, 1, 28, h - 2); _fadeRight.frame = CGRectMake(w - 28, 1, 28, h - 2);
         [_grid setNeedsDisplay];
         [self updateFades];
+        _appliedWidth = w;
     }
     return h;
 }
@@ -471,7 +489,7 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
 
 #pragma mark - View
 
-@interface CGXMarkdownView () <UIActionSheetDelegate> { NSString *_markdown; NSMutableArray *_blocks; UILabel *_cursorLabel; NSAttributedString *_cursorBase; CGXInkFade *_ink; NSTimer *_inkTimer; NSArray *_choice; UITapGestureRecognizer *_tap; BOOL _dying; CGFloat _cachedWidth, _cachedHeight; }
+@interface CGXMarkdownView () <UIActionSheetDelegate> { NSString *_markdown; NSMutableArray *_blocks; UILabel *_cursorLabel; NSAttributedString *_cursorBase; CGXInkFade *_ink; NSUInteger _inkPainted; NSTimer *_inkTimer; NSArray *_choice; UITapGestureRecognizer *_tap; BOOL _dying; CGFloat _cachedWidth, _cachedHeight; NSArray *_lines; NSString *_env; }
 @end
 
 @implementation CGXMarkdownView
@@ -489,7 +507,7 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
     }
     return self;
 }
-- (void)dealloc { [_citationURLs release]; _dying = YES; [_tap removeTarget:self action:NULL]; [self removeGestureRecognizer:_tap]; [_tap release]; [_markdown release]; [_blocks release]; [_cursorBase release]; [_ink release]; [_choice release]; [super dealloc]; }
+- (void)dealloc { [_citationURLs release]; _dying = YES; [_tap removeTarget:self action:NULL]; [self removeGestureRecognizer:_tap]; [_tap release]; [_markdown release]; [_blocks release]; [_cursorBase release]; [_ink release]; [_choice release]; [_lines release]; [_env release]; [super dealloc]; }
 
 #pragma mark - Links
 
@@ -500,7 +518,18 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
 }
 
 - (void)setLinkDelegate:(id<CGXMarkdownViewDelegate>)d { _linkDelegate = d; [self updateTap]; }
-- (void)updateTap { _tap.enabled = _linkDelegate != nil && self.links.count > 0; }
+// Whether any label has a link; remembered per block (a block's links never change once built).
+- (BOOL)hasLinks {
+    for (CGXMDBlock *b in _blocks) {
+        if (!b->_links) {
+            b->_links = 1;
+            for (id l in b->_labels) if ([l isKindOfClass:[UILabel class]] && CGXMDLinksIn([(UILabel *)l attributedText]).count) { b->_links = 2; break; }
+        }
+        if (b->_links == 2) return YES;
+    }
+    return NO;
+}
+- (void)updateTap { _tap.enabled = _linkDelegate != nil && [self hasLinks]; }
 
 - (void)selectLink:(NSDictionary *)link {
     if ([_linkDelegate respondsToSelector:@selector(markdownView:didSelectLinkURL:title:)]) [_linkDelegate markdownView:self didSelectLinkURL:[link objectForKey:@"url"] title:[link objectForKey:@"title"]];
@@ -539,10 +568,10 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
 }
 
 - (NSString *)markdown { return _markdown; }
-- (void)setMarkdown:(NSString *)md { if ([md isEqualToString:_markdown]) return; [_markdown release]; _markdown = [md copy]; [self rebuild]; }
+- (void)setMarkdown:(NSString *)md { if ([md isEqualToString:_markdown]) return; [_markdown release]; _markdown = [md copy]; [self rebuildReusing:YES]; }
 - (void)setCopyCodeEnabled:(BOOL)v { if (v == _copyCodeEnabled) return; _copyCodeEnabled = v; [self rebuild]; }
-- (void)setShowsCursor:(BOOL)v { if (v == _showsCursor) return; _showsCursor = v; if (!v) [self stopInk]; [self rebuild]; }
-- (void)setCursorOn:(BOOL)v { _cursorOn = v; [self applyCursor]; }
+- (void)setShowsCursor:(BOOL)v { if (v == _showsCursor) return; _showsCursor = v; if (!v) [self stopInk]; [self rebuildReusing:YES]; }
+- (void)setCursorOn:(BOOL)v { if (v == _cursorOn) return; _cursorOn = v; [self paintCursorLabel]; } // same glyph, another colour: no new size
 
 + (NSString *)plainTextFromMarkdown:(NSString *)md { return CGXMarkdownPlainText(md); }
 
@@ -561,38 +590,80 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
 - (void)setCitationURLs:(NSSet *)urls { if ([_citationURLs isEqual:urls]) return; [_citationURLs release]; _citationURLs = [urls copy]; [self rebuild]; }
 - (void)reload { [self rebuild]; }
 
-- (void)rebuild {
-    for (UIView *v in _blocks) [v removeFromSuperview];
-    [_blocks removeAllObjects];
+#ifdef CGX_PERF_PROBE
+extern void CGXPerfProbeSample(NSString *key, double seconds);
+#endif
+- (void)rebuild { [self rebuildReusing:NO]; }
+- (void)rebuildReusing:(BOOL)reuse {
+#ifdef CGX_PERF_PROBE
+    CFAbsoluteTime perf0 = CFAbsoluteTimeGetCurrent(); [self parseReusing:reuse]; CGXPerfProbeSample(reuse ? @"mdRebuild" : @"mdRebuildFull", CFAbsoluteTimeGetCurrent() - perf0);
+#else
+    [self parseReusing:reuse];
+#endif
+}
+
+// Blocks created since `from` that have no source range yet get [start, end).
+static void CGXMDMarkSource(NSArray *blocks, NSUInteger from, NSUInteger start, NSUInteger end) {
+    for (NSUInteger k = from; k < blocks.count; k++) { CGXMDBlock *b = [blocks objectAtIndex:k]; if (b->_srcEnd == NSNotFound) { b->_srcStart = start; b->_srcEnd = end; } }
+}
+
+// A streaming answer grows at its end, so the blocks before the last one or two do not change.
+// With reuse, finished blocks whose source lines are unchanged are kept as they are (labels,
+// code views, measured heights) and parsing resumes after them: a stream tick costs the tail of
+// the answer, not all of it. A block is kept only if its own lines, the line that ended it and
+// the line after that (a list looks one line ahead) are all unchanged; a block that ran to the
+// end of the text (a paragraph still being written, an unclosed fence) is always parsed again.
+// Anything else (theme, fonts, citations, code copying) rebuilds everything.
+- (void)parseReusing:(BOOL)reuse {
     _cachedWidth = -1;
-    _cursorLabel = nil;
-    [_cursorBase release]; _cursorBase = nil;
     UIFont *body = [CGXTheme bodyFont];
     CGFloat size = body.pointSize, lh = [CGXTheme bodyLineHeight:YES];
     BOOL dark = [CGXTheme isDark];
     UIColor *ink = [CGXTheme answerTextColor];
     NSDictionary *base = CGXMDBase(body, ink, lh);
     NSArray *lines = [CGXDisplayText(_markdown ? _markdown : @"") componentsSeparatedByString:@"\n"];
+    NSString *env = [NSString stringWithFormat:@"%@|%g|%g|%d|%@|%d|%p|%p", body.fontName, size, lh, dark, ink, _copyCodeEnabled, _citationURLs, _codeDelegate];
+    NSUInteger keep = 0;
+    if (reuse && _lines && [env isEqualToString:_env]) {
+        NSUInteger same = 0, n = MIN(lines.count, _lines.count);
+        while (same < n && [[lines objectAtIndex:same] isEqualToString:[_lines objectAtIndex:same]]) same++;
+        while (keep < _blocks.count) { CGXMDBlock *b = [_blocks objectAtIndex:keep]; if (b->_srcEnd == NSNotFound || b->_srcEnd + 1 >= same) break; keep++; }
+    }
+    // The cursor's label may sit in a kept block: give it back its plain text first.
+    if (_cursorLabel && _cursorBase) for (NSUInteger k = 0; k < keep; k++) { CGXMDBlock *b = [_blocks objectAtIndex:k]; if ([b->_labels containsObject:_cursorLabel]) { _cursorLabel.attributedText = _cursorBase; [b invalidateHeight]; break; } }
+    for (NSUInteger k = keep; k < _blocks.count; k++) [[_blocks objectAtIndex:k] removeFromSuperview];
+    [_blocks removeObjectsInRange:NSMakeRange(keep, _blocks.count - keep)];
+    _cursorLabel = nil;
+    [_cursorBase release]; _cursorBase = nil;
+    [_lines release]; _lines = [lines retain];
+    [_env release]; _env = [env copy];
     NSMutableArray *para = [NSMutableArray array];
-    UILabel *lastText = nil;
+    NSUInteger paraStart = 0;
+    CGXMDBlock *lastKept = keep ? [_blocks objectAtIndex:keep - 1] : nil;
+    UILabel *lastText = lastKept ? lastKept->_tail : nil;
     NSInteger codeBlocks = 0; // blockIndex: position among non-empty fences (content.copyCode)
-    NSRegularExpression *listRe = [NSRegularExpression regularExpressionWithPattern:@"^([ \\t]*)([-*+]|(\\d{1,9})[.)])[ \\t]+" options:0 error:NULL];
-    NSUInteger i = 0;
+    for (CGXMDBlock *b in _blocks) if (b->_kind == CGXMDCode && [(CGXCodeBlockView *)[b->_labels lastObject] blockIndex] >= 0) codeBlocks++;
+    NSRegularExpression *listRe = CGXCachedRegex(@"^([ \\t]*)([-*+]|(\\d{1,9})[.)])[ \\t]+", 0);
+    NSUInteger i = lastKept ? lastKept->_srcEnd : 0, markFrom = _blocks.count, markStart = i;
     while (YES) {
+        CGXMDMarkSource(_blocks, markFrom, markStart, i); // what the previous pass made
         NSString *l = i < lines.count ? [lines objectAtIndex:i] : nil;
         BOOL isList = l && [listRe firstMatchInString:l options:0 range:NSMakeRange(0, l.length)] != nil;
         BOOL special = !l || CGXMDMathOpener(l) || CGXMarkdownIsRule(l) || [l hasPrefix:@"```"] || CGXMDHeadingLevel(l) || [l hasPrefix:@">"] || isList || [l hasPrefix:@"|"] || ![l stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]].length;
         if (special && para.count) {
             // A huge paragraph is cut into several labels (GPU texture limit on iPhone 5).
             NSArray *chunks = [CGXTextStackView chunksOfAttributedString:CGXMDInline([para componentsJoinedByString:@" "], base, NO, _citationURLs)];
+            NSUInteger first = _blocks.count;
             for (NSUInteger c = 0; c < chunks.count; c++) {
                 CGXMDBlock *b = [self addBlock:CGXMDPara top:0 bottom:(c + 1 == chunks.count ? 9 : 0)];
                 UILabel *lab = CGXMDLabel([chunks objectAtIndex:c]);
-                [b addSubview:lab]; [b->_labels addObject:lab]; lastText = lab;
+                [b addSubview:lab]; [b->_labels addObject:lab]; lastText = lab; b->_tail = lab;
             }
+            CGXMDMarkSource(_blocks, first, paraStart, i);
             [para removeAllObjects];
         }
         if (!l) break;
+        markFrom = _blocks.count; markStart = i;
         if (CGXMarkdownIsRule(l)) { [self addBlock:CGXMDRule top:2 bottom:9]; lastText = nil; i++; continue; }
         if (CGXMDMathOpener(l)) {
             // Display math: centred, as readable text, up to its closing mark (or the end while it streams).
@@ -611,7 +682,7 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
                 NSDictionary *ma = @{NSFontAttributeName: [UIFont italicSystemFontOfSize:size + 1], NSForegroundColorAttributeName: ink, NSParagraphStyleAttributeName: ps};
                 CGXMDBlock *b = [self addBlock:CGXMDPara top:2 bottom:10];
                 UILabel *lab = CGXMDLabel([[[NSAttributedString alloc] initWithString:shown attributes:ma] autorelease]);
-                [b addSubview:lab]; [b->_labels addObject:lab]; lastText = lab;
+                [b addSubview:lab]; [b->_labels addObject:lab]; lastText = lab; b->_tail = lab;
             }
             continue;
         }
@@ -647,10 +718,10 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
             NSDictionary *hb = level == 1 ? CGXMDBase([UIFont boldSystemFontOfSize:size + 5], ink, lh + 5) : h2 ? CGXMDBase([UIFont boldSystemFontOfSize:size + 3], ink, lh + 2) : CGXMDBase([UIFont boldSystemFontOfSize:(level == 3 ? size : size - 1)], (dark ? ink : CGXHex(0x2c3d35)), lh - 1);
             CGXMDBlock *b = [self addBlock:(h2 ? CGXMDHeading2 : CGXMDHeading3) top:(h2 ? 4 : 12) bottom:(h2 ? 8 : 6)];
             NSString *title = [l substringFromIndex:level + 1];
-            NSRegularExpression *closing = [NSRegularExpression regularExpressionWithPattern:@"[ \\t]+#+[ \\t]*$" options:0 error:NULL];
+            NSRegularExpression *closing = CGXCachedRegex(@"[ \\t]+#+[ \\t]*$", 0);
             title = [closing stringByReplacingMatchesInString:title options:0 range:NSMakeRange(0, title.length) withTemplate:@""];
             UILabel *lab = CGXMDLabel(CGXMDInline(title, hb, YES, _citationURLs));
-            [b addSubview:lab]; [b->_labels addObject:lab]; lastText = lab;
+            [b addSubview:lab]; [b->_labels addObject:lab]; lastText = lab; b->_tail = lab;
             i++; continue;
         }
         if ([l hasPrefix:@">"]) {
@@ -666,7 +737,7 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
             NSMutableDictionary *qb = [[CGXMDBase([UIFont italicSystemFontOfSize:size], (dark ? CGXHex(0xb8c9c0) : CGXHex(0x3f5249)), lh) mutableCopy] autorelease];
             CGXMDBlock *b = [self addBlock:CGXMDQuote top:0 bottom:9];
             UILabel *lab = CGXMDLabel(CGXMDInline([paras componentsJoinedByString:@"\n"], qb, NO, _citationURLs));
-            [b addSubview:lab]; [b->_labels addObject:lab]; lastText = lab;
+            [b addSubview:lab]; [b->_labels addObject:lab]; lastText = lab; b->_tail = lab;
             continue;
         }
         if (isList) {
@@ -720,13 +791,13 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
                 ml.textAlignment = NSTextAlignmentRight;
                 UILabel *tl = CGXMDLabel(CGXMDInline([texts objectAtIndex:k], base, NO, _citationURLs));
                 [b addSubview:ml]; [b addSubview:tl]; [b->_labels addObject:ml]; [b->_labels addObject:tl];
-                lastText = tl;
+                lastText = tl; b->_tail = tl;
             }
             continue;
         }
         if ([l hasPrefix:@"|"]) {
             NSMutableArray *rows = [NSMutableArray array];
-            NSRegularExpression *sep = [NSRegularExpression regularExpressionWithPattern:@"^\\|[-| :]+\\|$" options:0 error:NULL];
+            NSRegularExpression *sep = CGXCachedRegex(@"^\\|[-| :]+\\|$", 0);
             while (i < lines.count && [[lines objectAtIndex:i] hasPrefix:@"|"]) {
                 NSString *r = [[lines objectAtIndex:i] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
                 i++;
@@ -747,6 +818,7 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
             continue;
         }
         if (![l stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]].length) { i++; continue; }
+        if (!para.count) paraStart = i;
         [para addObject:l];
         i++;
     }
@@ -768,19 +840,28 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
 }
 
 // Streaming text arrives like ink: the piece that came last fades in (CGXInkFade).
-// Only the cursor's label grows, so only it is recoloured, about 30 times a second
-// while something is fading; the timer stops as soon as nothing is.
+// Only the cursor's label grows, so only it is recoloured, at most 20 times a second and
+// only when a fading piece reached its next alpha step; the timer stops as soon as nothing fades.
 - (void)updateInkTimer {
     BOOL want = _showsCursor && _cursorLabel && self.window && [_ink isFading];
-    if (want && !_inkTimer) _inkTimer = [NSTimer scheduledTimerWithTimeInterval:1.0 / 30 target:self selector:@selector(inkTick) userInfo:nil repeats:YES];
+    if (want && !_inkTimer) _inkTimer = [NSTimer scheduledTimerWithTimeInterval:1.0 / 20 target:self selector:@selector(inkTick) userInfo:nil repeats:YES];
     else if (!want && _inkTimer) { [_inkTimer invalidate]; _inkTimer = nil; }
 }
 - (void)stopInk { [_ink reset]; [_inkTimer invalidate]; _inkTimer = nil; }
-- (void)inkTick { [self paintCursorLabel]; [self updateInkTimer]; }
+- (void)inkTick {
+    if (_ink && [_ink signature] == _inkPainted) { [self updateInkTimer]; return; }
+#ifdef CGX_PERF_PROBE
+    CFAbsoluteTime perf0 = CFAbsoluteTimeGetCurrent(); [self paintCursorLabel]; [_cursorLabel.superview layoutIfNeeded]; CGXPerfProbeSample(@"inkPaint", CFAbsoluteTimeGetCurrent() - perf0);
+#else
+    [self paintCursorLabel];
+#endif
+    [self updateInkTimer];
+}
 - (void)didMoveToWindow { [super didMoveToWindow]; if (!self.window) [self stopInk]; }
 
 - (void)paintCursorLabel {
     if (!_cursorLabel || !_cursorBase) return;
+    _inkPainted = _ink ? [_ink signature] : 0;
     NSMutableAttributedString *s = [[(_ink ? [_ink apply:_cursorBase] : _cursorBase) mutableCopy] autorelease];
     NSDictionary *a = CGXMDBase([CGXTheme bodyFont], (_cursorOn ? CGXHex(0x2fae6c) : [UIColor clearColor]), [CGXTheme bodyLineHeight:YES]);
     [s appendAttributedString:[[[NSAttributedString alloc] initWithString:@"▌" attributes:a] autorelease]];
