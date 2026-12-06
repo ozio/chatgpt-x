@@ -39,6 +39,8 @@ recipe changed.
 | `libssh2` | libssh2 1.11.1 on that Mbed TLS | Codex over SSH | tarball hash in `third-party/pins.json` | `third-party/libssh2/build.py` |
 | `voice` | libpeer, libsrtp, usrsctp, Opus and a private Mbed TLS | Realtime voice | git commits in `third-party/pins.json` | `third-party/voice/build.py` |
 | `pocketsphinx` | PocketSphinx 5.0.4 and the en-US model | Offline dictation fallback | tag, commit and tarball hash in the recipe | `third-party/pocketsphinx/build.py` |
+| `md4c` | [md4c](https://github.com/mity/md4c) 0.5.2 (MIT) | Answer Markdown as a syntax tree (`CGXMarkdownDocument`), CommonMark with GFM tables, task lists, strikethrough and math spans | tarball and source tree hash in `third-party/pins.json` | `third-party/md4c/build.py`: armv7 and host archives |
+| `iosmath` | [iosMath](https://github.com/kostub/iosMath) 0.9.4 (MIT) and its Latin Modern Math font (GUST Font License) | Typeset formulas in answers (`CGXMathFormula`) | tarball and source tree hash in `third-party/pins.json` | `third-party/iosmath/build.py`: adapts the sources to the iOS 6.1 SDK (no `@import`, generics or nullability), builds an armv7 archive with ARC and a host archive of the parser for tests, copies `mathFonts.bundle`; the app ships the bundle and both licences |
 | `webport` | [Web Port](https://lululab.net/) by lululab | Modern web engine for sign-in and web pages | packages in `third-party/webport/inputs.json`, result in `runtime.json` | `scripts/webport-bundle.py` |
 
 ```bash

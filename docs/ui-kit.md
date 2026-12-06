@@ -1222,3 +1222,35 @@ Loading belongs to the app: `+[CGXVisualAnswerView setImageLoader:]` takes a blo
 or account headers, https on 443 with at most two https redirects, 6 MB and 20 s at most,
 decoded by ImageIO at the size shown, kept in a memory cache. Gallery: Chat → Visual answers →
 Pictures (drawn pictures, no network).
+
+### Answers from a syntax tree
+
+`CGXMarkdownView` builds an answer from an md4c syntax tree (`CGXMarkdownDocument`, no UIKit,
+checked offline by `tests/markdown-tree`): `~~~` and indented fences, fences, quotes and tables
+inside list items, nested quotes with a bar each, task items with a check (VoiceOver
+"Checked"/"Unchecked"), table alignment and `\|` in cells, `_em_`, autolinks, hard breaks.
+Headings and table header cells carry the header trait; each body cell reads its row.
+
+- **Formulas.** `CGXMathFormula` typesets TeX with iosMath in Latin Modern Math
+  (`+formulaWithTeX:fontSize:display:`, nil when iosMath rejects it or it is too large).
+  `CGXMathTeXForTypesetting` first rewrites what iosMath lacks (`\boxed`, `\cancel`,
+  `\operatorname`, `align`/`gather`, `\tag`, `\xrightarrow`…). An inline formula is drawn by
+  the text label over a kerned no-break space, scaled down to fit the line and read as text
+  below 62 %; a display formula is centred and scrolls sideways when wider than the answer.
+  A formula iosMath cannot take, or one still arriving, reads as text (`CGXMathReadableText`),
+  and VoiceOver always reads that text. Copy gives the TeX source.
+- **Source pills.** `[ host +N ](cgxcite:N)` is a pill; `pillIcons` (one UIImage or NSNull per
+  pill) leads each with its site's icon, 13 pt with rounded corners. New icons only redraw.
+  The app gives the favicon of the group's first source, or the lettered tile of
+  `+[CGXSourceRowView tileForSource:]`.
+- **Pictures in place.** `![](cgx-picture:N)` places `pictures[N]` (grid, single, bento or
+  carousel); `![](cgx-part:N)` places `partViews[N]` (`CGXAnswerCardView.inlinePartViews`),
+  once, between blocks; unplaced parts follow the answer. A tap on a picture of a group
+  calls `-markdownView:didSelectPictures:index:` (answer card: `-answerCard:didSelectPictures:index:`)
+  with every picture of the group that is not a link, `{image, full, title, attribution}`.
+- **Viewer paging.** `CGXImageViewerController.items` and `index` page through a group:
+  "2 of 5" in the title, a sideways swipe when not zoomed, ‹ › in the bottom bar ("Previous
+  picture", "Next picture"), the caption "title · attribution". `loadItem` is asked for each
+  picture shown and answers with `-setImage:forItemAtIndex:`, which ignores a late answer.
+
+Gallery: Markdown and code (Formulas, Sources and pictures, Parts in their place).

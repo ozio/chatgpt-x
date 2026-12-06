@@ -1,0 +1,135 @@
+# Message rendering: priorities
+
+This plan ranks every feature in the [rendering map](message-rendering-map.md)
+by how much it matters in ordinary conversations, records what keeps each one
+from ✅, and says how it gets there. A feature is ✅ when a real conversation
+meets the Rendering rules in its notes and its Fixture passes; a gallery demo or
+an API handler alone does not count.
+
+- **P0** appears in almost every answer, or loses or garbles content today.
+- **P1** is common but not in every conversation, or completes a P0 surface.
+- **P2** is rare, needs a service we cannot reach, or is blocked on iOS 6.
+
+The gaps come from a source review on December 6, 2026 (after `fa9e493`).
+Size: S under an hour, M a few hours, L a day or more.
+
+## Foundations
+
+Most P0 rows share three foundations. They are built first.
+
+1. **A Markdown syntax tree.** `CGXMarkdownView` parses line by line and builds
+   views directly. That one design causes a dozen gaps: no `~~~` or indented
+   fences, no fences inside list items, nested quotes shown as a literal `>`,
+   table alignment ignored and `\|` split, no `_em_`, autolinks or hard breaks,
+   images shown as `!` and a link. The fix is [md4c](https://github.com/mity/md4c)
+   (C, MIT, CommonMark with GFM tables, task lists, strikethrough and `$` math
+   spans), pinned in `make deps`, behind a `CGXMarkdownDocument` tree that has no
+   UIKit in it, so offline fixtures can check the tree and the readable text.
+2. **Typeset math.** Formulas are an italic Unicode approximation today. The
+   official app tries iosMath first; [iosMath](https://github.com/kostub/iosMath)
+   targets iOS 6, draws with Core Text and ships the Latin Modern Math font.
+   Pinned in `make deps`, compiled with ARC per file, wrapped in a kit view with
+   ascent and descent for inline placement. The readable approximation stays as
+   the fallback.
+3. **References that keep their data.** `WReference` keeps a few fields and
+   rejects the whole message on one unexpected value; `CGXContentResolveCitations`
+   deletes every marker it does not know. References must keep their typed
+   payload (`items`, `images`, `sources`, `alt`, `prompt_text`), a bad reference
+   must drop alone, and an unknown marker must leave its `alt` text.
+
+## Progress
+
+On December 6, 2026, every P0 route below is built and committed locally, with offline
+checks passing (`make test`, the kit gallery and the phone build). No P0 row is ✅ yet: that
+needs one pass over real conversations on the phone (citations with favicons, search
+pictures and their viewer, formulas, a locked chat), which has not run because no iPhone
+was connected. P1 work starts with the image viewer, which now pages through a group with
+attribution.
+
+| P0 feature | Built in |
+|---|---|
+| Native Markdown, inline formatting, quotes and lists, tables, fenced code, typography, accessibility | md4c tree (`b18ff74`) |
+| Inline and display math, math engines and fallback | iosMath (`7b54570`, `bf264de`) |
+| Content references, footer sources, inline search images, structured image groups | `efacfda` |
+| Typed message content | part order and readable fallbacks (`76b5b6b`) |
+| Inline citations | pills (`efacfda`), site icons (`a2f9aba`) |
+| Hidden references and attribution | shared view (`efacfda`), locked chat transcript (`8fdf296`) |
+| Markdown images and the group viewer | `b18ff74`, `2c56f65` |
+
+## P0
+
+| Feature | Gap today | Route to ✅ | Size |
+|---|---|---|:---:|
+| Typed message content | One bad reference fails the whole message; text, images and unknown parts lose their order; `code`, `execution_output` and `system_error` have no readable form | Drop a bad reference alone; keep part order through state; readable fallbacks per kind | M |
+| Native Markdown | Line parser without a tree (see Foundations) | md4c tree, views built from it, fixtures on the tree | L |
+| Inline formatting | No `_em_`, `***x***`, double-backtick spans, autolinks; a tap anywhere in a paragraph opens its link | md4c spans; link hit-testing per wrapped fragment | M |
+| Quotes, lists and dividers | `> >` shows `>`; list items hold no code, quote or table; task items lose nesting and checked state | Recursive blocks from the tree; check mark view with VoiceOver state | M |
+| Markdown tables | Alignment ignored, `\|` splits a cell, no row and column context for VoiceOver | Alignment and cells from the tree; cell elements with header context | M |
+| Fenced code | `~~~`, fence length and indented fences unknown; one keyword list for every language; code text does not follow the text size | Fences from the tree; language-aware tokenizer for common languages; scaled code font | M |
+| Typography and spacing | Code font fixed at 11.5 pt | Scaled with the five text sizes | S |
+| Accessibility and text sizing | Headings without header trait; several links read as one element; table cells without context | Traits and elements from the tree | M |
+| Inline and display math | Not typeset; `$…$` ignored; text after `$$…$$` on a line is lost | iosMath view inline and in display blocks; md4c math spans plus `\(…\)` and `\[…\]` | L |
+| Math engines and text fallback | Readable approximation only | iosMath first, readable text when it rejects the formula, TeX source for copy | M |
+| Content references inside prose | Unknown markers vanish; data dropped; no grouping | Keep typed data; unknown marker leaves its `alt`; one marker, one group | M |
+| Inline citations | Bold host links, one per source; a tap opens a link chooser | Pill with favicon, title and `+N`; tap opens that group's sources | M |
+| Footer sources and navigation | `sources_footnote` and nav-list sources lost or counted wrong | Footer sources from all reference kinds, deduped, counted once | S |
+| Hidden references and attribution | The shared view shows raw text and repeats "### ChatGPT" on long answers | Shared view resolves references and joins continued rows | S |
+| Markdown images | `![alt](url)` shows `!` and a link | Image block from the tree, reserved size, alt text on failure, viewer on tap | M |
+| Inline search images | `i` markers and `image_v2` references vanish in ordinary answers | Picture in place from the reference's image data | M |
+| Structured image groups | `image_group` vanishes; `AsyncImageGroup` draws one picture | Gallery, bento or carousel by hint; viewer with the whole group | L |
+
+## P1
+
+| Feature | Gap today | Size |
+|---|---|:---:|
+| Structural message parts | No slot before the body, no insertion points, parts hidden while streaming | L |
+| Widget state across streaming | Widgets appear only after the answer ends; state lost on cache eviction | M |
+| Stable identity during updates | No part or reference identity; expansion keyed by message | M |
+| Reference placement | No compact and expanded modes per reference | M |
+| Image viewer | One image, no paging, no attribution, no full-size error | M |
+| Image zoom and accessibility | No VoiceOver zoom, focus not restored | S |
+| Inline image actions | No long-press menu, no copy image; visual-answer pictures cannot be saved | M |
+| Deleted, blocked and failed images | Deleted images offer Retry; no blocked state | S |
+| Source panel and rich links | No snippet, date or attribution | M |
+| Copy variants | Plain text only; no HTML table | S |
+| Code versus visual preview | SVG is drawn with no way back to its source or Copy | S |
+| Answer variants | Pager fixed at zero; sibling branches not decoded | L |
+| Notices under an answer | One-line cut note only | M |
+| Surface-specific layout | The shared view is a text report with no images or sources | M |
+| Streaming image generation | Image appears only after reload | L |
+| Generation progress card | None | M |
+| Files from tools and chats | A downloaded file cannot be opened | M |
+| File actions | Download only | M |
+| Code execution results | Only on a separate page, only for this session's runs | M |
+| Data Analysis result row | Same as above | M |
+| Static chart fallback | No caption or Open | S |
+| Declarative templates | Unknown component without its fallback | S |
+| Host-defined cards | Official cards render as nothing | M |
+| Layout primitives | No carousel or flow | M |
+| Input controls | Checkbox and button only | L |
+| Text and media primitives | Math flattened, no Markdown node | M |
+| Loading and error states | No widget placeholder or retry | M |
+| Structured chart widgets | Axes, formats and bands ignored | M |
+| Chart interactions | No legend toggles or horizontal scroll | M |
+| Link lists and summaries | Marker dropped | M |
+| Suggested follow-ups | Not decoded | M |
+| Forms and clarifications | Only from the ⋯ menu, last message only | M |
+| Widget invocation in a message | No expanded presentation | M |
+| Reasoning and interrupted output | No separate failed state | S |
+
+## P2
+
+Weather forecast, stock quotes, sports, calculator and local time, product
+displays, places and maps, learning and translation, canvas previews, writing
+blocks, panoramic images, GIF viewer, uploaded audio, uploaded and linked video,
+WebM media, typed media beyond images, Mermaid diagrams (native subset), SVG
+chart rendering, mathematical plots, native SVG assets beyond the current subset,
+interactive Data Analysis charts, data grid, incremental template patches, compiled
+templates, local and service actions, long text and selection, truncation and the
+parallel Valdi view, Codex Markdown and media, Codex task events, research and
+retrieval, code-backed artifacts, tool result cards, browser activity.
+
+Blocked on stock iOS 6 (its `UIWebView` runs only ES5): DIL WebWidget, app blocks,
+MCP Apps UI, the ecosystem widget lifecycle, HTML visualizations and their
+sandboxed document, and Codex HTML visualizations and controls. Each needs a
+readable fallback, not a web view.
