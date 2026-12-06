@@ -206,12 +206,13 @@ static UIImage *CGXVIconImage(NSString *name, CGFloat size, UIColor *color) {
     // heights inside the card's), each time re-measuring its text.
     CGFloat textW;               // natural width of `text` (CGXVTextWidth), -1 until measured
     CGFloat natMax, nat;         // CGXVNatural(max) for the last max, natMax -1 until measured
+    CGFloat minW;                // CGXVMinContent: the narrowest it gets without breaking a word, -1 until measured
     CGFloat hW[2], hH[2];        // CGXVHeight for the last two widths, hW -1 until measured
     NSUInteger hNext;
 }
 @end
 @implementation CGXVItem
-- (id)init { if ((self = [super init])) { kids = [[NSMutableArray alloc] init]; fixedW = fixedH = pctW = pctH = -1; stretch = YES; textW = natMax = -1; hW[0] = hW[1] = -1; } return self; }
+- (id)init { if ((self = [super init])) { kids = [[NSMutableArray alloc] init]; fixedW = fixedH = pctW = pctH = -1; stretch = YES; textW = natMax = minW = -1; hW[0] = hW[1] = -1; } return self; }
 - (void)dealloc { [props release]; [kids release]; [view release]; [bar release]; [text release]; [align release]; [justify release]; [handler release]; [super dealloc]; }
 @end
 
@@ -238,8 +239,57 @@ static CGFloat CGXVWidthIn(CGXVItem *it, CGFloat inner, BOOL stretch) {
 }
 static BOOL CGXVStretches(CGXVItem *parent) { return !parent->align || [parent->align isEqual:@"stretch"]; }
 
+// The narrowest an item gets without breaking a word (CSS min-content): the longest word
+// of a text, the widest child of a box, the children of a row side by side.
+static CGFloat CGXVMinContentMeasure(CGXVItem *it);
+static CGFloat CGXVMinContent(CGXVItem *it) { if (it->minW < 0) it->minW = CGXVMinContentMeasure(it); return it->minW; }
+static CGFloat CGXVLongestWord(NSAttributedString *s) {
+    NSString *t = s.string; NSCharacterSet *ws = [NSCharacterSet whitespaceAndNewlineCharacterSet]; CGFloat w = 0; NSUInteger at = 0, words = 0;
+    while (at < t.length && words < 200) {
+        while (at < t.length && [ws characterIsMember:[t characterAtIndex:at]]) at++;
+        NSUInteger end = at; while (end < t.length && ![ws characterIsMember:[t characterAtIndex:end]]) end++;
+        if (end > at) { w = MAX(w, CGXVTextWidth([s attributedSubstringFromRange:NSMakeRange(at, end - at)])); words++; }
+        at = end;
+    }
+    return w;
+}
+static CGFloat CGXVMinContentMeasure(CGXVItem *it) {
+    if (it->fixedW >= 0) return it->fixedW;
+    CGFloat padH = it->pad.left + it->pad.right, w = 0;
+    switch (it->kind) {
+        case CGXVText: return CGXVLongestWord(it->text);
+        case CGXVIcon: return it->iconSize;
+        case CGXVCheck: return 34 + CGXVLongestWord(it->text);
+        case CGXVPress: return CGXVNatural(it, 100000);
+        case CGXVStack: for (CGXVItem *k in it->kids) if (k->pctW < 0) w = MAX(w, CGXVMinContent(k)); return w + padH;
+        case CGXVRow: for (CGXVItem *k in it->kids) if (k->pctW < 0) w += CGXVMinContent(k); if (it->kids.count) w += it->gap * (it->kids.count - 1); return w + padH;
+        default: return 0;
+    }
+}
+
+// A row whose children cannot all fit side by side even at their narrowest wraps onto more
+// lines instead of breaking words (a legend of three entries on a phone): only rows without
+// flexible or percentage children, as their sizes depend on the line.
+static BOOL CGXVRowWraps(CGXVItem *row, CGFloat inner) {
+    NSUInteger n = row->kids.count; if (n < 2) return NO;
+    CGFloat need = row->gap * (n - 1);
+    for (CGXVItem *k in row->kids) { if (k->flex > 0 || k->kind == CGXVSpace || k->pctW >= 0) return NO; need += CGXVMinContent(k); }
+    return need > inner + .5f;
+}
+// Wrapped row: each child at its natural width (at most the line), packed into lines.
+// starts gets the first child of each line and a last entry n; returns the line count.
+static NSUInteger CGXVRowLines(CGXVItem *row, CGFloat inner, CGFloat *ws, NSUInteger *starts) {
+    NSUInteger n = row->kids.count, lines = 0; CGFloat x = 0;
+    for (NSUInteger i = 0; i < n; i++) {
+        ws[i] = MIN(inner, CGXVNatural(row->kids[i], inner));
+        if (i == 0 || x + row->gap + ws[i] > inner + .5f) { starts[lines++] = i; x = ws[i]; }
+        else x += row->gap + ws[i];
+    }
+    starts[lines] = n; return lines;
+}
+
 // Row: widths of the children; flexible ones (flex, spacer) share what is left,
-// text and boxes shrink when the fixed ones do not fit.
+// text and boxes shrink when the fixed ones do not fit, down to their longest word first.
 static void CGXVRowWidths(CGXVItem *row, CGFloat inner, CGFloat *out) {
     NSUInteger n = row->kids.count; if (!n) return;
     CGFloat avail = MAX(0, inner - row->gap * (n - 1)), fixed = 0, weights = 0, shrinkable = 0;
@@ -252,12 +302,17 @@ static void CGXVRowWidths(CGXVItem *row, CGFloat inner, CGFloat *out) {
         if (k->fixedW < 0 && k->pctW < 0 && (k->kind == CGXVText || k->kind == CGXVStack || k->kind == CGXVRow || k->kind == CGXVCheck)) shrinkable += out[i];
     }
     if (fixed > avail && shrinkable > 0) {
-        CGFloat over = fixed - avail;
+        CGFloat over = fixed - avail, room = 0;
+        #define CGXVShrinks(k) (out[i] >= 0 && (k)->fixedW < 0 && (k)->pctW < 0 && ((k)->kind == CGXVText || (k)->kind == CGXVStack || (k)->kind == CGXVRow || (k)->kind == CGXVCheck))
+        for (NSUInteger i = 0; i < n; i++) { CGXVItem *k = row->kids[i]; if (CGXVShrinks(k)) room += MAX(0, out[i] - MAX(24, CGXVMinContent(k))); }
         for (NSUInteger i = 0; i < n; i++) {
-            CGXVItem *k = row->kids[i];
-            if (out[i] < 0 || k->fixedW >= 0 || k->pctW >= 0 || !(k->kind == CGXVText || k->kind == CGXVStack || k->kind == CGXVRow || k->kind == CGXVCheck)) continue;
-            out[i] = MAX(24, floor(out[i] - over * out[i] / shrinkable));
+            CGXVItem *k = row->kids[i]; if (!CGXVShrinks(k)) continue;
+            CGFloat floorW = MIN(out[i], MAX(24, CGXVMinContent(k))), r = MAX(0, out[i] - floorW);
+            // Down to the longest word first; past that only when the words alone do not fit.
+            if (room >= over) out[i] = floor(out[i] - over * r / room);
+            else out[i] = MAX(24, floor(floorW - (over - room) * floorW / MAX(1, shrinkable - room)));
         }
+        #undef CGXVShrinks
         fixed = 0; for (NSUInteger i = 0; i < n; i++) if (out[i] >= 0) fixed += out[i];
     }
     CGFloat left = MAX(0, avail - fixed);
@@ -321,7 +376,13 @@ static CGFloat CGXVHeightMeasure(CGXVItem *it, CGFloat w) {
             break;
         }
         case CGXVRow: {
-            NSUInteger n = it->kids.count; CGFloat *ws = malloc(sizeof(CGFloat) * MAX(n, 1)); CGXVRowWidths(it, inner, ws);
+            NSUInteger n = it->kids.count; CGFloat *ws = malloc(sizeof(CGFloat) * MAX(n, 1));
+            if (CGXVRowWraps(it, inner)) {
+                NSUInteger *starts = malloc(sizeof(NSUInteger) * (n + 1)), lines = CGXVRowLines(it, inner, ws, starts);
+                for (NSUInteger l = 0; l < lines; l++) { CGFloat lh = 0; for (NSUInteger i = starts[l]; i < starts[l + 1]; i++) lh = MAX(lh, CGXVHeight(it->kids[i], ws[i])); h += lh + (l ? it->gap : 0); }
+                free(starts); free(ws); break;
+            }
+            CGXVRowWidths(it, inner, ws);
             for (NSUInteger i = 0; i < n; i++) { CGXVItem *k = it->kids[i]; if (k->pctH < 0) h = MAX(h, CGXVHeight(k, ws[i])); }
             free(ws); break;
         }
@@ -361,7 +422,24 @@ static void CGXVLayoutInside(CGXVItem *it, CGFloat w, CGFloat h) {
         }
         case CGXVRow: {
             NSUInteger n = it->kids.count; if (!n) break;
-            CGFloat *ws = malloc(sizeof(CGFloat) * n); CGXVRowWidths(it, inner, ws);
+            CGFloat *ws = malloc(sizeof(CGFloat) * n);
+            if (CGXVRowWraps(it, inner)) { // line by line, each line placed as the row's justify says
+                NSUInteger *starts = malloc(sizeof(NSUInteger) * (n + 1)), lines = CGXVRowLines(it, inner, ws, starts); CGFloat y = it->pad.top;
+                for (NSUInteger l = 0; l < lines; l++) {
+                    CGFloat lh = 0, used = it->gap * (starts[l + 1] - starts[l] - 1);
+                    for (NSUInteger i = starts[l]; i < starts[l + 1]; i++) { lh = MAX(lh, CGXVHeight(it->kids[i], ws[i])); used += ws[i]; }
+                    CGFloat x = it->pad.left, extra = MAX(0, inner - used);
+                    if ([it->justify isEqual:@"center"]) x += floor(extra / 2); else if ([it->justify isEqual:@"end"]) x += extra;
+                    for (NSUInteger i = starts[l]; i < starts[l + 1]; i++) {
+                        CGFloat ch = CGXVHeight(it->kids[i], ws[i]), cy = y;
+                        if ([it->align isEqual:@"center"]) cy += floor((lh - ch) / 2); else if ([it->align isEqual:@"end"] || [it->align isEqual:@"bottom"]) cy += lh - ch;
+                        CGXVPlace(it->kids[i], CGRectMake(floor(x), cy, ws[i], ch)); x += ws[i] + it->gap;
+                    }
+                    y += lh + it->gap;
+                }
+                free(starts); free(ws); break;
+            }
+            CGXVRowWidths(it, inner, ws);
             CGFloat used = 0; for (NSUInteger i = 0; i < n; i++) used += ws[i];
             used += it->gap * (n - 1);
             CGFloat extra = MAX(0, inner - used), x = it->pad.left, between = it->gap;

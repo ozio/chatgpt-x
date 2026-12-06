@@ -574,6 +574,14 @@ static NSString *const kVisualScript =
     @"__dil.jsx(\"text\",null,__dilConstants[\"more\"],__dil.jsx(Link,{\"url\":\"https://kazan.travel\",\"__resolutionId\":\"link1\"},__dilConstants[\"lt\"])));},{\"key\":\"body:0\"}));\n"
     @"";
 
+// A chart legend as answers lay it out: one row of colour swatches and names.
+static NSString *const kVisualLegendScript =
+    @"DIL.render(__dil.jsx(()=>{const c=DIL.useConstants();\n"
+    @"const e=(k,col)=>__dil.jsx(\"row\",{\"gap\":2,\"align\":\"center\"},__dil.jsx(\"box\",{\"size\":\"12px\",\"background\":col,\"radius\":\"sm\"}),__dil.jsx(\"text\",null,c[k]));\n"
+    @"return __dil.jsx(\"column\",{\"gap\":2},__dil.jsx(\"title\",{\"size\":\"sm\"},c[\"t\"]),\n"
+    @"__dil.jsx(\"row\",{\"gap\":4,\"align\":\"center\"},e(\"a\",\"#5b74c9\"),e(\"b\",\"#9a6cc4\"),e(\"c\",\"#2f9e6a\")),\n"
+    @"__dil.jsx(\"row\",{\"gap\":2},__dil.jsx(\"text\",null,c[\"l\"]),__dil.jsx(\"text\",{\"weight\":\"bold\"},c[\"r\"])));},{\"key\":\"body:0\"}));\n";
+
 static NSDictionary *CGXGalleryVisual(NSString *code) {
     NSDictionary *constants = @{@"i0": CGXKitL(@"Museum visits in "), @"city": CGXKitL(@"Kazan"), @"i1": CGXKitL(@" grew this spring."),
         @"t1": CGXKitL(@"Museum visits in April"), @"cap": CGXKitL(@"Sample data, not real counts"), @"k0": CGXKitL(@"Visitors a day"),
@@ -689,6 +697,13 @@ static NSDictionary *CGXGalleryPicturesVisual(void) {
     fb.state = CGXAnswerDone;
     [self addView:fb];
     [self addNote:CGXKitL(@"A component this client does not know shows the fallback the answer carries for it, in its place among the known ones.")];
+    [self addCaption:CGXKitL(@"Rows on a narrow screen")];
+    CGXAnswerCardView *legend = CGXCard(CGXKitL(@"Active members by year."));
+    legend.visual = @{@"code": kVisualLegendScript, @"constants": @{@"t": CGXKitL(@"Active members by year"), @"a": CGXKitL(@"Founders"), @"b": CGXKitL(@"2018 recruits"),
+        @"c": CGXKitL(@"Fourth generation"), @"l": CGXKitL(@"Members who left before the hiatus"), @"r": CGXKitL(@"Returned for the anniversary concert")}};
+    legend.state = CGXAnswerDone;
+    [self addView:legend];
+    [self addNote:CGXKitL(@"Items in a row shrink no narrower than their longest word; when even that does not fit, the row wraps onto another line instead of breaking a word.")];
     [self addCaption:CGXKitL(@"Pictures")];
     CGXGalleryInstallPictures();
     CGXAnswerCardView *pics = CGXCard(CGXKitL(@"Kazan from the river and from the Kremlin walls."));

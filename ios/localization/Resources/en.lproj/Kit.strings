@@ -2960,5 +2960,23 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>Suggestions sit under a finished answer, or in its text with a dotted line. A tap puts the question in the message field and never sends it. Only the latest answer offers them; older ones show them grey.</string>
 	<key>Added to the message</key>
 	<string>Added to the message</string>
+	<key>Rows on a narrow screen</key>
+	<string>Rows on a narrow screen</string>
+	<key>Active members by year.</key>
+	<string>Active members by year.</string>
+	<key>Active members by year</key>
+	<string>Active members by year</string>
+	<key>Founders</key>
+	<string>Founders</string>
+	<key>2018 recruits</key>
+	<string>2018 recruits</string>
+	<key>Fourth generation</key>
+	<string>Fourth generation</string>
+	<key>Members who left before the hiatus</key>
+	<string>Members who left before the hiatus</string>
+	<key>Returned for the anniversary concert</key>
+	<string>Returned for the anniversary concert</string>
+	<key>Items in a row shrink no narrower than their longest word; when even that does not fit, the row wraps onto another line instead of breaking a word.</key>
+	<string>Items in a row shrink no narrower than their longest word; when even that does not fit, the row wraps onto another line instead of breaking a word.</string>
 </dict>
 </plist>

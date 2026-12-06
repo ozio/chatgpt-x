@@ -2960,5 +2960,23 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>Предложения стоят под готовым ответом или в его тексте с пунктирной линией. Нажатие вставляет вопрос в поле сообщения и никогда его не отправляет. Их предлагает только последний ответ, в прежних они серые.</string>
 	<key>Added to the message</key>
 	<string>Добавлено в сообщение</string>
+	<key>Rows on a narrow screen</key>
+	<string>Ряды на узком экране</string>
+	<key>Active members by year.</key>
+	<string>Активные участницы по годам.</string>
+	<key>Active members by year</key>
+	<string>Активные участницы по годам</string>
+	<key>Founders</key>
+	<string>Основательницы</string>
+	<key>2018 recruits</key>
+	<string>Набор 2018 года</string>
+	<key>Fourth generation</key>
+	<string>Четвёртое поколение</string>
+	<key>Members who left before the hiatus</key>
+	<string>Ушедшие до перерыва</string>
+	<key>Returned for the anniversary concert</key>
+	<string>Вернулись на юбилейный концерт</string>
+	<key>Items in a row shrink no narrower than their longest word; when even that does not fit, the row wraps onto another line instead of breaking a word.</key>
+	<string>Элементы ряда сжимаются не уже своего самого длинного слова; если не помещается и так, ряд переносится на следующую строку, а не разрывает слово.</string>
 </dict>
 </plist>
