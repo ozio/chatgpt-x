@@ -6,6 +6,8 @@
 #import "CGXAccountFeatureSupport.h"
 #include <math.h>
 #import "../../localization/CGXLocalization.h"
+#import "../../core/CGXContent.h"
+#import "../../chat/CGXChatUIState.h"
 
 static NSString *Str(id v, NSUInteger max) { return [v isKindOfClass:NSString.class] && [v length] && [v length] <= max ? v : nil; }
 
@@ -135,10 +137,13 @@ static NSString *Escape(NSString *s) { // a file name never becomes markdown syn
 }
 NSDictionary *CGXLockedTranscript(NSDictionary *c) {
     NSMutableString *md = [NSMutableString string]; NSUInteger messages = 0, images = 0, files = 0, unsupported = 0; NSMutableArray *sources = [NSMutableArray array]; NSMutableSet *seen = [NSMutableSet set];
+    NSString *role = nil; // an answer continued over several messages keeps one heading
     for (NSDictionary *m in [c[@"messages"] isKindOfClass:NSArray.class] ? c[@"messages"] : @[]) {
         if (![m isKindOfClass:NSDictionary.class] || ![@[@"user", @"assistant"] containsObject:m[@"role"] ?: @""]) continue;
         NSString *text = [m[@"text"] isKindOfClass:NSString.class] ? m[@"text"] : @"";
         NSArray *parts = [m[@"parts"] isKindOfClass:NSArray.class] ? m[@"parts"] : @[];
+        // References resolved as in the chat (source pills, readable names), never raw markers.
+        if ([m[@"role"] isEqual:@"assistant"] && text.length) text = CGXContentResolveAnswer(text, CGXChatMessageExtras(parts)[@"sources"], nil)[@"text"] ?: @"";
         NSDictionary *assets = CGXMessageAssets(parts);
         NSMutableArray *lines = [NSMutableArray array];
         if ([assets[@"images"] count]) { images += [assets[@"images"] count]; [lines addObject:[NSString stringWithFormat:([assets[@"images"] count] == 1 ? CGXL(@"Image — not shown in a locked chat; it stays in the chat.") : CGXL(@"%lu images — not shown in a locked chat; they stay in the chat.")), (unsigned long)[assets[@"images"] count]]]; }
@@ -158,7 +163,8 @@ NSDictionary *CGXLockedTranscript(NSDictionary *c) {
         BOOL empty = ![[text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] length];
         if (empty && !lines.count) continue; // nothing at all (system scaffolding with an empty body)
         messages++;
-        [md appendFormat:@"### %@\n\n", [m[@"role"] isEqual:@"user"] ? CGXL(@"Question") : @"ChatGPT"];
+        if (![m[@"role"] isEqual:role]) [md appendFormat:@"### %@\n\n", [m[@"role"] isEqual:@"user"] ? CGXL(@"Question") : @"ChatGPT"];
+        role = m[@"role"];
         if (!empty) [md appendFormat:@"%@\n\n", text];
         for (NSString *l in lines) [md appendFormat:@"_%@_\n\n", l];
     }
