@@ -2980,3 +2980,9 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>Items in a row shrink no narrower than their longest word; when even that does not fit, the row wraps onto another line instead of breaking a word.</string>
 </dict>
 </plist>
+	<key>Mermaid diagram</key>
+	<string>Mermaid diagram</string>
+	<key>Diagram</key>
+	<string>Diagram</string>
+	<key>Code</key>
+	<string>Code</string>

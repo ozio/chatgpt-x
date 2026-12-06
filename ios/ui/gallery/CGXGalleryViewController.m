@@ -34,6 +34,9 @@
                          [NSArray arrayWithObjects:CGXKitL(@"User messages"), CGXKitL(@"CGXUserMessageView: bubble, attachments, versions"), @"CGXGalleryUserMessagePage", nil],
                          [NSArray arrayWithObjects:CGXKitL(@"Answers"), @"CGXAnswerCardView, CGXActionBar", @"CGXGalleryAnswerPage", nil],
                          [NSArray arrayWithObjects:CGXKitL(@"Markdown and code"), @"CGXMarkdownView, CGXCodeBlockView", @"CGXGalleryMarkdownPage", nil],
+#ifdef CGX_MERMAN
+                         [NSArray arrayWithObjects:CGXKitL(@"Mermaid diagram"), @"CGXMarkdownView", @"CGXGalleryMermaidPage", nil],
+#endif
                          [NSArray arrayWithObjects:CGXKitL(@"Visual answers"), @"CGXVisualAnswerView, CGXChartView", @"CGXGalleryVisualPage", nil],
                          [NSArray arrayWithObjects:CGXKitL(@"Long chat navigation"), @"CGXScrollToBottomButton, CGXBottomRefreshView", @"CGXGalleryScrollPage", nil],
                          [NSArray arrayWithObjects:CGXKitL(@"Answer parts"), CGXKitL(@"image, chart, research, email…"), @"CGXGalleryPartsPage", nil],

@@ -389,6 +389,19 @@
    "statusLabel": "Partial"
   },
   {
+   "id": "chat.mermaid",
+   "group": "chat",
+   "title": "Mermaid diagrams in responses",
+   "scenario": "Preview a Mermaid code block and switch to its source.",
+   "matrix": {
+    "api": "notApplicable",
+    "codexSdk": "notApplicable",
+    "officialIos": "supported"
+   },
+   "status": "partial",
+   "statusLabel": "Partial"
+  },
+  {
    "id": "chat.sources",
    "group": "chat",
    "title": "Response sources and citations",

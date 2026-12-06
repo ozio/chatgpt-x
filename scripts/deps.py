@@ -32,6 +32,10 @@ MD4C_BUILD = MD4C_DIR / 'build.json'
 IOSMATH_DIR = DEPS / 'iosmath'
 IOSMATH_SOURCE = IOSMATH_DIR / 'iosMath-0.9.4'
 IOSMATH_BUILD = IOSMATH_DIR / 'build.json'
+MERMAN_DIR = DEPS / 'merman'
+MERMAN_ARCHIVE = MERMAN_DIR / 'libcgx_merman_probe.a'
+MERMAN_COMPAT = MERMAN_DIR / 'compat.o'
+MERMAN_NOTICES = MERMAN_DIR / 'Notices'
 VOICE_DIR = DEPS / 'voice'
 VOICE_BUILD = VOICE_DIR / 'armv7/build.json'
 VOICE_NOTICES = VOICE_DIR / 'THIRD_PARTY_NOTICES.txt'
@@ -178,6 +182,11 @@ STEPS = [
     dict(name='webport', what='Web Port runtime from the pinned lululab packages', run=_webport,
          recipe=['scripts/webport-bundle.py', 'third-party/webport/inputs.json', 'third-party/webport/runtime.json'],
          outputs=lambda: {'runtime': WEBPORT_RUNTIME}),
+    dict(name='merman', what='Merman 0.12.1 for native flowcharts, armv7',
+         run=lambda: _run_script(R / 'third-party/merman/build.py', MERMAN_DIR),
+         recipe=['third-party/merman/build.py', 'third-party/merman/Cargo.toml', 'third-party/merman/Cargo.lock',
+                 'third-party/merman/src/lib.rs', 'third-party/merman/compat.c'],
+         outputs=lambda: {'archive': MERMAN_ARCHIVE, 'compat.o': MERMAN_COMPAT, 'Notices': MERMAN_NOTICES}),
 ]
 BY_NAME = {s['name']: s for s in STEPS}
 

@@ -50,6 +50,12 @@ CGX_IOSMATH_ARCHIVE ?= $(THEOS_PROJECT_DIR)/$(CGXKIT_DIR)/../../.artifacts/deps/
 CGXKIT_CFLAGS += -isystem $(CGX_IOSMATH_INCLUDE) # its headers are written for ARC
 CGXKIT_LDFLAGS += $(CGX_IOSMATH_ARCHIVE)
 CGXKIT_FRAMEWORKS := UIKit Foundation CoreGraphics CoreText
+ifneq ($(strip $(CGX_MERMAN_ARCHIVE)),)
+CGXKIT_FILES += $(CGXKIT_DIR)/CGXFlowchart.m
+CGXKIT_CFLAGS += -DCGX_MERMAN=1
+CGXKIT_LDFLAGS += $(CGX_MERMAN_COMPAT) $(CGX_MERMAN_ARCHIVE) -Wl,-dead_strip
+CGXKIT_FRAMEWORKS += Security
+endif
 CGXKIT_RESOURCE_DIRS := $(CGXKIT_DIR)/Resources
 ifeq ($(CGX_UI_GALLERY),1)
 CGXKIT_FILES += $(addprefix $(CGXKIT_DIR)/gallery/,CGXGalleryViewController.m CGXGalleryScenario.m CGXGalleryPages.m \

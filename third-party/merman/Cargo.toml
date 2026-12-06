@@ -1,0 +1,29 @@
+[package]
+name = "cgx-merman-probe"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+serde_json = "1.0"
+merman-export = { version = "=0.12.1", default-features = false }
+
+[dependencies.merman]
+version = "=0.12.1"
+default-features = false
+features = [
+    "draw-list", "png", "native-fonts", "layout-shoal", "layout-dagre",
+    "diagram-flowchart", "diagram-sequence", "diagram-class", "diagram-state",
+    "diagram-er", "diagram-gantt", "diagram-pie", "diagram-mindmap",
+    "diagram-git-graph", "diagram-timeline", "diagram-journey", "diagram-block",
+    "diagram-xychart", "diagram-quadrant-chart", "diagram-kanban", "diagram-packet",
+    "diagram-architecture", "diagram-c4", "diagram-requirement", "diagram-sankey",
+    "diagram-treemap", "diagram-radar",
+]
+
+[profile.release]
+panic = "abort"
+opt-level = "s"

@@ -7,6 +7,10 @@
 #import "CGXSVGView.h"
 #import "CGXVisualAnswerView.h"
 #import "CGXMathFormula.h"
+#ifdef CGX_MERMAN
+#import "CGXFlowchart.h"
+#import "CGXSegmentedControl.h"
+#endif
 #import <CoreText/CoreText.h>
 #import <QuartzCore/QuartzCore.h> // headers only (layer messages), no QuartzCore link
 
@@ -657,7 +661,11 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
 @end
 
 @interface CGXMDBlock : UIView { @public CGXMDKind _kind; CGFloat _top, _bottom, _indent, _markerWidth; NSMutableArray *_labels; NSArray *_rows, *_quotes; UILabel *_marker;
-    CGFloat _cachedWidth, _cachedHeight; NSUInteger _root; UILabel *_tail; NSArray *_frames; CGFloat _framesWidth, _framesHeight; int _links; }
+    CGFloat _cachedWidth, _cachedHeight; NSUInteger _root; UILabel *_tail; NSArray *_frames; CGFloat _framesWidth, _framesHeight; int _links;
+#ifdef CGX_MERMAN
+    CGXCodeBlockView *_mermaidCode; UIButton *_mermaidPicture; BOOL _mermaidSettled;
+#endif
+}
 - (CGFloat)heightForWidth:(CGFloat)w;
 @end
 @interface CGXMDDrawnBlock : CGXMDBlock
@@ -665,7 +673,12 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
 
 @implementation CGXMDBlock
 - (id)initWithKind:(CGXMDKind)k { if ((self = [super initWithFrame:CGRectZero])) { _kind = k; _labels = [[NSMutableArray alloc] init]; _cachedWidth = -1; _framesWidth = -1; self.backgroundColor = [UIColor clearColor]; } return self; }
-- (void)dealloc { [_labels release]; [_rows release]; [_quotes release]; [_frames release]; [super dealloc]; }
+- (void)dealloc {
+#ifdef CGX_MERMAN
+    [_mermaidCode release]; [_mermaidPicture release];
+#endif
+    [_labels release]; [_rows release]; [_quotes release]; [_frames release]; [super dealloc];
+}
 - (void)invalidateHeight { _cachedWidth = -1; _framesWidth = -1; }
 
 - (CGFloat)layout:(CGFloat)w apply:(BOOL)apply {
@@ -674,8 +687,27 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
         _marker.frame = CGRectMake(-_markerWidth - 6, _kind == CGXMDHeading3 ? 0 : 0, _markerWidth, mh);
     }
     if (_kind == CGXMDRule) return 9;
-    if (_kind == CGXMDFigure) { // a drawn picture (```svg), its own width and aspect, or its source; the switch below
+    if (_kind == CGXMDFigure) { // a drawn picture or its source, with the switch below
         UIView *v = [_labels objectAtIndex:0]; UIButton *t = _labels.count > 1 ? [_labels objectAtIndex:1] : nil;
+#ifdef CGX_MERMAN
+        if (_mermaidPicture) {
+            BOOL preview = v == _mermaidPicture;
+            CGFloat header = 44, gap = 6, width = w, height;
+            if (preview) {
+                CGSize size = _mermaidPicture.currentImage.size;
+                CGFloat fit = MIN(1, MIN(w / size.width, 300 / size.height));
+                width = floor(size.width * fit);
+                height = ceil(size.height * fit);
+            } else {
+                height = [_mermaidCode heightForWidth:w];
+            }
+            if (apply) {
+                t.frame = CGRectMake(0, 0, MIN(w, 164), header);
+                v.frame = CGRectMake(floor((w - width) / 2), header + gap, width, height);
+            }
+            return header + gap + height;
+        }
+#endif
         BOOL drawn = [v isKindOfClass:[CGXSVGView class]];
         CGFloat h = drawn ? [(CGXSVGView *)v heightForWidth:w] : [(CGXCodeBlockView *)v heightForWidth:w];
         if (apply) {
@@ -939,6 +971,9 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
     NSArray *_choice; UITapGestureRecognizer *_tap; BOOL _dying; CGFloat _cachedWidth, _cachedHeight; NSArray *_sigs; NSString *_env;
     // While building: the base text attributes and the code block count.
     NSDictionary *_base; NSInteger _codeBlocks; NSUInteger _root;
+#ifdef CGX_MERMAN
+    BOOL _mermaidPending, _mermaidRetryScheduled;
+#endif
 }
 @end
 
@@ -1084,6 +1119,120 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
     if ([_linkDelegate respondsToSelector:@selector(markdownViewDidChangeHeight:)]) [_linkDelegate markdownViewDidChangeHeight:self];
     UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, nil);
 }
+
+#ifdef CGX_MERMAN
+- (void)mermaidHeightChanged {
+    _cachedWidth = -1;
+    [self setNeedsLayout];
+    if ([_linkDelegate respondsToSelector:@selector(markdownViewDidChangeHeight:)]) [_linkDelegate markdownViewDidChangeHeight:self];
+}
+
+- (void)showMermaidSource:(BOOL)source inBlock:(CGXMDBlock *)block {
+    UIView *body = [block->_labels objectAtIndex:0];
+    UIView *next = source ? (UIView *)block->_mermaidCode : block->_mermaidPicture;
+    if (body != next) {
+        [body removeFromSuperview];
+        [block->_labels replaceObjectAtIndex:0 withObject:next];
+        [block addSubview:next];
+    }
+    CGXSegmentedControl *toggle = [block->_labels objectAtIndex:1];
+    toggle.selectedSegmentIndex = source ? 1 : 0;
+    [block invalidateHeight];
+}
+
+- (void)mermaidSourceToggled:(CGXSegmentedControl *)sender {
+    CGXMDBlock *block = (CGXMDBlock *)sender.superview;
+    BOOL source = sender.selectedSegmentIndex == 1;
+    if (!_shownSources) _shownSources = [[NSMutableSet alloc] init];
+    if (source) [_shownSources addObject:block->_mermaidCode.code];
+    else [_shownSources removeObject:block->_mermaidCode.code];
+    [self showMermaidSource:source inBlock:block];
+    [self mermaidHeightChanged];
+    UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, sender);
+}
+
+- (void)openMermaidPicture:(UIButton *)sender {
+    if ([_linkDelegate respondsToSelector:@selector(markdownView:didSelectImage:fullURL:title:)])
+        [_linkDelegate markdownView:self didSelectImage:sender.currentImage fullURL:nil title:CGXKitL(@"Mermaid diagram")];
+}
+
+- (void)attachMermaidPicture:(UIImage *)image toBlock:(CGXMDBlock *)block {
+    UIButton *picture = [UIButton buttonWithType:UIButtonTypeCustom];
+    picture.accessibilityLabel = CGXKitL(@"Mermaid diagram");
+    picture.accessibilityTraits |= UIAccessibilityTraitImage;
+    picture.imageView.contentMode = UIViewContentModeScaleAspectFit;
+    [picture setImage:image forState:UIControlStateNormal];
+    [picture addTarget:self action:@selector(openMermaidPicture:) forControlEvents:UIControlEventTouchUpInside];
+    block->_mermaidPicture = [picture retain];
+    CGXSegmentedStyle style = [CGXTheme isDark] ? CGXSegmentedJade : CGXSegmentedLight;
+    CGXSegmentedControl *toggle = [[[CGXSegmentedControl alloc] initWithItems:@[CGXKitL(@"Diagram"), CGXKitL(@"Code")]
+                                                                        style:style] autorelease];
+    toggle.accessibilityIdentifier = @"chat.mermaid.mode";
+    [toggle addTarget:self action:@selector(mermaidSourceToggled:) forControlEvents:UIControlEventValueChanged];
+    block->_kind = CGXMDFigure;
+    [block->_labels addObject:toggle];
+    [block addSubview:toggle];
+    [self showMermaidSource:[_shownSources containsObject:block->_mermaidCode.code] inBlock:block];
+}
+
+- (void)requestMermaidPreview {
+    if (_mermaidPending || _mermaidRetryScheduled || _showsCursor || !self.window || self.hidden) return;
+    for (CGXMDBlock *block in _blocks) {
+        if (!block->_mermaidCode || block->_mermaidSettled) continue;
+        NSString *source = block->_mermaidCode.code;
+        id cached = CGXCachedFlowchart(source);
+        if (cached) {
+            block->_mermaidSettled = YES;
+            if (cached != [NSNull null]) {
+                [self attachMermaidPicture:cached toBlock:block];
+                [self mermaidHeightChanged];
+                _mermaidRetryScheduled = YES;
+                [self performSelector:@selector(retryMermaidPreview) withObject:nil afterDelay:0];
+                return; // the height delegate can rebuild the block array
+            }
+            continue;
+        }
+        if (CGXRequestFlowchart(source, ^(UIImage *image) {
+            _mermaidPending = NO;
+            if (block.superview == self) {
+                block->_mermaidSettled = YES;
+                if (image) {
+                    [self attachMermaidPicture:image toBlock:block];
+                    [self mermaidHeightChanged];
+                }
+            }
+            [self requestMermaidPreview];
+        })) {
+            _mermaidPending = YES;
+        } else {
+            _mermaidRetryScheduled = YES;
+            [self performSelector:@selector(retryMermaidPreview) withObject:nil afterDelay:.25];
+        }
+        return;
+    }
+}
+
+- (void)retryMermaidPreview {
+    _mermaidRetryScheduled = NO;
+    [self requestMermaidPreview];
+}
+
+- (void)scheduleMermaidPreview {
+    if (_mermaidPending || _mermaidRetryScheduled || _showsCursor || !self.window || self.hidden) return;
+    for (CGXMDBlock *block in _blocks) {
+        if (!block->_mermaidCode || block->_mermaidSettled) continue;
+        _mermaidRetryScheduled = YES;
+        [self performSelector:@selector(retryMermaidPreview) withObject:nil afterDelay:0];
+        break;
+    }
+}
+
+- (void)setHidden:(BOOL)hidden {
+    BOOL wasHidden = self.hidden;
+    [super setHidden:hidden];
+    if (wasHidden && !hidden) [self scheduleMermaidPreview];
+}
+#endif
 - (NSArray *)pillIcons { return _pillIcons; }
 static void CGXMDRedrawLabels(UIView *v) { if ([v isKindOfClass:[CGXMDTextLabel class]]) { [v setNeedsDisplay]; return; } for (UIView *s in v.subviews) CGXMDRedrawLabels(s); }
 - (void)setPillIcons:(NSArray *)icons {
@@ -1332,6 +1481,14 @@ static void CGXMDRedrawLabels(UIView *v) { if ([v isKindOfClass:[CGXMDTextLabel 
                     cb.blockIndex = cb.code.length ? _codeBlocks++ : -1;
                     CGXMDBlock *b = [self addBlock:CGXMDCode top:2 bottom:10 indent:indent quotes:quotes marker:marker width:mw];
                     [b addSubview:cb]; [b->_labels addObject:cb];
+#ifdef CGX_MERMAN
+                    if (!n->open && !_showsCursor && code.length && code.length <= 65536 && [lang caseInsensitiveCompare:@"mermaid"] == NSOrderedSame) {
+                        b->_mermaidCode = [cb retain];
+                        id cached = CGXCachedFlowchart(code);
+                        b->_mermaidSettled = cached != nil;
+                        if ([cached isKindOfClass:[UIImage class]]) [self attachMermaidPicture:cached toBlock:b];
+                    }
+#endif
                 }
                 last = nil;
                 break;
@@ -1427,7 +1584,7 @@ extern void CGXPerfProbeSample(NSString *key, double seconds);
     NSArray *roots = doc.children;
     NSMutableArray *sigs = [NSMutableArray arrayWithCapacity:roots.count];
     for (CGXMDNode *r in roots) [sigs addObject:[r signature]];
-    NSString *env = [NSString stringWithFormat:@"%@|%g|%g|%d|%@|%d|%p|%p|%p|%p|%d", body.fontName, size, lh, dark, ink, _copyCodeEnabled, _citationURLs, _codeDelegate, _pictures, _partViews, _pillIcons != nil];
+    NSString *env = [NSString stringWithFormat:@"%@|%g|%g|%d|%@|%d|%p|%p|%p|%p|%d|%d", body.fontName, size, lh, dark, ink, _copyCodeEnabled, _citationURLs, _codeDelegate, _pictures, _partViews, _pillIcons != nil, _showsCursor];
     NSUInteger keepRoots = 0;
     if (reuse && _sigs && [env isEqualToString:_env])
         while (keepRoots + 1 < sigs.count && keepRoots + 1 < _sigs.count && [[sigs objectAtIndex:keepRoots] isEqualToString:[_sigs objectAtIndex:keepRoots]]) keepRoots++;
@@ -1445,7 +1602,12 @@ extern void CGXPerfProbeSample(NSString *key, double seconds);
     [_placedParts removeAllIndexes]; // each part view is placed once: those in kept blocks stay there
     for (CGXMDBlock *b in _blocks) if (b->_kind == CGXMDEmbed) { NSUInteger k = [_partViews indexOfObjectIdenticalTo:[b->_labels lastObject]]; if (k != NSNotFound) [_placedParts addIndex:k]; }
     _codeBlocks = 0; // blockIndex: position among non-empty fences (content.copyCode)
-    for (CGXMDBlock *b in _blocks) if (b->_kind == CGXMDCode && [(CGXCodeBlockView *)[b->_labels lastObject] blockIndex] >= 0) _codeBlocks++;
+    for (CGXMDBlock *b in _blocks) {
+#ifdef CGX_MERMAN
+        if (b->_mermaidCode) { if (b->_mermaidCode.blockIndex >= 0) _codeBlocks++; continue; }
+#endif
+        if (b->_kind == CGXMDCode && [(CGXCodeBlockView *)[b->_labels lastObject] blockIndex] >= 0) _codeBlocks++;
+    }
     CGXMDBlock *lastKept = keep ? [_blocks objectAtIndex:keep - 1] : nil;
     UILabel *lastText = lastKept ? lastKept->_tail : nil;
     if (keepRoots < roots.count) {
@@ -1473,6 +1635,9 @@ extern void CGXPerfProbeSample(NSString *key, double seconds);
     }
     [self updateTap];
     [self setNeedsLayout];
+#ifdef CGX_MERMAN
+    [self scheduleMermaidPreview];
+#endif
 }
 
 // Streaming text arrives like ink: the piece that came last fades in (CGXInkFade).
@@ -1501,7 +1666,13 @@ extern void CGXPerfProbeSample(NSString *key, double seconds);
     [self showInk];
     [self updateInkTimer];
 }
-- (void)didMoveToWindow { [super didMoveToWindow]; if (!self.window) [self stopInk]; }
+- (void)didMoveToWindow {
+    [super didMoveToWindow];
+    if (!self.window) [self stopInk];
+#ifdef CGX_MERMAN
+    else [self scheduleMermaidPreview];
+#endif
+}
 
 - (void)paintCursorLabel {
     if (!_cursorLabel || !_cursorBase) return;

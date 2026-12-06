@@ -37,6 +37,35 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
 
 #pragma mark - Markdown
 
+#ifdef CGX_MERMAN
+@interface CGXGalleryMermaidPage : CGXGalleryPage <CGXAnswerCardViewDelegate> { NSUInteger _sample; }
+@end
+
+@implementation CGXGalleryMermaidPage
+- (void)build {
+    NSString *path = [[NSBundle mainBundle] pathForResource:@"MermaidFixtures" ofType:@"json"];
+    NSData *data = path ? [NSData dataWithContentsOfFile:path] : nil;
+    NSDictionary *samples = data ? [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL] : nil;
+    NSArray *names = [[samples allKeys] sortedArrayUsingSelector:@selector(compare:)];
+    if (!names.count) return;
+    NSString *name = names[MIN(_sample, names.count - 1)];
+    [self addCaption:name];
+    CGXAnswerCardView *card = CGXCard([NSString stringWithFormat:@"```mermaid\n%@\n```", samples[name]]);
+    card.delegate = self;
+    [self addView:card];
+}
+- (void)openVariant:(NSNumber *)variant {
+    _sample = MAX(0, variant.intValue - 3);
+    [self rebuild];
+}
+- (void)answerCardDidChangeHeight:(CGXAnswerCardView *)card { [self relayout]; }
+- (void)answerCard:(CGXAnswerCardView *)card didSelectImage:(UIImage *)image fullURL:(NSURL *)url title:(NSString *)title {
+    [self presentViewController:[CGXImageViewerController navigationControllerWithImage:image caption:title delegate:nil]
+                       animated:YES completion:nil];
+}
+@end
+#endif
+
 @interface CGXGalleryMarkdownPage () <CGXCodeBlockViewDelegate, CGXAnswerCardViewDelegate, CGXImageViewerControllerDelegate, UIActionSheetDelegate> { NSTimer *_stream; CGXAnswerCardView *_streaming; NSUInteger _shown; NSDictionary *_pressed; CGXAnswerCardView *_refs; }
 @end
 
@@ -46,6 +75,15 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
 
 - (void)build {
     BOOL rich = CGXGalleryHas(CGXGalleryCapMarkdown);
+#ifdef CGX_MERMAN
+    if (rich) {
+        [self addCaption:CGXKitL(@"Mermaid diagram")];
+        CGXAnswerCardView *diagram = CGXCard(@"```mermaid\nflowchart LR\n  A[Draft] -->|review| B{Approved}\n  B --> C((Done))\n  B --> A\n```");
+        diagram.delegate = self; diagram.codeDelegate = self; [self addView:diagram];
+        CGXAnswerCardView *fallback = CGXCard(@"```mermaid\nflowchart LR\n  A[unfinished\n```");
+        fallback.codeDelegate = self; [self addView:fallback];
+    }
+#endif
     [self addCaption:rich ? CGXKitL(@"Markdown") : CGXKitL(@"Plain text without markup")];
     CGXAnswerCardView *c = CGXCard(kMarkdownSample());
     c.codeDelegate = self;

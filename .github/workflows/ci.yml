@@ -44,13 +44,16 @@ jobs:
       - name: Check toolchain
         run: make toolchain-doctor
 
+      - name: Rust for native Mermaid diagrams
+        run: rustup toolchain install nightly-2026-08-21 --profile minimal --component rust-src
+
       # Third-party inputs are checked against their pinned hashes on every run;
       # the cache only saves the downloads and builds.
       - name: Restore third-party inputs
         uses: actions/cache@v4
         with:
           path: .artifacts/deps
-          key: deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('third-party/pins.json', 'scripts/deps.py', 'third-party/**/build*.py', 'third-party/webport/*.json', 'tools/package-lock.json', 'ios/voice/CGXVoice*.c') }}
+          key: deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('third-party/pins.json', 'scripts/deps.py', 'third-party/**/build*.py', 'third-party/webport/*.json', 'third-party/merman/Cargo.lock', 'third-party/merman/src/*.rs', 'tools/package-lock.json', 'ios/voice/CGXVoice*.c') }}
           restore-keys: deps-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Third-party inputs

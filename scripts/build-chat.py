@@ -9,7 +9,7 @@ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Pa
 bundle='io.ozio.chatgptx'
 sha=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
 # Every third-party input comes from `make deps` (scripts/deps.py) and must be unchanged.
-deps.require('tools','mbedtls','sentinel','libssh2','md4c','iosmath','voice','pocketsphinx','webport')
+deps.require('tools','mbedtls','sentinel','libssh2','md4c','iosmath','voice','pocketsphinx','webport','merman')
 resources=O/'sentinel-resources'
 subprocess.run(['node',str(R/'third-party/sentinel/extract.mjs'),str(resources)],cwd=R,check=True)
 provenance=json.loads((resources/'provenance.json').read_text())
@@ -58,6 +58,7 @@ rtc=json.loads(rtcBuild.read_text());rtcArchive=Path(rtc['archive']);assert sha(
 for path,h in {**rtc['sources'],**rtc.get('headers',{})}.items():
  assert sha(R/path)==h,'voice runtime input changed since `make deps`: '+path
 sources += [*sorted((R/'ios/api/voice-realtime').glob('*.[hm]')),*sorted((R/'ios/voice').glob('*.[hmc]')),R/'third-party/voice/build.py',rtcBuild,rtcArchive,deps.VOICE_NOTICES,roots]
+sources += [*(R/'third-party/merman').glob('*'),R/'third-party/merman/src/lib.rs',deps.MERMAN_ARCHIVE,deps.MERMAN_COMPAT,*deps.MERMAN_NOTICES.rglob('*')]
 sources=sorted(set(x for x in sources if x.is_file()));before={str(x.relative_to(R)):sha(x)for x in sources}
 for f in sources:
  dest=O/'source-snapshot'/f.relative_to(R);dest.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(f,dest)
@@ -72,6 +73,8 @@ env=dict(os.environ,CGX_MD4C_INCLUDE=md4c['include'],CGX_MD4C_ARCHIVE=str(md4c_a
 env.update(CGX_REALTIME_ARCHIVE=str(O/'source-snapshot'/rtcArchive.relative_to(R)),
            CGX_LEGACY_REALTIME_ABI='1' if uses_legacy_realtime_abi else '0')
 env.update(CGX_ASR_ARCHIVE=str(O/'source-snapshot'/asrArchive.relative_to(R)),CGX_ASR_INCLUDE_FLAGS=' '.join('-I'+str(O/'source-snapshot'/Path(flag[2:]).relative_to(R))for flag in asr['includeFlags']['armv7']))
+env.update(CGX_MERMAN_ARCHIVE=str(O/'source-snapshot'/deps.MERMAN_ARCHIVE.relative_to(R)),
+           CGX_MERMAN_COMPAT=str(O/'source-snapshot'/deps.MERMAN_COMPAT.relative_to(R)))
 if a.release:
  assert not a.acceptance,'--release builds only the ordinary app'
  env.update(CGX_RELEASE='1',CGX_PERF_PROBE='0')
@@ -108,6 +111,7 @@ shutil.copyfile(R/'ios/chat/Resources/sentinel-bridge.js',app/'sentinel-bridge.j
 for language in ['en','ru']:
  shutil.copytree(R/'ios/localization/Resources'/(language+'.lproj'),app/(language+'.lproj'),dirs_exist_ok=True)
 (app/'Licenses').mkdir(exist_ok=True);shutil.copyfile(R/'LICENSE',app/'Licenses/Application.txt');shutil.copyfile(mbed/'LICENSE',app/'Licenses/MbedTLS.txt');shutil.copyfile(deps.VOICE_NOTICES,app/'Licenses/Realtime-Third-Party.txt');shutil.copyfile(S/'ios/chat/codex/qr/LICENSE',app/'Licenses/Quirc.txt');shutil.copyfile(deps.SSH_SOURCE/'COPYING',app/'Licenses/LibSSH2.txt');shutil.copyfile(deps.MD4C_SOURCE/'LICENSE.md',app/'Licenses/MD4C.txt');shutil.copyfile(iosmath['license'],app/'Licenses/iosMath.txt');shutil.copyfile(iosmath['fontLicense'],app/'Licenses/LatinModernMath.txt');shutil.copytree(iosmath['fontBundle'],app/'mathFonts.bundle');ent=O/'Entitlements.plist';ent.write_bytes(plistlib.dumps({'application-identifier':bundle}));subprocess.run(['ldid','-Hsha1','-S'+str(ent),app/'ChatGPTX'],check=True)
+shutil.copytree(S/deps.MERMAN_NOTICES.relative_to(R),app/'Licenses/Merman')
 # Prebuilt archives keep absolute build paths in assert messages. Replace each local checkout
 # prefix with a neutral path of the same length, then re-sign exactly as Theos does.
 import re

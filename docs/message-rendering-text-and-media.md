@@ -233,8 +233,8 @@ The target grammar starts with CommonMark blocks and inline syntax. Add document
 
 - **Input.** Recognize a `mermaid` fence or an explicitly typed Mermaid source. A minimal synthetic fixture is `flowchart LR` followed by `A[Draft] --> B[Review]` on the next line. Preserve the original source and select theme and locale outside the authored block.
 - **Rendering.** Offer source and preview, with loading, ready and failed states. Fit the first view to available width, allow expanded zoom and keep copy/source available on parse failure or unsupported syntax.
-- **iOS 6.** A completed Markdown answer queues its flat `flowchart` or `graph` fences on a serial background queue. Merman emits DrawList v1 and the kit paints it with Core Graphics and Core Text. A tap opens the existing picture viewer. The code block remains available while streaming, during layout and when a preview is unavailable. [Merman feature tiers](https://github.com/Latias94/merman/blob/v0.12.1/docs/integrations/SCENARIO_TIERS.md) · [Native painter](../ios/ui/CGXFlowchart.m)
-- **Fixture.** The Markdown gallery shows a branching diagram with a cycle and an unsupported sequence diagram. The first opens the viewer and toggles to code. The second stays copyable code.
+- **iOS 6.** A completed Markdown answer queues its Mermaid fences on a serial background queue. Merman emits DrawList v1 for the primitives the kit can paint with Core Graphics and Core Text. The remaining supported families produce bounded local PNGs through Merman's native SVG raster path. The Diagram and Code tabs share the answer card's styling, and a tap opens the existing picture viewer. During streaming or when a preview fails, the fence stays copyable code. [Native painter](../ios/ui/CGXFlowchart.m) · [Family coverage and appearance evidence](message-rendering-map.md#mermaid-family-coverage-in-chatgpt-x)
+- **Fixture.** The Mermaid gallery uses the same renderer for every example. The Markdown gallery has a working preview with both tabs and a malformed fence that remains copyable code. [Diagram fixtures](../tests/merman-ios6/families.json)
 
 ## Images, attachments and citations
 

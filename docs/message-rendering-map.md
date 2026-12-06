@@ -28,7 +28,7 @@ synthetic acceptance fixture.
 ✅ Supported · 🟡 Partial · ⬜ Unimplemented · ⛔ iOS 6 platform limit
 
 Statuses come from the current iOS 6 app source in this checkout (December 7,
-2026, at `b36b41a`). Linked icons point to the relevant renderer, wire path or
+2026). Linked icons point to the relevant renderer, wire path or
 deployment target. A gallery demo or an API handler by itself counts as
 unimplemented in the conversation. The assessment comes from source inspection.
 
@@ -86,11 +86,11 @@ for this release. Native offsets are framework virtual addresses.
 | [Rich layout in Valdi](message-rendering-text-and-media.md#rich-layout-in-valdi) | The Valdi message view preserves list markers, quote styling, table alignment and table headers, and can place Markdown images inside lists and table cells. Its rich path also adds code headers, copy actions and a streaming cursor. | [🟡](../ios/ui/CGXVisualAnswerView.m#L872) | Code M3 |
 | [Truncation in Valdi](message-rendering-text-and-media.md#truncation-in-valdi) | The presenter preserves Unicode surrogate pairs at truncation boundaries and treats formulas as atomic when they fit. An overlong formula can become text. | ⬜ | Code M3 |
 | [Fenced code](message-rendering-text-and-media.md#fenced-code) | Code has its own view with language-aware syntax highlighting, horizontal scrolling or wrapping, copy and detail presentation. Highlightr runs bundled JavaScript through JavaScriptCore. | [🟡](../ios/ui/CGXCodeBlockView.m#L13) | Code T3, Native T3, Docs T6 |
-| [Code versus visual preview](message-rendering-text-and-media.md#code-versus-visual-preview) | Eligible code blocks switch between source and a preview for formats including HTML, React, SVG, Mermaid and Vega or Vega-Lite. Preview support depends on the format and surface. | [🟡](../ios/ui/CGXMarkdownView.m#L1468) | Native T3, Docs T6 |
+| [Code versus visual preview](message-rendering-text-and-media.md#code-versus-visual-preview) | Eligible code blocks switch between source and a preview for formats including HTML, React, SVG, Mermaid and Vega or Vega-Lite. ChatGPT X offers Diagram and Code tabs for rendered Mermaid fences and a source switch for supported SVG fences. | [🟡](../ios/ui/CGXMarkdownView.m) | Native T3, Docs T6 |
 | [Code execution results](message-rendering-text-and-media.md#code-execution-results) | The execution surface can show output, errors, result images and SVG. Code display and execution are distinct paths. | [🟡](../ios/screens/conversation-interactions/CGXConversationInteractions.m#L579) | Native T3, Docs T6 |
 | [Inline and display math](message-rendering-text-and-media.md#inline-and-display-math) | Two internal marker pairs select inline and display mode. A successful render becomes a measured attachment. Typed content references can also request LaTeX rendering. | [🟡](../ios/ui/CGXMarkdownView.m#L1500) | Code T4, Native T4 |
 | [Math engines and text fallback](message-rendering-text-and-media.md#math-engines-and-text-fallback) | The renderer tries native iosMath first and can try KaTeX in JavaScriptCore next. The web label can lay out MathML, measure its height and apply theme settings. If all builders fail, the renderer returns delimited TeX text. | [🟡](../ios/ui/CGXMarkdownView.m#L175) | Code T4, Native T4 |
-| [Mermaid diagrams](message-rendering-text-and-media.md#mermaid-diagrams) | Dedicated inline and expanded WebViews hold loading, loaded and failed states. The renderer carries theme, locale and measured frame height and has a source fallback. | [🟡](../ios/ui/CGXFlowchart.m) | Code T3, Native T3, Docs T6 |
+| [Mermaid diagrams](message-rendering-text-and-media.md#mermaid-diagrams) | Dedicated inline and expanded WebViews hold loading, loaded and failed states. ChatGPT X renders 22 diagram families from Markdown fences with a native preview, light and dark styling, zoom and copyable source. | [🟡](../ios/ui/CGXFlowchart.m) | Code T3, T7, Native T3, Docs T6 |
 
 **T1.** Compiler construction at 0x5eb8f9c, coalescing at 0x5fcaeb0,
 asynchronous result at 0x881d1b0, postprocessing cache at 0x884d740,
@@ -115,6 +115,25 @@ text fallback is at 0x8854c18–0x8854c8c, and the web engine and label load
 JavaScriptCore and WebKit at 0x8857708 and 0x8857af4.
 
 **T5–T6.** [ChatGPT release notes][release-notes] · [Writing and code blocks][writing-help]
+
+### Mermaid family coverage in ChatGPT X
+
+| Families | Preview | Coverage |
+|---|---|:---:|
+| Flowchart (including subgraphs), XY, quadrant, kanban, packet | Core Graphics and Core Text; native raster fallback for unsupported primitives | 🟡 |
+| Sequence, class, state, entity relationship, Gantt, pie, mind map, Git graph, timeline, user journey, block | Off-thread native raster preview with UIKit viewer and source tabs | 🟡 |
+| Architecture, C4, requirement, Sankey, treemap, radar | Off-thread native raster preview with UIKit viewer and source tabs | 🟡 |
+
+The [fixture set](../tests/merman-ios6/families.json) covers 22 families. Unsupported
+syntax and diagrams that exceed rendering limits retain their code block.
+The native raster path builds an image locally from generated SVG and uses fonts
+loaded through Core Text.
+
+**T7.** The packaged `RendererDocument.js` sets Mermaid configuration at
+decompressed byte offset `0x43f517`. The host selects Arial with a sans-serif
+fallback, switches default and dark themes, disables HTML labels and uses compact
+sequence spacing with wrapping and a single actor row. ChatGPT X uses its own
+UIKit body size, palette and control styling.
 
 ## Images, attachments and citations
 

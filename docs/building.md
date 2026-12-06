@@ -17,6 +17,8 @@ Two clones in different folders on the same Mac produce a byte-identical IPA.
 
 - macOS on Apple Silicon with full Xcode, GNU make (`gmake`), CMake, `ldid`
   (all from Homebrew), git, curl, Python 3.9+ and Node.js 20+.
+- Rustup and the pinned nightly compiler with its unmodified standard-library
+  source. Install with `rustup toolchain install nightly-2026-08-21 --profile minimal --component rust-src`.
 - [Theos](https://theos.dev) at `~/theos`, or set `THEOS`, with the
   `iPhoneOS6.1.sdk` and a legacy cctools/ld64 that can still link armv7 for
   iOS 6. `make toolchain` installs this pinned setup, and `make toolchain-doctor`
@@ -41,6 +43,7 @@ recipe changed.
 | `pocketsphinx` | PocketSphinx 5.0.4 and the en-US model | Offline dictation fallback | tag, commit and tarball hash in the recipe | `third-party/pocketsphinx/build.py` |
 | `md4c` | [md4c](https://github.com/mity/md4c) 0.5.2 (MIT) | Answer Markdown as a syntax tree (`CGXMarkdownDocument`), CommonMark with GFM tables, task lists, strikethrough and math spans | tarball and source tree hash in `third-party/pins.json` | `third-party/md4c/build.py`: armv7 and host archives |
 | `iosmath` | [iosMath](https://github.com/kostub/iosMath) 0.9.4 (MIT) and its Latin Modern Math font (GUST Font License) | Typeset formulas in answers (`CGXMathFormula`) | tarball and source tree hash in `third-party/pins.json` | `third-party/iosmath/build.py`: adapts the sources to the iOS 6.1 SDK (no `@import`, generics or nullability), builds an armv7 archive with ARC and a host archive of the parser for tests, copies `mathFonts.bundle`; the app ships the bundle and both licences |
+| `merman` | [Merman](https://github.com/Latias94/merman) 0.12.1 | Mermaid diagram layout and native rasterization in answers | `third-party/merman/Cargo.lock` and the pinned Rust nightly | `third-party/merman/build.py`: ARMv7 static archive, iOS 6 compatibility object and licence notices |
 | `webport` | [Web Port](https://lululab.net/) by lululab | Modern web engine for sign-in and web pages | packages in `third-party/webport/inputs.json`, result in `runtime.json` | `scripts/webport-bundle.py` |
 
 ```bash

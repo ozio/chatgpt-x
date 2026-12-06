@@ -145,9 +145,11 @@ templates, local and service actions, long text and selection, truncation and th
 parallel Valdi view, Codex Markdown and media, Codex task events, research and
 retrieval, code-backed artifacts, tool result cards, browser activity.
 
-Mermaid diagrams are not built inside the kit. They come from a separate Mermaid
-library, built and pinned like the other third-party inputs, which the app then uses
-to draw a ```mermaid block; until it lands, such a block stays code.
+Completed Mermaid fences render through Merman and appear in the kit's Diagram
+and Code tabs. The kit paints DrawList with Core Graphics and Core Text and
+displays bounded native raster output for the other supported families. The preview
+opens in the existing zoomable viewer. Unsupported input remains copyable code.
+[Family coverage](message-rendering-map.md#mermaid-family-coverage-in-chatgpt-x)
 
 Blocked on stock iOS 6 (its `UIWebView` runs only ES5): DIL WebWidget, app blocks,
 MCP Apps UI, the ecosystem widget lifecycle, HTML visualizations and their

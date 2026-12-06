@@ -80,6 +80,7 @@ availability can vary by plan, workspace, region and device.
 | Stop generating <!-- chat.stop --> | 🟡 | 🟡 | ✅ | ✅ |
 | Continue an unfinished response <!-- chat.continue --> | 🟡 | 🟡 | ✅ | ✅ |
 | Formatted response text <!-- chat.rich_text --> | 🟡 | 🟡 | 🟡 | ✅ |
+| Mermaid diagrams in responses <!-- chat.mermaid --> | — | — | 🟡 | ✅ |
 | Response sources and citations <!-- chat.sources --> | ✅ | ❌ | ✅ | ✅ |
 | Share a conversation link <!-- chat.share_link --> | ❌ | ❌ | ✅ | ✅ |
 | View a shared conversation <!-- chat.shared_view --> | ❌ | ❌ | ✅ | ✅ |

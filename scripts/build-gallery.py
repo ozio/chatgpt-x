@@ -27,12 +27,13 @@ def build(output=None):
     project = src / 'ui/gallery-app'
     sys.path.insert(0, str(R / 'scripts'))
     import deps
-    deps.require('md4c', 'iosmath')
+    deps.require('md4c', 'iosmath', 'merman')
     md4c = json.loads(deps.MD4C_BUILD.read_text())
     iosmath = json.loads(deps.IOSMATH_BUILD.read_text())
     env = dict(os.environ, THEOS=os.environ.get('THEOS', str(Path.home() / 'theos')),
                CGX_MD4C_INCLUDE=md4c['include'], CGX_MD4C_ARCHIVE=md4c['armv7Archive']['path'],
-               CGX_IOSMATH_INCLUDE=iosmath['include'], CGX_IOSMATH_ARCHIVE=iosmath['armv7Archive']['path'])
+               CGX_IOSMATH_INCLUDE=iosmath['include'], CGX_IOSMATH_ARCHIVE=iosmath['armv7Archive']['path'],
+               CGX_MERMAN_ARCHIVE=str(deps.MERMAN_ARCHIVE), CGX_MERMAN_COMPAT=str(deps.MERMAN_COMPAT))
     with (out / 'build.log').open('w') as log:
         result = subprocess.run(['gmake', 'clean', 'stage', 'messages=yes'], cwd=project, env=env,
                                 stdout=log, stderr=subprocess.STDOUT)
@@ -42,6 +43,8 @@ def build(output=None):
     if not (app / 'ChatGPTXKit').is_file():
         sys.exit('Gallery app missing after build: ' + str(out / 'build.log'))
     shutil.copytree(iosmath['fontBundle'], app / 'mathFonts.bundle')
+    shutil.copytree(deps.MERMAN_NOTICES, app / 'Licenses/Merman')
+    shutil.copyfile(R / 'tests/merman-ios6/families.json', app / 'MermaidFixtures.json')
     for lang in ['en', 'ru']:
         target = app / (lang + '.lproj')
         target.mkdir(exist_ok=True)

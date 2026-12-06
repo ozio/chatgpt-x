@@ -2980,3 +2980,9 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>Элементы ряда сжимаются не уже своего самого длинного слова; если не помещается и так, ряд переносится на следующую строку, а не разрывает слово.</string>
 </dict>
 </plist>
+	<key>Mermaid diagram</key>
+	<string>Диаграмма Mermaid</string>
+	<key>Diagram</key>
+	<string>Диаграмма</string>
+	<key>Code</key>
+	<string>Код</string>
