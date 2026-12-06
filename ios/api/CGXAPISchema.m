@@ -1,7 +1,10 @@
 #import "CGXAPISchema.h"
 #import <CommonCrypto/CommonDigest.h>
 #import <CoreFoundation/CoreFoundation.h>
+#import <objc/runtime.h>
 #include <math.h>
+#include <limits.h>
+#include <string.h>
 NSString *const CGXAPIErrorDomain=@"CGXAPI";
 NSError *CGXAPIError(NSString *code,NSString *dispatch){
  NSSet *codes=[NSSet setWithArray:@[@"invalid_request",@"invalid_response",@"stale_context",@"unavailable",@"capability_unverified",@"storage_failure",@"uncertain_outcome",@"cancelled",@"not_authenticated",@"access_denied",@"rate_limited",@"network_unavailable",@"timeout",@"duplicate_operation",@"invalid_operation_state",@"unknown_operation",@"schema_mismatch",@"not_implemented",@"capability_unavailable",@"login_required",@"auth_cancelled",@"auth_failed",@"session_recovery",@"owner_mismatch",@"network",@"tls",@"service_challenge",@"upstream_error",@"unknown_wire_shape",@"size_limit",@"conflict",@"uncertain",@"not_found",@"expired",@"unsupported_media",@"permission_denied",@"dependency_missing",@"device_key_unavailable"]];
@@ -10,16 +13,6 @@ NSError *CGXAPIError(NSString *code,NSString *dispatch){
  return [NSError errorWithDomain:CGXAPIErrorDomain code:1 userInfo:@{@"code":code,@"dispatch":dispatch}];
 }
 NSDictionary *CGXAPIErrorDTO(NSError *error,NSString *identifier){NSError*safe=CGXAPIError(error.userInfo[@"code"],error.userInfo[@"dispatch"]);return @{@"domain":@"CGXAPI",@"code":safe.userInfo[@"code"],@"operationId":[identifier isKindOfClass:NSString.class]&&identifier.length<=64?identifier:(id)NSNull.null,@"retryable":(id)kCFBooleanFalse,@"dispatched":[safe.userInfo[@"dispatch"]isEqual:@"none"]?(id)kCFBooleanFalse:(id)kCFBooleanTrue};}
-// A bounded recursive walk avoids allocating an autoreleased queue row for
-// every registry value. Depth is capped before descent, including cyclic input.
-static BOOL JSONSnapshotTree(id value,NSUInteger depth,NSUInteger *visited){
- if(++*visited>131072||depth>32)return NO;
- if([value isKindOfClass:NSDictionary.class]){if([value count]>4096)return NO;for(id key in value){if(![key isKindOfClass:NSString.class]||[key length]>4096||!JSONSnapshotTree(value[key],depth+1,visited))return NO;}return YES;}
- if([value isKindOfClass:NSArray.class]){if([value count]>32768)return NO;for(id child in value)if(!JSONSnapshotTree(child,depth+1,visited))return NO;return YES;}
- if([value isKindOfClass:NSString.class])return[value length]<=262144;
- if([value isKindOfClass:NSNumber.class])return isfinite([value doubleValue]);
- return value==NSNull.null;
-}
 // Launch composes about twenty registry layers. Each layer is a new dictionary built from the
 // previous one, and re-serializing the whole ~1 MB tree for every layer took ~20 s on an
 // iPhone 4 and tripped the launch watchdog. Registry-shaped values ({operations, types}) are
@@ -63,11 +56,97 @@ static id Freeze(id v,NSUInteger depth,NSUInteger *visited,unsigned long long *l
  return nil;
 }
 static BOOL RegistryShaped(id v){return[v isKindOfClass:NSDictionary.class]&&[v[@"operations"]isKindOfClass:NSArray.class]&&[v[@"types"]isKindOfClass:NSDictionary.class];}
+// Other values used to take a full NSJSONSerialization write and parse. Stream events carry
+// the whole answer text, dozens of times a second on the main thread, so the round trip is
+// now computed instead of performed, with the same result: the same bounded walk (depth 32,
+// 131072 values, 4096 string keys of at most 4096 characters, 32768 items, strings of at most
+// 262144 characters, finite numbers, cycles stopped by the depth cap), the exact compact length
+// NSJSONSerialization writes (it refuses lone surrogates, so they are refused here), and the
+// values a parse would return. Numbers whose written form isn't plain integer digits (doubles,
+// chars, huge unsigned values) still take a real one-number round trip.
+static BOOL StringJSONSize(NSString *s,unsigned long long *length){
+ NSUInteger count=s.length;unsigned long long n=2;unichar buffer[256];BOOL high=NO;
+ for(NSUInteger at=0;at<count;at+=256){NSUInteger take=MIN((NSUInteger)256,count-at);[s getCharacters:buffer range:NSMakeRange(at,take)];
+  for(NSUInteger i=0;i<take;i++){unichar c=buffer[i];
+   if(high){if(c<0xDC00||c>0xDFFF)return NO;high=NO;n+=4;continue;}
+   if(c<0x80){n+=(c=='"'||c=='\\'||c=='/'||c=='\b'||c=='\f'||c=='\n'||c=='\r'||c=='\t')?2:c<0x20?6:1;}
+   else if(c<0x800)n+=2;else if(c>=0xD800&&c<=0xDBFF)high=YES;else if(c>=0xDC00&&c<=0xDFFF)return NO;else n+=3;}}
+ if(high)return NO;*length+=n;return YES;
+}
+static NSUInteger DecimalLength(unsigned long long v){NSUInteger n=1;while(v>=10){v/=10;n++;}return n;}
+static id NumberJSON(NSNumber *v,unsigned long long *length){
+ if(CFGetTypeID((CFTypeRef)v)==CFBooleanGetTypeID()){*length+=[v boolValue]?4:5;return v;}
+ if(!isfinite([v doubleValue]))return nil;
+ const char *t=[v objCType];
+ if(t&&t[0]&&!t[1]){
+  if(strchr("islq",t[0])){long long x=[v longLongValue];*length+=x<0?1+DecimalLength(0ULL-(unsigned long long)x):DecimalLength((unsigned long long)x);return v;}
+  if(strchr("ISLQ",t[0])){unsigned long long x=[v unsignedLongLongValue];if(x<=(unsigned long long)LLONG_MAX){*length+=DecimalLength(x);return v;}}
+ }
+ NSData *d=[NSJSONSerialization dataWithJSONObject:@[v] options:0 error:NULL];if(d.length<3)return nil;
+ NSArray *back=[NSJSONSerialization JSONObjectWithData:d options:0 error:NULL];if(![back isKindOfClass:NSArray.class]||back.count!=1)return nil;
+ *length+=d.length-2;return back[0];
+}
+// copy=NO only measures and returns a non-nil marker. Stops once the length passes max.
+static id SnapshotCopy(id v,NSUInteger depth,NSUInteger *visited,unsigned long long *length,unsigned long long max,BOOL copy){
+ if(++*visited>131072||depth>32)return nil;
+ if([v isKindOfClass:NSDictionary.class]||[v isKindOfClass:NSArray.class]){
+  BOOL dict=[v isKindOfClass:NSDictionary.class];NSUInteger count=[v count];if(count>(dict?4096:32768))return nil;
+  *length+=2+(count?count-1:0);if(*length>max)return nil;
+  id *keys=copy&&dict?calloc(count?count:1,sizeof(id)):NULL,*values=copy?calloc(count?count:1,sizeof(id)):NULL;NSUInteger i=0;BOOL ok=YES;
+  for(id item in v){
+   if(dict){if(![item isKindOfClass:NSString.class]||[item length]>4096||!StringJSONSize(item,length)){ok=NO;break;}*length+=1;if(copy)keys[i]=[[item copy]autorelease];}
+   id child=SnapshotCopy(dict?[v objectForKey:item]:item,depth+1,visited,length,max,copy);if(!child){ok=NO;break;}if(copy)values[i]=child;i++;
+  }
+  id result=ok?(copy?(dict?[NSDictionary dictionaryWithObjects:values forKeys:keys count:i]:[NSArray arrayWithObjects:values count:i]):(id)kCFBooleanTrue):nil;
+  free(keys);free(values);return result;
+ }
+ id result=nil;
+ if([v isKindOfClass:NSString.class]){if([v length]>262144||!StringJSONSize(v,length))return nil;result=copy?[[v copy]autorelease]:(id)kCFBooleanTrue;}
+ else if([v isKindOfClass:NSNumber.class])result=NumberJSON(v,length);
+ else if(v==NSNull.null){*length+=4;result=v;}
+ return *length>max?nil:result;
+}
+// The length NSJSONSerialization would write for value (compact), with no snapshot limits.
+static BOOL WrittenLength(id v,NSUInteger depth,unsigned long long *length,unsigned long long max){
+ if(depth>512)return NO;
+ if([v isKindOfClass:NSDictionary.class]||[v isKindOfClass:NSArray.class]){
+  BOOL dict=[v isKindOfClass:NSDictionary.class];NSUInteger count=[v count];*length+=2+(count?count-1:0);if(*length>max)return NO;
+  for(id item in v){
+   if(dict){if(![item isKindOfClass:NSString.class]||!StringJSONSize(item,length))return NO;*length+=1;}
+   if(!WrittenLength(dict?[v objectForKey:item]:item,depth+1,length,max))return NO;
+  }
+  return YES;
+ }
+ if([v isKindOfClass:NSString.class]){if(!StringJSONSize(v,length))return NO;}
+ else if([v isKindOfClass:NSNumber.class]){if(!NumberJSON(v,length))return NO;}
+ else if(v==NSNull.null)*length+=4;
+ else return NO;
+ return *length<=max;
+}
+BOOL CGXAPIJSONWrittenLength(id value,unsigned long long max,unsigned long long *length){
+ @try{
+  if(![value isKindOfClass:NSDictionary.class]&&![value isKindOfClass:NSArray.class])return NO;
+  unsigned long long n=0;if(!WrittenLength(value,0,&n,max))return NO;if(length)*length=n;return YES;
+ }@catch(NSException*e){(void)e;return NO;}
+}
+// Snapshot roots made here are deep-immutable objects created by SnapshotCopy; their exact
+// JSON length is attached so a later snapshot of the same root (Core after a provider, UI
+// after Core) is a lookup. The association dies with the root, unlike the registry table.
+static char SnapshotLengthKey;
+static NSNumber *SnapshotLength(id v){return objc_getAssociatedObject(v,&SnapshotLengthKey);}
+static BOOL JSONFits(id v,NSUInteger max){
+ NSArray *info=FrozenInfo(v);if(info)return[info[0]unsignedLongLongValue]<=max;
+ NSNumber *known=SnapshotLength(v);if(known)return[known unsignedLongLongValue]<=max;
+ if(RegistryShaped(v))return CGXAPIJSONSnapshot(v,max)!=nil;
+ NSUInteger visited=0;unsigned long long length=0;return SnapshotCopy(v,0,&visited,&length,max,NO)!=nil;
+}
 id CGXAPIJSONSnapshot(id value,NSUInteger max){
  @try{
   if(![value isKindOfClass:NSDictionary.class]&&![value isKindOfClass:NSArray.class])return nil;
   NSArray *info=FrozenInfo(value);
   if(info)return[info[0]unsignedLongLongValue]<=max?value:nil;
+  NSNumber *known=SnapshotLength(value);
+  if(known)return[known unsignedLongLongValue]<=max?value:nil;
   if(RegistryShaped(value)){
    NSUInteger visited=0;unsigned long long length=0;NSMutableArray *made=[NSMutableArray array];
    id copy=Freeze(value,0,&visited,&length,made);if(!copy||length>max)return nil;
@@ -77,9 +156,9 @@ id CGXAPIJSONSnapshot(id value,NSUInteger max){
    }
    return copy;
   }
-  NSUInteger visited=0;if(!JSONSnapshotTree(value,0,&visited))return nil;
-  NSData*d=[NSJSONSerialization dataWithJSONObject:value options:0 error:NULL];if(!d||d.length>max)return nil;
-  return[NSJSONSerialization JSONObjectWithData:d options:0 error:NULL];
+  NSUInteger visited=0;unsigned long long length=0;id copy=SnapshotCopy(value,0,&visited,&length,max,YES);if(!copy)return nil;
+  objc_setAssociatedObject(copy,&SnapshotLengthKey,[NSNumber numberWithUnsignedLongLong:length],OBJC_ASSOCIATION_RETAIN);
+  return copy;
  }@catch(NSException*e){(void)e;return nil;}
 }
 static BOOL IsBool(id v){return[v isKindOfClass:NSNumber.class]&&CFGetTypeID((CFTypeRef)v)==CFBooleanGetTypeID();}
@@ -96,7 +175,7 @@ static BOOL Type(id v,NSString*t){
 }
 static BOOL Check(id v,NSDictionary*s,NSDictionary*types,NSUInteger depth,NSUInteger*budget){
  if(![s isKindOfClass:NSDictionary.class]||depth>48||!*budget)return NO;--*budget;
- NSSet*allowed=[NSSet setWithArray:@[@"type",@"enum",@"required",@"properties",@"additionalProperties",@"items",@"minLength",@"maxLength",@"minimum",@"maximum",@"minItems",@"maxItems",@"$ref",@"description",@"title"]];
+ static NSSet*allowed;static dispatch_once_t once;dispatch_once(&once,^{allowed=[[NSSet alloc]initWithArray:@[@"type",@"enum",@"required",@"properties",@"additionalProperties",@"items",@"minLength",@"maxLength",@"minimum",@"maximum",@"minItems",@"maxItems",@"$ref",@"description",@"title"]];});
  for(id key in s)if(![key isKindOfClass:NSString.class]||![allowed containsObject:key])return NO;
  if(s[@"$ref"]){NSString*r=s[@"$ref"];if(![r isKindOfClass:NSString.class]||![r hasPrefix:@"#/types/"]||r.length<=8||s.count!=1)return NO;NSString*key=[r substringFromIndex:8];if([key rangeOfString:@"/"].location!=NSNotFound||!types[key])return NO;return Check(v,types[key],types,depth+1,budget);}
  id type=s[@"type"];if(type){NSArray*ts=[type isKindOfClass:NSArray.class]?type:@[type];BOOL match=NO;for(id t in ts){if(![t isKindOfClass:NSString.class])return NO;if(Type(v,t))match=YES;}if(!match)return NO;}
@@ -108,7 +187,7 @@ static BOOL Check(id v,NSDictionary*s,NSDictionary*types,NSUInteger depth,NSUInt
   if(s[@"items"])for(id x in v)if(!Check(x,s[@"items"],types,depth+1,budget))return NO;
  }
  if([v isKindOfClass:NSDictionary.class]){
-  if(!s[@"properties"]&&!CGXAPIJSONSnapshot(v,262144))return NO;
+  if(!s[@"properties"]&&!JSONFits(v,262144))return NO;
   if([v count]>4096)return NO;NSDictionary*props=s[@"properties"]?:@{};if(![props isKindOfClass:NSDictionary.class])return NO;
   NSArray*req=s[@"required"]?:@[];if(![req isKindOfClass:NSArray.class])return NO;for(id k in req)if(![k isKindOfClass:NSString.class]||!v[k])return NO;
   for(id k in v){if(![k isKindOfClass:NSString.class])return NO;id p=props[k];if(p){if(!Check(v[k],p,types,depth+1,budget))return NO;}else if([s[@"additionalProperties"]isEqual:@NO])return NO;}

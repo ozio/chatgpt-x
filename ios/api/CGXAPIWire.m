@@ -1,4 +1,5 @@
 #import "CGXAPIWire.h"
+#import "CGXAPISchema.h"
 #import <CoreFoundation/CoreFoundation.h>
 #import <CommonCrypto/CommonDigest.h>
 #include <math.h>
@@ -36,11 +37,17 @@ static id WFail(NSError **error,NSInteger code) {
     if(error) *error=[NSError errorWithDomain:CGXAPIWireErrorDomain code:code userInfo:@{NSLocalizedDescriptionKey:messages[(code>=1&&code<=8)?code-1:0]}];
     return nil;
 }
+/* Every high surrogate is followed by a low one and no low one stands alone.
+ * The whole state is checked after each patch, so read in blocks, not per character. */
 static BOOL WUnicode(NSString *s) {
-    for(NSUInteger i=0;i<[s length];i++) {unichar c=[s characterAtIndex:i];
-        if(CFStringIsSurrogateHighCharacter(c)) {if(++i==[s length] || !CFStringIsSurrogateLowCharacter([s characterAtIndex:i])) return NO;}
-        else if(CFStringIsSurrogateLowCharacter(c)) return NO;
-    } return YES;
+    NSUInteger count=[s length];unichar buffer[256];BOOL high=NO;
+    for(NSUInteger at=0;at<count;at+=256) {NSUInteger take=MIN((NSUInteger)256,count-at);[s getCharacters:buffer range:NSMakeRange(at,take)];
+        for(NSUInteger i=0;i<take;i++) {unichar c=buffer[i];
+            if(high) {if(!CFStringIsSurrogateLowCharacter(c)) return NO;high=NO;}
+            else if(CFStringIsSurrogateHighCharacter(c)) high=YES;
+            else if(CFStringIsSurrogateLowCharacter(c)) return NO;
+        }
+    } return !high;
 }
 static BOOL WTree(id x,NSUInteger depth,NSUInteger *count) {
     if(depth>WDEPTH || ++*count>WVALUES) return NO;
@@ -502,18 +509,25 @@ static id WClone(id value) {
     if(WArray(value)){NSMutableArray *out=[NSMutableArray array];for(id x in value)[out addObject:WClone(x)];return out;}
     return [[value copy] autorelease];
 }
+/* Copy on write: state containers are never changed in place once a delta is
+ * accepted. Events may hold them (DTO visual data) and the previous state stays
+ * intact for identity checks. state itself is a fresh shallow copy of the root;
+ * each container on the patch path is copied before it changes, the rest is shared. */
 static BOOL WPatch(NSMutableDictionary *state,NSString *path,NSString *operation,id value) {
     NSArray *parts=WPath(path);if(!parts||!WString(operation,32)||![@[@"add",@"replace",@"remove",@"append"] containsObject:operation])return NO;
     if(![parts count]) {if(!([operation isEqual:@"add"]||[operation isEqual:@"replace"])||!WDict(value))return NO;[state setDictionary:WClone(value)];return YES;}
     id parent=state;
-    for(NSUInteger i=0;i+1<[parts count];i++){NSString *key=parts[i];if(WDict(parent))parent=parent[key];else if(WArray(parent)){NSUInteger index;if(!WIndex(key,[parent count],NO,&index))return NO;parent=parent[index];}else return NO;if(!parent)return NO;}
+    for(NSUInteger i=0;i+1<[parts count];i++){NSString *key=parts[i];id child=nil;NSUInteger index=0;
+        if(WDict(parent))child=parent[key];else if(WArray(parent)){if(!WIndex(key,[parent count],NO,&index))return NO;child=parent[index];}else return NO;if(!child)return NO;
+        if(WDict(child)||WArray(child)){child=[[child mutableCopy]autorelease];if(WDict(parent))parent[key]=child;else parent[index]=child;}
+        parent=child;}
     NSString *key=[parts lastObject];BOOL add=[operation isEqual:@"add"],remove=[operation isEqual:@"remove"];NSUInteger index=0;id old=nil;
     if(WDict(parent))old=parent[key];else if(WArray(parent)){if(!WIndex(key,[parent count],add,&index))return NO;if(index<[parent count])old=parent[index];}else return NO;
     if(!add&&!old)return NO;
     if([operation isEqual:@"append"]) {
         if(WString(old,WTEXT)&&WString(value,WTEXT)) {if([old length]+[value length]>WTEXT)return NO;value=[old stringByAppendingString:value];}
-        else if(WArray(old)&&WArray(value)){if([old count]+[value count]>WVALUES)return NO;NSMutableArray *joined=WClone(old);[joined addObjectsFromArray:WClone(value)];value=joined;}
-        else if(WDict(old)&&WDict(value)){NSMutableDictionary *joined=WClone(old);for(NSString *member in value){if(!WPath([@"/" stringByAppendingString:member]))return NO;joined[member]=WClone(value[member]);}value=joined;}
+        else if(WArray(old)&&WArray(value)){if([old count]+[value count]>WVALUES)return NO;NSMutableArray *joined=[[old mutableCopy]autorelease];[joined addObjectsFromArray:WClone(value)];value=joined;}
+        else if(WDict(old)&&WDict(value)){NSMutableDictionary *joined=[[old mutableCopy]autorelease];for(NSString *member in value){if(!WPath([@"/" stringByAppendingString:member]))return NO;joined[member]=WClone(value[member]);}value=joined;}
         else return NO;
     } else if(!remove) {if(!value)return NO;value=WClone(value);}
     if(WDict(parent)){if(remove)[parent removeObjectForKey:key];else parent[key]=value;}
@@ -627,7 +641,7 @@ static NSString *WReasoningSummary(NSDictionary *m) {
        (context&&context!=WNull()&&!WInteger(context,2147483647))){return[self reject:4 reason:@"invalid_frame"error:error];}
     BOOL contextChanged=!(context==_context||[context isEqual:_context]);
     if(contextChanged&& !([path isEqual:@""]&&([operation isEqual:@"add"]||[operation isEqual:@"replace"]))){return[self reject:4 reason:@"invalid_frame"error:error];}
-    NSMutableDictionary *next=WClone(_state);BOOL applied=YES;
+    NSMutableDictionary *next=[[_state mutableCopy]autorelease];BOOL applied=YES;
     if([operation isEqual:@"patch"]){if(!WArray(payload[@"v"])||[payload[@"v"] count]>256){return[self reject:4 reason:@"invalid_frame"error:error];}
         for(id patch in payload[@"v"]){if(!WDict(patch)||[patch count]<2||[patch count]>3){applied=NO;break;}for(NSString *key in patch)if(![@[@"p",@"o",@"v"] containsObject:key])applied=NO;
             if(!applied||!WPatch(next,patch[@"p"],patch[@"o"],patch[@"v"])){applied=NO;break;}}
@@ -644,8 +658,10 @@ static NSString *WReasoningSummary(NSDictionary *m) {
     /* Every new identity is emitted before its snapshot; hidden messages do not
      * leak their IDs/content into presentation events. */
     if([dto count]) {
-        id oldMessage=_state[@"message"];NSDictionary *oldDTO=WDict(oldMessage)?WMessage(oldMessage,nil,NULL):nil;
-        if(![oldConversation isEqual:conversationID]||![oldDTO count]||![oldMessage[@"id"] isEqual:message[@"id"]])
+        /* _visibleMessage is [WMessage(_state[@"message"]) count]>0, kept from the
+         * delta that stored that message instead of projecting it again. */
+        id oldMessage=_state[@"message"];
+        if(![oldConversation isEqual:conversationID]||!_visibleMessage||![oldMessage[@"id"] isEqual:message[@"id"]])
             [events addObject:@{@"type":@"identity",@"conversationId":conversationID,@"messageId":message[@"id"]}];
         [events addObject:@{@"type":@"messageSnapshot",@"conversationId":conversationID,@"message":dto}];
         if(message[@"status"]&&message[@"status"]!=WNull())[events addObject:@{@"type":@"status",@"status":message[@"status"],@"conversationId":conversationID,@"messageId":message[@"id"]}];
@@ -660,27 +676,32 @@ static NSString *WReasoningSummary(NSDictionary *m) {
         if([dto count])_visibleAssistantFrames++;else _hiddenAssistantFrames++;
     }
     NSString *nextPath=[path copy],*nextOperation=[operation copy];id nextContext=[context copy];
-    [_state setDictionary:next];[_path release];_path=nextPath;[_operation release];_operation=nextOperation;[_context release];_context=nextContext;return YES;
+    [_state setDictionary:next];_visibleMessage=[dto count]>0;[_path release];_path=nextPath;[_operation release];_operation=nextOperation;[_context release];_context=nextContext;return YES;
 }
 - (NSDictionary *)diagnostics{return @{@"bytes":@(_bytes),@"frames":@(_events),@"deltaFrames":@(_deltaFrames),@"analysisFrames":@(_analysisFrames),@"hiddenAssistantFrames":@(_hiddenAssistantFrames),@"visibleAssistantFrames":@(_visibleAssistantFrames),@"pendingFrameBytes":@(_pending.length),@"failure":_failureInfo?:@{}};}
 - (NSArray *)feed:(NSData *)bytes final:(BOOL)final error:(NSError **)error {
     if(error)*error=nil;if(_failed)return WFail(error,4);
     if(![bytes isKindOfClass:[NSData class]]||[bytes length]>WSTREAM-_bytes)return [self fail:error code:2];_bytes+=[bytes length];
-    NSMutableArray *events=[NSMutableArray array];const unsigned char *input=[bytes bytes];NSUInteger queuedBytes=0;
-    /* Append incrementally, so a large caller chunk cannot bypass frame bounds
-     * or force an equally large temporary copy. UTF8 is decoded per full frame. */
-    for(NSUInteger i=0;i<[bytes length];i++) {
-        unsigned char c=input[i];[_pending appendBytes:&c length:1];if([_pending length]>WFRAME){[_frameInfo release];_frameInfo=[@{@"event":@"unparsed",@"frameBytes":@(_pending.length)}mutableCopy];_blocks++;[_failureEvents release];_failureEvents=[events copy];return [self fail:error code:2];}
-        if(c!='\n')continue;NSUInteger n=[_pending length];const unsigned char *p=[_pending bytes];NSUInteger end=n-1;if(end&&p[end-1]=='\r')end--;
+    NSMutableArray *events=[NSMutableArray array];const unsigned char *input=[bytes bytes];NSUInteger queuedBytes=0,length=[bytes length],i=0;
+    /* Append line by line, never past the frame bound, so a large caller chunk
+     * cannot bypass it or force an equally large temporary copy. A frame that
+     * outgrows WFRAME fails with WFRAME+1 pending bytes, as when bytes were
+     * appended one at a time. UTF8 is decoded per full frame. */
+    while(i<length) {
+        const unsigned char *newline=memchr(input+i,'\n',length-i);NSUInteger take=newline?(NSUInteger)(newline-(input+i))+1:length-i;
+        if([_pending length]+take>WFRAME){[_pending appendBytes:input+i length:WFRAME+1-[_pending length]];[_frameInfo release];_frameInfo=[@{@"event":@"unparsed",@"frameBytes":@(_pending.length)}mutableCopy];_blocks++;[_failureEvents release];_failureEvents=[events copy];return [self fail:error code:2];}
+        [_pending appendBytes:input+i length:take];i+=take;
+        if(!newline)break;NSUInteger n=[_pending length];const unsigned char *p=[_pending bytes];NSUInteger end=n-1;if(end&&p[end-1]=='\r')end--;
         BOOL boundary=end==0||p[end-1]=='\n';if(!boundary)continue;
         /* A caller may feed thousands of tiny chunks inside one outer pool.
          * Drain patch clones and JSON temporaries per complete frame. */
         NSAutoreleasePool *pool=[[NSAutoreleasePool alloc]init];NSError *blockError=nil;NSUInteger before=[events count];
         NSData *block=[NSData dataWithBytes:p length:end];BOOL valid=[self block:block events:events error:&blockError];[blockError retain];
         BOOL overflow=[events count]>256;
+        /* The exact compact JSON length of each event, computed without writing it. */
         if(valid&&!overflow)for(NSUInteger e=before;e<[events count];e++) {
-            NSData *encoded=[NSJSONSerialization dataWithJSONObject:events[e] options:0 error:NULL];
-            if(!encoded||[encoded length]>WJSON-queuedBytes){overflow=YES;break;}queuedBytes+=[encoded length];
+            unsigned long long encoded=0;
+            if(!CGXAPIJSONWrittenLength(events[e],WJSON-queuedBytes,&encoded)){overflow=YES;break;}queuedBytes+=(NSUInteger)encoded;
         }
         [pool drain];[_pending setLength:0];
         if(!valid){[self failure:blockError.code reason:@"invalid_frame"];[_failureEvents release];_failureEvents=[[events subarrayWithRange:NSMakeRange(0,before)]copy];_failed=YES;[_state removeAllObjects];if(error)*error=[blockError autorelease];else[blockError release];return nil;}
