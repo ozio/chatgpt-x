@@ -27,7 +27,7 @@ static NSURL *CGXMDSafeURL(NSString *raw, BOOL imagesOnly) {
     return u;
 }
 
-typedef enum { CGXMDPara, CGXMDHeading2, CGXMDHeading3, CGXMDTable, CGXMDCode, CGXMDRule, CGXMDFigure, CGXMDMathBlock, CGXMDPictures } CGXMDKind;
+typedef enum { CGXMDPara, CGXMDHeading2, CGXMDHeading3, CGXMDTable, CGXMDCode, CGXMDRule, CGXMDFigure, CGXMDMathBlock, CGXMDPictures, CGXMDEmbed } CGXMDKind;
 
 #pragma mark - Inline
 
@@ -174,6 +174,7 @@ typedef struct { BOOL bold, italic, strike, underline; NSURL *link; BOOL pill; }
             NSString *alt = [[n plainText] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
             NSMutableDictionary *p = [NSMutableDictionary dictionaryWithObject:alt forKey:@"alt"];
             if ([n->url hasPrefix:@"cgx-picture:"]) [p setObject:[NSNumber numberWithInteger:[[n->url substringFromIndex:12] integerValue]] forKey:@"group"];
+            else if ([n->url hasPrefix:@"cgx-part:"]) [p setObject:[NSNumber numberWithInteger:[[n->url substringFromIndex:9] integerValue]] forKey:@"part"];
             else { NSURL *u = CGXMDSafeURL(n->url, YES); if (u) [p setObject:u forKey:@"url"]; }
             if (st.link) [p setObject:st.link forKey:@"link"];
             [pictures addObject:p];
@@ -492,6 +493,12 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
         if (apply) v.frame = CGRectMake(0, 0, w, h);
         return h;
     }
+    if (_kind == CGXMDEmbed) { // one of the answer's part views, at its place in the text
+        UIView *v = [_labels lastObject];
+        CGFloat h = [v respondsToSelector:@selector(heightForWidth:)] ? [(id)v heightForWidth:w] : [v sizeThatFits:CGSizeMake(w, CGFLOAT_MAX)].height;
+        if (apply) v.frame = CGRectMake(0, 0, w, ceil(h));
+        return ceil(h);
+    }
     if (_kind == CGXMDCode) {
         CGXCodeBlockView *cb = [_labels lastObject];
         if (apply) cb.frame = CGRectMake(0, 0, w, self.bounds.size.height);
@@ -730,7 +737,7 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
 #pragma mark - View
 
 @interface CGXMarkdownView () <UIActionSheetDelegate> {
-    NSString *_markdown; NSArray *_pictures; NSMutableArray *_blocks, *_bars; NSMutableDictionary *_quoteX; NSUInteger _quoteSeq;
+    NSString *_markdown; NSArray *_pictures, *_partViews; NSMutableIndexSet *_placedParts; NSMutableArray *_blocks, *_bars; NSMutableDictionary *_quoteX; NSUInteger _quoteSeq;
     UILabel *_cursorLabel; NSAttributedString *_cursorBase; CGXInkFade *_ink; NSUInteger _inkPainted; NSTimer *_inkTimer;
     NSArray *_choice; UITapGestureRecognizer *_tap; BOOL _dying; CGFloat _cachedWidth, _cachedHeight; NSArray *_sigs; NSString *_env;
     // While building: the base text attributes and the code block count.
@@ -757,7 +764,7 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
 }
 - (void)dealloc {
     _dying = YES; [_tap removeTarget:self action:NULL]; [self removeGestureRecognizer:_tap]; [_tap release];
-    [_citationURLs release]; [_pictures release]; [_markdown release]; [_blocks release]; [_bars release]; [_quoteX release];
+    [_citationURLs release]; [_pictures release]; [_partViews release]; [_placedParts release]; [_markdown release]; [_blocks release]; [_bars release]; [_quoteX release];
     [_cursorBase release]; [_ink release]; [_choice release]; [_sigs release]; [_env release]; [_base release];
     [super dealloc];
 }
@@ -839,6 +846,12 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
 
 - (NSString *)markdown { return _markdown; }
 - (void)setMarkdown:(NSString *)md { if ([md isEqualToString:_markdown]) return; [_markdown release]; _markdown = [md copy]; [self rebuildReusing:YES]; }
+- (NSArray *)partViews { return _partViews; }
+- (void)setPartViews:(NSArray *)v {
+    if (v == _partViews || [v isEqualToArray:_partViews]) return;
+    for (UIView *old in _partViews) if ([old isKindOfClass:[UIView class]] && ![v containsObject:old] && old.superview.superview == self) [old removeFromSuperview];
+    [_partViews release]; _partViews = [v copy]; [self rebuild];
+}
 - (NSArray *)pictures { return _pictures; }
 - (void)setPictures:(NSArray *)p { if (p == _pictures || [p isEqual:_pictures]) return; [_pictures release]; _pictures = [p copy]; [self rebuild]; }
 - (void)setCopyCodeEnabled:(BOOL)v { if (v == _copyCodeEnabled) return; _copyCodeEnabled = v; [self rebuild]; }
@@ -901,6 +914,17 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
         [run removeAllObjects];
     };
     for (NSDictionary *p in found) {
+        NSNumber *part = [p objectForKey:@"part"];
+        if (part) { // ![](cgx-part:N): partViews[N] once, where it stands
+            flush(nil, nil);
+            NSUInteger k = [part unsignedIntegerValue];
+            UIView *v = k < _partViews.count ? [_partViews objectAtIndex:k] : nil;
+            if (![v isKindOfClass:[UIView class]] || [_placedParts containsIndex:k]) continue;
+            [_placedParts addIndex:k];
+            CGXMDBlock *b = [self addBlock:CGXMDEmbed top:2 bottom:10 indent:indent quotes:quotes marker:marker width:mw];
+            [b addSubview:v]; [b->_labels addObject:v];
+            continue;
+        }
         NSNumber *group = [p objectForKey:@"group"];
         if (group) {
             flush(nil, nil);
@@ -1136,7 +1160,7 @@ extern void CGXPerfProbeSample(NSString *key, double seconds);
     NSArray *roots = doc.children;
     NSMutableArray *sigs = [NSMutableArray arrayWithCapacity:roots.count];
     for (CGXMDNode *r in roots) [sigs addObject:[r signature]];
-    NSString *env = [NSString stringWithFormat:@"%@|%g|%g|%d|%@|%d|%p|%p|%p", body.fontName, size, lh, dark, ink, _copyCodeEnabled, _citationURLs, _codeDelegate, _pictures];
+    NSString *env = [NSString stringWithFormat:@"%@|%g|%g|%d|%@|%d|%p|%p|%p|%p", body.fontName, size, lh, dark, ink, _copyCodeEnabled, _citationURLs, _codeDelegate, _pictures, _partViews];
     NSUInteger keepRoots = 0;
     if (reuse && _sigs && [env isEqualToString:_env])
         while (keepRoots + 1 < sigs.count && keepRoots + 1 < _sigs.count && [[sigs objectAtIndex:keepRoots] isEqualToString:[_sigs objectAtIndex:keepRoots]]) keepRoots++;
@@ -1150,6 +1174,9 @@ extern void CGXPerfProbeSample(NSString *key, double seconds);
     [_cursorBase release]; _cursorBase = nil;
     [_sigs release]; _sigs = [sigs copy];
     [_env release]; _env = [env copy];
+    if (!_placedParts) _placedParts = [[NSMutableIndexSet alloc] init];
+    [_placedParts removeAllIndexes]; // each part view is placed once: those in kept blocks stay there
+    for (CGXMDBlock *b in _blocks) if (b->_kind == CGXMDEmbed) { NSUInteger k = [_partViews indexOfObjectIdenticalTo:[b->_labels lastObject]]; if (k != NSNotFound) [_placedParts addIndex:k]; }
     _codeBlocks = 0; // blockIndex: position among non-empty fences (content.copyCode)
     for (CGXMDBlock *b in _blocks) if (b->_kind == CGXMDCode && [(CGXCodeBlockView *)[b->_labels lastObject] blockIndex] >= 0) _codeBlocks++;
     CGXMDBlock *lastKept = keep ? [_blocks objectAtIndex:keep - 1] : nil;

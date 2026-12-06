@@ -59,6 +59,9 @@ typedef enum {
 // Pictures of the answer's references for ![](cgx-picture:N) (CGXMarkdownView.pictures);
 // a tap on one calls answerCard:didSelectImage:fullURL:title:.
 @property (nonatomic, copy) NSArray *pictures;
+// Part views the text places itself, ![](cgx-part:N) → inlinePartViews[N] (NSNull for none);
+// CGXMarkdownView.partViews. Views here must not also be in partViews.
+@property (nonatomic, copy) NSArray *inlinePartViews;
 // A visual answer (metadata.model_dil_v2): {code, constants, appData, widgets}.
 // In Markdown mode a finished answer shows it natively (CGXVisualAnswerView); when
 // the script does not run, the card shows -text (the answer's fallback Markdown).

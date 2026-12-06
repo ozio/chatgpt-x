@@ -151,6 +151,8 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
 - (NSSet *)citationURLs { return _md.citationURLs; }
 - (void)setCitationURLs:(NSSet *)urls { _md.citationURLs = urls; }
 - (NSArray *)pictures { return _md.pictures; }
+- (NSArray *)inlinePartViews { return _md.partViews; }
+- (void)setInlinePartViews:(NSArray *)v { _md.partViews = v.count ? v : nil; }
 - (void)setPictures:(NSArray *)p { _md.pictures = p; }
 - (void)markdownView:(CGXMarkdownView *)view didSelectImage:(UIImage *)image fullURL:(NSURL *)fullURL title:(NSString *)title {
     if ([_delegate respondsToSelector:@selector(answerCard:didSelectImage:fullURL:title:)]) [_delegate answerCard:self didSelectImage:image fullURL:fullURL title:title];

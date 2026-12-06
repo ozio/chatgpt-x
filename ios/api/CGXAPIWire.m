@@ -239,6 +239,24 @@ static void WAddMenuContext(NSMutableArray *rows,NSUInteger index,NSDictionary *
     row[@"parts"]=[row[@"parts"]arrayByAddingObject:@{@"kind":@"context",@"data":context}];rows[index]=row;
 }
 static NSString *WReasoningSummary(NSDictionary *m);
+// The readable Markdown of a content type that is not text: nil when it has none.
+static NSString *WReadableContent(NSDictionary *content,NSString *type) {
+    NSString *(^field)(NSString *)=^NSString *(NSString *k){id v=content[k];return WString(v,WTEXT)&&[[v stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]length]?v:nil;};
+    if([type isEqual:@"code"]&&field(@"text")) {
+        NSString *language=WString(content[@"language"],64)&&![content[@"language"] isEqual:@"unknown"]?content[@"language"]:@"";
+        NSString *fence=@"```";while([field(@"text") rangeOfString:fence].location!=NSNotFound)fence=[fence stringByAppendingString:@"`"];
+        return [NSString stringWithFormat:@"%@%@\n%@\n%@",fence,[language stringByReplacingOccurrencesOfString:@"`" withString:@""],field(@"text"),fence];
+    }
+    if([type isEqual:@"system_error"]&&field(@"text"))return field(@"text");
+    if([type isEqual:@"tether_quote"]&&field(@"text")) {
+        NSMutableString *q=[NSMutableString string];
+        for(NSString *line in [field(@"text") componentsSeparatedByString:@"\n"])[q appendFormat:@"> %@\n",line];
+        NSString *title=field(@"title")?:field(@"domain");if(title)[q appendFormat:@"\n— %@",title];
+        return q;
+    }
+    if([type isEqual:@"tether_browsing_display"])return field(@"summary")?:field(@"result");
+    return nil;
+}
 static NSDictionary *WMessage(id message,NSString *nodeID,NSError **error) {
     if(!WDict(message)||!WUUID(message[@"id"])||!WDict(message[@"author"])||!WString(message[@"author"][@"role"],64)||!WDict(message[@"content"])||
        !WString(message[@"content"][@"content_type"],128)||!WOptionalString(message[@"recipient"],256)||!WOptionalString(message[@"channel"],64)||!WOptionalString(message[@"status"],128)||!WOptionalBool(message[@"end_turn"])||!WOptionalNumber(message[@"create_time"]))return WFail(error,1);
@@ -251,18 +269,28 @@ static NSDictionary *WMessage(id message,NSString *nodeID,NSError **error) {
     NSMutableArray *parts=[NSMutableArray array];NSMutableString *text=[NSMutableString string];id values=message[@"content"][@"parts"];
     if([type isEqual:@"text"]||[type isEqual:@"multimodal_text"]) {
         if(!WArray(values)||[values count]>512)return WFail(error,1);
+        // A picture between an assistant's paragraphs keeps its place: the text gets a private
+        // marker (\uE200part\uE202<n>\uE201) and the picture's part names it as its anchor.
+        BOOL anchors=NO;if([role isEqual:@"assistant"])for(id value in values)if(WString(value,WTEXT)&&[[value stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]length])anchors=YES;
         for(id value in values) {
             if(WString(value,WTEXT)) {if([text length]+[value length]>WTEXT)return WFail(error,2);[text appendString:value];[parts addObject:@{@"kind":@"text",@"text":value}];}
             else if(WDict(value)) {
                 NSString *contentType=value[@"content_type"];if(!WString(contentType,128))return WFail(error,1);
                 NSDictionary *part=nil;
-                if([contentType isEqual:@"image_asset_pointer"]) {if(!WString(value[@"asset_pointer"],4096)||![value[@"asset_pointer"] length])return WFail(error,1);part=WReference(value,@"asset",error);}
+                if([contentType isEqual:@"image_asset_pointer"]) {if(!WString(value[@"asset_pointer"],4096)||![value[@"asset_pointer"] length])return WFail(error,1);part=WReference(value,@"asset",error);
+                    if(part&&anchors&&text.length+16<WTEXT){NSString *anchor=[NSString stringWithFormat:@"\uE200part\uE202%lu\uE201",(unsigned long)parts.count];[text appendString:anchor];NSMutableDictionary *anchored=[[part mutableCopy]autorelease],*data=[[part[@"data"] mutableCopy]autorelease];data[@"anchor"]=anchor;anchored[@"data"]=data;part=anchored;}}
                 else if([contentType isEqual:@"audio_transcription"]) {NSString*spoken=value[@"text"];if(!WString(spoken,WTEXT))return WFail(error,1);if(text.length+spoken.length>WTEXT)return WFail(error,2);[text appendString:spoken];part=@{@"kind":@"text",@"text":spoken};}
                 else part=@{@"kind":@"unsupported",@"type":contentType};
                 if(!part)return nil;[parts addObject:part];
             } else return WFail(error,1);
         }
-    } else [parts addObject:@{@"kind":@"unsupported",@"type":type}];
+    } else {
+        // Other content types with a safe readable form: code, a public error, a quoted page,
+        // a browsing summary. Anything else stays a bounded placeholder.
+        NSString *readable=WReadableContent(message[@"content"],type);
+        if(readable.length){[text appendString:readable];[parts addObject:@{@"kind":@"text",@"text":readable}];}
+        else [parts addObject:@{@"kind":@"unsupported",@"type":type}];
+    }
     for(NSString *key in @[@"citations",@"content_references",@"attachments"]) {
         id references=metadata[key];if(!references||references==WNull())continue;
         if(!WArray(references))return WFail(error,1);

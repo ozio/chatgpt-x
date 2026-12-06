@@ -2882,5 +2882,15 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 Незаконченная формула остаётся текстом: \(\frac{1}{2\).</string>
 	<key>Formulas are typeset with iosMath in Latin Modern Math, inline in the line and display formulas centred; a display formula wider than the answer scrolls sideways. A formula iosMath cannot take, or one still arriving, reads as text. VoiceOver reads each formula as text.</key>
 	<string>Формулы набираются iosMath шрифтом Latin Modern Math: в строке — прямо в тексте, отдельные — по центру; отдельная формула шире ответа прокручивается вбок. Формула, которую iosMath не принимает или которая ещё приходит, показывается текстом. VoiceOver читает каждую формулу текстом.</string>
+	<key>Parts in their place</key>
+	<string>Части на своих местах</string>
+	<key>Here is the plan of the old town.</key>
+	<string>Вот план старого города.</string>
+	<key>The museum is on the corner of the square.</key>
+	<string>Музей — на углу площади.</string>
+	<key>Answer element</key>
+	<string>Элемент ответа</string>
+	<key>A picture between two paragraphs of an answer stays between them; parts with no place in the text follow it.</key>
+	<string>Картинка между двумя абзацами ответа остаётся между ними; части без места в тексте идут после него.</string>
 </dict>
 </plist>

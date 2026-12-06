@@ -903,6 +903,39 @@ static void VisualFallback(void) {
     UCheck([pictures[@"layout"] isEqual:@"bento"] && [pictures[@"images"] count] == 1 && [pictures[@"images"][0][@"width"] isEqual:@800] && [pictures[@"images"][0][@"thumbnail_url"] isEqual:@"https://img.example/t1.jpg"]);
 }
 
+// Typed content in order: a picture between two paragraphs of an answer keeps its place
+// (a cgx-part marker the card fills with the picture's view), an unknown part stays a
+// placeholder, and code, a public error or a quoted page read as text.
+static void TypedContentOrder(void) {
+    NSString *root = @"55555555-5555-4555-8555-555555555555";
+    NSDictionary *(^convo)(NSDictionary *) = ^NSDictionary *(NSDictionary *content) {
+        NSDictionary *user = @{@"id": UID, @"author": @{@"role": @"user"}, @"content": @{@"content_type": @"text", @"parts": @[@"q"]}, @"status": @"finished_successfully"};
+        NSDictionary *assistant = @{@"id": AID, @"author": @{@"role": @"assistant"}, @"content": content, @"status": @"finished_successfully", @"end_turn": @YES, @"recipient": @"all"};
+        return CGXAPIWireConversation(J(@{@"conversation_id": CID, @"title": @"T", @"current_node": AID, @"mapping": @{root: @{@"id": root, @"parent": [NSNull null], @"children": @[UID], @"message": [NSNull null]}, UID: @{@"id": UID, @"parent": root, @"children": @[AID], @"message": user}, AID: @{@"id": AID, @"parent": UID, @"children": @[], @"message": assistant}}}), CID, NULL);
+    };
+    NSDictionary *(^answer)(NSDictionary *) = ^NSDictionary *(NSDictionary *c) { for (NSDictionary *m in c[@"messages"]) if ([m[@"role"] isEqual:@"assistant"]) return m; return nil; };
+    NSDictionary *m = answer(convo(@{@"content_type": @"multimodal_text", @"parts": @[@"First paragraph.", @{@"content_type": @"image_asset_pointer", @"asset_pointer": @"file-service://file-abc123"}, @{@"content_type": @"future_widget"}, @"\n\nSecond paragraph."]}));
+    NSDictionary *extras = CGXChatMessageExtras(m[@"parts"]);
+    NSDictionary *resolved = CGXContentResolveAnswer(m[@"text"], extras[@"sources"], extras[@"markers"]);
+    NSString *text = resolved[@"text"];
+    NSRange first = [text rangeOfString:@"First paragraph."], picture = [text rangeOfString:@"![](cgx-part:0)"], second = [text rangeOfString:@"Second paragraph."];
+    UCheck(first.location != NSNotFound && picture.location != NSNotFound && second.location != NSNotFound && first.location < picture.location && picture.location < second.location);
+    UCheck([resolved[@"parts"] isEqual:@[@0]] && [extras[@"images"] count] == 1 && [extras[@"unsupported"] isEqual:@[@"future_widget"]]);
+    UCheck([CGXContentResolveCitations(m[@"text"], nil) rangeOfString:@""].location == NSNotFound); // copy and speech: no marker left
+    // Only pictures: no marker, the picture stays in the parts row.
+    m = answer(convo(@{@"content_type": @"multimodal_text", @"parts": @[@{@"content_type": @"image_asset_pointer", @"asset_pointer": @"file-service://file-abc123"}]}));
+    UCheck(![m[@"text"] length] && ![CGXContentResolveAnswer(m[@"text"], nil, CGXChatMessageExtras(m[@"parts"])[@"markers"])[@"parts"] count]);
+    // Readable forms of other content types.
+    m = answer(convo(@{@"content_type": @"code", @"language": @"python", @"text": @"print(1)\n```"}));
+    UCheck([m[@"text"] isEqual:@"````python\nprint(1)\n```\n````"]);
+    m = answer(convo(@{@"content_type": @"system_error", @"name": @"tool_error", @"text": @"The tool did not answer."}));
+    UCheck([m[@"text"] isEqual:@"The tool did not answer."]);
+    m = answer(convo(@{@"content_type": @"tether_quote", @"url": @"https://example.com", @"domain": @"example.com", @"title": @"Example", @"text": @"one\ntwo"}));
+    UCheck([m[@"text"] isEqual:@"> one\n> two\n\n— Example"]);
+    m = answer(convo(@{@"content_type": @"future_kind", @"text": @"x"}));
+    UCheck(![m[@"text"] length] && [CGXChatMessageExtras(m[@"parts"])[@"unsupported"] isEqual:@[@"future_kind"]]);
+}
+
 int main(int argc, char **argv) {
     @autoreleasepool {
         if (argc != 3) return 2;
@@ -910,6 +943,7 @@ int main(int argc, char **argv) {
         NSString *dir = [NSString stringWithUTF8String:argv[2]]; ui8Operations = [NSMutableSet new];
         MemoryCitations();
         VisualFallback();
+        TypedContentOrder();
         Run(registry, [dir stringByAppendingPathComponent:@"nine-regression"]); // API9 contract fixtures stay green under the UI8 build
         U8Stack s = Compose8(registry, [dir stringByAppendingPathComponent:@"stack"]);
         if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Features\n"); Features(registry, s, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Ordinary\n"); Ordinary(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Temporary\n"); Temporary(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> EditRegenerate\n"); EditRegenerate(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Status\n"); Status(); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> SourcesAndScale\n"); SourcesAndScale(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Models\n"); Models(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Translation\n"); Translation(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> WebSearch\n"); WebSearch(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> HistorySearch\n"); HistorySearch(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Downloads\n"); Downloads(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Attachments\n"); Attachments(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Dictation\n"); Dictation(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Login\n"); Login(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> RetryLock\n"); RetryLock(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> NoReplay\n"); NoReplay(Compose8(registry, [dir stringByAppendingPathComponent:@"no-replay"]), registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> StopSignals\n"); StopSignals(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> DeploymentDraft\n"); DeploymentDraft(dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> CatalogWithoutDefault\n"); CatalogWithoutDefault(registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> ModelChoices\n"); ModelChoices(registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> EffortRequests\n"); EffortRequests(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Owner\n"); Owner(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Stop\n"); Stop(s);

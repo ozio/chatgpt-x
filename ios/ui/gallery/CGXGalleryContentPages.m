@@ -97,6 +97,12 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
             CGXKitL(@"Kazan Kremlin"), CGXKitL(@"The Kazanka river"), CGXKitL(@"Kazan at night"), CGXKitL(@"A picture over plain http is not loaded")]);
         md.delegate = self; [self addView:md];
         [self addNote:CGXKitL(@"Pictures side by side share a row; a picture inside a link opens the link; one that cannot be shown keeps its description.")];
+        [self addCaption:CGXKitL(@"Parts in their place")];
+        CGXAnswerCardView *placed = CGXCard([NSString stringWithFormat:@"%@\n\n![](cgx-part:0)\n\n%@", CGXKitL(@"Here is the plan of the old town."), CGXKitL(@"The museum is on the corner of the square.")]);
+        placed.inlinePartViews = @[[[[CGXPartPlaceholderView alloc] initWithGlyph:@"photo" tile:CGXTileBlue title:CGXKitL(@"Image") text:nil] autorelease]];
+        placed.partViews = @[[[[CGXPartPlaceholderView alloc] initWithGlyph:@"file" tile:CGXTileGray title:CGXKitL(@"Answer element") text:nil] autorelease]];
+        [self addView:placed];
+        [self addNote:CGXKitL(@"A picture between two paragraphs of an answer stays between them; parts with no place in the text follow it.")];
     }
     // Escaped punctuation (as answers come back from history): plain characters outside code; code keeps "\\".
     [self addCaption:CGXKitL(@"Escaped punctuation")];

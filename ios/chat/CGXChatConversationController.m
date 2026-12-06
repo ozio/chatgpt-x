@@ -34,6 +34,7 @@
 #import "../screens/conversation-interactions/CGXConversationFeatureActions.h"
 #import "../core/CGXContent.h"
 #import <objc/runtime.h>
+#import "CGXImagePartView.h"
 #import "CGXTheme.h"
 #import "CGXRevealController.h"
 #import "CGXGlyph.h"
@@ -110,6 +111,7 @@ enum { CGXSheetRetry = 1, CGXSheetCheck, CGXSheetLink, CGXSheetMore, CGXSheetSou
 }
 @end
 
+static const NSInteger CGXChatImagePlaceholderTag = 7301; // an answer image's placeholder, until its view arrives
 @implementation CGXChatConversationController
 @synthesize host=_host;
 
@@ -312,7 +314,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  NSMutableArray*parts=cachedParts?[NSMutableArray arrayWithArray:cachedParts]:[NSMutableArray array];
  if(!cachedParts){
   for(NSString*type in r[@"unsupported"]){BOOL image=[type rangeOfString:@"image"].location!=NSNotFound;[parts addObject:[[[CGXPartPlaceholderView alloc]initWithGlyph:(image?@"photo":@"file")tile:(image?CGXTileBlue:CGXTileGray)title:(image?CGXL(@"Image"):CGXL(@"Answer element"))text:[CGXPartPlaceholderView defaultText]]autorelease]];}
-  for(NSDictionary*i in r[@"images"]){(void)i;[parts addObject:[[[CGXPartPlaceholderView alloc]initWithGlyph:@"photo"tile:CGXTileBlue title:CGXL(@"Image")text:[CGXPartPlaceholderView defaultText]]autorelease]];}
+  for(NSDictionary*i in r[@"images"]){(void)i;CGXPartPlaceholderView*p=[[[CGXPartPlaceholderView alloc]initWithGlyph:@"photo"tile:CGXTileBlue title:CGXL(@"Image")text:[CGXPartPlaceholderView defaultText]]autorelease];p.tag=CGXChatImagePlaceholderTag;[parts addObject:p];}
  // Answer files: assets.download into the private vault; elsewhere an honest placeholder.
  NSArray*files=r[@"files"];
  for(NSUInteger k=0;k<files.count;k++){NSDictionary*f=files[k];
@@ -324,7 +326,11 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  }
  [_conversationInteractions configureAnswerRow:r card:c parts:parts isLast:[r[@"index"]isKindOfClass:NSNumber.class]&&[r[@"index"]unsignedIntegerValue]+1==_state.messages.count measuring:c==_measureCard]; // continue, images, audio, research card; the height card never takes live views
  [_accountFeatureActions configureAnswerRow:r parts:parts isLast:[r[@"index"]isKindOfClass:NSNumber.class]&&[r[@"index"]unsignedIntegerValue]+1==_state.messages.count measuring:c==_measureCard]; // Work handoff offer
- c.partViews=parts;
+ // Pictures the answer puts between its paragraphs (answer["parts"]) leave the bottom row for their place.
+ NSMutableArray*inlineViews=nil;NSArray*placed=answer[@"parts"];
+ if(placed.count&&[self richText]){NSMutableArray*imageViews=[NSMutableArray array];for(UIView*v in parts)if([v isKindOfClass:CGXImagePartView.class]||v.tag==CGXChatImagePlaceholderTag)[imageViews addObject:v];
+  if(imageViews.count==[r[@"images"]count]){inlineViews=[NSMutableArray array];for(NSUInteger k=0;k<imageViews.count;k++)[inlineViews addObject:[placed containsObject:@(k)]?imageViews[k]:(id)[NSNull null]];for(id v in inlineViews)if(v!=[NSNull null])[parts removeObjectIdenticalTo:v];}}
+ c.partViews=parts;c.inlinePartViews=inlineViews;
  NSUInteger actions=0;BOOL lastAnswer=[r[@"index"]isKindOfClass:NSNumber.class]&&[r[@"index"]unsignedIntegerValue]+1==_state.messages.count;if(hasText&&[self actionBarAvailable]&&[self copyAvailable])actions|=CGXAnswerActionCopy;if([[_conversationInteractions moreTitlesForRow:r isLast:lastAnswer]count]||[[_accountFeatureActions moreTitlesForRow:r isLast:lastAnswer]count])actions|=CGXAnswerActionMore;c.actionBar.speaking=[_extensionActions isSpeakingRow:r];if([_extensionActions canReadRow:r])actions|=CGXAnswerActionSpeak;if((hasText&&[self shareAvailable])||[_conversationInteractions canExportImagesForRow:r])actions|=CGXAnswerActionShare;actions|=CGXAnswerActionMore;
  c.actionBar.actions=actions;c.actionBar.sourcesCount=[self sourcesAvailable]?[r[@"sources"]count]:0;c.actionBar.memoryShown=CGXContentUsesMemory(r[@"text"])&&[[_accountFeatureActions moreTitlesForRow:r isLast:lastAnswer]containsObject:CGXL(@"Memory used")]; // the answer drew on memory: "Memory" opens the same list as «⋯» → Memory used
  c.actionBar.sourceIcons=CGXChatSourceIcons(r[@"sources"],c!=_measureCard);c.actionBar.pagerCount=0;

@@ -90,7 +90,10 @@ NSDictionary*CGXChatMessageExtras(id parts){
    else{NSDictionary*s=CGXChatSourceRow(d,seen);if(s)[sources addObject:s];}}
   else if([kind isEqual:@"asset"]){
    NSString*pointer=CGXChatPartString(d,@"asset_pointer",4096),*prefix=[pointer hasPrefix:@"sediment://"]?@"sediment://":[pointer hasPrefix:@"file-service://"]?@"file-service://":nil,*file=prefix?[pointer substringFromIndex:prefix.length]:nil;
-   if(pointer&&CGXChatFileID(file)){if(![imageIDs containsObject:file]&&images.count<16){[imageIDs addObject:file];[images addObject:@{@"fileId":file}];}}
+   if(pointer&&CGXChatFileID(file)){if(![imageIDs containsObject:file]&&images.count<16){[imageIDs addObject:file];[images addObject:@{@"fileId":file}];}
+    // A picture that has its place in the text (the wire's anchor): the resolver puts it there.
+    NSString*anchor=CGXChatPartString(d,@"anchor",64);NSUInteger at=NSNotFound;for(NSUInteger k=0;k<images.count;k++)if([images[k][@"fileId"]isEqual:file])at=k;
+    if([anchor hasPrefix:@"\uE200part\uE202"]&&at!=NSNotFound&&markers.count<64)[markers addObject:@{@"matched_text":anchor,@"image":@(at)}];}
    else if(!pointer&&CGXChatFileID(d[@"id"])){if(![fileIDs containsObject:d[@"id"]]&&files.count<16){[fileIDs addObject:d[@"id"]];[files addObject:@{@"fileId":d[@"id"],@"name":CGXChatPartString(d,@"name",240)?:@"",@"mediaType":CGXChatPartString(d,@"mime_type",128)?:@"application/octet-stream",@"bytes":[d[@"size"]isKindOfClass:NSNumber.class]?d[@"size"]:@0}];}}
    else if(unsupported.count<16)[unsupported addObject:@"image_asset_pointer"];
   }

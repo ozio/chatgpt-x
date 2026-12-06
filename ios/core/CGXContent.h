@@ -13,7 +13,9 @@ NSString *CGXContentResolveCitations(NSString *source, NSArray *sources);
 // The same with the answer's other references (CGXChat "markers": pictures, fallback text).
 // Returns text: the Markdown, where each citation is one pill linking to cgxcite:<n> and
 // each picture is ![](cgx-picture:<n>); citations: the source rows of pill n;
-// pictures: {layout, images: [{thumb, full, page, title, attribution, width, height}]}.
+// pictures: {layout, images: [{thumb, full, page, title, attribution, width, height}]};
+// parts: the indexes of the message's own pictures (markers with "image") placed in the
+// text as ![](cgx-part:<n>).
 NSDictionary *CGXContentResolveAnswer(NSString *source, NSArray *sources, NSArray *markers);
 // <MemoryCite …/> markers (where an answer drew on saved memory or a past chat) carry
 // no readable text: removed outside code, a half-arrived one at the end held back.

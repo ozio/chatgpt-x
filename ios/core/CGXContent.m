@@ -285,7 +285,10 @@ static NSString *CGXContentResolveInto(NSString *source, NSArray *sources, NSArr
 NSDictionary *CGXContentResolveAnswer(NSString *source, NSArray *sources, NSArray *markers) {
     NSMutableArray *groups = [NSMutableArray array], *pictures = [NSMutableArray array];
     NSString *text = CGXContentResolveInto(source, sources, markers, groups, pictures);
-    return @{@"text": text, @"citations": groups, @"pictures": pictures};
+    // Pictures of the message placed in the text (![](cgx-part:<n>), n into the row's images).
+    NSMutableArray *parts = [NSMutableArray array];
+    for (NSDictionary *m in markers) if ([m isKindOfClass:NSDictionary.class] && [m[@"image"] isKindOfClass:NSNumber.class] && [text rangeOfString:[NSString stringWithFormat:@"](cgx-part:%@)", m[@"image"]]].location != NSNotFound && ![parts containsObject:m[@"image"]]) [parts addObject:m[@"image"]];
+    return @{@"text": text, @"citations": groups, @"pictures": pictures, @"parts": parts};
 }
 
 static NSString *CGXContentResolveInto(NSString *source, NSArray *sources, NSArray *markers, NSMutableArray *groups, NSMutableArray *pictures) {
@@ -335,7 +338,8 @@ static NSString *CGXContentResolveInto(NSString *source, NSArray *sources, NSArr
             NSDictionary *ref = nil;
             for (NSDictionary *m in markers) if ([m isKindOfClass:NSDictionary.class] && [m[@"matched_text"] isEqual:marker]) { ref = m; break; }
             NSDictionary *picture = ref ? CGXContentPicture(ref) : nil;
-            if (picture) {
+            if ([ref[@"image"] isKindOfClass:NSNumber.class]) [out appendFormat:@"\n\n![](cgx-part:%lu)\n\n", [ref[@"image"] unsignedLongValue]];
+            else if (picture) {
                 BOOL block = ![body hasPrefix:@"i\uE202"]; // a group stands on its own; one search picture goes with its sentence
                 [out appendFormat:block ? @"\n\n![](cgx-picture:%lu)\n\n" : @" ![](cgx-picture:%lu) ", (unsigned long)pictures.count];
                 [pictures addObject:picture];

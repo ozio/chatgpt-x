@@ -2882,5 +2882,15 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<key>Formulas are typeset with iosMath in Latin Modern Math, inline in the line and display formulas centred; a display formula wider than the answer scrolls sideways. A formula iosMath cannot take, or one still arriving, reads as text. VoiceOver reads each formula as text.</key>
 	<string>Formulas are typeset with iosMath in Latin Modern Math, inline in the line and display formulas centred; a display formula wider than the answer scrolls sideways. A formula iosMath cannot take, or one still arriving, reads as text. VoiceOver reads each formula as text.</string>
+	<key>Parts in their place</key>
+	<string>Parts in their place</string>
+	<key>Here is the plan of the old town.</key>
+	<string>Here is the plan of the old town.</string>
+	<key>The museum is on the corner of the square.</key>
+	<string>The museum is on the corner of the square.</string>
+	<key>Answer element</key>
+	<string>Answer element</string>
+	<key>A picture between two paragraphs of an answer stays between them; parts with no place in the text follow it.</key>
+	<string>A picture between two paragraphs of an answer stays between them; parts with no place in the text follow it.</string>
 </dict>
 </plist>

@@ -34,6 +34,9 @@ NSString *CGXMathReadableText(NSString *tex);
 // [{thumb, full, page, title, attribution, width, height}]}. Loaded with
 // +[CGXVisualAnswerView imageLoader]; without a loader they show their placeholder.
 @property (nonatomic, copy) NSArray *pictures;
+// Views placed where the text has ![](cgx-part:N): partViews[N], once, between blocks and
+// as wide as the text (-heightForWidth: or -sizeThatFits:). The caller keeps the views.
+@property (nonatomic, copy) NSArray *partViews;
 @property (nonatomic, assign) BOOL copyCodeEnabled;   // "Copy" in code headers
 @property (nonatomic, assign) BOOL showsCursor;       // streaming: ▌ after the last text
 @property (nonatomic, assign) BOOL cursorOn;          // blink phase (cheap: recolours one label)
