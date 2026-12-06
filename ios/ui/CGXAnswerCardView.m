@@ -156,6 +156,10 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
 - (NSArray *)inlinePartViews { return _md.partViews; }
 - (void)setInlinePartViews:(NSArray *)v { _md.partViews = v.count ? v : nil; }
 - (void)setPictures:(NSArray *)p { _md.pictures = p; }
+- (void)markdownViewDidChangeHeight:(CGXMarkdownView *)view {
+    [self setNeedsLayout];
+    if ([_delegate respondsToSelector:@selector(answerCardDidChangeHeight:)]) [_delegate answerCardDidChangeHeight:self];
+}
 - (void)markdownView:(CGXMarkdownView *)view didSelectPictures:(NSArray *)items index:(NSUInteger)index {
     if ([_delegate respondsToSelector:@selector(answerCard:didSelectPictures:index:)]) [_delegate answerCard:self didSelectPictures:items index:index];
     else { NSDictionary *it = index < items.count ? [items objectAtIndex:index] : nil; if ([it objectForKey:@"image"]) [self markdownView:view didSelectImage:[it objectForKey:@"image"] fullURL:[it objectForKey:@"full"] title:[it objectForKey:@"title"]]; }

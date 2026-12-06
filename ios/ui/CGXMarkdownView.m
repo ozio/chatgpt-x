@@ -378,6 +378,13 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
 // A picture in a rounded frame: placeholder while it loads, the picture fitted to cover
 // the frame, or its description (alt text) when it cannot be shown. Loads through the
 // app's loader (+[CGXVisualAnswerView imageLoader]) once it is on screen with a size.
+// The button under a drawn SVG that switches the block between the picture and its source.
+@interface CGXMDSourceToggle : UIButton { @public NSString *code; }
+@end
+@implementation CGXMDSourceToggle
+- (void)dealloc { [code release]; [super dealloc]; }
+@end
+
 @interface CGXMDPictureFrame : UIControl {
 @public
     NSURL *url, *fullURL, *link; NSString *title, *attribution; UIImage *image; BOOL failed, requested, settled;
@@ -506,11 +513,15 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
         _marker.frame = CGRectMake(-_markerWidth - 6, _kind == CGXMDHeading3 ? 0 : 0, _markerWidth, mh);
     }
     if (_kind == CGXMDRule) return 9;
-    if (_kind == CGXMDFigure) { // a drawn picture (```svg): its own width, its own aspect
-        CGXSVGView *v = [_labels lastObject];
-        CGFloat h = [v heightForWidth:w];
-        if (apply) v.frame = CGRectMake(0, 0, [v preferredWidthForWidth:w], h);
-        return h;
+    if (_kind == CGXMDFigure) { // a drawn picture (```svg), its own width and aspect, or its source; the switch below
+        UIView *v = [_labels objectAtIndex:0]; UIButton *t = _labels.count > 1 ? [_labels objectAtIndex:1] : nil;
+        BOOL drawn = [v isKindOfClass:[CGXSVGView class]];
+        CGFloat h = drawn ? [(CGXSVGView *)v heightForWidth:w] : [(CGXCodeBlockView *)v heightForWidth:w];
+        if (apply) {
+            v.frame = CGRectMake(0, 0, drawn ? [(CGXSVGView *)v preferredWidthForWidth:w] : w, h);
+            t.frame = CGRectMake(0, h + 2, MIN(w, ceil([t sizeThatFits:CGSizeMake(w, 30)].width) + 4), 28);
+        }
+        return h + (t ? 30 : 0);
     }
     if (_kind == CGXMDMathBlock && [[_labels lastObject] isKindOfClass:[CGXMDFormulaView class]]) {
         CGXMDFormulaView *v = [_labels lastObject];
@@ -762,7 +773,7 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
 #pragma mark - View
 
 @interface CGXMarkdownView () <UIActionSheetDelegate> {
-    NSString *_markdown; NSArray *_pictures, *_partViews, *_pillIcons; NSMutableIndexSet *_placedParts; NSMutableArray *_blocks, *_bars; NSMutableDictionary *_quoteX; NSUInteger _quoteSeq;
+    NSString *_markdown; NSArray *_pictures, *_partViews, *_pillIcons; NSMutableSet *_shownSources; NSMutableIndexSet *_placedParts; NSMutableArray *_blocks, *_bars; NSMutableDictionary *_quoteX; NSUInteger _quoteSeq;
     UILabel *_cursorLabel; NSAttributedString *_cursorBase; CGXInkFade *_ink; NSUInteger _inkPainted; NSTimer *_inkTimer;
     NSArray *_choice; UITapGestureRecognizer *_tap; BOOL _dying; CGFloat _cachedWidth, _cachedHeight; NSArray *_sigs; NSString *_env;
     // While building: the base text attributes and the code block count.
@@ -789,7 +800,7 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
 }
 - (void)dealloc {
     _dying = YES; [_tap removeTarget:self action:NULL]; [self removeGestureRecognizer:_tap]; [_tap release];
-    [_citationURLs release]; [_pictures release]; [_partViews release]; [_pillIcons release]; [_placedParts release]; [_markdown release]; [_blocks release]; [_bars release]; [_quoteX release];
+    [_citationURLs release]; [_pictures release]; [_partViews release]; [_pillIcons release]; [_shownSources release]; [_placedParts release]; [_markdown release]; [_blocks release]; [_bars release]; [_quoteX release];
     [_cursorBase release]; [_ink release]; [_choice release]; [_sigs release]; [_env release]; [_base release];
     [super dealloc];
 }
@@ -886,6 +897,15 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
 
 - (NSString *)markdown { return _markdown; }
 - (void)setMarkdown:(NSString *)md { if ([md isEqualToString:_markdown]) return; [_markdown release]; _markdown = [md copy]; [self rebuildReusing:YES]; }
+// "Show code" / "Show picture" under a drawn SVG: the answer is built again with the other one.
+- (void)sourceToggled:(CGXMDSourceToggle *)t {
+    [[t retain] autorelease];
+    if (!_shownSources) _shownSources = [[NSMutableSet alloc] init];
+    if ([_shownSources containsObject:t->code]) [_shownSources removeObject:t->code]; else [_shownSources addObject:t->code];
+    [self rebuild]; [self setNeedsLayout];
+    if ([_linkDelegate respondsToSelector:@selector(markdownViewDidChangeHeight:)]) [_linkDelegate markdownViewDidChangeHeight:self];
+    UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, nil);
+}
 - (NSArray *)pillIcons { return _pillIcons; }
 static void CGXMDRedrawLabels(UIView *v) { if ([v isKindOfClass:[CGXMDTextLabel class]]) { [v setNeedsDisplay]; return; } for (UIView *s in v.subviews) CGXMDRedrawLabels(s); }
 - (void)setPillIcons:(NSArray *)icons {
@@ -1103,9 +1123,24 @@ static void CGXMDRedrawLabels(UIView *v) { if ([v isKindOfClass:[CGXMDTextLabel 
                 // An SVG picture is drawn, not listed; one it cannot read (or still arriving) stays code.
                 BOOL svgish = [lang caseInsensitiveCompare:@"svg"] == NSOrderedSame || (([lang caseInsensitiveCompare:@"xml"] == NSOrderedSame || [lang caseInsensitiveCompare:@"html"] == NSOrderedSame || !lang.length) && [[code stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] hasPrefix:@"<svg"]);
                 CGXSVGView *picture = svgish && !n->open ? [CGXSVGView viewWithSVG:code] : nil;
-                if (picture) {
-                    CGXMDBlock *b = [self addBlock:CGXMDFigure top:4 bottom:12 indent:indent quotes:quotes marker:marker width:mw];
-                    [b addSubview:picture]; [b->_labels addObject:picture];
+                if (picture) { // the picture, or its source after "Show code" (kept while the answer is rebuilt)
+                    BOOL source = [_shownSources containsObject:code];
+                    CGXMDBlock *b = [self addBlock:CGXMDFigure top:4 bottom:8 indent:indent quotes:quotes marker:marker width:mw];
+                    UIView *body = picture;
+                    if (source) {
+                        CGXCodeBlockView *cb = [[[CGXCodeBlockView alloc] initWithCode:code language:lang.length ? lang : @"svg"] autorelease];
+                        cb.copyEnabled = _copyCodeEnabled; cb.delegate = _codeDelegate; body = cb;
+                    }
+                    [b addSubview:body]; [b->_labels addObject:body];
+                    CGXMDSourceToggle *t = [CGXMDSourceToggle buttonWithType:UIButtonTypeCustom];
+                    t->code = [code copy];
+                    [t setTitle:CGXKitL(source ? @"Show picture" : @"Show code") forState:UIControlStateNormal];
+                    [t setTitleColor:[CGXTheme linkColor] forState:UIControlStateNormal];
+                    [t setTitleColor:[[CGXTheme linkColor] colorWithAlphaComponent:.5f] forState:UIControlStateHighlighted];
+                    t.titleLabel.font = [UIFont boldSystemFontOfSize:MAX(12, size - 3)];
+                    t.contentHorizontalAlignment = UIControlContentHorizontalAlignmentLeft;
+                    [t addTarget:self action:@selector(sourceToggled:) forControlEvents:UIControlEventTouchUpInside];
+                    [b addSubview:t]; [b->_labels addObject:t];
                 } else {
                     CGXCodeBlockView *cb = [[[CGXCodeBlockView alloc] initWithCode:code language:lang] autorelease];
                     cb.copyEnabled = _copyCodeEnabled;

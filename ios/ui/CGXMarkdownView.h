@@ -21,6 +21,8 @@
 // viewer that pages through it. items: {image (shown, may be absent), full (NSURL), title,
 // attribution}. Without this method a group picture goes to the single-picture method.
 - (void)markdownView:(CGXMarkdownView *)view didSelectPictures:(NSArray *)items index:(NSUInteger)index;
+// The view's height changed by itself (a drawn SVG switched to its source or back).
+- (void)markdownViewDidChangeHeight:(CGXMarkdownView *)view;
 @end
 
 // LaTeX as readable text (fractions as (a)/(b), Greek letters, ×, ≤, ², \\text{…}):

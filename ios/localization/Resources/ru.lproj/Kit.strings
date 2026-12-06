@@ -280,8 +280,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Всегда для этого домена</string>
 	<key>Always for registry.npmjs.org</key>
 	<string>Всегда для registry.npmjs.org</string>
-	<key>An ```svg block is drawn natively: shapes, paths with arcs, dashes, text; currentColor follows the theme. One that cannot be read stays code.</key>
-	<string>Блок ```svg рисуется нативно: фигуры, пути с дугами, пунктир, текст; currentColor следует теме. Нечитаемый остаётся кодом.</string>
+	<key>An ```svg block is drawn natively: shapes, paths with arcs, dashes, text; currentColor follows the theme. Show code switches to its source, with Copy, and back. One that cannot be read stays code.</key>
+	<string>Блок ```svg рисуется нативно: фигуры, пути с дугами, пунктир, текст; currentColor следует теме. «Показать код» переключает на исходник с кнопкой копирования и обратно. Нечитаемый остаётся кодом.</string>
 	<key>An offline computer continues its tasks when it comes back.</key>
 	<string>Компьютер не в сети продолжит задачи, когда появится.</string>
 	<key>Analyzing the question</key>
@@ -2896,5 +2896,9 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>Предыдущая картинка</string>
 	<key>Next picture</key>
 	<string>Следующая картинка</string>
+	<key>Show code</key>
+	<string>Показать код</string>
+	<key>Show picture</key>
+	<string>Показать картинку</string>
 </dict>
 </plist>

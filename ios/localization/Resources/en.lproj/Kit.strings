@@ -280,8 +280,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Always for This Domain</string>
 	<key>Always for registry.npmjs.org</key>
 	<string>Always for registry.npmjs.org</string>
-	<key>An ```svg block is drawn natively: shapes, paths with arcs, dashes, text; currentColor follows the theme. One that cannot be read stays code.</key>
-	<string>An ```svg block is drawn natively: shapes, paths with arcs, dashes, text; currentColor follows the theme. One that cannot be read stays code.</string>
+	<key>An ```svg block is drawn natively: shapes, paths with arcs, dashes, text; currentColor follows the theme. Show code switches to its source, with Copy, and back. One that cannot be read stays code.</key>
+	<string>An ```svg block is drawn natively: shapes, paths with arcs, dashes, text; currentColor follows the theme. Show code switches to its source, with Copy, and back. One that cannot be read stays code.</string>
 	<key>An offline computer continues its tasks when it comes back.</key>
 	<string>An offline computer continues its tasks when it comes back.</string>
 	<key>Analyzing the question</key>
@@ -2896,5 +2896,9 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>Previous picture</string>
 	<key>Next picture</key>
 	<string>Next picture</string>
+	<key>Show code</key>
+	<string>Show code</string>
+	<key>Show picture</key>
+	<string>Show picture</string>
 </dict>
 </plist>

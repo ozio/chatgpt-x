@@ -339,7 +339,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
 // The answer as the card shows it: citation pills (cgxcite:<n> → citations[n]), pictures of
 // its references (![](cgx-picture:<n>) → pictures[n]); CGXContentResolveAnswer.
 - (NSDictionary*)resolvedAnswerForRow:(NSDictionary*)r{return CGXContentResolveAnswer(r[@"text"],r[@"sources"],r[@"markers"]);}
-- (NSString*)heightKey:(NSDictionary*)r{NSString*t=[r[@"kind"]isEqual:@"answer"]?[self resolvedAnswerForRow:r][@"text"]:r[@"text"]?:@"";return[NSString stringWithFormat:@"%@|%@|%lu|%lu|%@|%@|%@|%lu|%lu|%@|%lu|%lu|%lu|%@|%@",r[@"kind"],r[@"id"],(unsigned long)t.length,(unsigned long)t.hash,r[@"state"]?:@"",r[@"delivery"]?:@"",r[@"meta"]?:@"",(unsigned long)[r[@"unsupported"]count],(unsigned long)[r[@"sources"]count],[NSString stringWithFormat:@"%@%@%@",r[@"reasoning"]?:@"",r[@"reasoningExpanded"]?:@NO,r[@"reasoningSteps"]?:@[]],(unsigned long)[r[@"downloads"]description].hash,(unsigned long)([r[@"images"]count]+[r[@"files"]count]),(unsigned long)[r[@"attachments"]count],r[@"note"]?:@"",[NSString stringWithFormat:@"%@%@%@",r[@"detached"]?:@"",r[@"toolOperation"]?:@"",[NSString stringWithFormat:@"%@%@%@",r[@"handoffRevision"]?:@"",r[@"readAloudRevision"]?:@"",r[@"visual"]?[NSString stringWithFormat:@"v%@",_visualRevisions[r[@"id"]]?:@0]:@""]]];}
+- (NSString*)heightKey:(NSDictionary*)r{NSString*t=[r[@"kind"]isEqual:@"answer"]?[self resolvedAnswerForRow:r][@"text"]:r[@"text"]?:@"";return[NSString stringWithFormat:@"%@|%@|%lu|%lu|%@|%@|%@|%lu|%lu|%@|%lu|%lu|%lu|%@|%@",r[@"kind"],r[@"id"],(unsigned long)t.length,(unsigned long)t.hash,r[@"state"]?:@"",r[@"delivery"]?:@"",r[@"meta"]?:@"",(unsigned long)[r[@"unsupported"]count],(unsigned long)[r[@"sources"]count],[NSString stringWithFormat:@"%@%@%@",r[@"reasoning"]?:@"",r[@"reasoningExpanded"]?:@NO,r[@"reasoningSteps"]?:@[]],(unsigned long)[r[@"downloads"]description].hash,(unsigned long)([r[@"images"]count]+[r[@"files"]count]),(unsigned long)[r[@"attachments"]count],r[@"note"]?:@"",[NSString stringWithFormat:@"%@%@%@",r[@"detached"]?:@"",r[@"toolOperation"]?:@"",[NSString stringWithFormat:@"%@%@%@",r[@"handoffRevision"]?:@"",r[@"readAloudRevision"]?:@"",[NSString stringWithFormat:@"v%@",_visualRevisions[r[@"id"]]?:@0]]]];}
 - (CGFloat)heightForRow:(NSDictionary*)r index:(NSUInteger)i{
  if([r[@"kind"]isEqual:@"earlier"])return 52;
  // A streaming row's height is never cached (its text changes every tick): skip the key, which resolves
@@ -947,7 +947,7 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
  v.index=index;v.items=items;
  [self presentViewController:[[[UINavigationController alloc]initWithRootViewController:v]autorelease] animated:YES completion:nil];
 }
-- (void)answerCardDidChangeHeight:(CGXAnswerCardView*)card{NSDictionary*r=[self rowForView:card];if(!r[@"id"])return;_visualRevisions[r[@"id"]]=@([_visualRevisions[r[@"id"]]integerValue]+1);[self render:NO];} // a checkbox or button in a visual answer
+- (void)answerCardDidChangeHeight:(CGXAnswerCardView*)card{NSDictionary*r=[self rowForView:card];if(!r[@"id"])return;_visualRevisions[r[@"id"]]=@([_visualRevisions[r[@"id"]]integerValue]+1);[self render:NO];} // a checkbox or button in a visual answer, an SVG switched to its source
 - (void)answerCard:(CGXAnswerCardView*)c didSelectAction:(CGXAnswerAction)action{
  NSDictionary*r=[self rowForView:c];
  if(action==CGXAnswerActionCopy)[_extensionActions copyMarkdownRow:r];
