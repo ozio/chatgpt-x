@@ -935,6 +935,18 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
  CGXVisualImageLoader load=[CGXVisualAnswerView imageLoader];CGSize s=image.size;CGFloat px=s.width*image.scale,py=s.height*image.scale;
  if(full&&load){[v retain];load(full,2048,^(UIImage*big){if(big&&big.size.width*big.scale>px&&big.size.height*big.scale>=py)v.image=big;[v release];});}
 }
+// A picture of a group: the viewer pages through the group, each full-size picture loaded
+// when it is shown (the same loader, the same allowed URLs).
+- (void)answerCard:(CGXAnswerCardView*)c didSelectPictures:(NSArray*)items index:(NSUInteger)index{(void)c;
+ if(!items.count||self.presentedViewController)return;
+ NSDictionary*first=items[MIN(index,items.count-1)];
+ CGXImageViewerController*v=[[[CGXImageViewerController alloc]initWithImage:first[@"image"] caption:nil]autorelease];
+ v.saveAvailable=v.shareAvailable=v.editAvailable=NO;v.view.accessibilityIdentifier=@"chat.visual.image";
+ CGXVisualImageLoader load=[CGXVisualAnswerView imageLoader];
+ v.loadItem=^(CGXImageViewerController*viewer,NSUInteger k){NSURL*full=viewer.items[k][@"full"];if(!full||!load)return;[viewer retain];load(full,2048,^(UIImage*big){[viewer setImage:big forItemAtIndex:k];[viewer release];});};
+ v.index=index;v.items=items;
+ [self presentViewController:[[[UINavigationController alloc]initWithRootViewController:v]autorelease] animated:YES completion:nil];
+}
 - (void)answerCardDidChangeHeight:(CGXAnswerCardView*)card{NSDictionary*r=[self rowForView:card];if(!r[@"id"])return;_visualRevisions[r[@"id"]]=@([_visualRevisions[r[@"id"]]integerValue]+1);[self render:NO];} // a checkbox or button in a visual answer
 - (void)answerCard:(CGXAnswerCardView*)c didSelectAction:(CGXAnswerAction)action{
  NSDictionary*r=[self rowForView:c];

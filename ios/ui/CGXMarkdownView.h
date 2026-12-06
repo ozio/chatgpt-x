@@ -17,6 +17,10 @@
 // A picture was tapped (one that is not itself a link): show it in the image viewer.
 // `fullURL` is the full-size picture when there is one (load it with the same loader).
 - (void)markdownView:(CGXMarkdownView *)view didSelectImage:(UIImage *)image fullURL:(NSURL *)fullURL title:(NSString *)title;
+// A picture of a group (a row, grid or carousel) was tapped: the whole group in order, for a
+// viewer that pages through it. items: {image (shown, may be absent), full (NSURL), title,
+// attribution}. Without this method a group picture goes to the single-picture method.
+- (void)markdownView:(CGXMarkdownView *)view didSelectPictures:(NSArray *)items index:(NSUInteger)index;
 @end
 
 // LaTeX as readable text (fractions as (a)/(b), Greek letters, ×, ≤, ², \\text{…}):

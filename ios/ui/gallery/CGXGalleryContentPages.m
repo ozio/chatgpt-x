@@ -139,7 +139,19 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
 
 - (void)codeBlockViewDidCopy:(CGXCodeBlockView *)view { CGXGalleryHUD(self.view, CGXKitL(@"Code copied")); }
 - (void)answerCard:(CGXAnswerCardView *)card didSelectLinkURL:(NSURL *)url title:(NSString *)title { CGXGalleryAlert(title, url.absoluteString); }
-- (void)answerCard:(CGXAnswerCardView *)card didSelectImage:(UIImage *)image fullURL:(NSURL *)fullURL title:(NSString *)title { CGXGalleryAlert(title.length ? title : CGXKitL(@"Image"), fullURL.absoluteString); }
+- (void)answerCard:(CGXAnswerCardView *)card didSelectImage:(UIImage *)image fullURL:(NSURL *)fullURL title:(NSString *)title {
+    [self presentViewController:[CGXImageViewerController navigationControllerWithImage:image caption:title delegate:nil] animated:YES completion:nil];
+}
+// A picture of a group: the viewer pages through the whole group ("2 of 3", swipe or arrows).
+- (void)answerCard:(CGXAnswerCardView *)card didSelectPictures:(NSArray *)items index:(NSUInteger)index {
+    UINavigationController *nav = [CGXImageViewerController navigationControllerWithImage:[[items objectAtIndex:index] objectForKey:@"image"] caption:nil delegate:nil];
+    CGXImageViewerController *v = (CGXImageViewerController *)nav.topViewController;
+    v.saveAvailable = v.shareAvailable = NO;
+    CGXVisualImageLoader load = [CGXVisualAnswerView imageLoader];
+    v.loadItem = ^(CGXImageViewerController *viewer, NSUInteger k) { NSURL *full = [[viewer.items objectAtIndex:k] objectForKey:@"full"]; if (!full || !load) return; [viewer retain]; load(full, 2048, ^(UIImage *big) { [viewer setImage:big forItemAtIndex:k]; [viewer release]; }); };
+    v.index = index; v.items = items;
+    [self presentViewController:nav animated:YES completion:nil];
+}
 @end
 
 #pragma mark - Rich parts

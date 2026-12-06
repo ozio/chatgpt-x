@@ -2892,5 +2892,9 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>Answer element</string>
 	<key>A picture between two paragraphs of an answer stays between them; parts with no place in the text follow it.</key>
 	<string>A picture between two paragraphs of an answer stays between them; parts with no place in the text follow it.</string>
+	<key>Previous picture</key>
+	<string>Previous picture</string>
+	<key>Next picture</key>
+	<string>Next picture</string>
 </dict>
 </plist>

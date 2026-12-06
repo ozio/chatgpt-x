@@ -33,5 +33,14 @@
 - (CGXHUD *)showHUDText:(NSString *)text kind:(CGXHUDKind)kind seconds:(NSTimeInterval)seconds;
 - (void)finishHUDWithText:(NSString *)text;
 - (void)hideHUD;
+// A group of pictures: a swipe sideways (when not zoomed) or the arrows in the bottom bar move
+// between them, the title shows "2 of 5" and the caption the picture's title and source.
+// items: {image (UIImage shown at once, optional), title, attribution}. Setting items shows
+// items[index]; -loadItem (if set) is asked for each picture shown and answers through
+// -setImage:forItemAtIndex:, which ignores a picture that is no longer shown.
+@property (nonatomic, copy) NSArray *items;
+@property (nonatomic, assign) NSUInteger index;
+@property (nonatomic, copy) void (^loadItem)(CGXImageViewerController *viewer, NSUInteger index);
+- (void)setImage:(UIImage *)image forItemAtIndex:(NSUInteger)index;
 + (UINavigationController *)navigationControllerWithImage:(UIImage *)image caption:(NSString *)caption delegate:(id<CGXImageViewerControllerDelegate>)delegate;
 @end

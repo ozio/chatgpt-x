@@ -355,7 +355,7 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
 // app's loader (+[CGXVisualAnswerView imageLoader]) once it is on screen with a size.
 @interface CGXMDPictureFrame : UIControl {
 @public
-    NSURL *url, *fullURL, *link; NSString *title; UIImage *image; BOOL failed, requested, settled;
+    NSURL *url, *fullURL, *link; NSString *title, *attribution; UIImage *image; BOOL failed, requested, settled;
 }
 @end
 @implementation CGXMDPictureFrame
@@ -363,7 +363,7 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
     if ((self = [super initWithFrame:frame])) { self.opaque = NO; self.backgroundColor = [UIColor clearColor]; self.contentMode = UIViewContentModeRedraw; self.isAccessibilityElement = YES; }
     return self;
 }
-- (void)dealloc { [url release]; [fullURL release]; [link release]; [title release]; [image release]; [super dealloc]; }
+- (void)dealloc { [url release]; [fullURL release]; [link release]; [title release]; [attribution release]; [image release]; [super dealloc]; }
 - (NSString *)accessibilityLabel {
     if (url && !image && !failed) return CGXKitL(@"Loading image");
     if (!image) return title.length ? title : CGXKitL(@"Image unavailable");
@@ -838,6 +838,21 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
 
 - (void)pictureTapped:(CGXMDPictureFrame *)f {
     if (f->link) { [self selectLink:@{@"url": f->link, @"title": f->title.length ? f->title : f->link.absoluteString}]; return; }
+    // A picture of a group opens the group (the pictures that are not links), at this one.
+    CGXMDBlock *owner = nil;
+    for (CGXMDBlock *b in _blocks) if (b->_kind == CGXMDPictures && [b->_labels containsObject:f]) { owner = b; break; }
+    NSMutableArray *items = [NSMutableArray array]; NSUInteger at = 0;
+    for (CGXMDPictureFrame *g in owner->_labels) {
+        if (g->link || (!g->image && !g->fullURL)) continue;
+        if (g == f) at = items.count;
+        NSMutableDictionary *it = [NSMutableDictionary dictionary];
+        if (g->image) [it setObject:g->image forKey:@"image"];
+        if (g->fullURL) [it setObject:g->fullURL forKey:@"full"];
+        if (g->title.length) [it setObject:g->title forKey:@"title"];
+        if (g->attribution.length) [it setObject:g->attribution forKey:@"attribution"];
+        [items addObject:it];
+    }
+    if (items.count > 1 && [_linkDelegate respondsToSelector:@selector(markdownView:didSelectPictures:index:)]) { [_linkDelegate markdownView:self didSelectPictures:items index:at]; return; }
     if (!f->image) return;
     if ([_linkDelegate respondsToSelector:@selector(markdownView:didSelectImage:fullURL:title:)]) [_linkDelegate markdownView:self didSelectImage:f->image fullURL:f->fullURL title:f->title];
 }
@@ -903,7 +918,7 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
         for (NSDictionary *it in run) {
             CGXMDPictureFrame *f = [[[CGXMDPictureFrame alloc] initWithFrame:CGRectZero] autorelease];
             f->url = [[it objectForKey:@"thumb"] retain]; f->fullURL = [[it objectForKey:@"full"] retain]; f->link = [[it objectForKey:@"link"] retain];
-            f->title = [([it objectForKey:@"title"] ?: @"") copy];
+            f->title = [([it objectForKey:@"title"] ?: @"") copy]; f->attribution = [[it objectForKey:@"attribution"] copy];
             [f addTarget:self action:@selector(pictureTapped:) forControlEvents:UIControlEventTouchUpInside];
             [host addSubview:f]; [b->_labels addObject:f];
         }
@@ -938,7 +953,7 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
                 NSMutableDictionary *it = [NSMutableDictionary dictionary];
                 if (thumb ?: full) [it setObject:(thumb ?: full) forKey:@"thumb"];
                 if (full ?: thumb) [it setObject:(full ?: thumb) forKey:@"full"];
-                for (NSString *k in @[@"title", @"width", @"height"]) if ([im objectForKey:k]) [it setObject:[im objectForKey:k] forKey:k];
+                for (NSString *k in @[@"title", @"attribution", @"width", @"height"]) if ([im objectForKey:k]) [it setObject:[im objectForKey:k] forKey:k];
                 [run addObject:it];
                 if ([[set objectForKey:@"images"] count] == 1) {
                     NSString *t = [im objectForKey:@"title"], *a = [im objectForKey:@"attribution"];

@@ -27,6 +27,7 @@ static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark
     UIStatusBarStyle _savedStatus;
     CGXHUD *_hud;
     NSInteger _saveIndex, _shareIndex;
+    NSArray *_items; NSUInteger _index; NSMutableDictionary *_loaded; void (^_loadItem)(CGXImageViewerController *, NSUInteger);
 }
 @end
 
@@ -56,6 +57,7 @@ static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark
 - (void)dealloc {
     [NSObject cancelPreviousPerformRequestsWithTarget:self];
     _scroll.delegate = nil; [_scroll release]; [_imageView release]; [_captionBand release]; [_captionLabel release]; [_toolbar release];
+    [_items release]; [_loaded release]; [_loadItem release];
     [_hud release]; [_image release]; [_caption release]; [super dealloc];
 }
 
@@ -100,6 +102,11 @@ static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark
     [one requireGestureRecognizerToFail:two];
     [_scroll addGestureRecognizer:two];
     [_scroll addGestureRecognizer:one];
+    for (NSNumber *d in @[@(UISwipeGestureRecognizerDirectionLeft), @(UISwipeGestureRecognizerDirectionRight)]) {
+        UISwipeGestureRecognizer *swipe = [[[UISwipeGestureRecognizer alloc] initWithTarget:self action:@selector(swiped:)] autorelease];
+        swipe.direction = [d unsignedIntegerValue];
+        [_scroll addGestureRecognizer:swipe];
+    }
     [self refresh];
 }
 
@@ -144,9 +151,20 @@ static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark
     _imageView.accessibilityLabel = _caption.length ? _caption : CGXKitL(@"Image");
     CGXLabelSetText(_captionLabel, _caption.length ? _caption : nil);
     _captionLabel.accessibilityLabel = _caption;
-    // Editing tools only (the prototype's toolbar): plain white glyphs on the black glass.
+    self.title = _items.count > 1 ? [NSString stringWithFormat:CGXKitL(@"%lu of %lu"), (unsigned long)_index + 1, (unsigned long)_items.count] : nil;
+    // Editing tools only (the prototype's toolbar): plain white glyphs on the black glass;
+    // for a group, arrows to the previous and next picture.
     NSMutableArray *items = [NSMutableArray array];
-    if (_editAvailable) {
+    if (_items.count > 1) {
+        UIBarButtonItem *flex = [[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace target:nil action:NULL] autorelease];
+        UIBarButtonItem *back = [[[UIBarButtonItem alloc] initWithTitle:@"‹" style:UIBarButtonItemStylePlain target:self action:@selector(previous)] autorelease];
+        UIBarButtonItem *next = [[[UIBarButtonItem alloc] initWithTitle:@"›" style:UIBarButtonItemStylePlain target:self action:@selector(next)] autorelease];
+        for (UIBarButtonItem *b in @[back, next]) [b setTitleTextAttributes:@{UITextAttributeFont: [UIFont boldSystemFontOfSize:30], UITextAttributeTextColor: [UIColor whiteColor]} forState:UIControlStateNormal];
+        back.accessibilityLabel = CGXKitL(@"Previous picture"); next.accessibilityLabel = CGXKitL(@"Next picture");
+        back.enabled = _index > 0; next.enabled = _index + 1 < _items.count;
+        [items addObjectsFromArray:@[flex, back, flex, next, flex]];
+    }
+    if (_editAvailable && _items.count <= 1) {
         UIBarButtonItem *flex = [[[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemFlexibleSpace target:nil action:NULL] autorelease];
         UIBarButtonItem *edit = [[[UIBarButtonItem alloc] initWithImage:[CGXGlyph imageNamed:@"edit" size:22 color:[UIColor whiteColor]] style:UIBarButtonItemStylePlain target:self action:@selector(edit)] autorelease];
         edit.accessibilityLabel = CGXKitL(@"Edit");
@@ -197,6 +215,38 @@ static UIColor *CGXLightboxButtonTint(void) { return CGXHex(0x2c2c2e); } // dark
     [_scroll zoomToRect:CGRectMake(p.x - s.width / k / 2, p.y - s.height / k / 2, s.width / k, s.height / k) animated:YES];
 }
 - (void)singleTap:(UITapGestureRecognizer *)g { (void)g; [self setBarsHidden:!_barsHidden animated:YES]; }
+
+#pragma mark - Groups
+
+- (NSArray *)items { return _items; }
+- (NSUInteger)index { return _index; }
+- (void (^)(CGXImageViewerController *, NSUInteger))loadItem { return _loadItem; }
+- (void)setLoadItem:(void (^)(CGXImageViewerController *, NSUInteger))b { [_loadItem release]; _loadItem = [b copy]; }
+- (void)setItems:(NSArray *)items { [_items release]; _items = [items copy]; [_loaded release]; _loaded = [[NSMutableDictionary alloc] init]; [self showItem:MIN(_index, items.count ? items.count - 1 : 0) direction:0]; }
+- (void)setIndex:(NSUInteger)i { if (!_items.count) _index = i; else [self showItem:i direction:0]; }
+- (void)showItem:(NSUInteger)i direction:(int)direction {
+    if (i >= _items.count) return;
+    _index = i;
+    NSDictionary *it = [_items objectAtIndex:i];
+    NSString *t = [it objectForKey:@"title"], *a = [it objectForKey:@"attribution"];
+    [_caption release]; _caption = [(t.length && a.length ? [NSString stringWithFormat:@"%@ · %@", t, a] : t.length ? t : a) copy];
+    [_image release]; _image = [([_loaded objectForKey:@(i)] ?: [it objectForKey:@"image"]) retain];
+    if (direction && [self isViewLoaded]) [UIView transitionWithView:_scroll duration:.2 options:UIViewAnimationOptionTransitionCrossDissolve animations:^{ [self refresh]; } completion:nil];
+    else [self refresh];
+    UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, _imageView);
+    if (_loadItem && ![_loaded objectForKey:@(i)]) _loadItem(self, i);
+}
+- (void)setImage:(UIImage *)image forItemAtIndex:(NSUInteger)i {
+    if (!image || i >= _items.count) return;
+    [_loaded setObject:image forKey:@(i)];
+    if (i == _index) { [_image release]; _image = [image retain]; [self refresh]; }
+}
+- (void)previous { if (_index > 0) [self showItem:_index - 1 direction:-1]; }
+- (void)next { if (_index + 1 < _items.count) [self showItem:_index + 1 direction:1]; }
+- (void)swiped:(UISwipeGestureRecognizer *)g {
+    if (_items.count < 2 || _scroll.zoomScale > 1.01) return; // zoomed: the swipe pans the picture
+    if (g.direction == UISwipeGestureRecognizerDirectionLeft) [self next]; else [self previous];
+}
 
 - (void)setBarsHidden:(BOOL)hidden { [self setBarsHidden:hidden animated:NO]; }
 - (void)setBarsHidden:(BOOL)hidden animated:(BOOL)animated {

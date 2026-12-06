@@ -37,6 +37,8 @@ typedef enum {
 // A picture in the visual answer was tapped (CGXVisualAnswerView): show it in the
 // image viewer; `fullURL` is the full-size picture to load, when there is one.
 - (void)answerCard:(CGXAnswerCardView *)card didSelectImage:(UIImage *)image fullURL:(NSURL *)fullURL title:(NSString *)title;
+// A picture of a group in the text: CGXMarkdownView's markdownView:didSelectPictures:index:.
+- (void)answerCard:(CGXAnswerCardView *)card didSelectPictures:(NSArray *)items index:(NSUInteger)index;
 @end
 
 @interface CGXAnswerCardView : UIView
