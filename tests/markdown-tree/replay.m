@@ -67,7 +67,7 @@ int main(int argc, char **argv) {
         NSArray *math = [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:[@(argv[1]) stringByAppendingPathComponent:@"math.json"]] options:0 error:NULL];
         for (NSDictionary *c in math) {
             BOOL parses = NO;
-            @try { NSError *error = nil; MTMathList *list = [MTMathListBuilder buildFromString:CGXMathTeXForTypesetting(c[@"tex"], NULL) error:&error]; parses = list && !error; } @catch (NSException *e) { parses = NO; }
+            @try { NSError *error = nil; NSString *typeset = CGXMathTeXForTypesetting(c[@"tex"], NULL); MTMathList *list = typeset.length ? [MTMathListBuilder buildFromString:typeset error:&error] : nil; parses = list && !error; } @catch (NSException *e) { parses = NO; }
             if (print) { printf("== math %s %s\n", parses ? "parses" : "rejected", [c[@"tex"] UTF8String]); continue; }
             if (parses != [c[@"parses"] boolValue]) { printf("FAIL math %s: %s\n", [c[@"tex"] UTF8String], parses ? "parses" : "rejected"); failed++; }
         }

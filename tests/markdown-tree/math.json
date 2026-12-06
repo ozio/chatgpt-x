@@ -38,7 +38,9 @@
   {"tex": "\\textit{if} x > 0", "parses": true},
   {"tex": "\\boxed{a} + \\boxed{b}", "parses": true},
   {"tex": "\\cancel{x}", "parses": true},
+  {"tex": "\\frac{1}{\\frac{1}{\\frac{1}{\\frac{1}{x}}}}", "parses": true},
   {"tex": "\\frac{1}{2", "parses": false},
   {"tex": "\\unknowncommand{x}", "parses": false},
-  {"tex": "\\begin{tikzpicture}\\end{tikzpicture}", "parses": false}
+  {"tex": "\\begin{tikzpicture}\\end{tikzpicture}", "parses": false},
+  {"tex": "x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x^{x}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}", "parses": false}
 ]

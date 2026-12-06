@@ -62,5 +62,6 @@ NSString *CGXMarkdownDocumentPlainText(CGXMDNode *document);
 // A formula's TeX as iosMath (CGXMathFormula) can typeset it: commands it does not know
 // rewritten to near equivalents (\dfrac → \frac, align → aligned, \operatorname → \mathrm,
 // \lvert → |, \tag{n} → (n) …) and decorations it cannot draw removed (\color, \cancel,
-// \big…). A formula wrapped whole in \boxed{} loses the wrapper and sets *boxed.
+// \big…). A formula wrapped whole in \boxed{} loses the wrapper and sets *boxed. nil for
+// a formula nested deeper than 32 groups: it stays readable text.
 NSString *CGXMathTeXForTypesetting(NSString *tex, BOOL *boxed);

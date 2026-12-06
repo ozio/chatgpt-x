@@ -13,7 +13,9 @@ static const NSUInteger CGXMathLongest = 2000;
 
 BOOL CGXMathParses(NSString *tex) {
     if (![tex isKindOfClass:NSString.class] || !tex.length || tex.length > CGXMathLongest) return NO;
-    @try { NSError *error = nil; MTMathList *list = [MTMathListBuilder buildFromString:CGXMathTeXForTypesetting(tex, NULL) error:&error]; return list && !error; }
+    NSString *typeset = CGXMathTeXForTypesetting(tex, NULL);
+    if (!typeset.length) return NO;
+    @try { NSError *error = nil; MTMathList *list = [MTMathListBuilder buildFromString:typeset error:&error]; return list && !error; }
     @catch (NSException *e) { return NO; }
 }
 
@@ -39,11 +41,13 @@ BOOL CGXMathParses(NSString *tex) {
     CGXMathFormula *f = nil;
     @try {
         NSError *error = nil; BOOL boxed = NO;
-        MTMathList *list = [MTMathListBuilder buildFromString:CGXMathTeXForTypesetting(tex, &boxed) error:&error];
+        NSString *typeset = CGXMathTeXForTypesetting(tex, &boxed);
+        MTMathList *list = typeset.length ? [MTMathListBuilder buildFromString:typeset error:&error] : nil;
         if (list && !error) {
             MTFont *mf = [[MTFontManager fontManager] latinModernFontWithSize:size];
             MTMathListDisplay *d = mf ? [MTTypesetter createLineForMathList:list font:mf style:display ? kMTLineStyleDisplay : kMTLineStyleText] : nil;
-            if (d && d.width > 0 && d.width < 100000 && d.ascent + d.descent > 0) { f = [[[CGXMathFormula alloc] init] autorelease]; f->_display = [d retain]; f->_boxed = boxed; }
+            if (d && d.width > 0 && d.width < 8000 && d.ascent + d.descent > 0 && d.ascent + d.descent < 800) { // bounded: anything bigger reads as text
+                f = [[[CGXMathFormula alloc] init] autorelease]; f->_display = [d retain]; f->_boxed = boxed; }
         }
     } @catch (NSException *e) { f = nil; }
     [cache setObject:f ?: (id)[NSNull null] forKey:key];

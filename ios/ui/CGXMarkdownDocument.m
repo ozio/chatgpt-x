@@ -461,8 +461,12 @@ static NSString *CGXMathRewrite(NSString *s, NSString *name, NSUInteger args, NS
 }
 NSString *CGXMathTeXForTypesetting(NSString *tex, BOOL *boxed) {
     if (boxed) *boxed = NO;
-    if (![tex isKindOfClass:NSString.class]) return @"";
+    if (![tex isKindOfClass:NSString.class]) return nil;
     NSString *s = [tex stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    // Groups nested deeper than any real formula would only make the typesetter recurse.
+    NSInteger depth = 0, deepest = 0;
+    for (NSUInteger i = 0; i < s.length; i++) { unichar c = [s characterAtIndex:i]; if (c == '{' || c == '(' || c == '[') deepest = MAX(deepest, ++depth); else if (c == '}' || c == ')' || c == ']') depth--; }
+    if (deepest > 32) return nil;
     // One \boxed{} around the whole formula is drawn as a frame by the caller.
     if ([s hasPrefix:@"\\boxed{"] && CGXMathGroupEnd(s, 6) == s.length - 1) { s = [s substringWithRange:NSMakeRange(7, s.length - 8)]; if (boxed) *boxed = YES; }
     s = CGXMathRewrite(s, @"boxed", 1, ^NSString *(NSArray *g) { return [NSString stringWithFormat:@"{%@}", g[0]]; });
