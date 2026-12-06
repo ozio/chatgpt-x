@@ -349,31 +349,94 @@ static NSArray *CGXDrawerKeys(NSArray *sections, NSMutableArray *sectionKeys) {
     return rows;
 }
 
+// What a row shows: an unchanged row on screen is not configured again.
+static BOOL CGXDrawerSame(id a, id b) { return a == b || [a isEqual:b]; }
+static BOOL CGXDrawerItemLooksSame(CGXDrawerItem *a, CGXDrawerItem *b) {
+    return a.style == b.style && a.current == b.current && a.busy == b.busy && a.actionsAvailable == b.actionsAvailable
+        && CGXDrawerSame(a.title, b.title) && CGXDrawerSame(a.glyph, b.glyph) && CGXDrawerSame(a.count, b.count)
+        && CGXDrawerSame(a.dotColor, b.dotColor) && CGXDrawerSame(a.accessibilityIdentifier, b.accessibilityIdentifier);
+}
+
+// A row's place packed into a CFDictionary value: section << 16 | row, plus one (NULL: not there).
+static const void *CGXDrawerPack(NSUInteger s, NSUInteger r) { return (const void *)(uintptr_t)(((s << 16) | r) + 1); }
+static NSUInteger CGXDrawerSectionOf(const void *p) { return ((uintptr_t)p - 1) >> 16; }
+static NSUInteger CGXDrawerRowOf(const void *p) { return ((uintptr_t)p - 1) & 0xffff; }
+
+// The largest set of rows that keep their relative order (a longest increasing subsequence of
+// their old indexes) stays where it is; only the other rows are moved. seq[i] < 0: must move.
+static void CGXDrawerStableRows(const NSInteger *seq, NSUInteger n, BOOL *stable) {
+    NSUInteger *tails = malloc(sizeof(NSUInteger) * (n + 1)), *prev = malloc(sizeof(NSUInteger) * (n + 1)), len = 0;
+    for (NSUInteger i = 0; i < n; i++) {
+        stable[i] = NO;
+        if (seq[i] < 0) continue;
+        NSUInteger lo = 0, hi = len;
+        while (lo < hi) { NSUInteger mid = (lo + hi) / 2; if (seq[tails[mid]] < seq[i]) lo = mid + 1; else hi = mid; }
+        prev[i] = lo ? tails[lo - 1] : NSNotFound;
+        tails[lo] = i;
+        if (lo == len) len++;
+    }
+    for (NSUInteger i = len ? tails[len - 1] : NSNotFound; i != NSNotFound; i = prev[i]) stable[i] = YES;
+    free(tails); free(prev);
+}
+
+// Above this many inserted, deleted and moved rows and sections one batch costs more than a reload.
+#define CGX_DRAWER_MAX_ANIMATED_CHANGES 40
+
 - (void)setSections:(NSArray *)s animated:(BOOL)animated {
     NSArray *old = [[_sections retain] autorelease];
     if (!animated || !_table.window || !old.count || !s.count) { [self setSections:s]; return; }
     NSMutableArray *oldSec = [NSMutableArray array], *newSec = [NSMutableArray array];
     NSArray *oldRows = CGXDrawerKeys(old, oldSec), *newRows = CGXDrawerKeys(s, newSec);
+    NSUInteger os = oldSec.count, ns = newSec.count;
     // Sections that stay must keep their order; otherwise a plain reload.
-    NSMutableArray *keptOld = [NSMutableArray array], *keptNew = [NSMutableArray array];
-    for (NSString *k in oldSec) if ([newSec containsObject:k]) [keptOld addObject:k];
-    for (NSString *k in newSec) if ([oldSec containsObject:k]) [keptNew addObject:k];
-    if (![keptOld isEqualToArray:keptNew]) { [self setSections:s]; return; }
+    NSMutableDictionary *newSecAt = [NSMutableDictionary dictionaryWithCapacity:ns];
+    for (NSUInteger i = 0; i < ns; i++) [newSecAt setObject:[NSNumber numberWithUnsignedInteger:i] forKey:[newSec objectAtIndex:i]];
+    NSInteger *oldToNew = malloc(sizeof(NSInteger) * (os + 1)), *newToOld = malloc(sizeof(NSInteger) * (ns + 1));
+    for (NSUInteger i = 0; i < ns; i++) newToOld[i] = -1;
     NSMutableIndexSet *delSec = [NSMutableIndexSet indexSet], *insSec = [NSMutableIndexSet indexSet];
-    for (NSUInteger i = 0; i < oldSec.count; i++) if (![newSec containsObject:[oldSec objectAtIndex:i]]) [delSec addIndex:i];
-    for (NSUInteger i = 0; i < newSec.count; i++) if (![oldSec containsObject:[newSec objectAtIndex:i]]) [insSec addIndex:i];
-    // Rows in sections that stay: moved (every kept row, so UIKit knows each one's place), deleted, inserted.
-    NSMutableDictionary *oldAt = [NSMutableDictionary dictionary], *newAt = [NSMutableDictionary dictionary];
-    for (NSUInteger si = 0; si < oldRows.count; si++) if (![delSec containsIndex:si]) { NSArray *r = [oldRows objectAtIndex:si]; for (NSUInteger ri = 0; ri < r.count; ri++) [oldAt setObject:[NSIndexPath indexPathForRow:(NSInteger)ri inSection:(NSInteger)si] forKey:[r objectAtIndex:ri]]; }
-    for (NSUInteger si = 0; si < newRows.count; si++) if (![insSec containsIndex:si]) { NSArray *r = [newRows objectAtIndex:si]; for (NSUInteger ri = 0; ri < r.count; ri++) [newAt setObject:[NSIndexPath indexPathForRow:(NSInteger)ri inSection:(NSInteger)si] forKey:[r objectAtIndex:ri]]; }
+    BOOL ordered = YES; NSInteger lastKept = -1;
+    for (NSUInteger i = 0; i < os; i++) {
+        NSNumber *n = [newSecAt objectForKey:[oldSec objectAtIndex:i]];
+        if (!n) { oldToNew[i] = -1; [delSec addIndex:i]; continue; }
+        NSInteger ni = n.integerValue;
+        if (ni <= lastKept) ordered = NO;
+        lastKept = ni; oldToNew[i] = ni; newToOld[ni] = (NSInteger)i;
+        if (((NSArray *)[oldRows objectAtIndex:i]).count >= 0xffff) ordered = NO;
+    }
+    for (NSUInteger i = 0; i < ns; i++) if (newToOld[i] < 0) [insSec addIndex:i]; else if (((NSArray *)[newRows objectAtIndex:i]).count >= 0xffff) ordered = NO;
+    if (!ordered) { free(oldToNew); free(newToOld); [self setSections:s]; return; }
+    // Rows in sections that stay: deleted, inserted, and moved only when their order among the rows
+    // that stay changed (or they changed section). Unmoved rows follow the inserts and deletes.
+    CFMutableDictionaryRef oldAt = CFDictionaryCreateMutable(NULL, 0, &kCFTypeDictionaryKeyCallBacks, NULL);
+    CFMutableDictionaryRef newAt = CFDictionaryCreateMutable(NULL, 0, &kCFTypeDictionaryKeyCallBacks, NULL);
+    for (NSUInteger si = 0; si < os; si++) if (oldToNew[si] >= 0) { NSArray *r = [oldRows objectAtIndex:si]; for (NSUInteger ri = 0; ri < r.count; ri++) CFDictionarySetValue(oldAt, [r objectAtIndex:ri], CGXDrawerPack(si, ri)); }
+    for (NSUInteger si = 0; si < ns; si++) if (newToOld[si] >= 0) { NSArray *r = [newRows objectAtIndex:si]; for (NSUInteger ri = 0; ri < r.count; ri++) CFDictionarySetValue(newAt, [r objectAtIndex:ri], CGXDrawerPack(si, ri)); }
     NSMutableArray *del = [NSMutableArray array], *ins = [NSMutableArray array], *moves = [NSMutableArray array];
-    for (NSString *k in oldAt) { NSIndexPath *to = [newAt objectForKey:k]; if (to) [moves addObject:[NSArray arrayWithObjects:[oldAt objectForKey:k], to, nil]]; else [del addObject:[oldAt objectForKey:k]]; }
-    for (NSString *k in newAt) if (![oldAt objectForKey:k]) [ins addObject:[newAt objectForKey:k]];
-    BOOL changed = del.count || ins.count || delSec.count || insSec.count;
-    for (NSArray *m in moves) if (![[m objectAtIndex:0] isEqual:[m objectAtIndex:1]]) changed = YES;
+    for (NSUInteger si = 0; si < os; si++) if (oldToNew[si] >= 0) {
+        NSArray *r = [oldRows objectAtIndex:si];
+        for (NSUInteger ri = 0; ri < r.count; ri++) if (!CFDictionaryGetValue(newAt, [r objectAtIndex:ri])) [del addObject:[NSIndexPath indexPathForRow:(NSInteger)ri inSection:(NSInteger)si]];
+    }
+    for (NSUInteger si = 0; si < ns; si++) if (newToOld[si] >= 0) {
+        NSArray *r = [newRows objectAtIndex:si]; NSUInteger n = r.count;
+        NSInteger *seq = malloc(sizeof(NSInteger) * (n + 1)); const void **from = malloc(sizeof(void *) * (n + 1)); BOOL *stable = malloc(n + 1);
+        for (NSUInteger ri = 0; ri < n; ri++) {
+            const void *p = CFDictionaryGetValue(oldAt, [r objectAtIndex:ri]);
+            from[ri] = p;
+            if (!p) { seq[ri] = -1; [ins addObject:[NSIndexPath indexPathForRow:(NSInteger)ri inSection:(NSInteger)si]]; }
+            else seq[ri] = (NSInteger)CGXDrawerSectionOf(p) == newToOld[si] ? (NSInteger)CGXDrawerRowOf(p) : -1;
+        }
+        CGXDrawerStableRows(seq, n, stable);
+        for (NSUInteger ri = 0; ri < n; ri++) if (from[ri] && !stable[ri])
+            [moves addObject:[NSArray arrayWithObjects:[NSIndexPath indexPathForRow:(NSInteger)CGXDrawerRowOf(from[ri]) inSection:(NSInteger)CGXDrawerSectionOf(from[ri])], [NSIndexPath indexPathForRow:(NSInteger)ri inSection:(NSInteger)si], nil]];
+        free(seq); free(from); free(stable);
+    }
+    free(oldToNew); free(newToOld); CFRelease(newAt);
+    NSUInteger changes = del.count + ins.count + moves.count + delSec.count + insSec.count;
     [_sections release]; _sections = [s copy];
     if (_headers.count > 24) [_headers removeAllObjects];
-    if (changed && del.count + ins.count + delSec.count + insSec.count < 80) {
+    BOOL reloaded = NO;
+    if (changes > CGX_DRAWER_MAX_ANIMATED_CHANGES) { [_table reloadData]; reloaded = YES; }
+    else if (changes) {
         @try {
             [_table beginUpdates];
             if (delSec.count) [_table deleteSections:delSec withRowAnimation:UITableViewRowAnimationFade];
@@ -382,16 +445,24 @@ static NSArray *CGXDrawerKeys(NSArray *sections, NSMutableArray *sectionKeys) {
             if (ins.count) [_table insertRowsAtIndexPaths:ins withRowAnimation:UITableViewRowAnimationFade];
             for (NSArray *m in moves) [_table moveRowAtIndexPath:[m objectAtIndex:0] toIndexPath:[m objectAtIndex:1]];
             [_table endUpdates];
-        } @catch (NSException *e) { [_table reloadData]; return; }
-    } else if (changed) { [_table reloadData]; return; }
-    // Titles, "current" and the like may have changed in rows that stayed: refresh what is on screen.
-    for (NSIndexPath *ip in [_table indexPathsForVisibleRows]) {
-        if (ip.section >= (NSInteger)_sections.count) continue;
-        CGXDrawerSection *sec = [self sectionAt:ip.section];
-        UITableViewCell *c = [_table cellForRowAtIndexPath:ip];
-        if (sec.items.count && (NSUInteger)ip.row < sec.items.count && [c isKindOfClass:[CGXDrawerCell class]]) [(CGXDrawerCell *)c setItem:[sec.items objectAtIndex:(NSUInteger)ip.row]];
-        else if (!sec.items.count && ![c isKindOfClass:[CGXDrawerCell class]]) c.textLabel.text = sec.emptyText;
+        } @catch (NSException *e) { [_table reloadData]; reloaded = YES; }
     }
+    // Titles, "current" and the like may have changed in rows that stayed: reconfigure the rows on
+    // screen that show something different. Inserted rows were configured as they were created, and
+    // an empty-text row's key is its text.
+    if (!reloaded) for (NSIndexPath *ip in [_table indexPathsForVisibleRows]) {
+        if (ip.section >= (NSInteger)_sections.count) continue;
+        NSArray *items = [self sectionAt:ip.section].items;
+        if ((NSUInteger)ip.row >= items.count) continue;
+        const void *p = CFDictionaryGetValue(oldAt, [[newRows objectAtIndex:(NSUInteger)ip.section] objectAtIndex:(NSUInteger)ip.row]);
+        if (!p) continue;
+        NSArray *was = [[old objectAtIndex:CGXDrawerSectionOf(p)] items];
+        CGXDrawerItem *item = [items objectAtIndex:(NSUInteger)ip.row];
+        if (CGXDrawerRowOf(p) < was.count && CGXDrawerItemLooksSame([was objectAtIndex:CGXDrawerRowOf(p)], item)) continue;
+        UITableViewCell *c = [_table cellForRowAtIndexPath:ip];
+        if ([c isKindOfClass:[CGXDrawerCell class]]) [(CGXDrawerCell *)c setItem:item];
+    }
+    CFRelease(oldAt);
 }
 - (void)setShowsSearch:(BOOL)v { _showsSearch = v; [self applySearch]; [self.view setNeedsLayout]; }
 - (NSString *)searchPlaceholder { return _searchPlaceholder; }

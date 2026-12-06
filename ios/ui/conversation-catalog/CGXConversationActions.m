@@ -39,6 +39,21 @@ NSArray *CGXConversationActions(CGXAPICore *c, NSDictionary *v) {
     if (CGXCanPerformOperation(c, @"conversations.delete")) [a addObject:@"delete"];
     return a.count ? a : nil;
 }
+CGXConversationActionAccess CGXConversationActionAccessFor(CGXAPICore *c) {
+    CGXConversationActionAccess x;
+    // Rename, pin/unpin, move, files and delete do not depend on the row.
+    x.always = CGXCanPerformOperation(c, @"conversations.rename") || CGXCanPerformOperation(c, @"conversations.pin") || CGXCanPerformOperation(c, @"projects.moveConversation") || CGXCanPerformOperation(c, @"library.conversationFiles") || CGXCanPerformOperation(c, @"conversations.delete");
+    x.share = CGXCanPerformOperation(c, @"shares.create");
+    x.archive = CGXCanPerformOperation(c, @"conversations.archive");
+    x.unarchive = CGXCanPerformOperation(c, @"conversations.unarchive");
+    return x;
+}
+BOOL CGXConversationHasActions(CGXConversationActionAccess x, NSDictionary *v) {
+    id cid = v[@"id"];
+    if (![cid isKindOfClass:NSString.class]) return NO;
+    if (x.always || (x.share && CGXIsUUIDString(cid))) return YES;
+    return [v[@"archived"] isEqual:@YES] ? x.unarchive : x.archive;
+}
 @interface CGXConversationActionPrompt : NSObject <UIAlertViewDelegate, UIActionSheetDelegate> { @public void (^block)(NSInteger index, NSString *text); NSInteger destructive; }
 @end
 @implementation CGXConversationActionPrompt

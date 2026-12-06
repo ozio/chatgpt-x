@@ -37,6 +37,7 @@
 #import "CGXDrawerController.h"
 #import "CGXTransition.h"
 #import "CGXLaunchView.h"
+#import <QuartzCore/QuartzCore.h> // headers only (layer animation keys), no QuartzCore link
 
 @interface CGXChatRootController()<CGXDrawerControllerDelegate,CGXChatConversationHost,CGXChatWelcomeDelegate,CGXChatModelDelegate,CGXChatNavigator>{
  CGXAPICore*_core;id<CGXChatUIHost> _host;CGXChatHistoryState*_history;NSDictionary*_summary,*_profile;
@@ -46,6 +47,8 @@
  CGXModelCatalog*_catalog;CGXConversationSearch*_searcher;NSTimer*_searchTimer;NSString*_signInNotice;
  CGXOperationPager*_global;NSString*_globalQuery; // search.global, only on an explicit tap; opaque pages, partial sources
  CGXScopedOperation*_pins;BOOL _pinsWanted;NSURL*_pendingRoute; // Pinned chats (pins.list, once per drawer session), a route that waits for the session
+ BOOL _drawerDirty,_drawerPending,_drawerAnnounces;NSUInteger _drawerWaits; // list changed while hidden; an animated update waits for the list to settle
+ NSArray*_foldItems,*_foldTitles; // history rows and their titles folded for the local search
 #ifdef CGX_PERF_PROBE
  NSArray*_perfHistory; // synthetic drawer rows (performance probe builds only)
 #endif
@@ -165,11 +168,12 @@
  if(_busy||![self sessionReady])return;_busy=YES;_refreshing=YES;NSUInteger epoch=++_epoch;__block BOOL finished=NO;
  id<CGXAPITask>task=[_core perform:@"history.list"parameters:@{@"pageToken":NSNull.null,@"limit":@20}event:nil completion:^(NSDictionary*page,NSError*error){finished=YES;if(epoch!=_epoch)return;[_request release];_request=nil;_busy=NO;_refreshing=NO;
   if(!error&&[_history refreshFirstPage:page]){_historyStale=NO;[_notice release];_notice=nil;[_historyLoaded release];_historyLoaded=[NSDate new];}
-  _drawerAnimates=YES;[self renderDrawer];_drawerAnimates=NO;[NSNotificationCenter.defaultCenter postNotificationName:@"CGXChatUIChanged"object:self];}];
+  [self updateDrawerAnimated:YES];}];
  if(!finished&&epoch==_epoch)_request=[task retain];
 }
 - (void)loadMore{if(_history.nextToken)[self loadPage:_history.nextToken];}
 - (void)drawerWillOpen{
+ if(_drawer&&(_drawerDirty||!_drawer.sections))[self buildDrawer]; // changed while hidden: rebuilt before it shows
 #ifdef CGX_PERF_PROBE
  if(_perfHistory)return; // synthetic rows: no history or pins request
 #endif
@@ -179,13 +183,57 @@
 }
 // `today` is the start of the current day and `now` the current time, both computed once per list:
 // a calendar lookup for every row made long histories slow to show.
-static NSDictionary*CGXChatRowInfo(NSDictionary*h,BOOL pinsKnown,BOOL pinned);
 static NSString*CGXDayLabel(NSNumber*updated,NSTimeInterval today,NSTimeInterval now){
  if(![updated isKindOfClass:NSNumber.class])return CGXL(@"Earlier");NSTimeInterval age=now-updated.doubleValue;
  if(updated.doubleValue>=today&&updated.doubleValue<today+86400)return CGXL(@"Today");if(age<2*86400)return CGXL(@"Yesterday");if(age<7*86400)return CGXL(@"Previous 7 days");if(age<30*86400)return CGXL(@"Previous 30 days");return CGXL(@"Earlier");
 }
+// The list is rebuilt only while it can be seen. A change while the drawer is hidden only marks it,
+// and the list is rebuilt as the drawer opens; the iPad split view shows it all the time.
+- (BOOL)drawerVisible{
+ UIViewController*side=_reveal.drawerViewController;if(!_reveal.isViewLoaded||!side.isViewLoaded||side.view.hidden)return NO;
+ if(_reveal.drawerOpen)return YES;
+ // Opening by a drag: the frame follows the finger. A closing animation already has its final frame.
+ return CGXIsPad()?CGRectGetMaxX(side.view.frame)>0:_nav.view.superview.frame.origin.x>0;
+}
 - (void)renderDrawer{
- if(!_drawer)return;BOOL search=YES;_drawer.showsSearch=search;if(!search){[_search release];_search=nil;}
+ if(!_drawer)return;
+ if(_drawerPending)return; // an animated update waits for the list to settle and shows this too
+ if(![self drawerVisible]){_drawerDirty=YES;return;}
+ [self buildDrawer];
+}
+// A background refresh (history, pins) is applied with animation once the list is still: not while a
+// finger scrolls it, it decelerates or the drawer slides. The batch update and the rebuild (8 ms for
+// 20 chats, 32 ms for 300 on an iPhone 5) would drop frames there or cut the slide off.
+- (void)updateDrawerAnimated:(BOOL)announce{
+ if(announce)_drawerAnnounces=YES;_drawerPending=YES;[self flushDrawer];
+}
+- (BOOL)drawerSettled{
+ UITableView*t=_drawer.tableView;if(t.dragging||t.decelerating)return NO;
+ UIView*side=_reveal.drawerViewController.view,*front=_nav.view.superview;
+ if(side.layer.animationKeys.count||front.layer.animationKeys.count)return NO;
+ return CGXIsPad()?(_reveal.masterPinned||side.frame.origin.x==0):front.frame.origin.x==_reveal.drawerWidth;
+}
+// Checked again every 0.1 s in the default run-loop mode, so not before a scroll has ended; after 3 s
+// of waiting the update is applied anyway.
+- (void)flushDrawer{
+ [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(flushDrawer)object:nil];
+ if(!_drawerPending)return;
+ if(!_drawer||![self drawerVisible]){_drawerPending=NO;_drawerWaits=0;_drawerDirty=YES;[self announceDrawer];return;}
+ if(_drawerWaits<30&&![self drawerSettled]){_drawerWaits++;[self performSelector:@selector(flushDrawer)withObject:nil afterDelay:.1];return;}
+ _drawerPending=NO;_drawerWaits=0;_drawerAnimates=YES;[self buildDrawer];_drawerAnimates=NO;[self announceDrawer];
+}
+- (void)announceDrawer{if(!_drawerAnnounces)return;_drawerAnnounces=NO;[NSNotificationCenter.defaultCenter postNotificationName:@"CGXChatUIChanged"object:self];}
+// History titles folded (case and diacritics) once per change of the list, so a search keystroke
+// compares plain strings. The rows are compared by identity: -items returns a new array each time.
+- (NSArray*)foldedTitles:(NSArray*)items{
+ BOOL same=_foldItems.count==items.count;for(NSUInteger n=0;same&&n<items.count;n++)same=_foldItems[n]==items[n];
+ if(!same){NSMutableArray*f=[NSMutableArray arrayWithCapacity:items.count];NSString*untitled=CGXL(@"Untitled");
+  for(NSDictionary*d in items)[f addObject:[([d[@"title"]length]?d[@"title"]:untitled)stringByFoldingWithOptions:NSCaseInsensitiveSearch|NSDiacriticInsensitiveSearch locale:nil]];
+  [_foldItems release];_foldItems=[items retain];[_foldTitles release];_foldTitles=[f copy];}
+ return _foldTitles;
+}
+- (void)buildDrawer{
+ _drawerDirty=NO;BOOL search=YES;_drawer.showsSearch=search;if(!search){[_search release];_search=nil;}
  NSMutableArray*sections=[NSMutableArray array];NSString*current=_conversation.conversationId;
  CGXDrawerItem*newChat=[CGXDrawerItem itemWithTitle:CGXL(@"New chat")glyph:@"compose" style:CGXDrawerRowNav];newChat.current=current==nil&&_nav.topViewController==_conversation;newChat.userInfo=@"new";
  NSArray*items=_history.items;
@@ -203,7 +251,8 @@ static NSString*CGXDayLabel(NSNumber*updated,NSTimeInterval today,NSTimeInterval
   if(tail.count)[sections addObject:[CGXDrawerSection sectionWithTitle:nil items:tail]];
   [self addGlobalSearchTo:sections];
  }else if(_search.length){
-  NSMutableArray*found=[NSMutableArray array];for(NSDictionary*d in items){NSString*t=[d[@"title"]length]?d[@"title"]:CGXL(@"Untitled");if([t rangeOfString:_search options:NSCaseInsensitiveSearch|NSDiacriticInsensitiveSearch].location!=NSNotFound){CGXDrawerItem*i=[CGXDrawerItem itemWithTitle:t glyph:nil style:CGXDrawerRowChat];i.userInfo=d;i.current=[d[@"id"]isEqual:current];[found addObject:i];}}
+  NSString*q=[_search stringByFoldingWithOptions:NSCaseInsensitiveSearch|NSDiacriticInsensitiveSearch locale:nil];NSArray*folded=q.length?[self foldedTitles:items]:nil;NSUInteger n=0;
+  NSMutableArray*found=[NSMutableArray array];for(NSDictionary*d in items){NSString*f=folded?folded[n++]:nil;NSString*t=[d[@"title"]length]?d[@"title"]:CGXL(@"Untitled");if(f?[f rangeOfString:q].location!=NSNotFound:[t rangeOfString:_search options:NSCaseInsensitiveSearch|NSDiacriticInsensitiveSearch].location!=NSNotFound){CGXDrawerItem*i=[CGXDrawerItem itemWithTitle:t glyph:nil style:CGXDrawerRowChat];i.userInfo=d;i.current=[d[@"id"]isEqual:current];[found addObject:i];}}
   CGXDrawerSection*s=[CGXDrawerSection sectionWithTitle:[NSString stringWithFormat:CGXL(@"Chats · %lu"),(unsigned long)found.count]items:found];s.emptyText=[NSString stringWithFormat:CGXL(@"Nothing found for “%@”."),_search];[sections addObject:s];
   [self addGlobalSearchTo:sections];
  }else{
@@ -217,21 +266,19 @@ static NSString*CGXDayLabel(NSNumber*updated,NSTimeInterval today,NSTimeInterval
   // Account › Side menu: the user's choice of shown destinations («New chat» always stays).
   for(CGXDrawerItem*i in [[top copy]autorelease])if(i!=newChat&&[i.userInfo isKindOfClass:NSString.class]&&!CGXChatDrawerShows(i.userInfo))[top removeObject:i];
   [sections addObject:[CGXDrawerSection sectionWithTitle:nil items:top]];
+  // Row actions: the account's operation tiers are read once per list, not eight times per row. Only
+  // "archived" can tell rows apart, from the first history row with that ID as in -conversationInfo:.
+  CGXConversationActionAccess access=CGXConversationActionAccessFor(_core);NSMutableDictionary*firstRow=nil;
+  if(!access.always&&access.archive!=access.unarchive){firstRow=[NSMutableDictionary dictionary];for(NSDictionary*d in items){id k=d[@"id"];if([k isKindOfClass:NSString.class]&&!firstRow[k])firstRow[k]=d;}}
   NSArray*pinned=!_pins.error?_pins.result[@"items"]:nil;NSMutableArray*pins=[NSMutableArray array];
-  for(NSDictionary*d in pinned){if(![d isKindOfClass:NSDictionary.class]||![d[@"id"]isKindOfClass:NSString.class])continue;CGXDrawerItem*i=[CGXDrawerItem itemWithTitle:([d[@"title"]length]?d[@"title"]:CGXL(@"Untitled"))glyph:@"pin" style:CGXDrawerRowChat];i.userInfo=d;i.current=[d[@"id"]isEqual:current];i.actionsAvailable=CGXConversationActions(_core,[self conversationInfo:d[@"id"]]).count>0;[pins addObject:i];}
+  for(NSDictionary*d in pinned){if(![d isKindOfClass:NSDictionary.class]||![d[@"id"]isKindOfClass:NSString.class])continue;CGXDrawerItem*i=[CGXDrawerItem itemWithTitle:([d[@"title"]length]?d[@"title"]:CGXL(@"Untitled"))glyph:@"pin" style:CGXDrawerRowChat];i.userInfo=d;i.current=[d[@"id"]isEqual:current];i.actionsAvailable=CGXConversationHasActions(access,firstRow?(firstRow[d[@"id"]]?:@{@"id":d[@"id"]}):d);[pins addObject:i];}
   if(pins.count)[sections addObject:[CGXDrawerSection sectionWithTitle:CGXL(@"Pinned")items:pins]];
   NSString*label=nil;NSMutableArray*group=nil;NSDate*nowDate=[NSDate date];NSDate*dayStart=nil;
   if(![NSCalendar.currentCalendar rangeOfUnit:NSDayCalendarUnit startDate:&dayStart interval:NULL forDate:nowDate])dayStart=nowDate;
   NSTimeInterval now=nowDate.timeIntervalSince1970,today=dayStart.timeIntervalSince1970;
-  // Row actions from the row itself and one set of pinned IDs: -conversationInfo: searched the whole
-  // history for every row (quadratic in the number of loaded chats).
-  BOOL pinsKnown=_pins.result&&!_pins.error;NSMutableSet*pinnedIds=[NSMutableSet set];if(pinsKnown)for(NSDictionary*x in _pins.result[@"items"])if([x isKindOfClass:NSDictionary.class]&&[x[@"id"]isKindOfClass:NSString.class])[pinnedIds addObject:x[@"id"]];
-  NSMutableSet*seen=[NSMutableSet set];
   for(NSDictionary*d in items){NSString*l=CGXDayLabel(d[@"updatedAt"],today,now);if(![l isEqual:label]){if(group.count)[sections addObject:[CGXDrawerSection sectionWithTitle:label items:group]];label=l;group=[NSMutableArray array];}
    CGXDrawerItem*i=[CGXDrawerItem itemWithTitle:([d[@"title"]length]?d[@"title"]:CGXL(@"Untitled"))glyph:nil style:CGXDrawerRowChat];i.userInfo=d;i.current=[d[@"id"]isEqual:current];
-   // Same values as -conversationInfo: (the first history entry with this ID wins there too).
-   NSDictionary*info=[d[@"id"]isKindOfClass:NSString.class]&&![seen containsObject:d[@"id"]]?CGXChatRowInfo(d,pinsKnown,[pinnedIds containsObject:d[@"id"]]):[self conversationInfo:d[@"id"]];if([d[@"id"]isKindOfClass:NSString.class])[seen addObject:d[@"id"]];
-   i.actionsAvailable=CGXConversationActions(_core,info).count>0;[group addObject:i];}
+   i.actionsAvailable=CGXConversationHasActions(access,firstRow?(firstRow[d[@"id"]]?:d):d);[group addObject:i];}
   if(group.count)[sections addObject:[CGXDrawerSection sectionWithTitle:label items:group]];
   if(_notice&&!_busy){CGXDrawerSection*note=[CGXDrawerSection sectionWithTitle:nil items:@[]];note.emptyText=_notice;[sections addObject:note];}
   NSMutableArray*tail=[NSMutableArray array];
@@ -307,13 +354,16 @@ static NSString*CGXDayLabel(NSNumber*updated,NSTimeInterval today,NSTimeInterval
  [_globalQuery release];_globalQuery=[q copy];_global.parameters=@{@"query":q,@"filter":@"all",@"includeFolders":@NO,@"includeSpaces":@NO,@"providers":@[@"native"]};[_global reload];[self renderDrawer];
 }
 - (void)drawer:(CGXDrawerController*)d searchTextDidChange:(NSString*)text{
- (void)d;[_search release];_search=[text copy];[_searchTimer invalidate];_searchTimer=nil;
+ (void)d;BOOL refining=_search.length&&text.length;[_search release];_search=[text copy];[_searchTimer invalidate];_searchTimer=nil;
  if(_globalQuery&&![_globalQuery isEqual:[text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]]){[_global reset];[_globalQuery release];_globalQuery=nil;}
- if([self supportsFeature:CGXChatFeatureHistorySearch]){[_searcher setQuery:text];if(_searcher.query.length&&[self sessionReady])_searchTimer=[NSTimer scheduledTimerWithTimeInterval:.45 target:self selector:@selector(searchTimer:)userInfo:nil repeats:NO];} // one request after typing pauses
- [self renderDrawer];
+ BOOL remote=[self supportsFeature:CGXChatFeatureHistorySearch];
+ if(remote){[_searcher setQuery:text];if(_searcher.query.length&&[self sessionReady])_searchTimer=[NSTimer scheduledTimerWithTimeInterval:.45 target:self selector:@selector(searchTimer:)userInfo:nil repeats:NO];} // one request after typing pauses
+ // The loaded titles are filtered again once typing pauses for 0.15 s; starting or clearing a search shows at once.
+ [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(renderDrawer)object:nil];
+ if(refining&&!remote)[self performSelector:@selector(renderDrawer)withObject:nil afterDelay:.15];else[self renderDrawer];
 }
 - (void)searchTimer:(NSTimer*)t{(void)t;_searchTimer=nil;if([self sessionReady])[_searcher search];}
-- (void)chatModelDidChange:(id)model{if(model==_searcher||model==_pins||model==_global)[self renderDrawer];}
+- (void)chatModelDidChange:(id)model{if(model==_pins)[self updateDrawerAnimated:NO];else if(model==_searcher||model==_global)[self renderDrawer];} // pins arrive after the history refresh: one animated update, not a reload that cuts it off
 - (void)dismissAccountSheet{[self dismissViewControllerAnimated:YES completion:nil];}
 - (void)drawerDidTapAccount:(CGXDrawerController*)d{
  (void)d;if(!_account){_account=[[CGXChatSessionController alloc]initWithHost:_host summary:_summary];_account.core=_core;}[_account applyAccountProfile:_profile];[_account applySessionSummary:_summary];
@@ -341,10 +391,6 @@ static NSString*CGXDayLabel(NSNumber*updated,NSTimeInterval today,NSTimeInterval
  [_nav popToRootViewControllerAnimated:NO];[_reveal setDrawerOpen:NO animated:YES];if(c)[_nav pushViewController:c animated:YES];
 }
 - (id)conversationNavigator{return self;}
-static NSDictionary*CGXChatRowInfo(NSDictionary*h,BOOL pinsKnown,BOOL pinned){
- NSMutableDictionary*d=[NSMutableDictionary dictionaryWithObject:h[@"id"]forKey:@"id"];if([h[@"currentNode"]isKindOfClass:NSString.class])d[@"currentNode"]=h[@"currentNode"];d[@"archived"]=h[@"archived"]?:@NO;if(h[@"title"])d[@"title"]=h[@"title"];
- if(pinsKnown)d[@"pinned"]=@(pinned);return d;
-}
 - (NSDictionary*)conversationInfo:(NSString*)identifier{
  if(![identifier isKindOfClass:NSString.class])return @{};NSMutableDictionary*d=[NSMutableDictionary dictionaryWithObject:identifier forKey:@"id"];
  NSArray*historyItems=_history.items;
@@ -506,6 +552,7 @@ static NSDictionary*CGXChatRowInfo(NSDictionary*h,BOOL pinsKnown,BOOL pinned){
 }
 - (NSDictionary*)perfInfo{NSMutableDictionary*d=[NSMutableDictionary dictionaryWithDictionary:[_conversation perfInfo]?:@{}];d[@"drawerOpen"]=@(_reveal.drawerOpen);d[@"historyItems"]=@((_perfHistory?:_history.items).count);d[@"syntheticHistory"]=@(_perfHistory!=nil);return d;}
 - (void)perfShowAllEarlier{[_conversation perfShowAllEarlier];}
+- (BOOL)perfStreamText:(NSString*)text phase:(int)phase{if(!_conversation)return NO;[_conversation perfStreamText:text phase:phase];return YES;}
 #endif
 #ifdef CGX_CHAT_ACCEPTANCE
 static NSDictionary*objc_fakeSaved;
@@ -546,7 +593,7 @@ static NSDictionary*objc_fakeSaved;
 #ifdef CGX_PERF_PROBE
  [_perfHistory release];
 #endif
- if(CGXChatCatalog()==_catalog)CGXSetChatCatalog(nil);[NSNotificationCenter.defaultCenter removeObserver:self];[self cancelRequest];[_searchTimer invalidate];_searchTimer=nil;_searcher.delegate=nil;_global.delegate=nil;[_global cancel];_drawer.delegate=nil;_welcome.chatDelegate=nil;_conversation.host=nil;
- [_core release];[_history release];[_summary release];[_profile release];[_global release];[_globalQuery release];[_reveal release];[_nav release];[_masterNav release];[_drawer release];[_conversation release];[_welcomeNav release];[_welcome release];[_account release];[_launch release];[_notice release];[_search release];[_historyLoaded release];[_catalog release];[_searcher release];[_signInNotice release];_pins.delegate=nil;[_pins cancel];[_pins release];[_pendingRoute release];[super dealloc];
+ if(CGXChatCatalog()==_catalog)CGXSetChatCatalog(nil);[NSNotificationCenter.defaultCenter removeObserver:self];[NSObject cancelPreviousPerformRequestsWithTarget:self];[self cancelRequest];[_searchTimer invalidate];_searchTimer=nil;_searcher.delegate=nil;_global.delegate=nil;[_global cancel];_drawer.delegate=nil;_welcome.chatDelegate=nil;_conversation.host=nil;
+ [_core release];[_history release];[_summary release];[_profile release];[_global release];[_globalQuery release];[_reveal release];[_nav release];[_masterNav release];[_drawer release];[_conversation release];[_welcomeNav release];[_welcome release];[_account release];[_launch release];[_notice release];[_search release];[_historyLoaded release];[_catalog release];[_searcher release];[_signInNotice release];_pins.delegate=nil;[_pins cancel];[_pins release];[_pendingRoute release];[_foldItems release];[_foldTitles release];[super dealloc];
 }
 @end

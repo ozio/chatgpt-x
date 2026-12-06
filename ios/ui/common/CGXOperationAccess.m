@@ -7,14 +7,25 @@ static NSDictionary *gTiers;
 
 void CGXSetOperationTiers(NSDictionary *tiers) { NSDictionary *t = [tiers isKindOfClass:NSDictionary.class] ? [tiers copy] : nil; [gTiers release]; gTiers = t; }
 NSString *CGXOperationTier(NSString *op) { id t = op ? gTiers[op] : nil; return [t isKindOfClass:NSString.class] ? t : nil; }
+// Built once: the chat list asks for several tiers per row, and an array literal per call added up.
+static NSSet *CGXGrantedTiers(void) {
+    static NSSet *s; static dispatch_once_t once;
+    dispatch_once(&once, ^{ s = [[NSSet alloc] initWithObjects:@"local", @"candidate_read", @"handoff", @"user_action", @"live_verified", nil]; });
+    return s;
+}
+static NSSet *CGXUnverifiedTiers(void) {
+    static NSSet *s; static dispatch_once_t once;
+    dispatch_once(&once, ^{ s = [[NSSet alloc] initWithObjects:@"candidate_read", @"handoff", @"user_action", nil]; });
+    return s;
+}
 BOOL CGXCanPerformOperation(CGXAPICore *core, NSString *op) {
     if (![core isKindOfClass:CGXConversationServicesCore.class]) return NO;
     NSString *t = CGXOperationTier(op);
     // An explicitly confirmed action grants access at its own tier.
-    return [@[@"local", @"candidate_read", @"handoff", @"user_action", @"live_verified"] containsObject:t ?: @""];
+    return t && [CGXGrantedTiers() containsObject:t];
 }
 BOOL CGXCanPerformAllOperations(CGXAPICore *core, NSArray *ops) { if (!ops.count) return NO; for (NSString *op in ops) if (!CGXCanPerformOperation(core, op)) return NO; return YES; }
-BOOL CGXOperationIsUnverified(NSString *op) { return [@[@"candidate_read", @"handoff", @"user_action"] containsObject:CGXOperationTier(op) ?: @""]; }
+BOOL CGXOperationIsUnverified(NSString *op) { NSString *t = CGXOperationTier(op); return t && [CGXUnverifiedTiers() containsObject:t]; }
 NSUInteger CGXOperationContextGeneration(CGXAPICore *core) { return [core.diagnostics[@"generation"] unsignedIntegerValue]; }
 NSString *CGXNewOperationID(void) { return [CGXChatUUID() lowercaseString]; }
 
