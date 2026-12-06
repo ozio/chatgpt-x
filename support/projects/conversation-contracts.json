@@ -713,7 +713,7 @@
   "featureMap": [
     {
       "featureId": "projects.chat",
-      "title": "Новый чат в проекте",
+      "title": "New chat in a project",
       "usefulness": 7,
       "operations": [
         "projects.get",
@@ -725,7 +725,7 @@
     },
     {
       "featureId": "projects.move_chat",
-      "title": "Перенос разговора в проект",
+      "title": "Move a chat to a project",
       "usefulness": 7,
       "operations": [
         "projects.moveConversation",
@@ -734,7 +734,7 @@
     },
     {
       "featureId": "projects.memory",
-      "title": "Память проекта",
+      "title": "Project memory",
       "usefulness": 7,
       "operations": [
         "projects.memoryGet",
@@ -743,7 +743,7 @@
     },
     {
       "featureId": "projects.files",
-      "title": "Источники проекта",
+      "title": "Project sources",
       "usefulness": 7,
       "operations": [
         "projects.filesList",

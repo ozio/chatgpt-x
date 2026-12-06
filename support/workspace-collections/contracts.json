@@ -1824,7 +1824,7 @@
   "featureMap": [
     {
       "featureId": "projects.list",
-      "title": "Список и поиск проектов",
+      "title": "Projects list and search",
       "usefulness": 6,
       "operations": [
         "projects.list"
@@ -1832,7 +1832,7 @@
     },
     {
       "featureId": "projects.instructions",
-      "title": "Инструкции проекта",
+      "title": "Project instructions",
       "usefulness": 6,
       "operations": [
         "projects.detail",
@@ -1841,7 +1841,7 @@
     },
     {
       "featureId": "projects.create",
-      "title": "Создание проекта",
+      "title": "Create a project",
       "usefulness": 6,
       "operations": [
         "projects.create"
@@ -1849,7 +1849,7 @@
     },
     {
       "featureId": "projects.edit",
-      "title": "Название и оформление проекта",
+      "title": "Project name and appearance",
       "usefulness": 6,
       "operations": [
         "projects.update",
@@ -1858,7 +1858,7 @@
     },
     {
       "featureId": "projects.delete",
-      "title": "Удаление проекта",
+      "title": "Delete a project",
       "usefulness": 6,
       "operations": [
         "projects.delete"
@@ -1866,7 +1866,7 @@
     },
     {
       "featureId": "library.filter_sort_layout",
-      "title": "Фильтры и представление библиотеки",
+      "title": "Library filters and layout",
       "usefulness": 6,
       "operations": [
         "library.view.get",
@@ -1876,7 +1876,7 @@
     },
     {
       "featureId": "library.folders",
-      "title": "Создание папок",
+      "title": "Create folders",
       "usefulness": 6,
       "operations": [
         "library.folder.path",
@@ -1885,7 +1885,7 @@
     },
     {
       "featureId": "library.rename",
-      "title": "Переименование файлов и папок",
+      "title": "Rename files and folders",
       "usefulness": 6,
       "operations": [
         "library.node.get",
@@ -1894,7 +1894,7 @@
     },
     {
       "featureId": "library.move",
-      "title": "Перемещение материалов",
+      "title": "Move materials",
       "usefulness": 6,
       "operations": [
         "library.node.move"
@@ -1902,7 +1902,7 @@
     },
     {
       "featureId": "library.delete",
-      "title": "Корзина библиотеки",
+      "title": "Library trash",
       "usefulness": 6,
       "operations": [
         "library.node.delete",
@@ -1911,7 +1911,7 @@
     },
     {
       "featureId": "library.restore",
-      "title": "Восстановление из корзины",
+      "title": "Restore from trash",
       "usefulness": 6,
       "operations": [
         "library.node.restore"
@@ -1919,7 +1919,7 @@
     },
     {
       "featureId": "library.delete_forever",
-      "title": "Окончательное удаление и очистка корзины",
+      "title": "Delete permanently and empty trash",
       "usefulness": 6,
       "operations": [
         "library.node.deleteForever",
@@ -1928,7 +1928,7 @@
     },
     {
       "featureId": "library.favorite",
-      "title": "Сохранение объектов в избранное",
+      "title": "Save items to favorites",
       "usefulness": 6,
       "operations": [
         "library.responses.list",
@@ -1942,7 +1942,7 @@
     },
     {
       "featureId": "library.favorite_folders",
-      "title": "Папки для избранного",
+      "title": "Favorites folders",
       "usefulness": 6,
       "operations": [
         "library.response.move",
@@ -1954,7 +1954,7 @@
     },
     {
       "featureId": "library.auto_context",
-      "title": "Автоматический поиск в Library",
+      "title": "Automatic Library search",
       "usefulness": 6,
       "operations": [
         "library.autoContext.get",
@@ -1963,7 +1963,7 @@
     },
     {
       "featureId": "library.mounted_sources",
-      "title": "Файлы подключённых хранилищ",
+      "title": "Connected storage files",
       "usefulness": 6,
       "operations": [
         "library.mounted.capabilities",

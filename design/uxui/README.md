@@ -1,278 +1,288 @@
-# ChatGPT X — UI/UX-прототип для iPhone 5 / iOS 6
+# ChatGPT X — UI/UX prototype for iPhone 5 / iOS 6
 
-Интерактивный прототип интерфейса клиента ChatGPT для **iPhone 5 / iOS 6.1.4**
-(iPhone 4/4S — те же 320 pt, экран 480). Макеты для **iPad на iOS 6** — в разделе
-[«iPad»](#ipad) ниже (`ipad-index.html`, `ipad.html`). Это HTML/CSS/ES5,
-который работает прямо в MobileSafari 6 (только `-webkit-`, без flexbox, CSS-переменных,
-Promise и стрелочных функций), а не нативный UIKit. Сервер и аккаунт не трогаются:
-отправка, стриминг, вход и все ответы смоделированы в `js/model.js`.
+An interactive prototype of the ChatGPT client interface for **iPhone 5 / iOS 6.1.4**
+(iPhone 4/4S: the same 320 pt width, 480 pt screen). Mockups for **iPad on iOS 6** are in
+the [iPad](#ipad) section below (`ipad-index.html`, `ipad.html`). It is HTML/CSS/ES5
+that runs directly in MobileSafari 6 (`-webkit-` only; no flexbox, CSS variables,
+Promise or arrow functions), not native UIKit. It never touches a server or an account:
+sending, streaming, sign-in and all answers are simulated in `js/model.js`.
 
-Стилистика и iOS 6-кит:
-тот же tap-движок, навигационный контроллер, UISwitch, алерты, action sheet и HUD,
-перекрашенные в зелёную палитру.
+The prototype's own UI copy is in Russian. Below, on-screen labels are given in English;
+the Russian label follows in parentheses where you need it to find the element.
 
-## Запуск
+Style and iOS 6 kit: tap engine, navigation controller, UISwitch, alerts, action sheet
+and HUD, recoloured in a green palette.
+
+## Running
 
 ```sh
 python3 tools/serve.py            # http://localhost:8738/
 ```
 
-- `index.html` — витрина: iPhone в рамке, **переключатель наборов функций** чата и Codex,
-  список того, чем выбранный набор отличается от соседнего в списке, сценарии (нет сети,
-  долгая подготовка, обрыв ответа…).
-- `iphone.html?preset=media` — само приложение (`&codex=connected` — набор Codex). На
-  телефоне: открыть в Safari по адресу из `serve.py` → «На экран „Домой“». Тройной тап по
-  статус-бару — наборы функций и сценарии.
-- `map.html` — карта: все выбранные функции по пользе, их наборы, экран и место в
-  интерфейсе, а также отложенные функции с причиной.
+- `index.html`: the showcase. A framed iPhone, a **feature preset switcher** for chat and
+  Codex, a list of how the selected preset differs from the one above it in the list, and
+  scenarios (offline, slow send preparation, cut-off answer…).
+- `iphone.html?preset=media`: the app itself (`&codex=connected` selects the Codex preset).
+  On a phone: open the address printed by `serve.py` in Safari → Add to Home Screen. A
+  triple tap on the status bar opens feature presets and scenarios.
+- `map.html`: the map. All selected features by usefulness, their presets, screen and
+  place in the interface, plus the deferred features with the reason.
 
-Старые ссылки и сохранённый выбор читаются только при разборе: `?stage=10…6` и
-`localStorage` `rc-stage` → `core`, `text`, `media`, `tools`, `full`; `?codex=0…3` и
-`rc-codex` → `off`, `essentials`, `connected`, `full`. Новый выбор хранится в `rc-preset`
-и `rc-codex-preset`.
-- `?nofx` отключает анимации переходов (для скриншотов в фоновой вкладке).
+Legacy links and saved selections are only read when parsed: `?stage=10…6` and
+`localStorage` `rc-stage` → `core`, `text`, `media`, `tools`, `full`; `?codex=0…3` and
+`rc-codex` → `off`, `essentials`, `connected`, `full`. New selections are stored in
+`rc-preset` and `rc-codex-preset`.
+- `?nofx` turns off transition animations (for screenshots in a background tab).
 
-## Какие функции вошли
+## Which features are included
 
-Источник — точная карта функций ChatGPT 1.2026.300
-(`docs/support/function-map-data/features.json`, 527 сценариев).
-`tools/build_features.py` отбирает и раскладывает их в `js/features.js`:
+Source: the exact ChatGPT 1.2026.300 function map
+(`docs/support/function-map-data/features.json`, 527 scenarios).
+`tools/build_features.py` selects them and lays them out in `js/features.js`:
 
-- польза **6–10**;
-- у функции есть интерфейс на iOS 6 (не «нет системного аналога»: share/action extension,
-  вход через Apple, виджеты, Siri и т. п. — отложены);
-- известен размер работ (не «R&D»). Исключение — две функции с ограниченной формой для iOS 6:
-  голос **по очереди** (запись → ответ → озвучивание; живой дуплекс остаётся R&D)
-  и озвучивание ответа (принято в клиенте 0.6.0 через bridge).
+- usefulness **6–10**;
+- the feature has an interface on iOS 6 (not "no system equivalent": share/action
+  extensions, Sign in with Apple, widgets, Siri and so on are deferred);
+- the amount of work is known (not "R&D"). Exception: two features in a limited form for
+  iOS 6: **turn-based** voice (record → answer → read aloud; live duplex stays R&D) and
+  reading answers aloud (accepted in client 0.6.0 through a bridge).
 
-Итог: **202 функции**, 20 полезных отложено, 305 с пользой ниже 6 в дизайн не входят.
-Для каждой функции в `map.html` указано, где она в интерфейсе.
+Result: **202 features**; 20 useful ones are deferred, and 305 with usefulness below 6 are
+not in the design. `map.html` shows where each feature lives in the interface.
 
-## Наборы функций
+## Feature presets
 
-Набор — именованный пресет (`js/presets.js`). Состав каждого набора перечислен явно
-(`members`: id функции → наборы, в которых она есть); наборы не выводятся друг из друга
-по номеру и могут отличаться в любую сторону. Те же id у сценариев нативной галереи
-(`ios/ui/gallery/CGXGalleryScenario.h`). Сейчас составы вложены друг в друга так же, как
-раньше этапы 10 → 6, поэтому ниже указано, что набор добавляет к предыдущему в списке.
+A preset is a named configuration (`js/presets.js`). The membership of each preset is
+listed explicitly (`members`: feature id → the presets that include it); presets are not
+derived from each other by number and may differ in any direction. The native gallery's
+scenarios use the same ids (`ios/ui/gallery/CGXGalleryScenario.h`). Currently the
+memberships are nested the same way stages 10 → 6 used to be, so the table lists what each
+preset adds to the previous one. The showcase lists the presets in this order, under their
+Russian titles.
 
-| Набор (id) | Функций | Что добавляется к предыдущему |
+| Preset (id) | Features | Added to the previous one |
 |---|---:|---|
-| Основной чат (`core`) | 6 | Новый чат, история в боковом меню, отправка, стриминг, восстановление и обновление сессии |
-| Надёжный текст (`text`) | 15 | Повтор неудачной отправки, «Стоп», копирование/выделение (меню по удержанию), Markdown и код, диктовка, VoiceOver, выход |
-| Модель, вложения, голос (`media`) | 43 | Выбор модели в заголовке, ход рассуждения, источники, другой вариант, правка своего сообщения, временный чат, поиск по чатам и в интернете, «+» с фото/камерой/файлами, голос по очереди, перевод, размер текста, состояния входа |
-| Библиотека и инструменты (`tools`) | 99 | Закрепление/переименование/архив/удаление, проекты, библиотека, ссылки на чат, «Продолжить ответ», уточняющие вопросы, исследование, изображения, графики, письма, подтверждение действий, озвучивание, персонализация, память, данные, безопасность, план |
-| Все функции (`full`) | 202 | GPT, задачи, закрытые чаты с PIN, сканер, аудиовложения, правка изображений, приложения-коннекторы, режим «Работа», устройства и сеансы, экспорт и удаление аккаунта, уведомления, геолокация |
+| Core chat (`core`) | 6 | New chat, history in the side menu, sending, streaming, session restore and renewal |
+| Reliable text (`text`) | 15 | Retry of a failed send, Stop, copy/select (long-press menu), Markdown and code, dictation, VoiceOver, sign-out |
+| Model, attachments, voice (`media`) | 43 | Model picker in the title, reasoning progress, sources, another answer, editing your own message, temporary chat, search in chats and on the web, "+" with photos/camera/files, turn-based voice, translation, text size, sign-in states |
+| Library and tools (`tools`) | 99 | Pin/rename/archive/delete, projects, library, chat links, Continue answer, clarifying questions, research, images, charts, emails, action confirmation, read aloud, personalization, memory, data, security, subscription plan |
+| All features (`full`) | 202 | GPTs, tasks, locked chats with a PIN, scanner, audio attachments, image editing, app connectors, Work mode, devices and sessions, account export and deletion, notifications, location |
 
-Оценки пользы и размера — редакторские оценки исследования, а не статистика. Включение
-функции в дизайн не означает, что её серверный маршрут уже проверен на этом аккаунте.
+Usefulness and size are the research's editorial estimates, not statistics. Including a
+feature in the design does not mean that its server route has been verified on this
+account.
 
-## Как набор меняет интерфейс
+## How a preset changes the interface
 
-Каждый набор — законченное приложение, а не урезанный макет другого:
+Each preset is a complete app, not a cut-down mockup of another one:
 
-- **Постоянные места.** Каркас одинаков во всех наборах: ☰ боковое меню слева, «Новый чат»
-  справа, заголовок по центру, поле ввода внизу. Функции занимают заранее
-  предусмотренные места: подпись под заголовком становится выбором модели, слева в поле
-  ввода появляется «+», справа — микрофон, под ответом — панель действий, в меню и в
-  «Аккаунте» — новые строки и группы. Пустых контейнеров и неактивных кнопок «скоро» нет.
-- **Содержимое из аккаунта не теряется.** История может содержать то, что набор не
-  умеет показывать (график, изображение, отчёт, письмо). Вместо него — аккуратная карточка
-  «Этот элемент ответа пока не показывается на iPhone — он сохранён в разговоре».
-  Без `chat.rich_text` Markdown показывается чистым текстом без служебных символов.
-- **Деградация действий.** Без `chat.retry` неотправленное сообщение возвращает текст в
-  поле ввода; с ним появляется «!» → «Отправить ещё раз». Без «Продолжить» оборванный
-  ответ помечается «Ответ не завершён». Голосовая кнопка заменяет «Отпр.» только когда
-  в наборе есть голос, иначе «Отпр.» просто неактивна при пустом поле.
+- **Fixed places.** The frame is the same in every preset: ☰ side menu on the left, New
+  chat on the right, title in the centre, composer at the bottom. Features take places
+  reserved for them in advance: the subtitle under the title becomes the model picker, "+"
+  appears at the left of the composer and the microphone at its right, an action bar
+  appears under an answer, and new rows and groups appear in the menu and in Account. There
+  are no empty containers and no disabled "coming soon" buttons.
+- **Account content is never lost.** History may contain things the preset cannot show (a
+  chart, image, report or email). In their place is a neat card: "This part of the answer
+  isn't shown on iPhone yet; it is saved in the conversation." Without `chat.rich_text`,
+  Markdown is shown as plain text without markup characters.
+- **Degraded actions.** Without `chat.retry`, an unsent message puts its text back in the
+  composer; with it, "!" → Send again appears. Without Continue, a cut-off answer is marked
+  "Answer not finished". The voice button replaces Send ("Отпр.") only when the preset
+  includes voice; otherwise Send is simply disabled while the field is empty.
 
-## Codex: наборы
+## Codex: presets
 
-Раздел Codex (боковое меню → «Codex») появляется по тем же правилам, но со своими
-наборами (`PRESETS.codex`): 38 функций из `docs/support/function-implementation-groups/codex.md`
-с пользой внутри Codex (`js/codex-features.js`). Набор выбирается в витрине
-(«Codex · набор»), на экране «Прототип» (тройной тап по статус-бару) или
+The Codex section (side menu → Codex) appears under the same rules, but with its own
+presets (`PRESETS.codex`): 38 features from `docs/support/function-implementation-groups/codex.md`
+that are useful inside Codex (`js/codex-features.js`). Choose the preset in the showcase
+(Codex preset), on the Prototype screen ("Прототип"; triple tap on the status bar) or with
 `?codex=off|essentials|connected|full`.
 
-| Набор (id) | Польза сейчас | Функций | Что добавляется к предыдущему |
+| Preset (id) | Usefulness | Features | Added to the previous one |
 |---|---|---:|---|
-| Без Codex (`off`) | — | 0 | Раздела нет в боковом меню |
-| Основа Codex (`essentials`) | 9–10 | 11 | Проверка iPhone, список задач по проектам (ждущие решения — первыми, «Активные / Готовые»), новая задача с выбором проекта, история с переподключением, карточки терминала, изменённых файлов, разрешения и вопроса Codex, diff с номерами строк |
-| Подключения и ревью (`connected`) | 8 | 20 | Подключения (QR, код, SSH с проверкой ключа сервера), облачные окружения, модель и глубина рассуждения, режим плана, разрешение сети «сейчас / всегда для домена», ревью с заметками у строк, вызовы MCP |
-| Все функции Codex (`full`) | 1–7 | 38 | Архив, переименование, ответвление, цель и бюджет, политика разрешений, файлы проекта, worktree, вложения и диктовка, подагенты, hooks, графики в ответах, снимок экрана компьютера, блокировка паролем, стиль ответов, профиль, оценка и отчёт |
+| No Codex (`off`) | — | 0 | No section in the side menu |
+| Codex basics (`essentials`) | 9–10 | 11 | iPhone check, task list by project (tasks awaiting a decision first, Active / Done), new task with a project choice, history with reconnection, cards for the terminal, changed files, permission requests and Codex questions, diff with line numbers |
+| Connections and review (`connected`) | 8 | 20 | Connections (QR, code, SSH with a server key check), cloud environments, model and reasoning depth, plan mode, network permission "now / always for this domain", review with notes on lines, MCP calls |
+| All Codex features (`full`) | 1–7 | 38 | Archive, rename, fork, goal and budget, permission policy, project files, worktree, attachments and dictation, subagents, hooks, charts in answers, computer screenshot, passcode lock, answer style, profile, rating and report |
 
-Деградация та же, что в чате: в наборе без функции элементы истории, которые он не
-показывает (план, MCP, ревью, подагенты, графики), заменяются карточкой «пока не
-показывается на iPhone — сохранён в задаче»; разрешение сети и вызов MCP остаются
-обычным «Отклонить / Разрешить». Места постоянные: строка компьютера (`codex.connections`)
-встаёт над списком, «Архив» (`codex.archive`) — третьим сегментом, меню задачи
-(`codex.rename`) — справа в навбаре.
-Сценарий «Codex: обрыв связи» показывает плашку переподключения и отметку «загружено
-N событий». Codex-раздел — только дизайн: маршрут к Codex (SSH, сопряжение, облако)
-остаётся R&D из `docs/support/codex-rd-20261112.md`. Все три набора перенесены в нативный
-кит (`docs/ui-kit.md`: «Codex task history», «Codex plan and review», «Codex goals and settings»).
+Degradation works as in chat: in a preset without the feature, history items it does not
+show (plan, MCP, review, subagents, charts) are replaced with a card "not shown on iPhone
+yet; saved in the task"; network permission and MCP calls stay a plain Deny / Allow.
+Places are fixed: the computer row (`codex.connections`) sits above the list, Archive
+(`codex.archive`) is the third segment, and the task menu (`codex.rename`) is on the right
+of the nav bar.
+The "Codex: connection drops" scenario shows a reconnection banner and a "loaded N events"
+mark. The Codex section is design only: the route to Codex (SSH, pairing, cloud) stays R&D
+from `docs/support/codex-rd-20261112.md`. All three presets have been ported to the native
+kit (`docs/ui-kit.md`: "Codex task history", "Codex plan and review", "Codex goals and settings").
 
-### Экраны раздела — как в приложении
+### Section screens, as in the app
 
-С ноября 2026 прототип повторяет нативный дизайн раздела (`docs/codex-ui.md`), где
-модель — приложения Apple 2012 года:
+Since November 2026 the prototype follows the section's native design (`docs/codex-ui.md`),
+modelled on Apple's 2012 apps:
 
-- **Codex** — ящики Mail: «Ждут вас», «Выполняются», проекты компьютера (бирюзовая
-  папка, последняя задача, число, лампа), «Все проекты», «Автоматизации», «Без проекта»,
-  «Все задачи», «Архив». В заголовке — компьютер с лампой (касание открывает «Где
-  выполнять»), внизу тулбар «↻ · Обновлено в … · ⋯». Без компьютера или без связи —
-  пустые состояния «Подключите компьютер» / «Не подключён».
-- **Списки задач** — входящие Mail: поиск, плоские заголовки секций, строка с меткой
-  состояния, временем, веткой, +/− и последним событием. Внутри проекта секции по
-  статусу («Ждут вас / Выполняются / Сегодня / Раньше»), во всех остальных списках —
-  **по проектам**, ждущие решения первыми.
-- **Где выполнять** — Настройки › Wi-Fi; **компьютер** — карточка сети Wi-Fi;
-  **добавить компьютер** — Setup Assistant (шаги, QR-код, код ABCD-EFGH, SSH);
-  **новая задача** — письмо Mail (Где, Проект, Ветка, Модель, Цель, «Сначала план»);
-  **автоматизации** — только чтение.
+- **Codex**: Mail mailboxes. Waiting for you, Running, the computer's projects (teal
+  folder, latest task, count, status light), All projects, Automations, No project, All
+  tasks, Archive. The title shows the computer with its light (a tap opens Where to run);
+  at the bottom, a toolbar "↻ · Updated at … · ⋯". Without a computer or without a
+  connection: the empty states Connect a computer / Not connected.
+- **Task lists**: the Mail inbox. Search, plain section headers, a row with a status label,
+  time, branch, +/− and the latest event. Inside a project, sections by status (Waiting for
+  you / Running / Today / Earlier); in all other lists, **by project**, with tasks awaiting
+  a decision first.
+- **Where to run**: Settings › Wi-Fi; **computer**: the Wi-Fi network detail card;
+  **add a computer**: Setup Assistant (steps, QR code, ABCD-EFGH code, SSH);
+  **new task**: a Mail message (Where, Project, Branch, Model, Goal, Plan first);
+  **automations**: read-only.
 
-На iPad та же структура живёт в мастер-колонке в материале бокового меню: ящики →
-список → задача справа. Проверка устройства осталась только для наборов, где она есть;
-в iPad-макетах её нет (в приложении она `blocked`).
+On iPad the same structure lives in the master column, in the side menu's material:
+mailboxes → list → task on the right. The device check remains only in the presets that
+have it; the iPad mockups do not have it (in the app it is `blocked`).
 
-## Визуальный язык
+## Visual language
 
-- **Логотип** (`tools/logo.svg` → `img/icon-*.png`): тёмная глянцевая плитка iOS 6, белый
-  «пузырь» разговора и зелёная «искра» из восьми скруглённых лучей вокруг белого ядра —
-  разговор, который снова оживает на старом iPhone. Оригинальный рисунок: без логотипа
-  ChatGPT/OpenAI и других чужих знаков (их нельзя использовать в стороннем клиенте).
-- **Материалы.** Бары — «нефритовое стекло»: зелёный tint UINavigationBar с глянцем,
-  статус-бар окрашен так же, как в iOS 6. Боковое меню — тёмно-зелёный лён, как
-  выезжающие меню приложений 2012 года. Контент — светлый лён; ответы — белые карточки,
-  свои сообщения — глянцевые зелёные пузыри с хвостиком, как в «Сообщениях».
-  Временный чат перекрашивает навбар в графит, чтобы режим было видно сразу.
-- **Системные элементы — в виде iOS 6:** синие UIAlertView, action sheet, чёрное меню
-  «Скопировать | Выделить» по удержанию (UIMenuController), сетка «+» в стиле
-  UIActivityViewController, PIN-клавиатура как у пароля iOS, UISwitch с зелёным ON.
-- **Лампа «что происходит на самом деле»**. Подпись под заголовком
-  показывает реальное состояние отправки: янтарная пульсирующая — «Подготовка отправки…
-  N с», зелёная — «Готов», красная — «Нет сети». Это отвечает реальному ограничению сборки:
-  холодная подготовка Send на телефоне занимала около 100 с. Раннее «Отпр.» не теряется
-  и не дублируется: сообщение ждёт с пометкой «отправится один раз».
-- **Честные состояния.** Неудачная отправка («!», повтор безопасен) отличается от
-  неподтверждённой («?»: связь оборвалась после нажатия — только «Проверить в истории»,
-  без автоматического повтора). Истёкшая сессия — жёлтая плашка «Войти», черновик на месте.
-  Вход идёт на странице сервиса внутри приложения; на макете она схематична и помечена так.
+- **Logo** (`tools/logo.svg` → `img/icon-*.png`): a dark glossy iOS 6 tile, a white speech
+  "bubble" and a green "spark" of eight rounded rays around a white core: a conversation
+  coming back to life on an old iPhone. Original artwork: no ChatGPT/OpenAI logo or other
+  third-party marks (a third-party client may not use them).
+- **Materials.** Bars are "jade glass": a green-tinted UINavigationBar with gloss, and the
+  status bar tinted to match, as in iOS 6. The side menu is dark green linen, like the
+  slide-out menus of 2012 apps. Content is light linen; answers are white cards; your own
+  messages are glossy green bubbles with a tail, as in Messages. Temporary chat recolours
+  the nav bar graphite so the mode is visible at once.
+- **System elements in iOS 6 style:** blue UIAlertView, action sheet, the black
+  Copy | Select long-press menu (UIMenuController), a "+" grid in the style of
+  UIActivityViewController, a PIN keypad like the iOS passcode screen, UISwitch with a
+  green ON.
+- **The "what is really happening" light.** The subtitle under the title shows the real
+  send state: pulsing amber "Preparing to send… N s", green "Ready", red "Offline". This
+  reflects a real limitation of the build: cold preparation of Send on the phone took about
+  100 s. An early tap on Send is neither lost nor duplicated: the message waits, marked
+  "will be sent once".
+- **Honest states.** A failed send ("!", retry is safe) is distinct from an unconfirmed one
+  ("?": the connection dropped after the tap; only "Check in history", no automatic retry).
+  An expired session shows a yellow Sign in banner, and the draft stays in place. Sign-in
+  happens on the service's page inside the app; in the mockup that page is schematic and
+  labelled as such.
 
-## Знакомый UX текущего ChatGPT
+## Familiar UX of current ChatGPT
 
-Привычные места сохранены там, где они не спорят с iOS 6: боковое меню с поиском,
-проектами и историей по датам; модель в заголовке; «+» слева от поля ввода; кнопка голоса
-на месте «Отправить» при пустом поле; панель действий под ответом (копировать, другой
-вариант, озвучить, поделиться, ещё) и «Источники»; временный чат в пустом новом чате.
-Иерархия настроек — сгруппированные таблицы iOS 6.
+Familiar places are kept wherever they do not conflict with iOS 6: the side menu with
+search, projects and history by date; the model in the title; "+" to the left of the
+composer; the voice button in place of Send while the field is empty; an action bar under
+the answer (copy, another answer, read aloud, share, more) and Sources; temporary chat in
+an empty new chat. The settings hierarchy uses iOS 6 grouped tables.
 
-## Устройство кода
+## Code layout
 
-| Файл | Назначение |
+| File | Purpose |
 |---|---|
-| `css/kit.css`, `js/kit.js` | iOS 6-кит: tap-движок без задержки 300 мс, удержание, навигация, переключатели, алерты, action sheet, меню редактирования, сетка действий, HUD, модальные окна |
-| `js/icons.js` | Оригинальные линейные глифы и глянцевые плитки |
-| `js/features.js` | Сгенерированный список функций с пользой и местом в UI (`tools/build_features.py`) |
-| `js/presets.js` | Наборы функций чата и Codex с явным составом, разбор старых `stage` / `codex` |
-| `js/model.js` | Текущий набор (`M.on(id)`), сценарии, демо-данные аккаунта, имитация подготовки отправки и ответов |
-| `js/s-chat.js` | Чат: сообщения, Markdown, стриминг, поле ввода, вложения, карточки ответов |
-| `js/s-sheets.js` | Модель, источники, ссылки, диктовка, голос, медиа, сканер, просмотр изображений, вход, PIN, экран прототипа |
-| `js/s-account.js` | Аккаунт и все настройки |
-| `js/s-tools.js` | Перевод, библиотека, проекты, изображения, GPT, задачи, закрытые чаты |
-| `js/codex-features.js`, `js/s-codex.js`, `css/codex.css` | Раздел Codex: наборы, задачи, история, diff, подключения, настройки |
-| `js/app.js` | Оболочка: статус-бар, боковое меню, запуск с восстановлением сессии, сообщения витрины |
+| `css/kit.css`, `js/kit.js` | iOS 6 kit: tap engine without the 300 ms delay, long press, navigation, switches, alerts, action sheet, edit menu, activity grid, HUD, modal screens |
+| `js/icons.js` | Original line glyphs and glossy tiles |
+| `js/features.js` | Generated feature list with usefulness and place in the UI (`tools/build_features.py`) |
+| `js/presets.js` | Chat and Codex feature presets with explicit membership; parsing of legacy `stage` / `codex` |
+| `js/model.js` | Current preset (`M.on(id)`), scenarios, demo account data, simulated send preparation and answers |
+| `js/s-chat.js` | Chat: messages, Markdown, streaming, composer, attachments, answer cards |
+| `js/s-sheets.js` | Model, sources, links, dictation, voice, media, scanner, image viewer, sign-in, PIN, Prototype screen |
+| `js/s-account.js` | Account and all settings |
+| `js/s-tools.js` | Translation, library, projects, images, GPTs, tasks, locked chats |
+| `js/codex-features.js`, `js/s-codex.js`, `css/codex.css` | Codex section: presets, tasks, history, diff, connections, settings |
+| `js/app.js` | Shell: status bar, side menu, launch with session restore, showcase messages |
 
-## Что проверено и что нет
+## What has and has not been checked
 
-- Все пять наборов (тогда — этапы 10…6 с тем же составом) пройдены в Chromium с
-  эмуляцией 320 × 568: чат, отправка и стриминг, ошибки отправки, меню, «+», модель, источники, голос, перевод, библиотека, GPT, задачи,
-  изображения, закрытые чаты, проект, настройки, вход, витрина и карта. Ошибок в консоли нет.
-- Переход с этапов на именованные наборы (ноябрь 2026) проверен вне браузера: синтаксис,
-  разбор старых `stage` / `codex`, совпадение составов с прежними порогами, сценарии витрины
-  и карты на заглушках DOM. В браузере после перехода прототип не открывался.
-- На физическом iPhone 5 с iOS 6 прототип **не запускался**: производительность анимаций,
-  поведение клавиатуры и `-webkit-overflow-scrolling` в standalone-режиме не проверены.
-- Данные, имена, цены планов и модели — иллюстративные. Список моделей в реальном
-  приложении должен приходить из аккаунта.
+- All five presets (then stages 10…6 with the same membership) were walked through in
+  Chromium emulating 320 × 568: chat, sending and streaming, send errors, menu, "+", model, sources, voice, translation, library, GPTs, tasks,
+  images, locked chats, project, settings, sign-in, showcase and map. No console errors.
+- The move from stages to named presets (November 2026) was checked outside a browser:
+  syntax, parsing of legacy `stage` / `codex`, memberships matching the old thresholds,
+  showcase and map scenarios against DOM stubs. The prototype has not been opened in a
+  browser since the move.
+- The prototype has **not been run** on a physical iPhone 5 with iOS 6: animation
+  performance, keyboard behaviour and `-webkit-overflow-scrolling` in standalone mode are
+  unverified.
+- Data, names, plan prices and models are illustrative. In the real app the model list
+  must come from the account.
 
 <a id="ipad"></a>
 
 ## iPad (iOS 6)
 
-Макеты ChatGPT X для iPad 2, iPad mini и iPad 3/4 на iOS 6 (1024 × 768 pt, обе
-ориентации). Это тот же прототип — те же экраны, данные и кит, — но в iPad-оболочке
-и **без пресетов**: показаны ровно функции, которые приложение открывает сегодня.
+ChatGPT X mockups for iPad 2, iPad mini and iPad 3/4 on iOS 6 (1024 × 768 pt, both
+orientations). It is the same prototype (the same screens, data and kit) in an iPad shell
+and **without presets**: it shows exactly the features the app exposes today.
 
-- `ipad-index.html` — витрина: живой iPad (альбомная / книжная, светлое / тёмное),
-  список экранов и готовые функции по категориям; вкладка «Все экраны» — доска из
-  35 работающих кадров (`ipad.html?scene=<имя>`), каждый можно открыть и потрогать.
-- `ipad.html` — само приложение (`<html class="pad">`). На iPad: открыть в Safari →
-  «На экран „Домой“». `?scene=<имя>` открывает состояние сразу, `&dark` — тёмное
-  оформление, `&nofx` — без анимаций (снимки в фоновой вкладке).
+- `ipad-index.html`: the showcase. A live iPad (landscape / portrait, light / dark), a list
+  of screens and the ready features by category; the All screens tab is a board of 35
+  working frames (`ipad.html?scene=<name>`), each of which you can open and try.
+- `ipad.html`: the app itself (`<html class="pad">`). On iPad: open it in Safari → Add to
+  Home Screen. `?scene=<name>` opens a state directly, `&dark` selects the dark
+  appearance, `&nofx` turns off animations (screenshots in a background tab).
 
-### Набор функций
+### Feature set
 
-`tools/build_ready.py` берёт карту функций (`docs/feature-map.json`) и пишет
-`js/ready.js`: функции со статусом `done`, `partial` или `web`. Сейчас это **181**
-функция приложения (179 из них есть в прототипе) и **25** функций Codex. Скрыты 23
-функции без экрана в приложении (`api`, `open`: сканер, аудиовложения, правка
-изображений, уведомления, геолокация, покупки…) и пункты, убранные из «+» (`hidden`).
-Проверки устройства Codex в приложении больше нет (`codex.secure-setup` — `blocked`,
-вместо неё сопряжение компьютера), поэтому Codex открывается сразу со списком задач.
-`M.on()` и `C.on()` в iPad-режиме читают этот список вместо пресета. После изменения
-карты: `python3 design/uxui/tools/build_ready.py`.
+`tools/build_ready.py` reads the feature map (`docs/feature-map.json`) and writes
+`js/ready.js`: the features with status `done`, `partial` or `web`. That is currently
+**181** app features (179 of them are in the prototype) and **25** Codex features. Hidden:
+23 features without a screen in the app (`api`, `open`: scanner, audio attachments, image
+editing, notifications, location, purchases…) and the items removed from "+" (`hidden`).
+The app no longer has the Codex device check (`codex.secure-setup` is `blocked`; computer
+pairing replaces it), so Codex opens straight to the task list. In iPad mode `M.on()` and
+`C.on()` read this list instead of a preset. After changing the map:
+`python3 design/uxui/tools/build_ready.py`.
 
-### Аутентичность iPad 2012 года
+### Authenticity to the 2012 iPad
 
-Только стоковые iPad-идиомы iOS 6, перекрашено лишь то, что перекрашивалось и тогда:
+Only stock iOS 6 iPad idioms; only what was recoloured back then is recoloured:
 
-| Элемент | Как на iPad iOS 6 | В макете |
+| Element | On iPad with iOS 6 | In the mockup |
 |---|---|---|
-| Статус-бар | на iPad iOS 6 не тонируется под навбар (это iPhone-only) | всегда чёрный, слева «iPad» + Wi-Fi |
-| Углы экрана | чёрные скругления сверху | `#main` скруглён на 5 pt |
-| Каркас | `UISplitViewController`: мастер 320 pt, разделитель 1 pt; в книжной мастер выезжает поверх детали (iOS 5.1+) кнопкой в навбаре или жестом | мастер — боковое меню на тёмном льне с навбаром «Чаты ✎»; в книжной ☰ и [⋯][✎] в навбаре детали |
-| Выбор в мастере | выбранная строка остаётся подсвеченной | так же (Codex) |
-| Провал вглубь | Mail: «Ящики → Входящие» в мастере, письмо справа; уровень ниже сохраняет материал колонки | Codex: задачи проваливаются в мастер («‹ Чаты») в том же тёмном льне, что и меню: проекты — секции (как «Проекты» / «Сегодня»), в проекте сначала «ждут вас», затем выполняются и готовые; внизу вместо аккаунта — компьютер с лампой; задача — в детали |
-| Action sheet | `UIActionSheet` от кнопки — в поповере, без «Отмены» (отмена — тап мимо) | действия чата ⋯, «Ещё» под ответом, удержание строки меню |
-| Поповер | `UIPopoverController` со стоковой тёмно-синей рамкой и стрелкой к кнопке | стрелка к нажатому элементу (`K.lastTap`); без якоря — по центру, как `showInView:` |
-| Пикеры | таблица в поповере с заголовком в рамке | модель — текстовая кнопка «Авто ▾» в левом углу навбара (где её держит chatgpt.com), поповер со стрелкой к кнопке, белая таблица с нефритовой галочкой; заголовок чата однострочный, вторая строка — только для настоящего статуса (подготовка, нет сети) |
-| Активности | `UIActivityViewController` в поповере на стекле рамки | «+» и «Поделиться ссылкой» |
-| Фотоплёнка | `UIImagePickerController` с медиатекой на iPad обязан быть в поповере | «+» → «Фото» |
-| Камера, сканер, голос, просмотр фото | полноэкранные | полноэкранные |
-| Модальные экраны | `UIModalPresentationFormSheet` 540 × 620 над затемнением | аккаунт и все настройки, вход, PIN, редакторы, источники |
-| Сгруппированные таблицы | на iPad шире отступы | 44 / 32 pt в детали, 30 pt в form sheet, 9 pt в мастере |
-| Тёмное оформление | `UIBarStyleBlack`, серый лён Центра уведомлений iOS 6 | всё приложение в оттенках чёрного и тёмно-серого: бары — чёрное стекло, контент — графитовый лён (`img/linen-graphite-deep.png`), меню — светлее (`img/linen-graphite.png`), карточки, ячейки, поле ввода, кнопки и части ответа — нейтральный графит без зелёного оттенка. Зелёный — только акцент: выделение, свои пузыри, «Отпр.», «+» (тёмно-зелёное стекло), переключатели, галочки, ссылки, «Готово», выбранный сегмент, лампы. Временный чат сохраняет светлый графитовый бар. Одинаково на iPhone и iPad |
-| PIN | на iPad клавиатура кода — скруглённая панель, не полоса во всю ширину | заголовок, поля и клавиатура 390 pt — одним блоком по центру панели или form sheet |
-| Алерты, HUD, меню «Скопировать» | те же, что на iPhone | без изменений |
+| Status bar | not tinted to match the nav bar on iPad with iOS 6 (that is iPhone-only) | always black; "iPad" and Wi-Fi on the left |
+| Screen corners | black rounded corners at the top | `#main` rounded by 5 pt |
+| Frame | `UISplitViewController`: 320 pt master, 1 pt divider; in portrait the master slides over the detail (iOS 5.1+) from a nav bar button or a gesture | the master is the side menu on dark linen with a "Chats ✎" nav bar; in portrait, ☰ and [⋯][✎] in the detail nav bar |
+| Selection in the master | the selected row stays highlighted | the same (Codex) |
+| Drill-down | Mail: Mailboxes → Inbox in the master, the message on the right; the deeper level keeps the column's material | Codex: tasks drill down inside the master ("‹ Chats") in the same dark linen as the menu: projects are sections (like Projects / Today); inside a project, "waiting for you" first, then running and done; at the bottom, the computer with its light replaces the account; the task is in the detail |
+| Action sheet | `UIActionSheet` from a button, in a popover, without Cancel (tap outside to cancel) | chat actions ⋯, More under an answer, long press on a menu row |
+| Popover | `UIPopoverController` with the stock dark blue frame and an arrow to the button | arrow to the tapped element (`K.lastTap`); without an anchor, centred, like `showInView:` |
+| Pickers | a table in a popover with a title in the frame | model: an "Auto ▾" text button in the left corner of the nav bar (where chatgpt.com keeps it), a popover with an arrow to the button, a white table with a jade checkmark; the chat title is one line, with a second line only for a real status (preparing, offline) |
+| Activities | `UIActivityViewController` in a popover on the frame glass | "+" and Share link |
+| Camera roll | on iPad, `UIImagePickerController` with the photo library must be in a popover | "+" → Photo |
+| Camera, scanner, voice, photo viewer | full screen | full screen |
+| Modal screens | `UIModalPresentationFormSheet` 540 × 620 over a dimmed background | account and all settings, sign-in, PIN, editors, sources |
+| Grouped tables | wider margins on iPad | 44 / 32 pt in the detail, 30 pt in a form sheet, 9 pt in the master |
+| Dark appearance | `UIBarStyleBlack`, the grey linen of the iOS 6 Notification Center | the whole app in shades of black and dark grey: bars are black glass, content is graphite linen (`img/linen-graphite-deep.png`), the menu is lighter (`img/linen-graphite.png`); cards, cells, composer, buttons and answer parts are neutral graphite with no green tint. Green is only the accent: selection, your own bubbles, Send, "+" (dark green glass), switches, checkmarks, links, Done, the selected segment, status lights. Temporary chat keeps a light graphite bar. The same on iPhone and iPad |
+| PIN | on iPad the passcode keypad is a rounded panel, not a full-width strip | title, fields and the 390 pt keypad as one block, centred in the panel or form sheet |
+| Alerts, HUD, Copy menu | the same as on iPhone | unchanged |
 
-Знак и иконка — текущие из кита (`ios/ui/Resources` → `img/pad/`): вдавленный знак в
-льне пустого чата, белый тиснёный на приветствии. Тексты про устройство говорят «iPad»
-(`K.dev`). Чат читается колонкой до ~700 pt, тело ответа 17/24 pt; поле ввода — во всю
-ширину детали, как в «Сообщениях» на iPad.
+The mark and icon are the current ones from the kit (`ios/ui/Resources` → `img/pad/`): a
+debossed mark in the linen of an empty chat, a white embossed one on the welcome screen.
+Text about the device says "iPad" (`K.dev`). The chat reads as a column up to ~700 pt,
+with a 17/24 pt answer body; the composer spans the full width of the detail, as in
+Messages on iPad.
 
-### Код
+### Code
 
-| Файл | Что делает |
+| File | What it does |
 |---|---|
-| `ipad.html`, `css/pad.css` | страница и iPad-слой стилей поверх `kit.css`/`app.css` |
-| `js/kit.js` | `K.pad`, `K.dev`, `K.lastTap`; `K.popover`, `K.popSheet`, `K.popGrid`; `K.present` — form sheet или навигация в поповере (`opts.popover`), `opts.full` для полноэкранных; `s.left2` / `s.right2` — вторые бар-баттоны, `spec.html` |
-| `js/s-codex.js` | `S.codexSide()` — список Codex для мастер-колонки iPad в материале меню; на iPhone и в обычном экране Codex задачи тоже сгруппированы по проектам |
-| `js/app.js` | iPad-оболочка: мастер `K.Nav` с меню, `S.showDetail`, Codex в мастере, ориентация (`land`/`port`) |
-| `js/pad-scenes.js` | сцены для доски и витрины: только нажатия, которые сделал бы человек |
-| `js/ready.js`, `tools/build_ready.py` | набор готовых функций из `docs/feature-map.json` |
+| `ipad.html`, `css/pad.css` | the page and the iPad style layer on top of `kit.css`/`app.css` |
+| `js/kit.js` | `K.pad`, `K.dev`, `K.lastTap`; `K.popover`, `K.popSheet`, `K.popGrid`; `K.present`: a form sheet or navigation in a popover (`opts.popover`), `opts.full` for full-screen; `s.left2` / `s.right2`: second bar buttons, `spec.html` |
+| `js/s-codex.js` | `S.codexSide()`: the Codex list for the iPad master column, in the menu material; on iPhone and in the regular Codex screen, tasks are also grouped by project |
+| `js/app.js` | iPad shell: master `K.Nav` with the menu, `S.showDetail`, Codex in the master, orientation (`land`/`port`) |
+| `js/pad-scenes.js` | scenes for the board and the showcase: only taps a person would make |
+| `js/ready.js`, `tools/build_ready.py` | the set of ready features from `docs/feature-map.json` |
 
-iPad-ветки срабатывают только при `class="pad"`. Общими для iPhone и iPad стали:
-текущий знак, «iPad»/«iPhone» в текстах (`K.dev`), графитовая тёмная тема с зелёным
-акцентом и задачи Codex, сгруппированные по проектам.
+iPad branches run only with `class="pad"`. Now shared by iPhone and iPad: the current
+mark, "iPad"/"iPhone" in text (`K.dev`), the graphite dark theme with a green accent, and
+Codex tasks grouped by project.
 
-### Что проверено и что нет
+### What has and has not been checked
 
-- Все 35 сцен в обеих ориентациях открыты в Zen (Firefox) в iPad-размерах: ошибок нет,
-  поповеры, form sheet, мастер и деталь на местах; светлое и тёмное оформление.
-- На настоящем iPad с iOS 6 **не запускалось**: MobileSafari 6, жесты, клавиатура
-  (в альбомной form sheet поднимается над ней) и производительность не проверены.
-- Это макеты, а не нативный код: в ките (`ios/ui`, `CGX*`) iPad-компонентов пока нет. Для
-  нативной версии понадобятся `UISplitViewController`, `UIPopoverController`
-  (стоковая рамка, без `popoverBackgroundViewClass`), form sheet и iPad-раскладки
-  `CGXComposerView`, `CGXDrawerController`, `CGXAnswerCardView`; данные остаются те же.
-
+- All 35 scenes in both orientations were opened in Zen (Firefox) at iPad sizes: no
+  errors; popovers, form sheet, master and detail in place; light and dark appearance.
+- **Not run** on a real iPad with iOS 6: MobileSafari 6, gestures, the keyboard (in
+  landscape the form sheet rises above it) and performance are unverified.
+- These are mockups, not native code: the kit (`ios/ui`, `CGX*`) has no iPad components
+  yet. A native version will need `UISplitViewController`, `UIPopoverController` (stock
+  frame, no `popoverBackgroundViewClass`), form sheet and iPad layouts of
+  `CGXComposerView`, `CGXDrawerController`, `CGXAnswerCardView`; the data stays the same.

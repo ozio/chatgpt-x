@@ -6678,7 +6678,7 @@
   "featureMap": [
     {
       "featureId": "chat.new",
-      "title": "Новый личный чат",
+      "title": "New chat",
       "usefulness": 10,
       "operations": [
         "messages.newDraft",
@@ -6688,7 +6688,7 @@
     },
     {
       "featureId": "chat.history",
-      "title": "Список и открытие истории",
+      "title": "Chat history",
       "usefulness": 10,
       "operations": [
         "history.list",
@@ -6698,7 +6698,7 @@
     },
     {
       "featureId": "chat.temporary",
-      "title": "Временный чат",
+      "title": "Temporary chat",
       "usefulness": 8,
       "operations": [
         "messages.newDraft",
@@ -6708,7 +6708,7 @@
     },
     {
       "featureId": "chat.edit_message",
-      "title": "Редактирование отправленного сообщения",
+      "title": "Edit a sent message",
       "usefulness": 8,
       "operations": [
         "messages.edit"
@@ -6717,7 +6717,7 @@
     },
     {
       "featureId": "chat.retry",
-      "title": "Повтор неудачного запроса",
+      "title": "Retry a failed request",
       "usefulness": 9,
       "operations": [
         "messages.retry",
@@ -6727,7 +6727,7 @@
     },
     {
       "featureId": "chat.copy_text",
-      "title": "Копирование ответа",
+      "title": "Copy a response",
       "usefulness": 9,
       "operations": [
         "content.copy"
@@ -6736,7 +6736,7 @@
     },
     {
       "featureId": "chat.select_text",
-      "title": "Выделение фрагмента ответа",
+      "title": "Select part of a response",
       "usefulness": 9,
       "operations": [
         "content.select"
@@ -6745,7 +6745,7 @@
     },
     {
       "featureId": "chat.stream",
-      "title": "Получение ответа по мере генерации",
+      "title": "Live response streaming",
       "usefulness": 10,
       "operations": [
         "messages.send",
@@ -6756,7 +6756,7 @@
     },
     {
       "featureId": "chat.stop",
-      "title": "Остановка генерации",
+      "title": "Stop generating",
       "usefulness": 9,
       "operations": [
         "messages.stop",
@@ -6766,7 +6766,7 @@
     },
     {
       "featureId": "chat.rich_text",
-      "title": "Форматированный текст ответа",
+      "title": "Formatted response text",
       "usefulness": 9,
       "operations": [
         "content.present"
@@ -6775,7 +6775,7 @@
     },
     {
       "featureId": "chat.sources",
-      "title": "Источники и цитаты ответа",
+      "title": "Response sources and citations",
       "usefulness": 8,
       "operations": [
         "content.sources"
@@ -6784,7 +6784,7 @@
     },
     {
       "featureId": "chat.regenerate",
-      "title": "Новый вариант ответа",
+      "title": "Regenerate a response",
       "usefulness": 8,
       "operations": [
         "messages.regenerate"
@@ -6793,7 +6793,7 @@
     },
     {
       "featureId": "compose.send",
-      "title": "Отправка текстового сообщения",
+      "title": "Send a text message",
       "usefulness": 10,
       "operations": [
         "messages.send"
@@ -6802,7 +6802,7 @@
     },
     {
       "featureId": "tools.model_picker",
-      "title": "Выбор модели и режима",
+      "title": "Choose a model and mode",
       "usefulness": 8,
       "operations": [
         "models.list",
@@ -6812,7 +6812,7 @@
     },
     {
       "featureId": "tools.reasoning_status",
-      "title": "Ход работы модели",
+      "title": "Model progress",
       "usefulness": 8,
       "operations": [
         "generation.status"
@@ -6821,7 +6821,7 @@
     },
     {
       "featureId": "tools.translate",
-      "title": "Текстовый перевод",
+      "title": "Text translation",
       "usefulness": 8,
       "operations": [
         "translation.translate"
@@ -6830,7 +6830,7 @@
     },
     {
       "featureId": "search.history",
-      "title": "Поиск по истории чатов",
+      "title": "Search chat history",
       "usefulness": 8,
       "operations": [
         "history.search",
@@ -6840,7 +6840,7 @@
     },
     {
       "featureId": "search.web",
-      "title": "Поиск в интернете",
+      "title": "Web search",
       "usefulness": 8,
       "operations": [
         "search.web",
@@ -6850,7 +6850,7 @@
     },
     {
       "featureId": "voice.conversation",
-      "title": "Разговор голосом",
+      "title": "Voice conversation",
       "usefulness": 8,
       "operations": [
         "voice.start",
@@ -6860,7 +6860,7 @@
     },
     {
       "featureId": "voice.interrupt",
-      "title": "Перебить голосовой ответ",
+      "title": "Interrupt a voice response",
       "usefulness": 8,
       "operations": [
         "voice.interrupt"
@@ -6869,7 +6869,7 @@
     },
     {
       "featureId": "voice.mute",
-      "title": "Управление микрофоном и звуком",
+      "title": "Microphone and sound controls",
       "usefulness": 8,
       "operations": [
         "voice.mute"
@@ -6878,7 +6878,7 @@
     },
     {
       "featureId": "voice.end",
-      "title": "Завершение звонка",
+      "title": "End a call",
       "usefulness": 8,
       "operations": [
         "voice.end"
@@ -6887,7 +6887,7 @@
     },
     {
       "featureId": "voice.resume",
-      "title": "Возобновление голосового разговора",
+      "title": "Resume a voice conversation",
       "usefulness": 8,
       "operations": [
         "voice.resume"
@@ -6896,7 +6896,7 @@
     },
     {
       "featureId": "voice.connection_recovery",
-      "title": "Состояния голосового соединения",
+      "title": "Voice connection states",
       "usefulness": 8,
       "operations": [
         "voice.state",
@@ -6906,7 +6906,7 @@
     },
     {
       "featureId": "audio.dictation",
-      "title": "Диктовка в текст сообщения",
+      "title": "Dictate a message",
       "usefulness": 9,
       "operations": [
         "dictation.start",
@@ -6917,7 +6917,7 @@
     },
     {
       "featureId": "audio.dictation_cancel",
-      "title": "Остановка и отмена диктовки",
+      "title": "Stop or cancel dictation",
       "usefulness": 8,
       "operations": [
         "dictation.stop",
@@ -6927,7 +6927,7 @@
     },
     {
       "featureId": "audio.dictation_retry",
-      "title": "Сбой и повтор расшифровки",
+      "title": "Transcription failure and retry",
       "usefulness": 8,
       "operations": [
         "dictation.retry"
@@ -6936,7 +6936,7 @@
     },
     {
       "featureId": "media.camera_photo",
-      "title": "Снимок для сообщения",
+      "title": "Take a photo for a message",
       "usefulness": 8,
       "operations": [
         "assets.acquire",
@@ -6946,7 +6946,7 @@
     },
     {
       "featureId": "media.photo_picker",
-      "title": "Фото из медиатеки",
+      "title": "Photos from the library",
       "usefulness": 8,
       "operations": [
         "assets.acquire",
@@ -6956,7 +6956,7 @@
     },
     {
       "featureId": "media.file_upload",
-      "title": "Загрузка файлов",
+      "title": "Upload files",
       "usefulness": 8,
       "operations": [
         "assets.acquire",
@@ -6966,7 +6966,7 @@
     },
     {
       "featureId": "media.attachment_remove_replace",
-      "title": "Удалить или заменить вложение",
+      "title": "Remove or replace an attachment",
       "usefulness": 8,
       "operations": [
         "assets.detach",
@@ -6977,7 +6977,7 @@
     },
     {
       "featureId": "media.attachment_constraints",
-      "title": "Лимиты и ограничения вложений",
+      "title": "Attachment limits",
       "usefulness": 8,
       "operations": [
         "assets.limits"
@@ -6986,7 +6986,7 @@
     },
     {
       "featureId": "media.file_expiry",
-      "title": "Недоступный или истёкший файл",
+      "title": "Unavailable or expired file",
       "usefulness": 8,
       "operations": [
         "assets.status"
@@ -6995,7 +6995,7 @@
     },
     {
       "featureId": "media.download_file",
-      "title": "Скачивание результата",
+      "title": "Download a result",
       "usefulness": 8,
       "operations": [
         "assets.download"
@@ -7004,7 +7004,7 @@
     },
     {
       "featureId": "accessibility.voiceover_messages",
-      "title": "Доступность текста и ссылок ответа",
+      "title": "Accessible response text and links",
       "usefulness": 9,
       "operations": [
         "content.accessibility"
@@ -7013,7 +7013,7 @@
     },
     {
       "featureId": "accessibility.controls",
-      "title": "Доступные действия медиа и рисунков",
+      "title": "Accessible media and drawing actions",
       "usefulness": 9,
       "operations": [
         "content.accessibility"
@@ -7022,7 +7022,7 @@
     },
     {
       "featureId": "accessibility.large_text",
-      "title": "Адаптация к крупному тексту",
+      "title": "Large text support",
       "usefulness": 8,
       "operations": [
         "content.scale"
@@ -7031,7 +7031,7 @@
     },
     {
       "featureId": "account.login.email_password",
-      "title": "Вход по email и паролю",
+      "title": "Sign in with email and password",
       "usefulness": 8,
       "operations": [
         "auth.begin",
@@ -7041,7 +7041,7 @@
     },
     {
       "featureId": "account.login.google",
-      "title": "Вход через Google",
+      "title": "Sign in with Google",
       "usefulness": 8,
       "operations": [
         "auth.begin",
@@ -7051,7 +7051,7 @@
     },
     {
       "featureId": "account.mfa.authenticator",
-      "title": "MFA кодом приложения-аутентификатора",
+      "title": "Authenticator app code",
       "usefulness": 8,
       "operations": [
         "auth.begin",
@@ -7061,7 +7061,7 @@
     },
     {
       "featureId": "account.login.cancel_retry",
-      "title": "Отмена и повтор входа",
+      "title": "Cancel and retry sign-in",
       "usefulness": 8,
       "operations": [
         "auth.begin",
@@ -7072,7 +7072,7 @@
     },
     {
       "featureId": "account.logout",
-      "title": "Выход из текущего аккаунта",
+      "title": "Sign out",
       "usefulness": 9,
       "operations": [
         "auth.logout"
@@ -7081,7 +7081,7 @@
     },
     {
       "featureId": "account.session.restore",
-      "title": "Восстановление сессии после запуска",
+      "title": "Restore session at launch",
       "usefulness": 10,
       "operations": [
         "auth.restore"
@@ -7090,7 +7090,7 @@
     },
     {
       "featureId": "account.session.renew",
-      "title": "Обновление credentials",
+      "title": "Renew credentials",
       "usefulness": 10,
       "operations": [
         "auth.renew"

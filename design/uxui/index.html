@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<title>ChatGPT X — прототип iOS 6</title>
+<title>ChatGPT X — iOS 6 prototype</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="img/icon-58.png">
 <style>
@@ -67,36 +67,36 @@
 <body>
 <header>
   <img src="img/icon-114.png" alt="">
-  <h1>ChatGPT X<small>ChatGPT для iPhone 5 / iOS 6 · прототип UI/UX · HTML/CSS/ES5 для MobileSafari 6</small></h1>
+  <h1>ChatGPT X<small>ChatGPT for iPhone 5 / iOS 6 · UI/UX prototype · HTML/CSS/ES5 for MobileSafari 6</small></h1>
   <nav>
     <div class="seg" id="phoneSeg"><button data-v="iphone4">iPhone 4/4S · 480</button><button data-v="iphone5" class="on">iPhone 5 · 568</button></div>
-    <a href="map.html">Карта функций</a>
+    <a href="map.html">Feature map</a>
   </nav>
 </header>
 <aside class="l">
-  <h2>Набор функций</h2>
+  <h2>Feature preset</h2>
   <div class="presets" id="presets"></div>
-  <h2>Codex · набор</h2>
+  <h2>Codex preset</h2>
   <div class="presets" id="cxpresets"></div>
-  <h2 id="newHead">Что входит в набор</h2>
+  <h2 id="newHead">What the preset includes</h2>
   <div class="newlist" id="newlist"></div>
 </aside>
 <main id="deviceHost"></main>
 <aside class="r">
-  <div class="logo-big"><img src="img/icon-512.png" alt=""><p style="margin:0">Иконка: тёмная глянцевая плитка iOS 6, «пузырь» разговора и зелёная «искра» — разговор, который снова оживает на старом iPhone. Оригинальный знак, без чужих логотипов.</p></div>
-  <h2>Быстрые переходы</h2>
-  <button class="btn" data-cmd="drawer">Открыть боковое меню</button>
-  <button class="btn" data-cmd="account">Аккаунт и настройки</button>
-  <button class="btn" data-cmd="voice" data-need="voice.conversation">Голосовой режим</button>
-  <button class="btn" data-cmd="shared" data-need="chat.shared_view">Открыть ссылку на общий чат</button>
-  <button class="btn" data-cmd="codex">Открыть Codex</button>
-  <button class="btn" data-cmd="signout">Начать с экрана входа</button>
-  <button class="btn" data-cmd="relaunch">Перезапуск (восстановление сессии)</button>
-  <h2>Сценарии</h2>
+  <div class="logo-big"><img src="img/icon-512.png" alt=""><p style="margin:0">Icon: a dark glossy iOS 6 tile, a speech “bubble” and a green “spark”: a conversation coming back to life on an old iPhone. An original mark, with no third-party logos.</p></div>
+  <h2>Shortcuts</h2>
+  <button class="btn" data-cmd="drawer">Open the side menu</button>
+  <button class="btn" data-cmd="account">Account and settings</button>
+  <button class="btn" data-cmd="voice" data-need="voice.conversation">Voice mode</button>
+  <button class="btn" data-cmd="shared" data-need="chat.shared_view">Open a shared chat link</button>
+  <button class="btn" data-cmd="codex">Open Codex</button>
+  <button class="btn" data-cmd="signout">Start from the sign-in screen</button>
+  <button class="btn" data-cmd="relaunch">Relaunch (session restore)</button>
+  <h2>Scenarios</h2>
   <div id="flags"></div>
-  <h2>Как смотреть</h2>
-  <p>Кликайте как тапаете. Удерживайте палец (кнопку мыши) на ответе, своём сообщении или чате в меню — откроется меню действий. Свайп влево по чату в меню — «Удалить».</p>
-  <p>На iPhone: <code>python3 tools/serve.py</code>, открыть <code>/iphone.html?preset=media</code> в Safari → «На экран „Домой“». Тройной тап по статус-бару — наборы функций и сценарии.</p>
+  <h2>How to use</h2>
+  <p>Click where you would tap. Hold the mouse button on an answer, your own message or a chat in the menu to open its actions menu. Swipe left on a chat in the menu to reveal Delete.</p>
+  <p>On iPhone: run <code>python3 tools/serve.py</code>, open <code>/iphone.html?preset=media</code> in Safari → Add to Home Screen. A triple tap on the status bar opens feature presets and scenarios.</p>
 </aside>
 <script src="js/features.js"></script>
 <script src="js/codex-features.js"></script>
@@ -113,7 +113,7 @@
     var info = P.chat.list[id], n = F.filter(inPreset('chat', id)).length;
     var b = document.createElement('button');
     b.className = 'preset'; b.dataset.p = id;
-    b.innerHTML = '<b>' + info.title + '</b><small>' + info.sub + ' · ' + n + ' из ' + F.length + '</small>';
+    b.innerHTML = '<b>' + info.title + '</b><small>' + info.sub + ' · ' + n + ' of ' + F.length + '</small>';
     b.onclick = function () { state.preset = id; state.cxView = false; localStorage.setItem('rc-preset', id); render(); };
     presetsEl.appendChild(b);
   });
@@ -122,7 +122,7 @@
     var info = P.codex.list[id], n = CX.list.filter(inPreset('codex', id)).length;
     var b = document.createElement('button');
     b.className = 'preset'; b.dataset.p = id;
-    b.innerHTML = '<b>' + info.title + '</b><small>' + info.sub + (n ? ' · ' + n + ' из ' + CX.list.length : '') + '</small>';
+    b.innerHTML = '<b>' + info.title + '</b><small>' + info.sub + (n ? ' · ' + n + ' of ' + CX.list.length : '') + '</small>';
     b.onclick = function () { state.codex = id; state.cxView = id !== 'off'; localStorage.setItem('rc-codex-preset', id); send({ type: 'codex', value: id }); marks(); newList(); };
     cxEl.appendChild(b);
   });
@@ -136,7 +136,7 @@
   }
   function head(kind, id, d) {
     var t = P[kind].list[id].title;
-    return d.prev ? '«' + t + '» по сравнению с «' + P[kind].list[d.prev].title + '» · +' + d.add.length + (d.drop.length ? ' −' + d.drop.length : '') : '«' + t + '» · ' + d.add.length;
+    return d.prev ? '“' + t + '” compared with “' + P[kind].list[d.prev].title + '” · +' + d.add.length + (d.drop.length ? ' −' + d.drop.length : '') : '“' + t + '” · ' + d.add.length;
   }
   function row(f, where, tail, gone) { return '<div class="f' + (gone ? ' gone' : '') + '"><b>' + (gone ? '− ' : '') + f.t + '</b><span class="scr">' + where + '</span><span>' + f.p + '</span><code>' + f.id + ' · ' + tail + '</code></div>'; }
   function newList() {
@@ -156,15 +156,15 @@
     var cxb = document.querySelector('[data-cmd="codex"]'); if (cxb) cxb.disabled = state.codex === 'off';
   }
   var FLAGS = [
-    ['offline', 'Нет сети', 'Сообщения не уходят; черновик сохраняется'],
-    ['slowPrep', 'Долгая подготовка отправки', 'Холодный старт: отправка ждёт готовности, не дублируется'],
-    ['uncertain', 'Отправка не подтвердится', 'Следующее сообщение — «?»: проверить, а не переслать'],
-    ['cutoff', 'Ответ оборвётся', 'Следующий ответ прервётся на середине'],
-    ['renewFail', 'Сессия не обновится', 'При запуске — жёлтая плашка «Войти»'],
-    ['uploadLimit', 'Лимит загрузок', 'Вложения отклоняются с понятной причиной'],
-    ['dictationFail', 'Сбой распознавания', 'Первая диктовка не распознается'],
-    ['voiceNet', 'Плохая связь в голосе', 'Голосовой экран показывает переподключение'],
-    ['codexDrop', 'Codex: обрыв связи', 'В выполняющейся задаче связь пропадёт и восстановится с догрузкой событий']
+    ['offline', 'Offline', 'Messages are not sent; the draft is kept'],
+    ['slowPrep', 'Slow send preparation', 'Cold start: sending waits until ready and is not duplicated'],
+    ['uncertain', 'Send is not confirmed', 'The next message gets “?”: check it rather than resend it'],
+    ['cutoff', 'Answer cuts off', 'The next answer stops halfway'],
+    ['renewFail', 'Session renewal fails', 'At launch, a yellow Sign in banner'],
+    ['uploadLimit', 'Upload limit', 'Attachments are rejected with a clear reason'],
+    ['dictationFail', 'Recognition failure', 'The first dictation is not recognized'],
+    ['voiceNet', 'Poor connection in voice', 'The voice screen shows reconnecting'],
+    ['codexDrop', 'Codex: connection drops', 'In a running task the connection drops, then recovers and loads the missed events']
   ];
   var scenario = {};
   try { scenario = JSON.parse(localStorage.getItem('rc-scn') || '{}'); } catch (e) {}
@@ -202,7 +202,7 @@
   }
   function render() {
     var h = state.phone === 'iphone5' ? 568 : 480;
-    host.innerHTML = '<div class="device phone' + (h === 480 ? ' p4' : '') + '"><span class="cam"></span><span class="speaker"></span><iframe class="screen" width="320" height="' + h + '" src="' + deviceURL() + '"></iframe><span class="home"></span><div class="label">' + (h === 568 ? 'iPhone 5 · 320 × 568 pt' : 'iPhone 4/4S · 320 × 480 pt') + ' · <span class="preset-title"></span> · <a target="_blank">открыть отдельно</a></div></div>';
+    host.innerHTML = '<div class="device phone' + (h === 480 ? ' p4' : '') + '"><span class="cam"></span><span class="speaker"></span><iframe class="screen" width="320" height="' + h + '" src="' + deviceURL() + '"></iframe><span class="home"></span><div class="label">' + (h === 568 ? 'iPhone 5 · 320 × 568 pt' : 'iPhone 4/4S · 320 × 480 pt') + ' · <span class="preset-title"></span> · <a target="_blank">open in a new tab</a></div></div>';
     marks(); newList();
     fit();
   }

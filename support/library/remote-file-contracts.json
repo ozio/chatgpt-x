@@ -344,7 +344,7 @@
   "featureMap": [
     {
       "featureId": "library.browse",
-      "title": "Library: обзор файлов и материалов",
+      "title": "Browse Library files",
       "usefulness": 7,
       "operations": [
         "library.list",
@@ -353,7 +353,7 @@
     },
     {
       "featureId": "library.search",
-      "title": "Поиск по библиотеке",
+      "title": "Search the library",
       "usefulness": 7,
       "operations": [
         "library.search"
@@ -361,7 +361,7 @@
     },
     {
       "featureId": "library.attach",
-      "title": "Добавление материалов в запрос",
+      "title": "Add materials to a prompt",
       "usefulness": 7,
       "operations": [
         "library.attach",
@@ -370,7 +370,7 @@
     },
     {
       "featureId": "library.conversation_files",
-      "title": "Файлы конкретного разговора",
+      "title": "Files in a conversation",
       "usefulness": 7,
       "operations": [
         "library.conversationFiles"

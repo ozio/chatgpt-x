@@ -1073,7 +1073,7 @@
   "featureMap": [
     {
       "featureId": "projects.source_links",
-      "title": "Подключённые источники проекта",
+      "title": "Linked project sources",
       "usefulness": 5,
       "operations": [
         "projects.sources.list",
@@ -1083,7 +1083,7 @@
     },
     {
       "featureId": "projects.text_source",
-      "title": "Создание текстового источника",
+      "title": "Create a text source",
       "usefulness": 5,
       "operations": [
         "projects.textSource.create"
@@ -1091,7 +1091,7 @@
     },
     {
       "featureId": "library.note",
-      "title": "Создание и редактирование заметки",
+      "title": "Create and edit a note",
       "usefulness": 5,
       "operations": [
         "library.note.create",
@@ -1103,7 +1103,7 @@
     },
     {
       "featureId": "library.versions",
-      "title": "История версий материала",
+      "title": "Version history",
       "usefulness": 5,
       "operations": [
         "library.versions.list",
@@ -1112,7 +1112,7 @@
     },
     {
       "featureId": "library.share",
-      "title": "Доступ к материалам библиотеки",
+      "title": "Share library materials",
       "usefulness": 5,
       "operations": [
         "library.sharing.get",

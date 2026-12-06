@@ -798,7 +798,7 @@
     if (h && h.online && h.type !== 'ssh') b.push({ title: 'Отключиться', red: true, action: function () { h.online = false; C.changed(); } });
     K.sheet({ title: 'Codex', buttons: b });
   }
-  /* bottom toolbar: [glyph] · «Обновлено в 12:04» · [⋯] */
+  /* bottom toolbar: [glyph] · "Updated at 12:04" · [⋯] */
   function bottomBar(s, glyph, action, status) {
     var tb = K.h('div', 'toolbar bottom cx-tb');
     var l = K.bbtn({ icon: K.barGlyph(glyph), action: action }), r = K.bbtn({ icon: K.barGlyph('more'), action: function () { moreSheet(s); } });
@@ -815,7 +815,7 @@
     if (o.secondary) { var q = K.h('div', 'button', K.esc(o.secondary[0])); K.tap(q, o.secondary[1]); e.appendChild(q); }
     return e;
   }
-  /* «нет компьютера» / «не подключён»: the same states the app shows */
+  /* "no computer" / "not connected": the same states the app shows */
   function blocked(cb) {
     var h = C.host(), e = C.env();
     if (!h && !e) return emptyState({ glyph: 'devices', title: 'Подключите компьютер', message: 'Codex работает на вашем Mac или PC либо в облачном окружении. ' + K.dev + ' следит за задачами, отвечает Codex и запускает новые.', primary: ['Подключить компьютер', function () { S.codexAddComputer(); }], secondary: ['Компьютер или облако', function () { S.codexWhere(); }] });

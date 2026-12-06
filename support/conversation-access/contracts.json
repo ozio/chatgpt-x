@@ -893,7 +893,7 @@
   "featureMap": [
     {
       "featureId": "chat.branch",
-      "title": "Ветвление разговора",
+      "title": "Branch a conversation",
       "usefulness": 6,
       "operations": [
         "conversations.branch"
@@ -901,7 +901,7 @@
     },
     {
       "featureId": "chat.report",
-      "title": "Жалоба на разговор",
+      "title": "Report a conversation",
       "usefulness": 6,
       "operations": [
         "conversations.reportReasons",
@@ -910,7 +910,7 @@
     },
     {
       "featureId": "chat.lock",
-      "title": "Скрытие и блокировка разговора",
+      "title": "Lock a conversation",
       "usefulness": 6,
       "operations": [
         "locked.conversations.lock",
@@ -919,7 +919,7 @@
     },
     {
       "featureId": "chat.locked_list",
-      "title": "Доступ к защищённым разговорам",
+      "title": "Open locked conversations",
       "usefulness": 6,
       "operations": [
         "locked.pin.verify",
@@ -930,7 +930,7 @@
     },
     {
       "featureId": "chat.unlock",
-      "title": "Снятие блокировки с разговора",
+      "title": "Unlock a conversation",
       "usefulness": 6,
       "operations": [
         "locked.conversations.unlock",
@@ -939,7 +939,7 @@
     },
     {
       "featureId": "chat.locked_memory",
-      "title": "Отделение заблокированного чата от памяти",
+      "title": "Locked chats and memory",
       "usefulness": 6,
       "operations": [
         "locked.memory"
@@ -947,7 +947,7 @@
     },
     {
       "featureId": "privacy.locked_pin_create",
-      "title": "Account PIN для закрытых чатов",
+      "title": "Account PIN for locked chats",
       "usefulness": 6,
       "operations": [
         "locked.status",
@@ -956,7 +956,7 @@
     },
     {
       "featureId": "privacy.locked_pin_change",
-      "title": "Смена Account PIN",
+      "title": "Change Account PIN",
       "usefulness": 6,
       "operations": [
         "locked.status",
@@ -965,7 +965,7 @@
     },
     {
       "featureId": "privacy.locked_pin_reset",
-      "title": "Сброс PIN с удалением закрытых чатов",
+      "title": "Reset PIN and delete locked chats",
       "usefulness": 6,
       "operations": [
         "locked.pin.resetChallenge",
@@ -976,7 +976,7 @@
     },
     {
       "featureId": "privacy.locked_retry_limits",
-      "title": "Блокировка доступа после ошибок PIN",
+      "title": "Lockout after PIN errors",
       "usefulness": 6,
       "operations": [
         "locked.status",

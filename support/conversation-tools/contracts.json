@@ -1388,7 +1388,7 @@
   "featureMap": [
     {
       "featureId": "chat.continue",
-      "title": "Продолжение незаконченного ответа",
+      "title": "Continue an unfinished response",
       "usefulness": 7,
       "operations": [
         "chat.continue"
@@ -1396,7 +1396,7 @@
     },
     {
       "featureId": "chat.shared_link_delete",
-      "title": "Удаление опубликованной ссылки",
+      "title": "Delete a shared link",
       "usefulness": 7,
       "operations": [
         "chat.sharedLink.delete"
@@ -1404,7 +1404,7 @@
     },
     {
       "featureId": "compose.clarifications",
-      "title": "Ответы на уточняющие вопросы",
+      "title": "Answer clarifying questions",
       "usefulness": 7,
       "operations": [
         "compose.clarifications.get",
@@ -1413,7 +1413,7 @@
     },
     {
       "featureId": "tools.deep_research",
-      "title": "Глубокое исследование",
+      "title": "Deep research",
       "usefulness": 7,
       "operations": [
         "tools.deepResearch",
@@ -1423,7 +1423,7 @@
     },
     {
       "featureId": "tools.data_analysis",
-      "title": "Анализ данных и вычисления",
+      "title": "Data analysis and calculations",
       "usefulness": 7,
       "operations": [
         "tools.dataAnalysis",
@@ -1432,7 +1432,7 @@
     },
     {
       "featureId": "tools.study",
-      "title": "Режим обучения",
+      "title": "Study mode",
       "usefulness": 7,
       "operations": [
         "tools.study"
@@ -1440,7 +1440,7 @@
     },
     {
       "featureId": "tools.action_approval",
-      "title": "Подтверждение внешних действий",
+      "title": "Approve external actions",
       "usefulness": 7,
       "operations": [
         "tools.actionApproval.get",
@@ -1449,7 +1449,7 @@
     },
     {
       "featureId": "images.create",
-      "title": "Создание изображения",
+      "title": "Create an image",
       "usefulness": 7,
       "operations": [
         "images.create"

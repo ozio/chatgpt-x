@@ -1083,7 +1083,7 @@
   "featureMap": [
     {
       "featureId": "account.security.mfa_sms",
-      "title": "Добавление SMS MFA и резервного телефона",
+      "title": "Add SMS MFA and backup phone",
       "usefulness": 5,
       "operations": [
         "security.sms.get",
@@ -1092,7 +1092,7 @@
     },
     {
       "featureId": "account.security.advanced",
-      "title": "Расширенная защита аккаунта",
+      "title": "Advanced account protection",
       "usefulness": 5,
       "operations": [
         "security.advanced.get",
@@ -1101,7 +1101,7 @@
     },
     {
       "featureId": "account.security.history",
-      "title": "Журнал действий безопасности",
+      "title": "Security activity log",
       "usefulness": 5,
       "operations": [
         "security.history.list"
@@ -1109,7 +1109,7 @@
     },
     {
       "featureId": "account.security.recommendations",
-      "title": "Рекомендации по защите",
+      "title": "Security recommendations",
       "usefulness": 5,
       "operations": [
         "security.recommendations.get"
@@ -1117,7 +1117,7 @@
     },
     {
       "featureId": "workspace.select",
-      "title": "Выбор рабочего пространства",
+      "title": "Choose a workspace",
       "usefulness": 5,
       "operations": [
         "workspaces.list",
@@ -1126,7 +1126,7 @@
     },
     {
       "featureId": "workspace.personal_create",
-      "title": "Создание личного workspace",
+      "title": "Create a personal workspace",
       "usefulness": 5,
       "operations": [
         "workspaces.createPersonal",
@@ -1135,7 +1135,7 @@
     },
     {
       "featureId": "privacy.ads_personalization",
-      "title": "Персонализация рекламы",
+      "title": "Ad personalization",
       "usefulness": 5,
       "operations": [
         "ads.settings.get",
@@ -1145,7 +1145,7 @@
     },
     {
       "featureId": "privacy.ads_history",
-      "title": "История и темы рекламы",
+      "title": "Ad history and topics",
       "usefulness": 5,
       "operations": [
         "ads.history.list",
@@ -1154,7 +1154,7 @@
     },
     {
       "featureId": "privacy.ads_delete",
-      "title": "Удаление рекламных данных",
+      "title": "Delete ad data",
       "usefulness": 5,
       "operations": [
         "ads.data.delete",

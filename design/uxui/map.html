@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<title>ChatGPT X — карта функций и наборов</title>
+<title>ChatGPT X — feature and preset map</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="img/icon-58.png">
 <style>
@@ -32,7 +32,7 @@
 </style>
 </head>
 <body>
-<header><img src="img/icon-114.png" alt=""><h1>Карта функций ChatGPT X<small>Что из ChatGPT 1.2026.300 реализуемо на iPhone 5 / iOS 6, в каких наборах прототипа и где это в интерфейсе</small></h1><a href="index.html">← Прототип</a></header>
+<header><img src="img/icon-114.png" alt=""><h1>ChatGPT X feature map<small>What from ChatGPT 1.2026.300 can be built on iPhone 5 / iOS 6, which prototype presets include it, and where it is in the interface</small></h1><a href="index.html">← Prototype</a></header>
 <main>
   <p class="lead" id="lead"></p>
   <div class="filters" id="filters"></div>
@@ -44,34 +44,34 @@
   var D = window.FEATURES, F = D.included, X = D.excluded, scr = D.screens, P = window.PRESETS, sel = 0, q = '';
   var ORDER = P.chat.order, LAST = ORDER.length + 1; /* 0: all, 1…n: presets, LAST: deferred */
   function sets(f) { return ORDER.filter(function (p) { return P.has('chat', p, f.id); }).map(function (p) { return P.chat.list[p].short; }).join(', '); }
-  document.getElementById('lead').innerHTML = 'Из <b>' + D.total + '</b> сценариев карты взяты <b>' + F.length + '</b> с пользой 6–10, у которых есть интерфейс на iOS 6 и понятный объём работ. Польза — редакторская оценка; в какие наборы прототипа входит функция, указано явно в js/presets.js. ' +
-    '<b>' + X.length + '</b> полезных сценариев отложены (нет системного API в iOS 6 или нужно сначала исследование), <b>' + D.lowUsefulness + '</b> с пользой ниже 6 в дизайн не входят. Оценки пользы и размера — редакторские, из исследования; они не означают, что маршруты сервиса уже проверены.';
+  document.getElementById('lead').innerHTML = 'Of the <b>' + D.total + '</b> scenarios in the map, <b>' + F.length + '</b> are included: usefulness 6–10, an interface on iOS 6 and a clear amount of work. Usefulness is an editorial estimate; which prototype presets include a feature is stated explicitly in js/presets.js. ' +
+    '<b>' + X.length + '</b> useful scenarios are deferred (no system API in iOS 6, or research is needed first), and <b>' + D.lowUsefulness + '</b> with usefulness below 6 are not in the design. Usefulness and size estimates are editorial, from the research; they do not mean that the service routes have been verified.';
   var fl = document.getElementById('filters');
-  ['Все функции'].concat(ORDER.map(function (p) { return P.chat.list[p].title; }), ['Отложено']).forEach(function (t, i) {
+  ['All features'].concat(ORDER.map(function (p) { return P.chat.list[p].title; }), ['Deferred']).forEach(function (t, i) {
     var b = document.createElement('button'); b.textContent = t; if (!i) b.className = 'on';
     b.onclick = function () { sel = i; fl.querySelectorAll('button').forEach(function (x, k) { x.classList.toggle('on', k === i); }); draw(); };
     fl.appendChild(b);
   });
-  var inp = document.createElement('input'); inp.placeholder = 'Поиск по названию, id или месту в UI'; inp.oninput = function () { q = inp.value.toLowerCase(); draw(); }; fl.appendChild(inp);
+  var inp = document.createElement('input'); inp.placeholder = 'Search by name, id or place in the UI'; inp.oninput = function () { q = inp.value.toLowerCase(); draw(); }; fl.appendChild(inp);
   function match(f) { return !q || (f.t + ' ' + f.id + ' ' + (f.p || '') + ' ' + (f.why || '')).toLowerCase().indexOf(q) >= 0; }
   function draw() {
     var out = '', scores = [10, 9, 8, 7, 6];
     if (sel !== LAST) scores.forEach(function (u) {
       var list = F.filter(function (f) { return f.u === u && match(f) && (!sel || P.has('chat', ORDER[sel - 1], f.id)); });
       if (!list.length) return;
-      out += '<h2>Польза ' + u + '/10 <small>' + list.length + ' функций</small></h2><table><tr><th>Функция</th><th>Размер</th><th>Экран</th><th>Где в интерфейсе</th><th>Наборы</th><th>id</th></tr>';
+      out += '<h2>Usefulness ' + u + '/10 <small>' + list.length + ' features</small></h2><table><tr><th>Feature</th><th>Size</th><th>Screen</th><th>Where in the interface</th><th>Presets</th><th>id</th></tr>';
       list.forEach(function (f) { out += '<tr><td><b>' + f.t + '</b><br><span style="color:#6b7a72">' + f.s + '</span>' + (f.note ? '<br><span class="note">' + f.note + '</span>' : '') + '</td><td class="u">' + f.c + '</td><td><span class="scr">' + scr[f.scr] + '</span></td><td>' + f.p + '</td><td>' + sets(f) + '</td><td class="id">' + f.id + '</td></tr>'; });
       out += '</table>';
     });
     if (!sel || sel === LAST) {
       var ex = X.filter(match);
       if (ex.length) {
-        out += '<h2>Отложено <small>польза ≥ 6, но сейчас не входит в дизайн</small></h2><table><tr><th>Функция</th><th>Польза</th><th>Причина</th><th>id</th></tr>';
+        out += '<h2>Deferred <small>usefulness ≥ 6, but not in the design for now</small></h2><table><tr><th>Feature</th><th>Usefulness</th><th>Reason</th><th>id</th></tr>';
         ex.forEach(function (f) { out += '<tr class="ex"><td><b>' + f.t + '</b><br>' + f.s + '</td><td class="u">' + f.u + '</td><td>' + f.why + '</td><td class="id">' + f.id + '</td></tr>'; });
         out += '</table>';
       }
     }
-    document.getElementById('out').innerHTML = out || '<p>Ничего не найдено.</p>';
+    document.getElementById('out').innerHTML = out || '<p>Nothing found.</p>';
   }
   draw();
 </script>

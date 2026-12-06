@@ -613,7 +613,7 @@
     {
       "featureId": "chat.rename",
       "usefulness": 7,
-      "title": "Переименование чата",
+      "title": "Rename a conversation",
       "operations": [
         "conversations.rename"
       ]
@@ -621,7 +621,7 @@
     {
       "featureId": "chat.archive",
       "usefulness": 7,
-      "title": "Архивирование чата",
+      "title": "Archive a chat",
       "operations": [
         "conversations.archive"
       ]
@@ -629,7 +629,7 @@
     {
       "featureId": "chat.unarchive",
       "usefulness": 7,
-      "title": "Возврат из архива",
+      "title": "Restore from archive",
       "operations": [
         "archives.list",
         "conversations.unarchive"
@@ -638,7 +638,7 @@
     {
       "featureId": "chat.delete",
       "usefulness": 7,
-      "title": "Удаление чата",
+      "title": "Delete a chat",
       "operations": [
         "conversations.delete"
       ]
@@ -646,7 +646,7 @@
     {
       "featureId": "chat.pin",
       "usefulness": 7,
-      "title": "Закрепление разговоров",
+      "title": "Pin conversations",
       "operations": [
         "pins.list",
         "conversations.pin"
@@ -655,7 +655,7 @@
     {
       "featureId": "chat.share_link",
       "usefulness": 7,
-      "title": "Публикация ссылки на разговор",
+      "title": "Share a conversation link",
       "operations": [
         "shares.create"
       ]
@@ -663,7 +663,7 @@
     {
       "featureId": "chat.shared_view",
       "usefulness": 7,
-      "title": "Просмотр опубликованного разговора",
+      "title": "View a shared conversation",
       "operations": [
         "shares.get"
       ]
@@ -671,7 +671,7 @@
     {
       "featureId": "chat.copy_code",
       "usefulness": 7,
-      "title": "Копирование блока кода",
+      "title": "Copy a code block",
       "operations": [
         "content.copyCode"
       ]

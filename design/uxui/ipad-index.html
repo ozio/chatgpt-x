@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="utf-8">
-<title>ChatGPT X для iPad — макеты iOS 6</title>
+<title>ChatGPT X for iPad — iOS 6 mockups</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="img/pad/rc-app-icon-57@2x.png">
 <style>
@@ -54,9 +54,9 @@
   .feat summary span { color: var(--dim); font-weight: normal; }
   .feat .f { padding: 4px 0 4px 10px; }
   .feat .f span { display: block; color: var(--dim); font-size: 11.5px; }
-  .feat .f.cond b:after { content: " · условно"; font-weight: normal; color: #f3c46b; font-size: 11px; }
-  .feat .f.part b:after { content: " · частично"; font-weight: normal; color: #f3c46b; font-size: 11px; }
-  .feat .f.web b:after { content: " · на сайте"; font-weight: normal; color: #9cc7ff; font-size: 11px; }
+  .feat .f.cond b:after { content: " · conditional"; font-weight: normal; color: #f3c46b; font-size: 11px; }
+  .feat .f.part b:after { content: " · partial"; font-weight: normal; color: #f3c46b; font-size: 11px; }
+  .feat .f.web b:after { content: " · on the website"; font-weight: normal; color: #9cc7ff; font-size: 11px; }
 
   /* board */
   .board { display: none; padding: 26px 30px 60px; }
@@ -77,28 +77,28 @@
 <body class="live">
 <header>
   <img src="img/pad/rc-app-icon-57@2x.png" alt="">
-  <h1>ChatGPT X для iPad<small>iPad 2 · iPad mini · iPad 3/4 · iOS 6 · только функции, готовые в приложении</small></h1>
+  <h1>ChatGPT X for iPad<small>iPad 2 · iPad mini · iPad 3/4 · iOS 6 · only the features that are ready in the app</small></h1>
   <nav>
-    <div class="seg" id="viewSeg"><button data-v="live" class="on">Живой iPad</button><button data-v="board">Все экраны</button></div>
-    <div class="seg" id="oriSeg"><button data-v="land" class="on">Альбомная</button><button data-v="port">Книжная</button></div>
-    <div class="seg" id="themeSeg"><button data-v="light" class="on">Светлое</button><button data-v="dark">Тёмное</button></div>
+    <div class="seg" id="viewSeg"><button data-v="live" class="on">Live iPad</button><button data-v="board">All screens</button></div>
+    <div class="seg" id="oriSeg"><button data-v="land" class="on">Landscape</button><button data-v="port">Portrait</button></div>
+    <div class="seg" id="themeSeg"><button data-v="light" class="on">Light</button><button data-v="dark">Dark</button></div>
     <a href="index.html">iPhone</a>
   </nav>
 </header>
 
 <div id="live"></div>
 <aside>
-  <h2>Готовые функции</h2>
-  <div class="stat"><div><b id="nApp">—</b><span>в чате и аккаунте</span></div><div><b id="nCx">—</b><span>в Codex</span></div></div>
-  <p>Набор — из карты функций (<code>docs/feature-map.json</code>: работает нативно, частично или через сайт). Функции без экрана в приложении в макеты не входят. Пресетов здесь нет.</p>
-  <h2>Экраны</h2>
+  <h2>Ready features</h2>
+  <div class="stat"><div><b id="nApp">—</b><span>in chat and account</span></div><div><b id="nCx">—</b><span>in Codex</span></div></div>
+  <p>The set comes from the feature map (<code>docs/feature-map.json</code>: works natively, partially or through the website). Features without a screen in the app are not in the mockups. There are no presets here.</p>
+  <h2>Screens</h2>
   <div id="scenes"></div>
-  <h2>По категориям</h2>
+  <h2>By category</h2>
   <div class="feat" id="feat"></div>
 </aside>
 
 <section class="board">
-  <p class="lead">Все экраны iPad в одной ориентации. Каждый кадр — работающий прототип (<code>ipad.html?scene=…</code>), его можно открыть отдельно и потрогать. Переключатели вверху меняют ориентацию и оформление для всех кадров.</p>
+  <p class="lead">All iPad screens in one orientation. Each frame is a working prototype (<code>ipad.html?scene=…</code>) that you can open on its own and try. The switches at the top change the orientation and appearance of all frames.</p>
   <div id="groups"></div>
 </section>
 
@@ -107,62 +107,62 @@
 <script>
 (function () {
   var GROUPS = [
-    ['Каркас и чат', [
-      ['empty', 'Новый чат', 'UISplitViewController: меню слева, вдавленный знак в льне, «Временный чат»'],
-      ['chat', 'Разговор с источниками', 'Колонка чтения ~700 pt, ход работы, «Источники 3» под ответом'],
-      ['temp', 'Временный чат', 'Графитовый навбар, серый знак'],
-      ['sending', 'Отправка и ответ', 'Пузырь, лампа подготовки, стриминг с курсором'],
-      ['menu', 'Меню в книжной', 'Мастер выезжает поверх чата (iOS 5.1+), ☰ в навбаре'],
-      ['search', 'Поиск по чатам', 'Тёмная строка поиска в мастер-колонке']
+    ['Frame and chat', [
+      ['empty', 'New chat', 'UISplitViewController: menu on the left, debossed mark in the linen, Temporary chat'],
+      ['chat', 'Conversation with sources', 'Reading column ~700 pt, work progress, “Sources 3” under the answer'],
+      ['temp', 'Temporary chat', 'Graphite nav bar, grey mark'],
+      ['sending', 'Sending and answer', 'Bubble, preparation light, streaming with a cursor'],
+      ['menu', 'Menu in portrait', 'The master slides over the chat (iOS 5.1+), ☰ in the nav bar'],
+      ['search', 'Chat search', 'Dark search bar in the master column']
     ]],
-    ['Поповеры iPad', [
-      ['model', 'Выбор модели', 'UIPopoverController от заголовка: белая таблица с галочкой'],
-      ['plus', '«+» к сообщению', 'UIActivityViewController в поповере, без «Отмены»'],
-      ['photos', 'Фотоплёнка', 'UIImagePickerController на iPad — только в поповере'],
-      ['chatmenu', 'Действия чата ⋯', 'UIActionSheet в поповере от кнопки навбара'],
-      ['rowmenu', 'Удержание строки меню', 'Поповер со стрелкой к строке мастера'],
-      ['more', 'Ещё под ответом', 'Ветка, «Работа», память, жалоба'],
-      ['share', 'Поделиться ссылкой', 'Сетка активностей в поповере у кнопки'],
-      ['copy', 'Скопировать / Изменить', 'UIMenuController над пузырём — как на iPhone']
+    ['iPad popovers', [
+      ['model', 'Model picker', 'UIPopoverController from the title: white table with a checkmark'],
+      ['plus', '“+” for a message', 'UIActivityViewController in a popover, without Cancel'],
+      ['photos', 'Camera roll', 'On iPad, UIImagePickerController is only in a popover'],
+      ['chatmenu', 'Chat actions ⋯', 'UIActionSheet in a popover from the nav bar button'],
+      ['rowmenu', 'Long press on a menu row', 'Popover with an arrow to the master row'],
+      ['more', 'More under an answer', 'Branch, Work, memory, report'],
+      ['share', 'Share link', 'Activity grid in a popover at the button'],
+      ['copy', 'Copy / Edit', 'UIMenuController above the bubble, as on iPhone']
     ]],
-    ['Содержимое ответов', [
-      ['code', 'Код', 'Блок кода с подсветкой и «Копировать»'],
-      ['chart', 'Анализ данных', 'График и «Показать код анализа»'],
-      ['image', 'Изображение', 'Карточка 360 pt, Сохранить / Отправить'],
-      ['research', 'Исследование', 'Карточка отчёта, PDF'],
-      ['mail', 'Письмо', 'Черновик письма в ответе']
+    ['Answer content', [
+      ['code', 'Code', 'Code block with highlighting and Copy'],
+      ['chart', 'Data analysis', 'Chart and Show analysis code'],
+      ['image', 'Image', '360 pt card, Save / Send'],
+      ['research', 'Research', 'Report card, PDF'],
+      ['mail', 'Email', 'Email draft in the answer']
     ]],
-    ['Разделы', [
-      ['project', 'Проект', 'Чаты проекта, память, источники, инструкции'],
-      ['library', 'Библиотека', 'Файлы и папки в детальной панели'],
-      ['images', 'Изображения', 'Сетка 128 pt'],
-      ['gpts', 'GPT', 'Каталог и свои GPT'],
-      ['tasks', 'Задачи', 'Расписания и запуск'],
-      ['translate', 'Перевод', 'Языки, результат, Копировать / Поделиться'],
-      ['locked', 'Закрытые чаты', 'PIN по центру панели, клавиатура — скруглённая панель 390 pt']
+    ['Sections', [
+      ['project', 'Project', 'Project chats, memory, sources, instructions'],
+      ['library', 'Library', 'Files and folders in the detail pane'],
+      ['images', 'Images', '128 pt grid'],
+      ['gpts', 'GPTs', 'Catalogue and your own GPTs'],
+      ['tasks', 'Tasks', 'Schedules and runs'],
+      ['translate', 'Translation', 'Languages, result, Copy / Share'],
+      ['locked', 'Locked chats', 'PIN centred in the panel; the keypad is a rounded 390 pt panel']
     ]],
     ['Codex', [
-      ['codex', 'Codex: ящики и задача', 'Как Mail: ящики в мастер-колонке (ждут вас, выполняются, проекты, автоматизации, все, архив), задача справа'],
-      ['codex-project', 'Проект', 'Внутри проекта — секции по статусу: ждут вас, выполняются, сегодня, раньше'],
-      ['codex-list', 'Все задачи', 'Общие списки разбиты по проектам; ждущие решения — первыми'],
-      ['codex-where', 'Где выполнять', 'Как Настройки › Wi-Fi: галочка слева, кнопка подробностей, облако'],
-      ['codex-computer', 'Компьютер', 'Карточка как у сети Wi-Fi: система, версия Codex, связь, «Забыть компьютер»'],
-      ['codex-pair', 'Добавить компьютер', 'Как Setup Assistant: шаги, QR-код, код, SSH'],
-      ['codex-code', 'Код с компьютера', 'Поля кода ABCD-EFGH, как PIN Bluetooth в iOS 6'],
-      ['codex-new', 'Новая задача', 'Как письмо в Mail: Где, Проект, Ветка, Модель, Цель, план'],
-      ['codex-auto', 'Автоматизации', 'Только чтение: их запускает ChatGPT на компьютере'],
-      ['codex-empty', 'Компьютер не подключён', 'Пустое состояние с «Подключиться» и выбором компьютера']
+      ['codex', 'Codex: mailboxes and task', 'Like Mail: mailboxes in the master column (waiting for you, running, projects, automations, all, archive), the task on the right'],
+      ['codex-project', 'Project', 'Inside a project, sections by status: waiting for you, running, today, earlier'],
+      ['codex-list', 'All tasks', 'Shared lists are split by project; tasks awaiting a decision come first'],
+      ['codex-where', 'Where to run', 'Like Settings › Wi-Fi: checkmark on the left, details button, cloud'],
+      ['codex-computer', 'Computer', 'A card like a Wi-Fi network: system, Codex version, connection, Forget this computer'],
+      ['codex-pair', 'Add a computer', 'Like Setup Assistant: steps, QR code, code, SSH'],
+      ['codex-code', 'Code from the computer', 'ABCD-EFGH code fields, like the Bluetooth PIN in iOS 6'],
+      ['codex-new', 'New task', 'Like a Mail message: Where, Project, Branch, Model, Goal, plan'],
+      ['codex-auto', 'Automations', 'Read-only: ChatGPT on the computer runs them'],
+      ['codex-empty', 'Computer not connected', 'Empty state with Connect and a computer choice']
     ]],
-    ['Аккаунт и модальные', [
-      ['account', 'Аккаунт и настройки', 'UIModalPresentationFormSheet 540 × 620'],
-      ['voice', 'Голосовой разговор', 'Полноэкранный модальный экран'],
-      ['lightbox', 'Просмотр изображения', 'Чёрные полупрозрачные бары, как «Фото»'],
-      ['expired', 'Сессия истекла', 'Жёлтая плашка «Войти», черновик на месте'],
-      ['offline', 'Нет сети', 'Красная плашка под навбаром']
+    ['Account and modals', [
+      ['account', 'Account and settings', 'UIModalPresentationFormSheet 540 × 620'],
+      ['voice', 'Voice conversation', 'Full-screen modal screen'],
+      ['lightbox', 'Image viewer', 'Black translucent bars, like Photos'],
+      ['expired', 'Session expired', 'Yellow Sign in banner, the draft stays in place'],
+      ['offline', 'Offline', 'Red banner under the nav bar']
     ]],
-    ['Вход', [
-      ['welcome', 'Приветствие', 'Тёмный лён, белый тиснёный знак'],
-      ['signin', 'Вход на странице сервиса', 'WebView в form sheet поверх приветствия']
+    ['Sign-in', [
+      ['welcome', 'Welcome', 'Dark linen, white embossed mark'],
+      ['signin', 'Sign-in on the service page', 'WebView in a form sheet over the welcome screen']
     ]]
   ];
   var st = { view: 'live', ori: 'land', theme: 'light', scene: 'chat' };
@@ -177,7 +177,7 @@
   function renderLive() {
     var d = dims();
     live.innerHTML = '<div class="tablet ' + st.ori + '"><span class="cam"></span><iframe class="screen" width="' + d[0] + '" height="' + d[1] + '" src="' + url(st.scene) + '"></iframe><span class="home"></span>' +
-      '<div class="label">iPad · ' + d[0] + ' × ' + d[1] + ' pt · <a href="' + url(st.scene) + '" target="_blank">открыть отдельно</a></div></div>';
+      '<div class="label">iPad · ' + d[0] + ' × ' + d[1] + ' pt · <a href="' + url(st.scene) + '" target="_blank">open in a new tab</a></div></div>';
     frame = live.querySelector('iframe');
     fit();
   }
@@ -219,7 +219,7 @@
       g[1].forEach(function (x) {
         var f = document.createElement('figure'); f.className = 'card';
         f.innerHTML = '<div class="frame"><div class="vp"><iframe width="' + d[0] + '" height="' + d[1] + '" data-src="' + url(x[0]) + (NOFX ? '' : '&nofx') + '" tabindex="-1"></iframe></div></div>' +
-          '<figcaption>' + x[1] + '<span>' + x[2] + ' · <a href="' + url(x[0]) + '" target="_blank">открыть</a></span></figcaption>';
+          '<figcaption>' + x[1] + '<span>' + x[2] + ' · <a href="' + url(x[0]) + '" target="_blank">open</a></span></figcaption>';
         cards.appendChild(f);
         queue.push(f.querySelector('iframe'));
       });
@@ -241,7 +241,7 @@
   document.getElementById('nCx').textContent = Object.keys(R.codex).length;
   var bySc = {};
   F.included.forEach(function (f) { if (!R.features[f.id]) return; (bySc[f.g] = bySc[f.g] || []).push(f); });
-  var names = { chat: 'Чаты', compose: 'Ввод', tools: 'Модели и инструменты', search: 'Поиск', tasks: 'Задачи', projects: 'Проекты', library: 'Библиотека', gpts: 'GPT', voice: 'Голос', audio: 'Диктовка и озвучивание', media: 'Файлы и камера', images: 'Изображения', integration: 'Системные', accessibility: 'Доступность', account: 'Вход и безопасность', subscription: 'Подписка', preferences: 'Настройки', memory: 'Память', privacy: 'Приватность', safety: 'Возраст и защита' };
+  var names = { chat: 'Chats', compose: 'Composer', tools: 'Models and tools', search: 'Search', tasks: 'Tasks', projects: 'Projects', library: 'Library', gpts: 'GPTs', voice: 'Voice', audio: 'Dictation and read aloud', media: 'Files and camera', images: 'Images', integration: 'System', accessibility: 'Accessibility', account: 'Sign-in and security', subscription: 'Subscription', preferences: 'Settings', memory: 'Memory', privacy: 'Privacy', safety: 'Age and safety' };
   var fe = document.getElementById('feat');
   Object.keys(bySc).sort(function (a, b) { return bySc[b].length - bySc[a].length; }).forEach(function (g) {
     var det = document.createElement('details');

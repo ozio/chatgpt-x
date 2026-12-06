@@ -39,25 +39,25 @@ System `UIAlertView`, `UIActionSheet`, `UIMenuController` and
 | `CGXButton` | content buttons | large white/green/red/dark (44 pt), pill plain/go/red/dark graphite (26 pt), pressed, disabled |
 | `CGXTitleView` | two-line navbar title (`UIControl`) | solo; lamp + status; model + caret (tappable); jade / graphite / dark shadows |
 | `CGXBannerView` | strip under the navbar | warn, err; optional pill action; multi-line |
-| `CGXUserMessageView` | matte jade bubble with swoosh tail (flat fill, 1-pt stroke); badge marks centred by ink; meta lamp on the x-height | green / graphite; sent, queued, sending, failed "!", unconfirmed "?", stopped; meta line with lamp; long-press Copy (+ "Изменить") |
-| `CGXAnswerCardView` | answer card, no name (every answer is the assistant's; `assistantName` is for VoiceOver) | done, thinking ("Thinking" or the app's status shimmering like "slide to unlock"), streaming (blinking cursor; each new piece of text fades in over 0.35 s, `CGXInkFade`), cut (note or "Продолжить ответ"); expandable reasoning steps; part views; long-press Copy (+ "Выделить") |
-| `CGXActionBar` | strip under a finished answer | copy, regenerate, speak (on = jade), share, more; "Источники N"; a memory chip left of it (`memoryShown`: the brain glyph alone, one button wide, VoiceOver "Memory used"; action `CGXAnswerActionMemory`) for an answer whose text carried a memory marker; version pager; `-reveal` pops the slots in one by one, 40 ms apart (the answer card calls it when a stream finishes) |
+| `CGXUserMessageView` | matte jade bubble with swoosh tail (flat fill, 1-pt stroke); badge marks centred by ink; meta lamp on the x-height | green / graphite; sent, queued, sending, failed "!", unconfirmed "?", stopped; meta line with lamp; long-press Copy (+ "Edit") |
+| `CGXAnswerCardView` | answer card, no name (every answer is the assistant's; `assistantName` is for VoiceOver) | done, thinking ("Thinking" or the app's status shimmering like "slide to unlock"), streaming (blinking cursor; each new piece of text fades in over 0.35 s, `CGXInkFade`), cut (note or "Continue answer"); expandable reasoning steps; part views; long-press Copy (+ "Select Text") |
+| `CGXActionBar` | strip under a finished answer | copy, regenerate, speak (on = jade), share, more; "Sources N"; a memory chip left of it (`memoryShown`: the brain glyph alone, one button wide, VoiceOver "Memory used"; action `CGXAnswerActionMemory`) for an answer whose text carried a memory marker; version pager; `-reveal` pops the slots in one by one, 40 ms apart (the answer card calls it when a stream finishes) |
 | `CGXPartPlaceholderView` | honest stand-in for an unsupported answer part | any glyph/tile/title; default "saved in the conversation" text |
 | `CGXComposerView` | Messages-style input bar | "+", growing field 30…118 pt, mic, expand when tall; Send / Stop / Voice; disabled Send; readiness lamp on Send; mode chip (blue/green/purple/orange); attachment tray (thumbnail/document, upload bar, failed, remove); red tray note; `-text` is the intended text: trailing and empty line breaks round-trip exactly on iOS 6 (`CGXTextView*Text`, see "Line breaks in UITextView") |
 | `CGXActivitySheet` | "+" grid in the `UIActivityViewController` look | 4 per row, optional title, "on" ring, Cancel, dim tap |
 | `CGXRevealController` | Facebook-era reveal container | closed / open (270 pt), tap or drag to close, drag navbar to open; iOS 6 containment |
 | `CGXDrawerController` | drawer content | dark linen, dark search bar (optional), section headers, nav / chat / sub (dot) / more (spinner) rows, current row, count, empty text, account footer |
 | `CGXMarkdownView` | answer body as native views | paragraphs with bold / italic / inline code / links; `##` and `###`; bullet and numbered lists; quotes; tables; fenced code; streaming cursor, with the newest text fading in (8 alpha steps, at most 20 repaints a second); a new `markdown` that extends the old one keeps the blocks before the changed tail; `+plainTextFromMarkdown:` for stage 10 |
-| `CGXCodeBlockView` | fenced code | language header, "Копировать" (stage 7), sideways scrolling, keyword / string / comment colours |
+| `CGXCodeBlockView` | fenced code | language header, "Copy" (stage 7), sideways scrolling, keyword / string / comment colours |
 | `CGXPartView` | base for rich parts | 8 pt box, dashed or gradient or flat fill, role-coloured labels following the appearance, hairlines, footer strip, height-change delegate |
-| `CGXImagePartView` | generated image | art or placeholder; while `making`, an instant photo that develops with `progress` (white print, picture dark and blurred at first, lighter and sharper as it grows, "Создаю изображение…" handwritten in Marker Felt; VoiceOver reads the percentage); when making ends, or a preview goes from loading to shown, a Camera-style shutter closes over the part and opens on the picture; Сохранить / Отправить (stage 7), art button for the viewer (stage 6); `previewState` offer / loading / shown / failed / unknown / unavailable for an automatically loaded history image (stage 7) |
-| `CGXChartPartView` | data-analysis chart | title, bars with values, labels, "Показать код анализа ›" revealing an `CGXCodeBlockView` |
-| `CGXTaskPartView` | research and app-action approval | tile + title + status, progress, step rows with lamps or key/value rows, footer pills (Открыть отчёт / Сохранить PDF, Разрешить / Отклонить) |
-| `CGXMailPartView` | e-mail draft | Кому / Копия / Тема, multi-line body, Скопировать, Отправить… (stage 6) |
-| `CGXClarifyPartView` | clarifying questions | "1 из 2", single / multiple choice with jade check, own answer field, Пропустить / Далее → Ответить, answered (dimmed) |
-| `CGXFilePartView` | file in an answer | ready (Скачать), downloading (progress), saved (Открыть в…), expired (dashed, Загрузить), unavailable |
-| `CGXEmptyChatView` | new-chat state | bare debossed mark 72 pt (no tile or shadow; light/dark artwork), title, hint; "Временный чат" switch (stage 8); grey temporary variant |
-| `CGXDictationView` | dictation row inside the composer | recording (pulsing dot, timer, wave or live text), Отмена (stage 8), Готово; "Распознаю…"; failed with Повторить. `CGXComposerView.dictating` swaps it in |
+| `CGXImagePartView` | generated image | art or placeholder; while `making`, an instant photo that develops with `progress` (white print, picture dark and blurred at first, lighter and sharper as it grows, "Creating image…" handwritten in Marker Felt; VoiceOver reads the percentage); when making ends, or a preview goes from loading to shown, a Camera-style shutter closes over the part and opens on the picture; Save / Send (stage 7), art button for the viewer (stage 6); `previewState` offer / loading / shown / failed / unknown / unavailable for an automatically loaded history image (stage 7) |
+| `CGXChartPartView` | data-analysis chart | title, bars with values, labels, "Show analysis code ›" revealing an `CGXCodeBlockView` |
+| `CGXTaskPartView` | research and app-action approval | tile + title + status, progress, step rows with lamps or key/value rows, footer pills (Open report / Save PDF, Allow / Deny) |
+| `CGXMailPartView` | e-mail draft | To / Cc / Subject, multi-line body, Copy, Send… (stage 6) |
+| `CGXClarifyPartView` | clarifying questions | "1 of 2", single / multiple choice with jade check, own answer field, Skip / Next → Answer, answered (dimmed) |
+| `CGXFilePartView` | file in an answer | ready (Download), downloading (progress), saved (Open in…), expired (dashed, Download), unavailable |
+| `CGXEmptyChatView` | new-chat state | bare debossed mark 72 pt (no tile or shadow; light/dark artwork), title, hint; "Temporary chat" switch (stage 8); grey temporary variant |
+| `CGXDictationView` | dictation row inside the composer | recording (pulsing dot, timer, wave or live text), Cancel (stage 8), Done; "Recognizing…"; failed with Retry. `CGXComposerView.dictating` swaps it in |
 | `CGXHUD` | transient HUD | done (check, drawn left to right in one stroke, then settling), busy (spinner) → `finishWithText:`, text only; gallery `open=3` shows "Copied" |
 | `CGXProgressView` | jade progress bar | green / amber, animated, indeterminate barber pole; 9 pt and 6 pt |
 
@@ -66,7 +66,7 @@ System `UIAlertView`, `UIActionSheet`, `UIMenuController` and
 Optional slots: a component exposes a capability flag (e.g. `showsPlus`,
 `stopAvailable`, `copyMenuEnabled`, `CGXActionBar.actions`). The app sets it from
 what this build and the account can really do: everything available is always
-shown. The «Возможности» stage setting (10→6) was removed from the app on
+shown. The Capabilities stage setting (10→6) was removed from the app on
 12 November 2026. The gallery reviews the same layouts through named scenarios
 (below), each of which lists its capabilities explicitly. Slots never appear as
 disabled "coming soon" controls.
@@ -137,11 +137,11 @@ prototype's chat presets (`design/uxui/js/presets.js`).
 
 | ID | Segment | Title (header) | Capabilities |
 |---|---|---|---|
-| `core` | Core / Ядро | Core chat / Основной чат | none: new chat, history by date, send, stream |
-| `text` | Text / Текст | Reliable text / Надёжный текст | Markdown, HoldMenu, SafeRetry, Stop, Dictation |
-| `media` (default) | Media / Медиа | Model, attachments, voice / Модель, вложения, голос | text + ModelPicker, TemporaryChat, EditMessage, Attachments, WebSearch, ChatSearch, AnswerActions, Reasoning, Voice, DictationRecovery, Translate, FileDownloads |
-| `tools` | Tools / Сервисы | Library and tools / Библиотека и инструменты | media + CopyCode, ReadAloud, Sharing, ContinueAnswer, ExpandComposer, LiveDictation, RichParts, Library, Projects, ChatManagement, AccountPlan, ImageViewer, TranslateOptions, AccountSettings |
-| `full` | All / Все | All features / Все функции | tools + MoreActions, PDFExport, MailSend, ImagesAndGPTs, ScheduledTasks, LockedChats, NewProject, GlobalSearch, VoiceTranscript, Scanner, ImageTools, LibraryOrganize, ExtraModes |
+| `core` | Core | Core chat | none: new chat, history by date, send, stream |
+| `text` | Text | Reliable text | Markdown, HoldMenu, SafeRetry, Stop, Dictation |
+| `media` (default) | Media | Model, attachments, voice | text + ModelPicker, TemporaryChat, EditMessage, Attachments, WebSearch, ChatSearch, AnswerActions, Reasoning, Voice, DictationRecovery, Translate, FileDownloads |
+| `tools` | Tools | Library and tools | media + CopyCode, ReadAloud, Sharing, ContinueAnswer, ExpandComposer, LiveDictation, RichParts, Library, Projects, ChatManagement, AccountPlan, ImageViewer, TranslateOptions, AccountSettings |
+| `full` | All | All features | tools + MoreActions, PDFExport, MailSend, ImagesAndGPTs, ScheduledTasks, LockedChats, NewProject, GlobalSearch, VoiceTranscript, Scanner, ImageTools, LibraryOrganize, ExtraModes |
 
 The "+" columns abbreviate the table only: each list is written out in full in
 `CGXGalleryScenario.m`. The segments use short titles
@@ -246,13 +246,13 @@ list again differs only by ChatGPTXKit, and the device staging folder was remove
 ### Text rendering findings on iOS 6.1.4 (found and fixed)
 
 - **Multi-line `UILabel`.** Plain `label.text` and `-sizeWithFont:` disagree on
-  where lines break, so the boundary word was drawn clipped or truncated ("можно
-  закры…", "Ответ появится … мере"). A device diagnostic showed the attributed
-  variant lays out correctly. Multi-line labels now go through `CGXLabelSetText`,
+  where lines break, so the boundary word was drawn clipped or truncated (a word
+  cut short with "…", or "…" in the middle of a line). A device diagnostic showed
+  the attributed variant lays out correctly. Multi-line labels now go through `CGXLabelSetText`,
   and are measured with `CGXMeasureText` (`boundingRectWithSize:` with the same
   attributes). Single-line labels are unaffected. Keep using these helpers.
 - **₽ (U+20BD)** is not in the iOS 6 system fonts and draws as a box.
-  `CGXDisplayText` shows it as "руб." in answers, Markdown, bubbles, chart and task
+  `CGXDisplayText` shows it as "RUB" (Russian "руб.") in answers, Markdown, bubbles, chart and task
   cards. Copy and send keep the original text.
 - Stage-10 plain text now also removes `*italic*` markers and `[text](url)` link
   syntax. The prototype's `S.plain` kept them.
@@ -332,25 +332,25 @@ the copy, and none stores a PIN.
 
 | Class | What it is | States / API |
 |---|---|---|
-| `CGXTextSizeSlider` | «Размер текста» slider | five CGXTextSize steps with ticks, «A»/«A», snapping, `UIControlEventValueChanged`, optional step name («Мелкий» … «Очень крупный», `+titleForTextSize:`); VoiceOver adjustable |
+| `CGXTextSizeSlider` | Text size slider | five CGXTextSize steps with ticks, "A"/"A", snapping, `UIControlEventValueChanged`, optional step name (Smaller … Larger, `+titleForTextSize:`); VoiceOver adjustable |
 | `CGXSegmentedControl` | own segmented control | light (`.seg.light`, on linen) and jade; `items`, `selectedSegmentIndex`; one VoiceOver button per segment |
-| `CGXAccountHeaderView` | «Аккаунт» hero | 64 pt avatar (photo or initials on jade), name, e-mail, plan badge pill; optional disclosure (then a button); follows appearance |
-| `CGXSwipeToDelete`, `CGXDeleteButton` | own swipe-to-delete | attaches to any `UITableView` (grouped rows or the drawer's `tableView`); red glossy «Удалить» grows from the right, tap elsewhere or scrolling hides it; `-swipeToDelete:deleteRowAtIndexPath:`; never implement `commitEditingStyle` with it |
-| `CGXLaunchView` | launch screen (prototype `launch()`, concept «Прожектор») | dark linen, one radial light from the mark to the corners (jade glow easing into darker corners, radius = half the diagonal, so it scales to iPad; 30 November 2026: the old 170-pt spot plus separate vignette read as two or three rings on iPad), only the bare white embossed mark centred in the view (no title, status text or spinner); identical to the bundled `Default*.png`; finishes into the content (fade 0.4 s, logo grows) or into the welcome screen (the mark rises to its position, `+[CGXWelcomeViewController logoTopForHeight:]`); `appTitle`, `statusText` and `-showStatusAfterDelay:` remain for callers but only change the VoiceOver label |
-| `CGXWelcomeViewController` | first launch / signed out | dark linen under the launch light centred on its own mark (`+[CGXLaunchView lightImageForSize:centre:]`: jade glow, darker corners, radius to the farthest corner), the bare white embossed mark (`+logoImage`: 108×110 canvas, `CGXBrandMarkEmbossedWhite` 104 pt at 2,0), «Войти» (no sign-up button: accounts are created on the service's own page); idle / checking (spinner) / error / signed out |
-| `CGXWebFrameController` | chrome around the login page | «Отмена», title, address strip (lamp, lock, real host), 2 pt jade load line, red banner with «Повторить»; the caller's `contentView` (the app's WebView) fills the rest |
-| `CGXVoiceViewController` | voice conversation | glossy orb: listening, sending, thinking (breathes), speaking (pulses; with `level` set about 30 times a second the orb instead grows up to 12 % and its glow brightens with the voice: the microphone while listening, the answer while speaking), reconnecting (amber), error/limit notice; muted dims; transcript; Микрофон / Звук / Завершить; UIView animations only. The glow is two pre-drawn images (no layer shadow), so `level` changes only transforms and alpha; breathing stops off screen. Set several properties inside `-performUpdates:` to refresh once |
-| `CGXPINViewController` | locked chats PIN | iOS 6 passcode keypad, four boxes; unlock (delegate checks) or set + confirm (mismatch shakes); `checking` («Проверка…», keypad off while the app asks the service); `-showError:`, `-lockForSeconds:` countdown by the clock (also while hidden; «N мин» from a minute) |
-| `CGXImageViewerController` | lightbox (iOS 6 Photos idiom, `S.lightbox`) | black translucent bars and status bar, dark «Готово»; one Action button → black translucent action sheet «Сохранить в «Фото»» / «Поделиться…»; prompt caption band under the bar (≤3 lines); bottom toolbar only for editing glyphs; zoom/pan, double tap zoom, single tap fades bars; `-showHUDText:kind:seconds:` / `-finishHUDWithText:` / `-hideHUD` put save feedback over the image |
-| `CGXScannerViewController` | document / QR scanner | caller's camera preview or placeholder, green corner guides, page strip (select → delegate), shutter, «N стр.», Отмена / Готово; `readingCode=YES` reuses the preview and finder, hides page/shutter/Done, localizes QR title and VoiceOver guide |
-| `CGXGridViewController` | drawer collections | images 3-up grid; GPT cells (40 pt tile, name, description, author); library rows or grid (files as tile cards); search bar (`-grid:searchTextDidChange:` while typing, `-grid:searchDidSubmit:` on the keyboard «Найти» for network searches), light segments, sections, empty state |
-| `CGXTranslateViewController` | «Перевод» | fixed «Определить → English» (stage 8) or language pills + swap (7); source box with «Перевести», detected language, result card (busy, error, Копировать / Поделиться) |
-| `CGXSourcesSheet`, `CGXSourceRowView` | «Источники» | numbered rows: site tile (favicon or initial), title, host; «N источников» header, Safari footer; row view reused by the report |
-| `CGXShareLinkSheet` | «Поделиться ссылкой» | explanation, preview card, «Показывать моё имя», create → creating → created (link, Скопировать / Отправить…) or failed with «Повторить» |
-| `CGXSelectTextViewController` | «Выделение» | read-only selectable text on a card (text size, appearance, line breaks kept), «Выделить всё» / «Копировать»; copies the selection or all; the system callout's Copy goes through the same delegate |
-| `CGXReportViewController` | research report | orange tile, title, meta, body as `CGXMarkdownView` on a card, numbered sources, Сохранить PDF / Поделиться |
+| `CGXAccountHeaderView` | Account hero | 64 pt avatar (photo or initials on jade), name, e-mail, plan badge pill; optional disclosure (then a button); follows appearance |
+| `CGXSwipeToDelete`, `CGXDeleteButton` | own swipe-to-delete | attaches to any `UITableView` (grouped rows or the drawer's `tableView`); red glossy Delete grows from the right, tap elsewhere or scrolling hides it; `-swipeToDelete:deleteRowAtIndexPath:`; never implement `commitEditingStyle` with it |
+| `CGXLaunchView` | launch screen (prototype `launch()`, concept "Spotlight") | dark linen, one radial light from the mark to the corners (jade glow easing into darker corners, radius = half the diagonal, so it scales to iPad; 30 November 2026: the old 170-pt spot plus separate vignette read as two or three rings on iPad), only the bare white embossed mark centred in the view (no title, status text or spinner); identical to the bundled `Default*.png`; finishes into the content (fade 0.4 s, logo grows) or into the welcome screen (the mark rises to its position, `+[CGXWelcomeViewController logoTopForHeight:]`); `appTitle`, `statusText` and `-showStatusAfterDelay:` remain for callers but only change the VoiceOver label |
+| `CGXWelcomeViewController` | first launch / signed out | dark linen under the launch light centred on its own mark (`+[CGXLaunchView lightImageForSize:centre:]`: jade glow, darker corners, radius to the farthest corner), the bare white embossed mark (`+logoImage`: 108×110 canvas, `CGXBrandMarkEmbossedWhite` 104 pt at 2,0), Sign in (no sign-up button: accounts are created on the service's own page); idle / checking (spinner) / error / signed out |
+| `CGXWebFrameController` | chrome around the login page | Cancel, title, address strip (lamp, lock, real host), 2 pt jade load line, red banner with Retry; the caller's `contentView` (the app's WebView) fills the rest |
+| `CGXVoiceViewController` | voice conversation | glossy orb: listening, sending, thinking (breathes), speaking (pulses; with `level` set about 30 times a second the orb instead grows up to 12 % and its glow brightens with the voice: the microphone while listening, the answer while speaking), reconnecting (amber), error/limit notice; muted dims; transcript; Microphone / Sound / End; UIView animations only. The glow is two pre-drawn images (no layer shadow), so `level` changes only transforms and alpha; breathing stops off screen. Set several properties inside `-performUpdates:` to refresh once |
+| `CGXPINViewController` | locked chats PIN | iOS 6 passcode keypad, four boxes; unlock (delegate checks) or set + confirm (mismatch shakes); `checking` ("Checking…", keypad off while the app asks the service); `-showError:`, `-lockForSeconds:` countdown by the clock (also while hidden; "N min" from a minute) |
+| `CGXImageViewerController` | lightbox (iOS 6 Photos idiom, `S.lightbox`) | black translucent bars and status bar, dark Done; one Action button → black translucent action sheet "Save to Photos" / "Share…"; prompt caption band under the bar (≤3 lines); bottom toolbar only for editing glyphs; zoom/pan, double tap zoom, single tap fades bars; `-showHUDText:kind:seconds:` / `-finishHUDWithText:` / `-hideHUD` put save feedback over the image |
+| `CGXScannerViewController` | document / QR scanner | caller's camera preview or placeholder, green corner guides, page strip (select → delegate), shutter, "N p.", Cancel / Done; `readingCode=YES` reuses the preview and finder, hides page/shutter/Done, localizes QR title and VoiceOver guide |
+| `CGXGridViewController` | drawer collections | images 3-up grid; GPT cells (40 pt tile, name, description, author); library rows or grid (files as tile cards); search bar (`-grid:searchTextDidChange:` while typing, `-grid:searchDidSubmit:` on the keyboard Search key for network searches), light segments, sections, empty state |
+| `CGXTranslateViewController` | Translate | fixed "Detect → English" (stage 8) or language pills + swap (7); source box with Translate, detected language, result card (busy, error, Copy / Share) |
+| `CGXSourcesSheet`, `CGXSourceRowView` | Sources | numbered rows: site tile (favicon or initial), title, host; "N sources" header, Safari footer; row view reused by the report |
+| `CGXShareLinkSheet` | Share link | explanation, preview card, "Show my name", create → creating → created (link, Copy / Send…) or failed with Retry |
+| `CGXSelectTextViewController` | Selection | read-only selectable text on a card (text size, appearance, line breaks kept), Select All / Copy; copies the selection or all; the system callout's Copy goes through the same delegate |
+| `CGXReportViewController` | research report | orange tile, title, meta, body as `CGXMarkdownView` on a card, numbered sources, Save PDF / Share |
 
-Gallery: section «Экраны» with the pages Controls, Welcome, Select, Sheets, Voice,
+Gallery: section Screens with the pages Controls, Welcome, Select, Sheets, Voice,
 Translate, Media, Grids, Report and PIN, each gated by scenario capabilities.
 Routes as before, plus `open=3…9` for a page's variants (`-openVariant:`), e.g.
 `chatgptxkit://page/Voice?scenario=full&open=4` (speaking),
@@ -393,12 +393,12 @@ The older `?stage=6` / `?stage=7` forms of these links still open the same views
 | equality guards in `CGXAnswerCardView`/`CGXMarkdownView` setters | re-configuring a reused cell no longer rebuilds its Markdown (`copyCodeEnabled` rebuilt on every set) |
 | stretch-mode resizable images (`CGXTheme imageForKey:`), subviews created in `init`, `layoutSubviews` skipped during `dealloc` | **found with real touches on the device:** leaving a page with a streaming answer crashed (tiled stretchable card background in a resizing `UIImageView`); 26 gallery page transitions clean afterwards |
 | `ru.lproj/Kit.strings` (identity) | without it a Russian iPhone took the English `Kit` table (development-region fallback) |
-| `CGXTransition` (`CGXFlipChildViewControllers`, `CGXFlipDuration` .75 s) | iOS 6 card flip between two child view controllers; ChatGPT X turns the chat over to the sign-in screen on logout (from the left). Gallery: «Приветствие и вход» → «Выход: переворот к входу» (`chatgptxkit://page/Welcome?open=6`); during the flip a black backdrop lies under the parent view (found on the iPhone in ChatGPT X 59: the turning card showed the session's hidden web view behind it) |
+| `CGXTransition` (`CGXFlipChildViewControllers`, `CGXFlipDuration` .75 s) | iOS 6 card flip between two child view controllers; ChatGPT X turns the chat over to the sign-in screen on logout (from the left). Gallery: "Welcome and sign-in" → "Logout: flip to sign-in" (`chatgptxkit://page/Welcome?open=6`); during the flip a black backdrop lies under the parent view (found on the iPhone in ChatGPT X 59: the turning card showed the session's hidden web view behind it) |
 
 ## Launch screen (10 November 2026)
 
 ChatGPT X had only a blank beige `Default-568h@2x.png` from the login prototype.
-Three concepts were drawn from the kit assets; the user chose **B «Прожектор»**
+Three concepts were drawn from the kit assets; the user chose **B "Spotlight"**
 without a subtitle. The system launch image and the first app frame are the same
 picture, and the app leaves it in the kit:
 
@@ -408,7 +408,7 @@ picture, and the app leaves it in the kit:
 | launch images | `ios/chat/Resources/Default.png` (320×480), `Default@2x.png` (640×960), `Default-568h@2x.png` (640×1136), copied by `scripts/build-chat.py` |
 | renderer | `swift ios/ui/tools/render-launch.swift "$PWD" ios/chat/Resources` — linen pattern, light and the mark (`rc-mark-embossed-white@2x.png`, as in `+logoImage`) drawn with the same geometry; no text |
 | ChatGPT X | `CGXChatRootController` puts the view over its first frame (`chat.launch`) and finishes it on the first session summary that is not a pending restore: into the chat, or into the welcome screen when signed out. Status after 1.5 s (VoiceOver label only since the logo-only splash), forced finish after 8 s. This also hides the chat that used to flash before the welcome screen of a signed-out start |
-| gallery | «Приветствие и вход» → «Запуск → чат», «Запуск → приветствие (долгое восстановление)», «Запуск без перехода (10 с)»; routes `chatgptxkit://page/Welcome?open=8` (hold) and `open=9` (to welcome) |
+| gallery | "Welcome and sign-in" → "Launch → chat", "Launch → welcome (long restore)", "Launch without transition (10 s)"; routes `chatgptxkit://page/Welcome?open=8` (hold) and `open=9` (to welcome) |
 
 Logo only (10 November 2026, user decision): the splash no longer shows
 «ChatGPT X», the restore status or a spinner, even after
@@ -429,7 +429,7 @@ differs from `Default-568h@2x.png` below the status bar in 0.07 % of pixels
 (title anti-aliasing only); the status line, the rise into the welcome screen and
 the fade into a chat were captured. ChatGPT X 59 and 62 (see
 `docs/sync-20261110.md`): real cold launches go system launch image → kit view →
-«Восстанавливаем сессию…» → restored chat without a visible seam. Not verified:
+"Restoring session…" → restored chat without a visible seam. Not verified:
 `Default.png`/`Default@2x.png` on a 480-pt device, VoiceOver.
 
 ## Bare brand mark (10 November 2026)
@@ -446,7 +446,7 @@ surface (debossed after the Twitter iOS 6 engraving).
 | welcome, launch | `+[CGXWelcomeViewController logoImage]`: white embossed, 104 pt at (2, 0) of the unchanged 108×110 canvas, mark centre (54, 52); the welcome position is unchanged, the launch view centres that point in the view (see «Launch screen»); `CGXLaunchView` and the renderer use the same geometry |
 | launch images | rerender `Default*.png` after the artwork lands: `swift ios/ui/tools/render-launch.swift "$PWD" ios/chat/Resources` (reads `rc-linen-dark.png` and `rc-mark-embossed-white@2x.png`) |
 | small headers | unchanged: `appIconImage:` tile (`rc-app-icon-29/57@2x.png`) |
-| gallery | Theme page, «Знак без плитки (CGXBrandMark)»: debossed, debossed grey, emerald on light linen, white on dark linen (`chatgptxkit://page/Theme`); Empty and Welcome pages show the screens. Its new texts go through `CGXKitL` (en/ru `Kit.strings`); `scripts/kit-strings-en.py` and `tests/localization/verify.py` also collect `CGXKitL` keys from `ios/ui/gallery/*.m` |
+| gallery | Theme page, "Mark without a tile (CGXBrandMark)": debossed, debossed grey, emerald on light linen, white on dark linen (`chatgptxkit://page/Theme`); Empty and Welcome pages show the screens. Its new texts go through `CGXKitL` (en/ru `Kit.strings`); `scripts/kit-strings-en.py` and `tests/localization/verify.py` also collect `CGXKitL` keys from `ios/ui/gallery/*.m` |
 
 Verified offline only: kit and gallery type-check against the iOS 6.1 SDK with
 `-Wall -Werror`; `tests/localization/verify.py` passes. Not verified: appearance of the real artwork, the iPhone,
@@ -478,16 +478,16 @@ Two small properties and one callback for the production API 8/10 screens
 
 | Change | Why |
 |---|---|
-| `CGXDictationView.cancelsRecognition` | «Отмена» stays visible during «Распознаю…» and moves to the right edge (Готово is hidden then): `audio.dictation_cancel` aborts the app's own recognition |
-| `CGXDictationView.failureText` | the failed note can say why there is no «Повторить» (an unknown upload result is never retried); nil keeps «Не распознано. Запись сохранена.» |
+| `CGXDictationView.cancelsRecognition` | Cancel stays visible during "Recognizing…" and moves to the right edge (Done is hidden then): `audio.dictation_cancel` aborts the app's own recognition |
+| `CGXDictationView.failureText` | the failed note can say why there is no Retry (an unknown upload result is never retried); nil keeps "Not recognized. The recording is saved." |
 | `-composerView:didTapAttachmentAtIndex:` (optional) | a tap on a tray item (not its ✕) opens the app's status / retry / replace sheet; only wired when the delegate implements it, so other callers keep the old tray |
 | `CGXComposerAttachment.detail` | VoiceOver value of the tray item (the app's status line: uploading, not uploaded, expired…) |
 
 Both files type-check against the iOS 6.1 SDK with
 `-Wall -Werror`, and the Clang analyzer reports no diagnostic beyond the HEAD
-version (`tests/chat-ui8/verify.py`). Gallery: «Отмена, сбой, вложения»,
+version (`tests/chat-ui8/verify.py`). Gallery: "Cancel, failure, attachments",
 `ios/ui/gallery/CGXGalleryInputPages.m`, route `chatgptxkit://page/ComposerStates` (old route
-`Priority8`; dictation states need `DictationRecovery`, the tray `Attachments`): Отмена while
+`Priority8`; dictation states need `DictationRecovery`, the tray `Attachments`): Cancel while
 recognising, a caller's failure note next to the default one, and tray item taps showing each
 item's `detail` (type-checked and analyzed with `CGX_UI_GALLERY=1`).
 The isolated gallery Theos build passes. Production ChatGPT X on iPhone5,2 /
@@ -502,8 +502,8 @@ was not exercised.
 
 `CGXChecklistViewController` (`ios/ui/CGXChecklistViewController.h/.m`, in `CGXKit.mk`)
 is the grouped iOS 6 checklist for choices that come in several dependent
-sections. ChatGPT X's «Модель» screen uses it for «По умолчанию», «Семейство»,
-«Режим» and «Глубина размышления». The app only binds data and callbacks
+sections. ChatGPT X's Model screen uses it for Default, Model family,
+Mode and Thinking effort. The app only binds data and callbacks
 (`CGXModelPickerController`); the kit
 owns cells, headers, footer, fonts, metrics and the check.
 [Model picker](../ios/ui/models/CGXModelPicker.m)
@@ -512,11 +512,11 @@ owns cells, headers, footer, fonts, metrics and the check.
 |---|---|
 | Data in | `sections`: `CGXChecklistSection` {`title` (engraved header, nil: none), `rows`}; `CGXChecklistRow` {`title`, `detail` (second line, nil: one line), `checked`, `identifier` → `accessibilityIdentifier`}. Any number of sections may each carry a check. `footerText`: centred engraved note under the last section |
 | Events out | `-checklist:shouldSelectRow:inSection:` (optional, e.g. a lock) then `-checklist:didSelectRow:inSection:`. The check never moves by itself: the caller sets new `sections` once the choice is applied |
-| Busy | `busy`: stock white spinner in the navigation item (`busyAccessibilityLabel`, default «Подождите…»), taps ignored, rows get the not-enabled trait |
+| Busy | `busy`: stock white spinner in the navigation item (`busyAccessibilityLabel`, default "Please wait…"), taps ignored, rows get the not-enabled trait |
 | Look | `CGXTheme` grouped table on linen, grouped cells with green selection, jade `checkmarkAccessoryView`, `groupedHeaderViewWithTitle:`; rows bold body + 1 pt (17 pt at the default step), second line and footer body − 2 pt; row height from the fonts (≥ 44 pt). Follows the appearance and text-size notifications. The navigation bar stays the caller's |
 | VoiceOver | headers have the header trait; a row is a button with its title as the label, the second line as the value, selected / not enabled traits |
 
-Gallery: «Выбор модели» (`CGXGalleryChecklistPage` in `ios/ui/gallery/CGXGalleryInputPages.m`,
+Gallery: "Model choice" (`CGXGalleryChecklistPage` in `ios/ui/gallery/CGXGalleryInputPages.m`,
 route `chatgptxkit://page/Checklist`, needs `ModelPicker`; other scenarios show a note). A tap turns the
 list busy for 0.8 s and then moves the check (another mode resets the effort to its
 default); `open=3` holds the busy state with the effort section, `open=4` is a flat
@@ -539,15 +539,15 @@ the five text sizes, VoiceOver labels/traits/values.
 | Change | What it is |
 |---|---|
 | `CGXFormViewController` (new) | grouped iOS 6 settings form: Value (right value, optional second line, 29-pt tile, lamp, disclosure, spinner), Switch (jade, second line), Button (link colour / destructive red), Text and LongText fields (length limit; an edited field keeps its text across reloads; multi-line text through the attributed setter), Note (read-only multi-line via `CGXLabelSetText`), Check; engraved headers/footers and a header note; `busy` (spinner, rows not enabled; the caller's right bar item comes back afterwards). Values change only when the caller sets new `sections` |
-| `CGXPlaybackView` (new) | local audio part: speaker tile, name, «0:12 / 1:30 · state», progress, Слушать/Пауза/Продолжить and Стоп pills, speed 0,5×/1×/1,5×/2×, failed note with Повторить; states idle/playing/paused/stopped/failed reported by the caller |
-| `CGXDrawerItem.actionsAvailable`, `-drawer:didLongPressItem:` | long press on a chat row asks for row actions; VoiceOver hint «двойное касание и удержание» |
+| `CGXPlaybackView` (new) | local audio part: speaker tile, name, «0:12 / 1:30 · state», progress, Listen/Pause/Resume and Stop pills, speed 0.5×/1×/1.5×/2×, failed note with Retry; states idle/playing/paused/stopped/failed reported by the caller |
+| `CGXDrawerItem.actionsAvailable`, `-drawer:didLongPressItem:` | long press on a chat row asks for row actions; VoiceOver hint "Double-tap and hold for chat actions" |
 | `CGXDrawerItem.accessibilityIdentifier` | the row cell's `chat.*` automation identifier (stage-6 rows: `chat.drawer.gpts`, `.tasks`, `.locked`, `.search_global`) |
-| `CGXClarifyQuestion.ownAnswerHidden`, `-clarifyPart:didFinishWithSelections:` | per-question structured answers `{options:[indexes], text}`; no «Свой вариант» when the question does not allow it |
-| `CGXShareLinkSheet.openAvailable / revokeAvailable` | «Открыть снимок» and red «Удалить ссылку» in the created state (delegate callbacks; the caller confirms) |
+| `CGXClarifyQuestion.ownAnswerHidden`, `-clarifyPart:didFinishWithSelections:` | per-question structured answers `{options:[indexes], text}`; no "Your own answer" when the question does not allow it |
+| `CGXShareLinkSheet.openAvailable / revokeAvailable` | "Open snapshot" and red "Delete link" in the created state (delegate callbacks; the caller confirms) |
 | `CGXCodeBlockView.blockIndex`, `-codeBlockViewShouldCopy:` | position among the non-empty fences (set by `CGXMarkdownView`); NO lets the app copy (content.copyCode) instead of the kit |
 
-Gallery: «Форма настроек» `chatgptxkit://page/Form` (`open=3` busy, `open=4`
-read-only; needs `AccountSettings`) and «Плеер, вопросы, ссылка» `chatgptxkit://page/Playback`
+Gallery: "Settings form" `chatgptxkit://page/Form` (`open=3` busy, `open=4`
+read-only; needs `AccountSettings`) and "Player, questions, link" `chatgptxkit://page/Playback`
 (old route `Priority7`; `open=3` share sheet, `open=4` drawer long press; needs `ReadAloud`),
 `ios/ui/gallery/CGXGalleryFormPages.m`.
 
@@ -557,7 +557,7 @@ Not done: ChatGPTXKit on the iPhone, screenshots, touches, VoiceOver, dark/XL on
 
 ## Markdown backslash escapes (10 November 2026)
 
-Found on the iPhone with ChatGPT X 77: an answer reloaded from history showed `(тирамису)\.`
+Found on the iPhone with ChatGPT X 77: an answer reloaded from history showed `(tiramisu)\.`
 and `(desu\, masu\)` literally. `CGXMarkdownView` now treats `\` before ASCII punctuation
 (`!"#$%&'()*+,-./:;<=>?@[\]^_\`{|}~`) as that character: escapes are read before code, emphasis
 and links, so `\*`/`\_` never start emphasis, `\[` never starts a link, and an escaped closing
@@ -567,7 +567,7 @@ unchanged); a backslash before other characters stays. The Foundation half is
 `CGXMarkdownText.{h,m}` (in `CGXKit.mk`): `CGXMarkdownEscapable`, `CGXMarkdownFindUnescaped`,
 `CGXMarkdownUnescape`, and the plain/readable converters behind
 `+plainTextFromMarkdown:` / `+readableTextFromMarkdown:` (long-press Copy reads the same
-punctuation as the screen). Gallery: Markdown page, «Экранированная пунктуация».
+punctuation as the screen). Gallery: Markdown page, "Escaped punctuation".
 Checked offline: `tests/chat-ui7/markdown.m` (host and ASan/UBSan, run by
 `tests/chat-ui7/verify.py`), SDK 6.1 compile/analyzer. Not yet re-checked on the iPhone.
 
@@ -575,21 +575,21 @@ Checked offline: `tests/chat-ui7/markdown.m` (host and ASan/UBSan, run by
 
 `CGXImagePartView.previewState` (stage 7) shows an answer image that stays on the account. In
 ChatGPT X it loads automatically when its row is rendered (no tap): Loading, then the picture.
-States: **Loading** «Загружаю изображение…» with the indeterminate barber pole (not tappable;
+States: **Loading** "Downloading image…" with the indeterminate barber pole (not tappable;
 also a queued image waiting for its turn); **Shown** the real picture (image trait, not a
-button); **Failed** «Не удалось показать изображение» / «Нажмите, чтобы повторить» (tap retries;
-never retried automatically); **Unknown** «Результат загрузки неизвестен» / «Загрузка не
-повторяется» (not tappable, never repeated); **Unavailable** «Предпросмотр недоступен»;
-**Offer** «Нажмите, чтобы показать» (the art is the button) stays in the kit, but the app shows
+button); **Failed** "Could not show the image" / "Tap to retry" (tap retries;
+never retried automatically); **Unknown** "Download result unknown" / "The download is not
+repeated" (not tappable, never repeated); **Unavailable** "Preview unavailable";
+**Offer** "Tap to show" (the art is the button) stays in the kit, but the app shows
 it only as the fallback after an automatic start was refused or an image was started
 automatically 8 times on one screen. `None` keeps the old art-only look (viewer button, stage 6).
-The preview overlay passes touches to `artButton` and sits under the Сохранить / Отправить pills.
+The preview overlay passes touches to `artButton` and sits under the Save / Send pills.
 Its wash is `CGXTheme cardColor` at .82 and its two labels are `CGXPartView` role labels (title /
 secondary), so they recolour with the appearance; the text shadow is `engravedShadowColor`.
 Fonts follow the body text step (title bold body −1 pt, detail body −3 pt: XS 13/11 … XL 21/19,
 observed through `CGXThemeTextSizeDidChangeNotification`); text goes through `CGXLabelSetText`, is
 measured with `CGXMeasureText` and wraps centred inside the art above the pill strip (clamped there
-at XL). The part height stays 230 pt. The making state («Создаю изображение…») keeps its original
+at XL). The part height stays 230 pt. The making state ("Creating image…") keeps its original
 look. VoiceOver reads the state and detail as the art button's label. No kit view, style or
 string changed for automatic display.
 
@@ -619,8 +619,8 @@ current asset binding on the main thread and supplies a reader via `CGXImagePrev
 On a serial worker, the vault reads and verifies the blob in one pass and ImageIO decodes a bounded
 thumbnail (≤720 px, PNG/JPEG, ≤8 MB / 24 Mpx header check). The current screen and credential
 generation must still match before the preview is published. Six thumbnails stay in memory. An
-evicted thumbnail is decoded again from its revalidated asset. Сохранить /
-Отправить reuse that asset (`exportAsset`), and without one they start the same single download
+evicted thumbnail is decoded again from its revalidated asset. Save /
+Send reuse that asset (`exportAsset`), and without one they start the same single download
 first. A download is a read: one cancelled by background, owner change or teardown
 (`-invalidate`) is offered again and the next display fetches it (still bounded by the
 automatic-start limit); a possibly-sent failure shows Failed, which only an explicit tap retries.
@@ -641,8 +641,8 @@ copy named by the preview record is kept. On the phone this took the vault from 
 23.2 MB to 17 / 7.8 MB (13 November 2026).
 `imagePreview.lastError` in diagnostics is a numeric code (see `CGXImagePreview.m`).
 
-Gallery: «Части ответа» `chatgptxkit://page/Parts?scenario=tools` — «Предпросмотр: нажмите →
-загрузка → показано» (the kit's interactive Offer state, unchanged) and one card per remaining state.
+Gallery: "Answer parts" `chatgptxkit://page/Parts?scenario=tools` — "Preview: tap →
+download → shown" (the kit's interactive Offer state, unchanged) and one card per remaining state.
 Checked offline: `tests/chat-ui7/image-preview.m` (automatic queue, single start, on-screen
 only, no render-time request, no repeat on re-render/history reopen, failed/unknown not retried,
 eviction re-decode by `assets.status`, refusal fallback; a negative build that starts inside the
@@ -654,13 +654,13 @@ VoiceOver, dark/XL on device.
 
 ## Share link: read the chat first (11 November 2026)
 
-`CGXShareLinkSheet` gains two states before «Создать ссылку». **Preparing**: the primary button
-reads «Проверяю чат…» with its spinner and is not tappable, a busy lamp and the note «Читаю
-последнюю версию чата. Ничего не публикуется.». **PreparationFailed**: error lamp, «Не удалось
-проверить чат. Ничего не опубликовано.» (or the caller's `failureText`) and, only when
-`preparationRetryAvailable`, «Проверить снова», which calls the optional
-`-shareLinkSheetRetryPreparation:` (a read, never a create; VoiceOver hint «Ещё раз читает чат.
-Ссылка не создаётся»). VoiceOver announces «Проверяю чат» / «Не удалось проверить чат». The
+`CGXShareLinkSheet` gains two states before "Create link". **Preparing**: the primary button
+reads "Checking the chat…" with its spinner and is not tappable, a busy lamp and the note "Reading
+the latest version of the chat. Nothing is published.". **PreparationFailed**: error lamp, "Could not
+check the chat. Nothing was published." (or the caller's `failureText`) and, only when
+`preparationRetryAvailable`, "Check again", which calls the optional
+`-shareLinkSheetRetryPreparation:` (a read, never a create; VoiceOver hint "Reads the chat again.
+No link is created"). VoiceOver announces "Checking the chat" / "Could not check the chat". The
 status note now wraps and follows the text size (body −3 pt: M 13 pt as before) through
 `CGXThemeTextSizeDidChangeNotification`; it already followed the appearance. Identifiers:
 `chat.share.primary`, `.send`, `.open`, `.revoke`, `.status`. The new enum values are appended,
@@ -675,8 +675,8 @@ prepared conversation, node and Core generation again. Dismissal cancels the rea
 or duplicate replies. Unknown `shares.create` results keep the `share:<id>` latch; open and
 revoke are unchanged.
 
-Gallery: «Экраны» → Sheets — «Проверяю чат → создать» (`chatgptxkit://page/Sheets?scenario=tools&open=5`)
-and «Не удалось проверить чат» with «Проверить снова» (`open=6`).
+Gallery: Screens → Sheets — "Checking chat → create" (`chatgptxkit://page/Sheets?scenario=tools&open=5`)
+and "Could not check the chat" with "Check again" (`open=6`).
 Checked offline: `tests/chat-ui7/share-preparation.m` (host and ASan/UBSan, network denied), SDK
 6.1 ARMv7 compile and Clang analyzer (no findings) for the sheet, models, collections and gallery,
 `tests/localization/verify.py`. The preview card, name switch and link boxes now use the
@@ -897,7 +897,7 @@ their graph identity but no longer produce a blank answer card; nontext content,
 reasoning and pending controls remain visible.
 
 Physical follow-up: ordinary build168 checked the shown image lightbox in the
-existing Готово chat, absence of text controls/blank duplicate and the red Report
+existing "Done" chat, absence of text controls/blank duplicate and the red Report
 menu. Native Images catalog/lightbox also passed. Kit/gallery build, localization
 and selected20/UI9 checks passed; `.artifacts/image-fixes-20261112/`.
 
@@ -924,7 +924,7 @@ Work remain gated by actual capabilities.
 Physical ordinary build169 checks: loading spinner/single-line title, known
 model subtitle, eight meaningful plus items and Deep Research mode on/off,
 underlined citation with working action sheet, and the completed photograph in
-the existing Генерация фотографии chat. Receipts: `.artifacts/chat-polish-20261112/`.
+the existing "Photo generation" chat. Receipts: `.artifacts/chat-polish-20261112/`.
 
 ### Image exports in the answer footer (12 November 2026)
 
@@ -939,17 +939,17 @@ Tapping the art continues to open the lightbox; that viewer retains its controls
 ## Codex task history (13 November 2026)
 
 Native port of the approved prototype's Codex preset `essentials` (`design/uxui`,
-«Основа Codex», then called level 1; usefulness 9–10 inside Codex,
+"Codex essentials", then called level 1; usefulness 9–10 inside Codex,
 `js/codex-features.js`, membership in `js/presets.js`). Codex presets are
 independent of the chat scenarios; the gallery pages below are not gated.
 
 | Class | Prototype | What it is |
 |---|---|---|
-| `CGXFileChange`, `CGXFileChangesPartView` | `.cx-files` | Files the agent changed: header «Изменено файлов: N» with the +/− total, rows with a glossy A/M/D badge, dim directory + bold name, own counts; a row tap reports the change. Shared helpers `CGXChangeCountsText`, `CGXFileChangeBadge`, `CGXFileChangeKindName`, `CGXChangeCountsAccessibilityText` |
-| `CGXChangesStripView` | `.cx-strip` | One-line «Изменения · файлов: N  +a −d ›» control above the history |
-| `CGXTerminalPartView` | `.cx-term` | A command: the code-block panel with «ТЕРМИНАЛ», running (amber pulse, «выполняется», red «Стоп» when the app can stop it) or finished («код N · 1,6 с», green for 0, red otherwise, «остановлено»). Collapsed it is one line «$ команда…» cut to the panel width (status in the header); a tap shows the whole command and the last 200 output lines; text wraps in an `CGXTextStackView` |
-| `CGXApprovalPartView` | `.cx-approve` | Permission request: blue-lamp header and ring while pending, optional bold target with a tile (network domain), reason · place, the exact command, «Отклонить» / «Разрешить» (44 pt). `busy` shows a spinner after the decision is sent; the app sets `state` when the service confirms. Resolved: «Codex запрашивал разрешение» + «Разрешено» / «Отклонено». `allowTitle` lets tier 2 say «Разрешить…» |
-| `CGXTimelineNoteView` | `.cx-gap`, `.cx-working` | Capsule with a lamp («Связь восстановлена · загружено событий: 3») and the activity line «Codex работает…» |
+| `CGXFileChange`, `CGXFileChangesPartView` | `.cx-files` | Files the agent changed: header "Changed files: N" with the +/− total, rows with a glossy A/M/D badge, dim directory + bold name, own counts; a row tap reports the change. Shared helpers `CGXChangeCountsText`, `CGXFileChangeBadge`, `CGXFileChangeKindName`, `CGXChangeCountsAccessibilityText` |
+| `CGXChangesStripView` | `.cx-strip` | One-line "Changes · files: N  +a −d ›" control above the history |
+| `CGXTerminalPartView` | `.cx-term` | A command: the code-block panel with "TERMINAL", running (amber pulse, "running", red Stop when the app can stop it) or finished ("exit N · 1.6 s", green for 0, red otherwise, "stopped"). Collapsed it is one line "$ command…" cut to the panel width (status in the header); a tap shows the whole command and the last 200 output lines; text wraps in an `CGXTextStackView` |
+| `CGXApprovalPartView` | `.cx-approve` | Permission request: blue-lamp header and ring while pending, optional bold target with a tile (network domain), reason · place, the exact command, Deny / Allow (44 pt). `busy` shows a spinner after the decision is sent; the app sets `state` when the service confirms. Resolved: "Codex asked for permission" + "Allowed" / "Denied". `allowTitle` lets tier 2 say "Allow…" |
+| `CGXTimelineNoteView` | `.cx-gap`, `.cx-working` | Capsule with a lamp ("Connection restored · events loaded: 3") and the activity line "Codex is working…" |
 | `CGXDiffHunk`, `CGXDiffViewController` | `.cx-diff` | Unified diff of one file: header with badge, path and counts, grey hunk bars, rows with old/new numbers, +/−, char-wrapped monospaced text, green/red tints (dark variants). One table row per line; heights are arithmetic from the monospaced advance |
 
 Reused without changes: the task list and the first-run device check are
@@ -957,9 +957,9 @@ Reused without changes: the task list and the first-run device check are
 value; the lamp sits by the value, as everywhere in the form, not before the title
 as in the HTML prototype), the Codex question is `CGXClarifyPartView`, own messages
 `CGXUserMessageView`, history items the preset does not show `CGXPartPlaceholderView` with
-«Этот элемент задачи пока не показывается на iPhone — он сохранён в задаче.»
+"This task item is not shown on iPhone yet — it is saved in the task."
 
-Gallery: «Codex: история задачи», `chatgptxkit://page/Codex` (`open=3` diff,
+Gallery: "Codex: task history", `chatgptxkit://page/Codex` (`open=3` diff,
 `open=4` task list, `open=5` device check). New glyphs `terminal` and `thumb` were
 added to `design/uxui/js/icons.js` and regenerated into `CGXGlyphData.inc`.
 The gallery page layout now measures `-heightForWidth:` at the inset width.
@@ -993,15 +993,15 @@ from existing kit classes; only the plan card and the review notes are new.
 
 | Feature | Kit | Notes |
 |---|---|---|
-| `codex.plan` | **`CGXPlanStep`, `CGXPlanPartView`** (`.cx-plan`) | Header «План» with «ждёт согласия» while proposed; numbered glossy circles turning into jade checks; «Изменить» (sized to its title) / «Выполнить план»; `busy` after acceptance; the app sets `state` when confirmed. Tier 1 keeps the placeholder |
-| `codex.review` | **`CGXDiffComment`** + `CGXDiffHunk.comments`, `CGXDiffViewController.fixAvailable` / `delegate` | Yellow note after the commented line («Codex · ревью», text, «Исправить» pill reported to the delegate); `CGXChangesStripView.review` / `reviewCount` draws the yellow «Ревью · замечаний: N» strip |
-| `codex.network-approval` | `CGXApprovalPartView` (`allowTitle` «Разрешить…», `resolvedText`) + stock `UIActionSheet` «Только сейчас / Всегда для домена» | The card itself is tier 1; tier 2 only adds the choice |
+| `codex.plan` | **`CGXPlanStep`, `CGXPlanPartView`** (`.cx-plan`) | Header "Plan" with "waiting for approval" while proposed; numbered glossy circles turning into jade checks; "Change" (sized to its title) / "Run the plan"; `busy` after acceptance; the app sets `state` when confirmed. Tier 1 keeps the placeholder |
+| `codex.review` | **`CGXDiffComment`** + `CGXDiffHunk.comments`, `CGXDiffViewController.fixAvailable` / `delegate` | Yellow note after the commented line ("Codex · review", text, Fix pill reported to the delegate); `CGXChangesStripView.review` / `reviewCount` draws the yellow "Review · comments: N" strip |
+| `codex.network-approval` | `CGXApprovalPartView` (`allowTitle` "Allow…", `resolvedText`) + stock `UIActionSheet` "Only Now / Always for This Domain" | The card itself is tier 1; tier 2 only adds the choice |
 | `codex.mcp` | `CGXTaskPartView` (purple `apps` tile, «server · tool», arguments, lamp row with the result) | A tool's access request uses `CGXApprovalPartView` with the server tile |
-| `codex.connections`, `codex.cloud` | `CGXFormViewController` (value rows: tile, lamp, second line, «используется»; «Добавить компьютер…» button row) | Computers and cloud environments in two sections |
-| `codex.pair`, `codex.ssh` | stock `UIActionSheet` (QR / code / SSH), `UIAlertView` with a text field (code), `CGXFormViewController` SSH form (text rows with «Хост: …» placeholders, the iPhone key as a note row, «Скопировать открытый ключ»), stock alert for the unknown server key fingerprint | QR scanning itself is the app's camera screen |
-| `codex.model`, where to run | `CGXChecklistViewController` (Модель / Глубина рассуждения / Скорость; Компьютеры / Облако) | Same pattern as the chat model picker |
+| `codex.connections`, `codex.cloud` | `CGXFormViewController` (value rows: tile, lamp, second line, "in use"; "Add a computer…" button row) | Computers and cloud environments in two sections |
+| `codex.pair`, `codex.ssh` | stock `UIActionSheet` (QR / code / SSH), `UIAlertView` with a text field (code), `CGXFormViewController` SSH form (text rows with "Host: …" placeholders, the iPhone key as a note row, "Copy public key"), stock alert for the unknown server key fingerprint | QR scanning itself is the app's camera screen |
+| `codex.model`, where to run | `CGXChecklistViewController` (Model / Reasoning depth / Speed; Computers / Cloud) | Same pattern as the chat model picker |
 
-Gallery: «Codex: план и ревью», `chatgptxkit://page/CodexPlan` (old route `CodexTwo`;
+Gallery: "Codex: plan and review", `chatgptxkit://page/CodexPlan` (old route `CodexTwo`;
 `open=3` diff with review notes, 4 connections, 5 SSH, 6 model, 7 where to run). Gallery
 route names accept letters only.
 
@@ -1009,7 +1009,7 @@ Verified: ChatGPTXKit builds (SDK 6.1, ARMv7, MRC, `-Wall -Werror`); Kit strings
 `tests/localization/verify.py` pass. iPhone5,2 / iOS 6.1.4 over USB: only ChatGPTXKit
 reinstalled (ChatGPT X registration unchanged); the tier 2 page, review diff,
 connections, SSH, model and where-to-run captured through the route in light and dark.
-Not verified: touches (plan buttons, «Разрешить…» sheet, «Исправить», pairing sheet,
+Not verified: touches (plan buttons, "Allow…" sheet, Fix, pairing sheet,
 SSH alert), VoiceOver, long plans. The app does not use these parts yet.
 
 
@@ -1021,21 +1021,21 @@ existing kit.
 
 | Feature | Kit | Notes |
 |---|---|---|
-| `codex.goals` | **`CGXGoalStripView`** (`.cx-goal`) | «Цель: …» with «бюджет N %» and a jade bar; amber from 90 %, «бюджет исчерпан» at 100 %; optional tap edits the goal |
-| `codex.feedback` | **`CGXRatingRowView`** (`.cx-fb`) | «Как результат?» + glossy thumb up / down; the chosen one turns jade / red; the app sends it (down may open the report editor) |
+| `codex.goals` | **`CGXGoalStripView`** (`.cx-goal`) | "Goal: …" with "budget N %" and a jade bar; amber from 90 %, "budget used up" at 100 %; optional tap edits the goal |
+| `codex.feedback` | **`CGXRatingRowView`** (`.cx-fb`) | "How is the result?" + glossy thumb up / down; the chosen one turns jade / red; the app sends it (down may open the report editor) |
 | `codex.profile` | `CGXAccountHeaderView` + **`CGXStatItem`, `CGXStatsRowView`** (`.cx-prof .st`) | Up to four engraved figures, green for added lines, red for removed |
 | `codex.hooks` | **`CGXTimelineNoteView` style `CGXTimelineNoteMeta`** | Small monospaced line with a 6 pt lamp; an error lamp turns it red |
 | `codex.subagents` | `CGXTaskPartView` (teal `person` tile, lamp rows) | |
 | `codex.rich-output` | `CGXChartPartView`, `CGXImagePartView`, `CGXMarkdownView` | Same parts as chat answers |
-| `codex.archive`, `codex.rename`, `codex.fork` | `CGXSegmentedControl` (Активные / Готово / Архив), `CGXSwipeToDelete` with «В архив», stock action sheet and text alert | New context key `Archive (tab)` → «Архив» (the verb «Архивировать» stays for actions) and `Archive (action)` → «В архив» |
+| `codex.archive`, `codex.rename`, `codex.fork` | `CGXSegmentedControl` (Active / Done / Archive), `CGXSwipeToDelete` with "Archive", stock action sheet and text alert | New context keys `Archive (tab)` (a noun in Russian) and `Archive (action)` ("move to archive" in Russian); the Russian verb stays for other actions |
 | `codex.approval-policy`, `codex.personality`, `codex.computers` | `CGXChecklistViewController` | Short one-line rows; the selected policy's full description is the footer |
-| `codex.files` | `CGXFormViewController` (folder / file tiles) and `CGXCodeBlockView` for a file, «В задачу» bar button | |
-| `codex.worktree` | stock action sheet «Новая ветка в отдельном worktree / Текущая ветка» + a form value row in the new-task form | |
+| `codex.files` | `CGXFormViewController` (folder / file tiles) and `CGXCodeBlockView` for a file, "Add to Task" bar button | |
+| `codex.worktree` | stock action sheet "New branch in a separate worktree / Current branch" + a form value row in the new-task form | |
 | `codex.attachments`, `codex.voice` | `CGXActivitySheet` («+»), `CGXComposerView` attachments, `CGXDictationView` | As in chat |
 | `codex.desktop` | `CGXImageViewerController` with the snapshot | Read only, refreshed on request |
 | `codex.local-lock` | `CGXPINViewController` (set / unlock), navigation title set by the caller | |
 
-Gallery: «Codex: цели и настройки», `chatgptxkit://page/CodexGoal` (old route `CodexThree`; `open=3` settings,
+Gallery: "Codex: goals and settings", `chatgptxkit://page/CodexGoal` (old route `CodexThree`; `open=3` settings,
 4 tasks and archive, 5 project files, 6 computer screen, 7 passcode, 8 permissions,
 9 cloud machine). `tests/localization/verify.py` knows the two new context keys.
 
@@ -1044,8 +1044,8 @@ Verified: ChatGPTXKit builds (SDK 6.1, ARMv7, MRC, `-Wall -Werror`); Kit strings
 reinstalled (ChatGPT X registration unchanged); the tier 3 page, settings with the
 profile figures, task list with the archive segment, files, computer snapshot,
 permissions, passcode and cloud machine captured through the route in light and
-dark. Fixed after the device pass: «бюджет исчерпан» truncation, the archive tab
-showing the verb, one-line policy rows, the passcode screen titled «Закрытые чаты».
+dark. Fixed after the device pass: "budget used up" truncation, the archive tab
+showing the verb, one-line policy rows, the passcode screen titled "Locked chats".
 Not verified: touches (swipe to archive, rating, sheets, PIN entry), VoiceOver. The
 app does not use these parts yet.
 
@@ -1084,28 +1084,28 @@ native realtime voice boundaries.
 No new kit classes. Both screens reuse `CGXFormViewController` patterns from the
 prototype.
 
-- **Аккаунт › Чат › Боковое меню** (`chat.session.drawer`, value «N из M»)
-  opens a form in the style of the prototype's «Ответы» screen. It has one group,
-  «Показывать в меню», with a Switch row and its drawer tile for each destination
+- **Account › Chat › Side menu** (`chat.session.drawer`, value "N of M")
+  opens a form in the style of the prototype's Answers screen. It has one group,
+  "Show in the menu", with a Switch row and its drawer tile for each destination
   this account can open (`chat.settings.drawer.<key>`). The footer says that a
-  hidden section keeps its content. «Новый чат» and the chat list always stay.
-  Shown by default: Библиотека, Проекты, GPT, Изображения. Hidden by default,
-  turned on here: Архив, Задачи, Закрытые чаты, Codex. The choice is local to the
+  hidden section keeps its content. "New chat" and the chat list always stay.
+  Shown by default: Library, Projects, GPT, Images. Hidden by default,
+  turned on here: Archive, Tasks, Locked chats, Codex. The choice is local to the
   iPhone (`NSUserDefaults` `CGXChatDrawerVisibility`, explicit values only).
   The drawer is redrawn as soon as a switch changes.
 - **Codex home** follows `s-codex.js`. One Value row shows the computer or cloud
-  (devices/cloud tile, lamp, «Подключено / Не подключено», or «Компьютер не
-  выбран · Выберите компьютер или облако») and opens Connections. Below it are
-  «Подключить / Отключить», or «Добавить компьютер…» when nothing is selected.
-  An explanatory footer is shown while not connected. «Проверка устройства» was
-  removed because secure setup is impossible on iOS 6. «Восстановление» appears
+  (devices/cloud tile, lamp, "Connected / Not connected", or "No computer
+  selected · Choose a computer or the cloud") and opens Connections. Below it are
+  Connect / Disconnect, or "Add a computer…" when nothing is selected.
+  An explanatory footer is shown while not connected. "Device check" was
+  removed because secure setup is impossible on iOS 6. "Recovery" appears
   only for an unconfirmed operation.
 
 ## Codex section redesign — 18 November 2026
 
 A clean-slate design of every Codex screen from the feature map (usefulness ≥ 3,
 iOS 6 possible); screen map and patterns in [codex-ui.md](codex-ui.md). Built in the
-ChatGPTXKit gallery only, with sample data and no API («Раздел Codex (новый дизайн)»,
+ChatGPTXKit gallery only, with sample data and no API ("Codex section (new design)",
 routes `chatgptxkit://page/Cx…`, `CGXGalleryCodexSectionPages.m`).
 
 | Class | What it is | States |

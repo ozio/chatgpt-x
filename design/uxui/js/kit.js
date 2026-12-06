@@ -187,7 +187,7 @@
       if (bt.length > 11) bt = 'Назад';
       l.appendChild(K.bbtn({ title: bt, back: true, action: function () { self.pop(); } }));
     }
-    if (s.left2) l.appendChild(K.bbtn(s.left2)); /* iPad: a second left item, e.g. [☰][Авто ▾] */
+    if (s.left2) l.appendChild(K.bbtn(s.left2)); /* iPad: a second left item, e.g. [☰][Auto ▾] */
     if (s.right2) r.appendChild(K.bbtn(s.right2)); /* iPad: a second right item, e.g. [⋯][✎] */
     if (s.right) r.appendChild(K.bbtn(s.right));
     if (s.titleView) { t.innerHTML = ''; t.className += ' tv'; t.appendChild(s.titleView); }

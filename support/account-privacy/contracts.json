@@ -733,7 +733,7 @@
   "featureMap": [
     {
       "featureId": "account.security.reauth",
-      "title": "Повторное подтверждение перед изменениями",
+      "title": "Re-confirm before changes",
       "usefulness": 7,
       "operations": [
         "security.reauthenticate"
@@ -741,7 +741,7 @@
     },
     {
       "featureId": "account.security.password_change",
-      "title": "Смена пароля",
+      "title": "Change password",
       "usefulness": 7,
       "operations": [
         "security.passwordChange"
@@ -749,7 +749,7 @@
     },
     {
       "featureId": "account.security.email_change",
-      "title": "Изменение email",
+      "title": "Change email",
       "usefulness": 7,
       "operations": [
         "security.emailChange"
@@ -757,7 +757,7 @@
     },
     {
       "featureId": "account.security.mfa_setup",
-      "title": "Добавление и удаление authenticator MFA",
+      "title": "Add or remove authenticator MFA",
       "usefulness": 7,
       "operations": [
         "security.policy",
@@ -766,7 +766,7 @@
     },
     {
       "featureId": "account.security.recovery",
-      "title": "Восстановление доступа при потере MFA",
+      "title": "Recover access after losing MFA",
       "usefulness": 7,
       "operations": [
         "security.recovery"
@@ -774,7 +774,7 @@
     },
     {
       "featureId": "account.security.mfa_policy",
-      "title": "Недоступные MFA-настройки при Advanced Security",
+      "title": "MFA settings unavailable under Advanced Security",
       "usefulness": 7,
       "operations": [
         "security.policy",
@@ -783,7 +783,7 @@
     },
     {
       "featureId": "subscription.plans",
-      "title": "Просмотр планов и сравнение",
+      "title": "View and compare plans",
       "usefulness": 7,
       "operations": [
         "subscription.plans",
@@ -792,7 +792,7 @@
     },
     {
       "featureId": "privacy.center",
-      "title": "Центр приватности",
+      "title": "Privacy center",
       "usefulness": 7,
       "operations": [
         "privacy.center",
@@ -802,7 +802,7 @@
     },
     {
       "featureId": "privacy.training.text",
-      "title": "Использование чатов для улучшения моделей",
+      "title": "Use chats to improve models",
       "usefulness": 7,
       "operations": [
         "privacy.get",
@@ -812,7 +812,7 @@
     },
     {
       "featureId": "privacy.training.audio_video",
-      "title": "Обучение на аудио и видео",
+      "title": "Audio and video training",
       "usefulness": 7,
       "operations": [
         "privacy.get",
@@ -822,7 +822,7 @@
     },
     {
       "featureId": "privacy.requests_help",
-      "title": "Privacy Portal и запрос о данных",
+      "title": "Privacy Portal and data requests",
       "usefulness": 7,
       "operations": [
         "privacy.requestsHelp"
@@ -830,7 +830,7 @@
     },
     {
       "featureId": "safety.age_status",
-      "title": "Возрастной статус и дополнительные ограничения",
+      "title": "Age status and extra restrictions",
       "usefulness": 7,
       "operations": [
         "safety.ageStatus"
@@ -838,7 +838,7 @@
     },
     {
       "featureId": "safety.age_verify",
-      "title": "Проверка возраста",
+      "title": "Age verification",
       "usefulness": 7,
       "operations": [
         "safety.ageStatus",
@@ -847,7 +847,7 @@
     },
     {
       "featureId": "safety.sensitive_content",
-      "title": "Дополнительные ограничения чувствительного контента",
+      "title": "Extra sensitive content limits",
       "usefulness": 7,
       "operations": [
         "privacy.get",

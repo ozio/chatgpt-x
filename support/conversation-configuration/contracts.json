@@ -2130,7 +2130,7 @@
   "featureMap": [
     {
       "featureId": "tools.reasoning_effort",
-      "title": "Уровень усилий рассуждения",
+      "title": "Reasoning effort",
       "usefulness": 6,
       "operations": [
         "modelControls.catalog",
@@ -2141,7 +2141,7 @@
     },
     {
       "featureId": "tools.research_export",
-      "title": "Загрузка результата исследования",
+      "title": "Download research results",
       "usefulness": 6,
       "operations": [
         "research.exportPDF"
@@ -2149,7 +2149,7 @@
     },
     {
       "featureId": "tools.model_version",
-      "title": "Версия модели",
+      "title": "Model version",
       "usefulness": 6,
       "operations": [
         "modelControls.catalog",
@@ -2158,7 +2158,7 @@
     },
     {
       "featureId": "tools.model_auto_switch",
-      "title": "Автоматический выбор большей глубины",
+      "title": "Automatic deeper reasoning",
       "usefulness": 6,
       "operations": [
         "modelControls.autoPreference.get",
@@ -2168,7 +2168,7 @@
     },
     {
       "featureId": "search.global",
-      "title": "Глобальный поиск по содержимому",
+      "title": "Global content search",
       "usefulness": 6,
       "operations": [
         "search.global"
@@ -2176,7 +2176,7 @@
     },
     {
       "featureId": "voice.choose_voice",
-      "title": "Выбор голоса",
+      "title": "Choose a voice",
       "usefulness": 6,
       "operations": [
         "voice.catalog.list",
@@ -2188,7 +2188,7 @@
     },
     {
       "featureId": "voice.choose_model",
-      "title": "Выбор голосового режима или модели",
+      "title": "Choose a voice mode or model",
       "usefulness": 6,
       "operations": [
         "voice.modes.list",
@@ -2197,7 +2197,7 @@
     },
     {
       "featureId": "voice.language",
-      "title": "Язык голосового разговора",
+      "title": "Voice conversation language",
       "usefulness": 6,
       "operations": [
         "voice.languages.list",
@@ -2206,7 +2206,7 @@
     },
     {
       "featureId": "voice.transcript",
-      "title": "Текст голосового разговора",
+      "title": "Voice conversation transcript",
       "usefulness": 6,
       "operations": [
         "voice.transcript.get",
@@ -2215,7 +2215,7 @@
     },
     {
       "featureId": "voice.usage_limits",
-      "title": "Лимиты Voice и продолжение с базовой моделью",
+      "title": "Voice limits and basic model",
       "usefulness": 6,
       "operations": [
         "voice.usage.get",
@@ -2224,7 +2224,7 @@
     },
     {
       "featureId": "media.scan_discard",
-      "title": "Отмена незавершённого скана",
+      "title": "Discard an unfinished scan",
       "usefulness": 6,
       "operations": [
         "scanDraft.status",

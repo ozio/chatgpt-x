@@ -1646,7 +1646,7 @@
   "featureMap": [
     {
       "featureId": "tasks.list",
-      "title": "Список запланированных задач",
+      "title": "Scheduled tasks list",
       "usefulness": 6,
       "operations": [
         "tasks.list",
@@ -1655,7 +1655,7 @@
     },
     {
       "featureId": "tasks.create",
-      "title": "Создание задачи",
+      "title": "Create a task",
       "usefulness": 6,
       "operations": [
         "tasks.create"
@@ -1663,7 +1663,7 @@
     },
     {
       "featureId": "tasks.edit",
-      "title": "Редактирование задания",
+      "title": "Edit a task",
       "usefulness": 6,
       "operations": [
         "tasks.update"
@@ -1671,7 +1671,7 @@
     },
     {
       "featureId": "tasks.schedule",
-      "title": "Настройка расписания",
+      "title": "Set a schedule",
       "usefulness": 6,
       "operations": [
         "tasks.setSchedule"
@@ -1679,7 +1679,7 @@
     },
     {
       "featureId": "tasks.pause_resume",
-      "title": "Приостановка и возобновление",
+      "title": "Pause and resume",
       "usefulness": 6,
       "operations": [
         "tasks.setEnabled"
@@ -1687,7 +1687,7 @@
     },
     {
       "featureId": "tasks.run_now",
-      "title": "Немедленный запуск задачи",
+      "title": "Run a task now",
       "usefulness": 6,
       "operations": [
         "tasks.runNow"
@@ -1695,7 +1695,7 @@
     },
     {
       "featureId": "tasks.delete",
-      "title": "Удаление задания",
+      "title": "Delete a task",
       "usefulness": 6,
       "operations": [
         "tasks.delete"
@@ -1703,7 +1703,7 @@
     },
     {
       "featureId": "memory.legacy_list_search",
-      "title": "Список и поиск сохранённых воспоминаний",
+      "title": "List and search saved memories",
       "usefulness": 6,
       "operations": [
         "memories.list",
@@ -1712,7 +1712,7 @@
     },
     {
       "featureId": "memory.delete_one",
-      "title": "Удаление воспоминания",
+      "title": "Delete a memory",
       "usefulness": 6,
       "operations": [
         "memories.delete"
@@ -1720,7 +1720,7 @@
     },
     {
       "featureId": "memory.delete_all",
-      "title": "Удаление всех воспоминаний",
+      "title": "Delete all memories",
       "usefulness": 6,
       "operations": [
         "memories.deleteAll"
@@ -1728,7 +1728,7 @@
     },
     {
       "featureId": "memory.priority",
-      "title": "Приоритет и автоматическое управление",
+      "title": "Priority and automatic management",
       "usefulness": 6,
       "operations": [
         "memories.prioritize",
@@ -1738,7 +1738,7 @@
     },
     {
       "featureId": "memory.capacity",
-      "title": "Состояние заполнения памяти",
+      "title": "Memory capacity status",
       "usefulness": 6,
       "operations": [
         "memories.capacity"
@@ -1746,7 +1746,7 @@
     },
     {
       "featureId": "memory.citations",
-      "title": "Источники памяти в ответе",
+      "title": "Memory sources in a response",
       "usefulness": 6,
       "operations": [
         "memories.citations"
@@ -1754,7 +1754,7 @@
     },
     {
       "featureId": "memory.citation_feedback",
-      "title": "Обратная связь по использованной памяти",
+      "title": "Feedback on memory used",
       "usefulness": 6,
       "operations": [
         "memories.feedback",
@@ -1763,7 +1763,7 @@
     },
     {
       "featureId": "preferences.auto_web_search",
-      "title": "Автоматический поиск в интернете",
+      "title": "Automatic web search",
       "usefulness": 6,
       "operations": [
         "preferences.advanced.get",
@@ -1772,7 +1772,7 @@
     },
     {
       "featureId": "preferences.image_creation",
-      "title": "Настройка использования генерации изображений",
+      "title": "Image generation setting",
       "usefulness": 6,
       "operations": [
         "preferences.advanced.get",
@@ -1781,7 +1781,7 @@
     },
     {
       "featureId": "privacy.location_controls",
-      "title": "Контроль передачи точной геолокации",
+      "title": "Precise location controls",
       "usefulness": 6,
       "operations": [
         "privacy.locationControls.get",
@@ -1791,7 +1791,7 @@
     },
     {
       "featureId": "privacy.export",
-      "title": "Экспорт данных аккаунта",
+      "title": "Export account data",
       "usefulness": 6,
       "operations": [
         "privacy.exportData"
@@ -1799,7 +1799,7 @@
     },
     {
       "featureId": "privacy.delete_account",
-      "title": "Удаление аккаунта",
+      "title": "Delete account",
       "usefulness": 6,
       "operations": [
         "privacy.deleteAccount"

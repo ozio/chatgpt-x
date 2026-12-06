@@ -689,7 +689,7 @@
   "featureMap": [
     {
       "featureId": "preferences.instructions",
-      "title": "Пользовательские инструкции",
+      "title": "Custom instructions",
       "usefulness": 7,
       "operations": [
         "personalization.get",
@@ -698,7 +698,7 @@
     },
     {
       "featureId": "preferences.profile",
-      "title": "Профиль персонализации",
+      "title": "Personalization profile",
       "usefulness": 7,
       "operations": [
         "personalization.get",
@@ -707,7 +707,7 @@
     },
     {
       "featureId": "preferences.personality",
-      "title": "Базовый стиль и тон",
+      "title": "Base style and tone",
       "usefulness": 7,
       "operations": [
         "personalities.list",
@@ -716,7 +716,7 @@
     },
     {
       "featureId": "preferences.characteristics",
-      "title": "Характеристики ответов",
+      "title": "Response characteristics",
       "usefulness": 7,
       "operations": [
         "traits.list",
@@ -725,7 +725,7 @@
     },
     {
       "featureId": "memory.enable",
-      "title": "Сохранённая память: включение",
+      "title": "Saved memory",
       "usefulness": 7,
       "operations": [
         "memory.get",
@@ -734,7 +734,7 @@
     },
     {
       "featureId": "memory.history_reference",
-      "title": "Использование истории разговоров",
+      "title": "Reference chat history",
       "usefulness": 7,
       "operations": [
         "memory.get",

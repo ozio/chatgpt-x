@@ -502,7 +502,7 @@
   "featureMap": [
     {
       "featureId": "account.login.phone",
-      "title": "Вход или регистрация по телефону",
+      "title": "Phone sign-in or sign-up",
       "usefulness": 6,
       "operations": [
         "account.auth.phone"
@@ -510,7 +510,7 @@
     },
     {
       "featureId": "account.login.email_code",
-      "title": "Вход по одноразовому коду из письма",
+      "title": "Sign in with an emailed code",
       "usefulness": 6,
       "operations": [
         "account.auth.emailCode"
@@ -518,7 +518,7 @@
     },
     {
       "featureId": "account.login.password_reset",
-      "title": "Восстановление пароля",
+      "title": "Password recovery",
       "usefulness": 6,
       "operations": [
         "account.auth.passwordReset"
@@ -526,7 +526,7 @@
     },
     {
       "featureId": "account.signup",
-      "title": "Создание аккаунта",
+      "title": "Create an account",
       "usefulness": 6,
       "operations": [
         "account.auth.signup"
@@ -534,7 +534,7 @@
     },
     {
       "featureId": "account.mfa.push_approval",
-      "title": "MFA подтверждением на другом устройстве",
+      "title": "Approve sign-in on another device",
       "usefulness": 6,
       "operations": [
         "account.auth.mfaPush"
@@ -542,7 +542,7 @@
     },
     {
       "featureId": "account.mfa.recovery_code",
-      "title": "Вход резервным кодом",
+      "title": "Sign in with a recovery code",
       "usefulness": 6,
       "operations": [
         "account.auth.recoveryCode"
@@ -550,7 +550,7 @@
     },
     {
       "featureId": "account.sessions.list",
-      "title": "Список сеансов и доверенных устройств",
+      "title": "Sessions and trusted devices",
       "usefulness": 6,
       "operations": [
         "account.sessions.list"
@@ -558,7 +558,7 @@
     },
     {
       "featureId": "account.sessions.revoke",
-      "title": "Удалённый выход выбранного устройства",
+      "title": "Sign out a selected device",
       "usefulness": 6,
       "operations": [
         "account.sessions.list",
@@ -568,7 +568,7 @@
     },
     {
       "featureId": "account.sessions.revoke_all",
-      "title": "Выход на всех устройствах",
+      "title": "Sign out on all devices",
       "usefulness": 6,
       "operations": [
         "account.sessions.revokeAll",

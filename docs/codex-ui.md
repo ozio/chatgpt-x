@@ -14,24 +14,24 @@ Setup Assistant for pairing.
 
 | # | Screen | Pattern | Features |
 |---|---|---|---|
-| 1 | **Tasks** (section root) | Mail inbox: plain list, search bar with scopes «Активные · Готово · Архив», sections «Ждут вас / Выполняются / Сегодня / Ранее», swipe «В архив», pull to refresh, bottom toolbar (filter · «Обновлено …» · settings) | home, task-list, archive, rename (row menu) |
-| 1a | Tasks — no computer | Linen empty state, embossed glyph, «Подключить компьютер» / «Облачные окружения» | home, pair |
-| 1b | Tasks — computer offline | Amber banner under the bar with «Повторить»; cached list stays | connections, transcript |
-| 2 | **Where to run** (title tap) | Settings › Wi-Fi: check on the left, device tile, «в сети / не в сети», detail button, «Поиск…» spinner in the header, cloud section, «Другой компьютер…» | connections, cloud, computers |
-| 3 | **Computer** (detail button) | Wi-Fi network details: big tile header with status, name (rename), system, Codex version, how it is connected, last contact, «Использовать для задач» switch, «Забыть компьютер» | connections |
-| 4 | **Add computer** | Setup Assistant: numbered steps on linen, «Сканировать QR-код» / «Ввести код», «Подключить по SSH…»; OpenSSH missing card | pair, ssh |
+| 1 | **Tasks** (section root) | Mail inbox: plain list, search bar with scopes "Active · Done · Archive", sections "Waiting for you / Running / Today / Earlier", swipe "Archive", pull to refresh, bottom toolbar (filter · "Updated at …" · settings) | home, task-list, archive, rename (row menu) |
+| 1a | Tasks — no computer | Linen empty state, embossed glyph, "Connect Computer" / "Cloud Environments" | home, pair |
+| 1b | Tasks — computer offline | Amber banner under the bar with Retry; cached list stays | connections, transcript |
+| 2 | **Where to run** (title tap) | Settings › Wi-Fi: check on the left, device tile, "online / offline", detail button, "Searching…" spinner in the header, cloud section, "Other Computer…" | connections, cloud, computers |
+| 3 | **Computer** (detail button) | Wi-Fi network details: big tile header with status, name (rename), system, Codex version, how it is connected, last contact, "Use for Tasks" switch, "Forget This Computer" | connections |
+| 4 | **Add computer** | Setup Assistant: numbered steps on linen, "Scan QR Code" / "Enter Code", "Connect over SSH…"; OpenSSH missing card | pair, ssh |
 | 4a | Enter code | Large code boxes «XXXX-XXXX» | pair |
 | 4b | Pairing | Step list with spinner / check / failure and retry | pair |
 | 4c | SSH | Grouped form | ssh |
-| 5 | **New task** | Mail compose: «Где:», «Проект:», «Ветка:», «Модель:», «План» fields over a white text area, attachments | new-task, workspace, worktree, model, plan, attachments |
-| 6 | **Task** | Messages history on linen: title with lamp, goal strip, changes strip, «Загрузить ранние события», bubbles and Codex parts (terminal, files, approval, plan, subagents, MCP, hooks, rich output), reconnection notes, rating at the end, composer with Stop | transcript, commands, file-changes, approvals, network-approval, plan, goals, subagents, collaboration, mcp, hooks, rich-output, feedback, fork, rename, archive |
+| 5 | **New task** | Mail compose: "Where:", "Project:", "Branch:", "Model:", "Plan" fields over a white text area, attachments | new-task, workspace, worktree, model, plan, attachments |
+| 6 | **Task** | Messages history on linen: title with lamp, goal strip, changes strip, "Load Earlier Events", bubbles and Codex parts (terminal, files, approval, plan, subagents, MCP, hooks, rich output), reconnection notes, rating at the end, composer with Stop | transcript, commands, file-changes, approvals, network-approval, plan, goals, subagents, collaboration, mcp, hooks, rich-output, feedback, fork, rename, archive |
 | 6a | Subagent | Same history, read only, info banner | subagents |
-| 7 | **Changes** | Segmented «Ход · Рабочие · Индекс · Ветка», figures, file list → file diff; «Ревью» → findings | diff, review |
-| 8 | **Commands** | Running and finished terminals with «Стоп» | commands |
-| 9 | **Project files** | Search, folders and files, preview with «В задачу»; picker mode with «Новая папка» / «Выбрать» | files, workspace |
+| 7 | **Changes** | Segmented "Last turn · Unstaged · Staged · Branch", figures, file list → file diff; Review → findings | diff, review |
+| 8 | **Commands** | Running and finished terminals with Stop | commands |
+| 9 | **Project files** | Search, folders and files, preview with "Add to Task"; picker mode with "New Folder" / "Choose" | files, workspace |
 | 10 | **Task settings** | Checklists: model, reasoning, speed, personality; permissions with the chosen policy explained | model, personality, approval-policy |
 | 11 | **Codex** (settings and profile) | Account header, figures, 7-day activity chart, share card; computers, defaults, feedback | profile, connections, feedback |
-| 12 | **Report a problem** | Form: what happened, text, «Приложить журналы» with the cloud warning | feedback |
+| 12 | **Report a problem** | Form: what happened, text, "Attach Logs" with the cloud warning | feedback |
 
 ## New kit components
 
@@ -49,8 +49,8 @@ Setup Assistant for pairing.
 ## In the app (18 November 2026)
 
 The section now opens on the new screens (`ios/chat/codex/CGXChatCodexSection.m`):
-tasks (Mail inbox: «Ждут вас / Выполняются / Сегодня / Ранее» from the thread status and
-`activeFlags`, archive scope, search, sort, pull to refresh, «Ещё»), where to run
+tasks (Mail inbox: "Waiting for you / Running / Today / Earlier" from the thread status and
+`activeFlags`, archive scope, search, sort, pull to refresh, More), where to run
 (Wi-Fi style; choosing a computer connects at once and is remembered), computer details
 (name from the service's environment list — `display_name`/`name`, online, OS, arch,
 Codex version, last contact — with a local name kept only on the iPhone,
@@ -69,30 +69,30 @@ lives up to 6 h (idle 45 s) instead of 80–90 s.
 
 Task history presentation (live tasks, build 65): the `/bin/zsh -lc "…"` wrapper is
 removed from commands; consecutive commands that only read, search or list files
-(`commandActions`) are one `CGXTaskPartView` «Codex изучил проект» with a row per action;
+(`commandActions`) are one `CGXTaskPartView` "Explored the project" with a row per action;
 reasoning with an empty (encrypted) summary is hidden and a summary goes into the
 reasoning row of the next answer; only the last answer of a running turn shows the
-cursor, and «Codex работает…» (`CGXTimelineNoteActivity`) closes a running turn when
-nothing else shows activity; `contextCompaction` is the capsule «Codex сжал контекст
-задачи». A history item the phone cannot draw becomes the placeholder, not a crash.
+cursor, and "Codex is working…" (`CGXTimelineNoteActivity`) closes a running turn when
+nothing else shows activity; `contextCompaction` is the capsule "Codex compacted the task
+context". A history item the phone cannot draw becomes the placeholder, not a crash.
 
 Projects and automations (build 77). The root is `CGXCodexHome`, Mail's mailboxes in the
-`CGXFormViewController` look: «Ждут вас» / «Выполняются» (only when not empty), the
+`CGXFormViewController` look: "Waiting for you" / "Running" (only when not empty), the
 computer's **Codex projects** (`project/list`: name, roots, the user's order) that have
-tasks among the latest 100 — teal folder tile, newest task, count, lamp — then «Все
-проекты», «Автоматизации», «Без проекта», «Все задачи», «Архив». A task belongs to the
+tasks among the latest 100 — teal folder tile, newest task, count, lamp — then "All
+Projects", "Automations", "No Project", "All Tasks", "Archive". A task belongs to the
 project whose root holds its folder (deepest root; fewer roots win a tie); a task in its
 own worktree (`~/.codex/worktrees/<id>/<repo>`, automation runs) to the project of the
 repository folder with that name. Lists (`CGXCodexTasks`) filter the latest 100 tasks
-on the phone; inside a project rows show the branch or «Автоматизация».
+on the phone; inside a project rows show the branch or "Automation".
 
 Lists are split by project (build 179). Inside one project a list keeps Mail's
-status sections («Ждут вас / Выполняются / Сегодня / Раньше»); every other list —
-«Ждут вас», «Выполняются», «Все задачи», «Без проекта», «Архив» and a search — has one
+status sections ("Waiting for you / Running / Today / Earlier"); every other list —
+"Waiting for you", "Running", "All Tasks", "No Project", "Archive" and a search — has one
 section per project (`ProjectOf`), or for a task outside every project per folder it
 runs in, in the order of the project's newest task; inside a section the tasks that
 wait for you come first, then the running ones, then the rest. The section header
-names the project, so a row's second line shows only the branch or «Автоматизация».
+names the project, so a row's second line shows only the branch or "Automation".
 
 Automations are local to the computer: ChatGPT.app (Codex) keeps them in
 `$CODEX_HOME/automations/<id>/automation.toml` and its own `codex.db`, runs them
@@ -103,6 +103,6 @@ which local ones are not). The phone reads the TOML files over the relay
 (`fs/readDirectory` + `fs/readFile`, `codexHome` from `initialize`) and parses them
 (`CGXCodexAutomations.m`). `cron` runs start a new task named after the automation
 (preview header «Automation: … Automation ID: …»; `threadSource` is null in
-`thread/list`); `heartbeat` runs continue `target_thread_id`. The list (Включены / На
-паузе) and the card (schedule in words from the RRULE, project, working copy, model,
+`thread/list`); `heartbeat` runs continue `target_thread_id`. The list (On / Paused) and
+the card (schedule in words from the RRULE, project, working copy, model,
 instructions, recent runs or the task) are read only: they are changed on the computer.

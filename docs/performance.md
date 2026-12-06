@@ -231,7 +231,7 @@ Checked on the phone with build 83 (ordinary) and build 80:
 
 - The button appears, the tap scrolls to the newest message, and the button hides.
 - The pull at the bottom ran one history read (`manualRefreshes` 0 → 1, read
-  succeeded); the "Обновление…" state was captured on screen.
+  succeeded); the "Refreshing…" state was captured on screen.
 - ChatGPTXKit `chatgptxkit://page/Scroll` was checked in light and dark: every
   button state, and the refresh in progress.
 
