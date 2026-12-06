@@ -2922,5 +2922,15 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>Blocked by the service — no retry</string>
 	<key>Static chart: the whole picture, its title under it</key>
 	<string>Static chart: the whole picture, its title under it</string>
+	<key>Unknown components</key>
+	<string>Unknown components</string>
+	<key>Trip plan: tickets are bought.</key>
+	<string>Trip plan: tickets are bought.</string>
+	<key>Timeline: 3 events from May 2 to May 5.</key>
+	<string>Timeline: 3 events from May 2 to May 5.</string>
+	<key>Map: Kazan Kremlin, Bauman Street.</key>
+	<string>Map: Kazan Kremlin, Bauman Street.</string>
+	<key>A component this client does not know shows the fallback the answer carries for it, in its place among the known ones.</key>
+	<string>A component this client does not know shows the fallback the answer carries for it, in its place among the known ones.</string>
 </dict>
 </plist>

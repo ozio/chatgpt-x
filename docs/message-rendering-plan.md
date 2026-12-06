@@ -56,7 +56,8 @@ P1 work done so far, each committed with offline checks:
 | Code versus visual preview: a drawn SVG switches to its source with Copy | `94ada9f` |
 | Copy variants: an answer with a table also copies as HTML | `0f800a3` |
 | Static chart fallback: a run's chart picture whole and titled, opens in the viewer with Share; otherwise its title and why there is no picture | `1229123` |
-| Reasoning and interrupted output: an answer the service ended early is cut with Continue after a reload; a failed or interrupted run says so | this change |
+| Reasoning and interrupted output: an answer the service ended early is cut with Continue after a reload; a failed or interrupted run says so | `c2acff3` |
+| Declarative templates: an unknown component shows the fallback its node carries, in place | this change |
 
 | P0 feature | Built in |
 |---|---|
@@ -115,7 +116,7 @@ P1 work done so far, each committed with offline checks:
 | Code execution results | Only on a separate page, only for this session's runs | M |
 | Data Analysis result row | Same as above | M |
 | Static chart fallback | A chart kept as an account file is named but not downloaded: Core has no download path for tool files | S |
-| Declarative templates | Unknown component without its fallback | S |
+| Declarative templates | Bound expressions beyond the script's own state are not compiled | S |
 | Host-defined cards | Official cards render as nothing | M |
 | Layout primitives | No carousel or flow | M |
 | Input controls | Checkbox and button only | L |

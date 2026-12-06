@@ -2922,5 +2922,15 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>Заблокировано сервисом — без повтора</string>
 	<key>Static chart: the whole picture, its title under it</key>
 	<string>Статичный график: картинка целиком, под ней название</string>
+	<key>Unknown components</key>
+	<string>Незнакомые компоненты</string>
+	<key>Trip plan: tickets are bought.</key>
+	<string>План поездки: билеты куплены.</string>
+	<key>Timeline: 3 events from May 2 to May 5.</key>
+	<string>Хронология: 3 события со 2 по 5 мая.</string>
+	<key>Map: Kazan Kremlin, Bauman Street.</key>
+	<string>Карта: Казанский кремль, улица Баумана.</string>
+	<key>A component this client does not know shows the fallback the answer carries for it, in its place among the known ones.</key>
+	<string>Компонент, который этот клиент не знает, показывает запасной вариант из ответа — на своём месте среди знакомых.</string>
 </dict>
 </plist>

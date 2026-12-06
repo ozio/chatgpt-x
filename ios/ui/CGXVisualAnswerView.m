@@ -1055,8 +1055,15 @@ static NSURL *CGXVWebURL(NSString *s) {
     } else if ([t isEqual:@"AsyncImage"] || [t isEqual:@"Image"] || [t isEqual:@"image"] || [t isEqual:@"img"] || [t isEqual:@"search-image"]) {
         it = [self imageItem:t props:p];
     } else {
-        // box, grid-item, list-item outside a list, stack, column, section and anything unknown: a column.
-        it = [self stackFor:p kids:kids style:st depth:depth card:NO gap:0];
+        // A kind this renderer does not know shows the fallback its node carries (text, a node or a
+        // list of nodes) in its place. Without one, and for box, grid-item, list-item outside a list,
+        // stack, column and section, its children as a column.
+        static NSSet *boxes; if (!boxes) boxes = [[NSSet alloc] initWithObjects:@"box", @"Box", @"grid-item", @"list-item", @"stack", @"Stack", @"vstack", @"column", @"Column", @"col", @"section", @"div", @"view", @"View", @"Fragment", @"fragment", nil];
+        id fb = [boxes containsObject:t] ? nil : (p[@"fallback"] ?: CGXVDict(node)[@"fallback"]);
+        if ([fb isKindOfClass:[NSString class]] && [fb length]) it = [self textItem:@[fb] style:st];
+        else if (CGXVType(fb)) it = [self item:fb style:st depth:depth + 1];
+        else if (CGXVArray(fb).count) it = [self stackFor:@{} kids:fb style:st depth:depth card:NO gap:0];
+        if (!it) it = [self stackFor:p kids:kids style:st depth:depth card:NO gap:0];
     }
     if (it && !it->props) it->props = [p retain];
     return it;

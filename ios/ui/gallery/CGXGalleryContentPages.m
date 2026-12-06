@@ -557,6 +557,14 @@ static NSString *const kVisualPicturesScript =
     @"__dil.jsx(AsyncImage,{\"query\":\"Kazan at night\",\"aspectRatio\":\"16/9\",\"__resolutionId\":\"img3\"}),\n"
     @"__dil.jsx(\"text\",{\"size\":\"sm\",\"color\":\"secondary\"},c[\"p1\"]));},{\"key\":\"body:0\"}));\n";
 
+// A component kind this client does not know, with the fallback the answer carries for it.
+static NSString *const kVisualFallbackScript =
+    @"DIL.render(__dil.jsx(()=>{const c=DIL.useConstants();\n"
+    @"return __dil.jsx(\"column\",{\"gap\":2},__dil.jsx(\"title\",{\"size\":\"md\"},c[\"t\"]),\n"
+    @"__dil.jsx(\"checkbox\",{\"checked\":true},c[\"cb\"]),\n"
+    @"__dil.jsx(\"FutureTimeline\",{\"events\":3,\"fallback\":__dil.jsx(\"text\",null,c[\"fb\"])}),\n"
+    @"__dil.jsx(\"FutureMap\",{\"fallback\":c[\"fb2\"]}));},{\"key\":\"body:0\"}));\n";
+
 // Drawn stand-ins for the pictures (the gallery loads nothing from the network).
 static UIImage *CGXGalleryPicture(NSUInteger kind, CGFloat maxPixels) {
     CGSize size = CGSizeMake(MIN(640, maxPixels), floor(MIN(640, maxPixels) * .75f));
@@ -622,6 +630,13 @@ static NSDictionary *CGXGalleryPicturesVisual(void) {
     f.state = CGXAnswerDone;
     [self addView:f];
     [self addNote:CGXKitL(@"A script that does not parse or fails shows the Markdown the answer carries for older clients.")];
+    [self addCaption:CGXKitL(@"Unknown components")];
+    CGXAnswerCardView *fb = CGXCard(CGXKitL(@"Trip plan: tickets are bought."));
+    fb.visual = @{@"code": kVisualFallbackScript, @"constants": @{@"t": CGXKitL(@"Trip plan"), @"cb": CGXKitL(@"Buy train tickets"),
+        @"fb": CGXKitL(@"Timeline: 3 events from May 2 to May 5."), @"fb2": CGXKitL(@"Map: Kazan Kremlin, Bauman Street.")}};
+    fb.state = CGXAnswerDone;
+    [self addView:fb];
+    [self addNote:CGXKitL(@"A component this client does not know shows the fallback the answer carries for it, in its place among the known ones.")];
     [self addCaption:CGXKitL(@"Pictures")];
     CGXGalleryInstallPictures();
     CGXAnswerCardView *pics = CGXCard(CGXKitL(@"Kazan from the river and from the Kremlin walls."));
