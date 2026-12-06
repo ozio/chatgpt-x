@@ -55,6 +55,12 @@ CGXMDNode *CGXMarkdownParse(NSString *markdown);
 NSString *CGXMarkdownDocumentReadableText(CGXMDNode *document);
 // The same with links by their label alone (the answer card's plain-text mode).
 NSString *CGXMarkdownDocumentPlainText(CGXMDNode *document);
+// The document as HTML for rich paste targets (copy puts it next to the readable text):
+// text escaped (&amp; &lt; &gt; &quot;), tables with <th> and text-align, http(s) and
+// mailto links and pictures only, math as its TeX in \( \) or \[ \].
+NSString *CGXMarkdownDocumentHTML(CGXMDNode *document);
+// YES when the document has a table anywhere (where copying the HTML adds something).
+BOOL CGXMarkdownDocumentHasTable(CGXMDNode *document);
 #ifdef __cplusplus
 }
 #endif

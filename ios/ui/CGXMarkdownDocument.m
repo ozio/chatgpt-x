@@ -425,6 +425,76 @@ static NSString *CGXMDDocumentText(CGXMDNode *document, BOOL urls) {
 NSString *CGXMarkdownDocumentReadableText(CGXMDNode *document) { return CGXMDDocumentText(document, YES); }
 NSString *CGXMarkdownDocumentPlainText(CGXMDNode *document) { return CGXMDDocumentText(document, NO); }
 
+static NSString *CGXMDEscapeHTML(NSString *s) {
+    NSMutableString *m = [NSMutableString stringWithCapacity:s.length + 8];
+    for (NSUInteger i = 0; i < s.length; i++) {
+        unichar c = [s characterAtIndex:i];
+        if (c == '&') [m appendString:@"&amp;"]; else if (c == '<') [m appendString:@"&lt;"]; else if (c == '>') [m appendString:@"&gt;"]; else if (c == '"') [m appendString:@"&quot;"];
+        else [m appendFormat:@"%C", c];
+    }
+    return m;
+}
+static BOOL CGXMDHTMLSafeURL(NSString *u, BOOL image) {
+    NSURL *link = u ? [NSURL URLWithString:u] : nil; NSString *s = [link.scheme lowercaseString];
+    return [s isEqualToString:@"https"] || [s isEqualToString:@"http"] || (!image && [s isEqualToString:@"mailto"]);
+}
+static void CGXMDHTML(CGXMDNode *n, NSMutableString *o, NSUInteger depth) {
+    if (depth > 48) { [o appendString:CGXMDEscapeHTML([n plainText] ?: @"")]; return; }
+    NSString *tag = nil, *attrs = @"";
+    switch (n->type) {
+        case CGXMDNodeText: [o appendString:CGXMDEscapeHTML(n->text ?: @"")]; return;
+        case CGXMDNodeSoftBreak: [o appendString:@"\n"]; return;
+        case CGXMDNodeHardBreak: [o appendString:@"<br>"]; return;
+        case CGXMDNodeInlineCode: [o appendFormat:@"<code>%@</code>", CGXMDEscapeHTML(n->text ?: @"")]; return;
+        case CGXMDNodeMath: [o appendFormat:@"\\(%@\\)", CGXMDEscapeHTML(n->text ?: @"")]; return;
+        case CGXMDNodeMathBlock: [o appendFormat:@"<p>\\[%@\\]</p>\n", CGXMDEscapeHTML(n->text ?: @"")]; return;
+        case CGXMDNodeHTMLBlock: [o appendFormat:@"<p>%@</p>\n", CGXMDEscapeHTML(n->text ?: @"")]; return;
+        case CGXMDNodeCode: [o appendFormat:@"<pre><code>%@</code></pre>\n", CGXMDEscapeHTML(n->text ?: @"")]; return;
+        case CGXMDNodeRule: [o appendString:@"<hr>\n"]; return;
+        case CGXMDNodeImage: {
+            if (CGXMDHTMLSafeURL(n->url, YES)) [o appendFormat:@"<img src=\"%@\" alt=\"%@\">", CGXMDEscapeHTML(n->url), CGXMDEscapeHTML([n plainText] ?: @"")];
+            else [o appendString:CGXMDEscapeHTML([n plainText] ?: @"")]; // the answer's own pictures (cgx-picture:N) have no address to give
+            return;
+        }
+        case CGXMDNodeLink:
+            if (!CGXMDHTMLSafeURL(n->url, NO)) { for (CGXMDNode *c in n->children) CGXMDHTML(c, o, depth + 1); return; } // a source pill: its label
+            tag = @"a"; attrs = [NSString stringWithFormat:@" href=\"%@\"", CGXMDEscapeHTML(n->url)]; break;
+        case CGXMDNodeParagraph: tag = @"p"; break;
+        case CGXMDNodeHeading: tag = [NSString stringWithFormat:@"h%lu", (unsigned long)MAX(1, MIN(6, n->level))]; break;
+        case CGXMDNodeQuote: tag = @"blockquote"; break;
+        case CGXMDNodeList: tag = n->ordered ? @"ol" : @"ul"; if (n->ordered && n->start != 1) attrs = [NSString stringWithFormat:@" start=\"%lu\"", (unsigned long)n->start]; break;
+        case CGXMDNodeItem: tag = @"li"; break;
+        case CGXMDNodeTable: tag = @"table"; break;
+        case CGXMDNodeRow: tag = @"tr"; break;
+        case CGXMDNodeCell:
+            tag = n->header ? @"th" : @"td";
+            if (n->align != CGXMDAlignNone) attrs = [NSString stringWithFormat:@" style=\"text-align:%@\"", n->align == CGXMDAlignLeft ? @"left" : n->align == CGXMDAlignCenter ? @"center" : @"right"];
+            break;
+        case CGXMDNodeEmphasis: tag = @"em"; break;
+        case CGXMDNodeStrong: tag = @"strong"; break;
+        case CGXMDNodeStrike: tag = @"s"; break;
+        case CGXMDNodeUnderline: tag = @"u"; break;
+        default: for (CGXMDNode *c in n->children) CGXMDHTML(c, o, depth + 1); return;
+    }
+    [o appendFormat:@"<%@%@>", tag, attrs];
+    if (n->type == CGXMDNodeItem && n->task) [o appendString:n->task == 2 ? @"\u2611 " : @"\u2610 "];
+    for (CGXMDNode *c in n->children) CGXMDHTML(c, o, depth + 1);
+    BOOL block = n->type == CGXMDNodeParagraph || n->type == CGXMDNodeHeading || n->type == CGXMDNodeQuote || n->type == CGXMDNodeList || n->type == CGXMDNodeItem || n->type == CGXMDNodeTable || n->type == CGXMDNodeRow;
+    [o appendFormat:@"</%@>%@", tag, block ? @"\n" : @""];
+}
+NSString *CGXMarkdownDocumentHTML(CGXMDNode *document) {
+    NSMutableString *o = [NSMutableString string];
+    for (CGXMDNode *c in document->children) CGXMDHTML(c, o, 0);
+    return [o stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+}
+static BOOL CGXMDHasTable(CGXMDNode *n, NSUInteger depth) {
+    if (n->type == CGXMDNodeTable) return YES;
+    if (depth > 48) return NO;
+    for (CGXMDNode *c in n->children) if (CGXMDHasTable(c, depth + 1)) return YES;
+    return NO;
+}
+BOOL CGXMarkdownDocumentHasTable(CGXMDNode *document) { return document && CGXMDHasTable(document, 0); }
+
 // The end of the brace group that opens at `open` (a "{"), or NSNotFound.
 static NSUInteger CGXMathGroupEnd(NSString *s, NSUInteger open) {
     NSInteger depth = 0;

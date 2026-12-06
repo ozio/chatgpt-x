@@ -60,4 +60,7 @@ NSString *CGXMathReadableText(NSString *tex);
 // markers, code kept verbatim, links as "title (url)", source pills by their label,
 // list items with "•" or their number, table cells separated by tabs, math as TeX.
 + (NSString *)readableTextFromMarkdown:(NSString *)markdown;
+// The answer as HTML when it has a table (nil otherwise): copy puts it beside the readable
+// text, so a rich editor gets the table and a plain paste the tab-separated cells.
++ (NSString *)tableHTMLFromMarkdown:(NSString *)markdown;
 @end

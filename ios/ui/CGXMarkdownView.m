@@ -931,6 +931,10 @@ static void CGXMDRedrawLabels(UIView *v) { if ([v isKindOfClass:[CGXMDTextLabel 
 
 + (NSString *)plainTextFromMarkdown:(NSString *)md { return CGXMarkdownDocumentPlainText(CGXMarkdownParse(CGXDisplayText(md ? md : @""))); }
 + (NSString *)readableTextFromMarkdown:(NSString *)md { return CGXMarkdownDocumentReadableText(CGXMarkdownParse(CGXDisplayText(md ? md : @""))); }
++ (NSString *)tableHTMLFromMarkdown:(NSString *)md {
+    CGXMDNode *doc = CGXMarkdownParse(CGXDisplayText(md ? md : @""));
+    return CGXMarkdownDocumentHasTable(doc) ? CGXMarkdownDocumentHTML(doc) : nil;
+}
 
 #pragma mark - Building
 

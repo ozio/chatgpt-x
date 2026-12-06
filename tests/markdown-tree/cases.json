@@ -276,5 +276,40 @@
    "(p \"Fact \" (a \"cgxcite:0\" \" example.com \") \" here.\")"
   ],
   "readable": "Fact example.com here."
+ },
+ {
+  "name": "copy-variants",
+  "markdown": [
+   "**one** & [site](https://example.com/?a=1&b=2) [ example.com ](cgxcite:0)",
+   "",
+   "| A&B | n |",
+   "|:--|--:|",
+   "| x<y | 2 |",
+   "",
+   "- [x] done"
+  ],
+  "tree": [
+   "(p (strong \"one\") \" & \" (a \"https://example.com/?a=1&b=2\" \"site\") \" \" (a \"cgxcite:0\" \" example.com \"))",
+   "(table (tr (td th < \"A&B\") (td th > \"n\")) (tr (td < \"x<y\") (td > \"2\")))",
+   "(list - (li [x] (p \"done\")))"
+  ],
+  "readable": [
+   "one & site (https://example.com/?a=1&b=2) example.com",
+   "",
+   "A&B\tn",
+   "x<y\t2",
+   "",
+   "• ☑ done"
+  ],
+  "html": [
+   "<p><strong>one</strong> &amp; <a href=\"https://example.com/?a=1&amp;b=2\">site</a>  example.com </p>",
+   "<table><tr><th style=\"text-align:left\">A&amp;B</th><th style=\"text-align:right\">n</th></tr>",
+   "<tr><td style=\"text-align:left\">x&lt;y</td><td style=\"text-align:right\">2</td></tr>",
+   "</table>",
+   "<ul><li>☑ <p>done</p>",
+   "</li>",
+   "</ul>"
+  ],
+  "hasTable": true
  }
 ]

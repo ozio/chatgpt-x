@@ -50,6 +50,10 @@ int main(int argc, char **argv) {
             if (![tree isEqual:want]) { printf("FAIL %s tree\n got: %s\nwant: %s\n", [c[@"name"] UTF8String], tree.UTF8String, want.UTF8String); failed++; }
             NSString *wantText = [c[@"readable"] isKindOfClass:NSArray.class] ? [c[@"readable"] componentsJoinedByString:@"\n"] : c[@"readable"];
             if (wantText && ![readable isEqual:wantText]) { printf("FAIL %s readable\n got: %s\nwant: %s\n", [c[@"name"] UTF8String], readable.UTF8String, wantText.UTF8String); failed++; }
+            // The HTML that copy puts next to the readable text (cases that give one).
+            NSString *wantHTML = [c[@"html"] isKindOfClass:NSArray.class] ? [c[@"html"] componentsJoinedByString:@"\n"] : c[@"html"], *html = CGXMarkdownDocumentHTML(doc);
+            if (wantHTML && ![html isEqual:wantHTML]) { printf("FAIL %s html\n got: %s\nwant: %s\n", [c[@"name"] UTF8String], html.UTF8String, wantHTML.UTF8String); failed++; }
+            if (c[@"hasTable"] && CGXMarkdownDocumentHasTable(doc) != [c[@"hasTable"] boolValue]) { printf("FAIL %s hasTable\n", [c[@"name"] UTF8String]); failed++; }
         }
         // Code tokens: "class:text" per token, in order.
         NSArray *code = [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:[@(argv[1]) stringByAppendingPathComponent:@"code.json"]] options:0 error:NULL];

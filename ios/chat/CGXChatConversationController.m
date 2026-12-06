@@ -887,9 +887,11 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
 
 #pragma mark Messages: copy, select, links, sources, retry/check
 
-- (void)copyText:(NSString*)text messageId:(NSString*)identifier announce:(NSString*)announce{
- NSDictionary*p=CGXMessageCopyParameters(identifier?:@"message",text?:@"");if(!p)return;UIView*hudHost=self.view.window;
- [_core perform:@"content.copy"parameters:p event:nil completion:^(NSDictionary*r,NSError*e){if(e)return;[UIPasteboard generalPasteboard].string=r[@"text"];[CGXHUD showText:announce kind:CGXHUDDone inView:hudHost seconds:0];UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification,announce);}];
+- (void)copyText:(NSString*)text messageId:(NSString*)identifier announce:(NSString*)announce{[self copyText:text html:nil messageId:identifier announce:announce];}
+// html: an answer with a table also goes to the pasteboard as HTML (rich editors get the table).
+- (void)copyText:(NSString*)text html:(NSString*)html messageId:(NSString*)identifier announce:(NSString*)announce{
+ NSDictionary*p=CGXMessageCopyParameters(identifier?:@"message",text?:@"");if(!p)return;UIView*hudHost=self.view.window;html=[[html copy]autorelease];
+ [_core perform:@"content.copy"parameters:p event:nil completion:^(NSDictionary*r,NSError*e){if(e)return;NSString*t=r[@"text"];if(html.length&&[t isKindOfClass:NSString.class])[UIPasteboard generalPasteboard].items=@[@{@"public.utf8-plain-text":t,@"public.html":html}];else [UIPasteboard generalPasteboard].string=t;[CGXHUD showText:announce kind:CGXHUDDone inView:hudHost seconds:0];UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification,announce);}];
 }
 - (void)userMessageViewDidRequestEdit:(CGXUserMessageView*)v{
  NSDictionary*r=[self rowForView:v];if(![r[@"editable"]boolValue]||![_state canEditMessage:r[@"id"]])return;NSString*identifier=[[r[@"id"]copy]autorelease],*original=[[r[@"text"]copy]autorelease];[_composer resignFirstResponder];
@@ -903,7 +905,7 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
  else if(_state.uncertain){s=[[[UIActionSheet alloc]initWithTitle:CGXL(@"The connection dropped after sending. Check the conversation history before sending again.")delegate:self cancelButtonTitle:cancel destructiveButtonTitle:nil otherButtonTitles:CGXL(@"Check in history"),nil]autorelease];s.tag=CGXSheetCheck;}
  [self trackSheet:s];if(CGXIsPad()&&v.window)[s showFromRect:v.bounds inView:v animated:YES];else[s showInView:self.view.window?:self.view];
 }
-- (void)answerCardDidRequestCopy:(CGXAnswerCardView*)c{NSDictionary*r=[self rowForView:c];[self copyText:[c readableText]messageId:r[@"id"]announce:CGXL(@"Copied")];}
+- (void)answerCardDidRequestCopy:(CGXAnswerCardView*)c{NSDictionary*r=[self rowForView:c];[self copyText:[c readableText]html:[self richText]&&r?[CGXMarkdownView tableHTMLFromMarkdown:[self resolvedAnswerForRow:r][@"text"]]:nil messageId:r[@"id"]announce:CGXL(@"Copied")];}
 - (void)answerCardDidTapContinue:(CGXAnswerCardView*)c{NSDictionary*r=[self rowForView:c];if(r)[_conversationInteractions continueRow:r];}
 - (void)answerCardDidRequestSelect:(CGXAnswerCardView*)c{[self selectRow:[self rowForView:c]];}
 - (BOOL)codeBlockViewShouldCopy:(CGXCodeBlockView*)v{UIView*x=v;while(x&&![x isKindOfClass:CGXAnswerCardView.class])x=x.superview;NSDictionary*r=x?[self rowForView:x]:nil;return r?[_conversationInteractions shouldKitCopyCode:v row:r]:YES;} // content.copyCode
@@ -1149,7 +1151,7 @@ static NSUInteger CGXResident(void){struct task_basic_info info;mach_msg_type_nu
  if([kind isEqual:@"sources"]){NSArray*s=r[@"sources"];if(!s.count)return @{@"ok":@NO,@"error":@"no_sources"};[self showSources:s];return @{@"ok":@YES};}
  if([kind isEqual:@"copy"]){
   // Same path as long-press Copy. Reports only lengths, marker flags and a hash, never the text.
-  NSString*t=[self readableTextForRow:r],*raw=r[@"text"]?:@"";[self copyText:t messageId:r[@"id"]announce:CGXL(@"Copied")];
+  NSString*t=[self readableTextForRow:r],*raw=r[@"text"]?:@"";[self copyText:t html:[self richText]?[CGXMarkdownView tableHTMLFromMarkdown:[self resolvedAnswerForRow:r][@"text"]]:nil messageId:r[@"id"]announce:CGXL(@"Copied")];
   NSData*d=[t dataUsingEncoding:NSUTF8StringEncoding];unsigned char h[CC_SHA256_DIGEST_LENGTH];CC_SHA256(d.bytes,(CC_LONG)d.length,h);NSMutableString*hex=[NSMutableString string];for(int i=0;i<CC_SHA256_DIGEST_LENGTH;i++)[hex appendFormat:@"%02x",h[i]];
   BOOL(^markers)(NSString*)=^BOOL(NSString*x){for(NSString*m in @[@"**",@"## ",@"```",@"]("])if([x rangeOfString:m].location!=NSNotFound)return YES;return NO;};
   return @{@"ok":@YES,@"characters":@(t.length),@"rawCharacters":@(raw.length),@"rawHasMarkdown":@(markers(raw)),@"copiedHasMarkdown":@(markers(t)),@"copiedSHA256":hex};}
