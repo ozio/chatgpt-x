@@ -56,10 +56,10 @@ must follow it too.
 
 ## Picking something to work on
 
-[docs/feature-map.md](docs/feature-map.md) lists every feature of the current
-official iOS app and its status in ChatGPT X. It is not a roadmap, only a map of
-what exists and what is open. [docs/feature-matrix.md](docs/feature-matrix.md)
-compares the same features with the public API and the Codex SDK. Good first tasks:
+[docs/feature-matrix.md](docs/feature-matrix.md) lists every feature of the
+current official iOS app, its status in ChatGPT X, and how the public API and
+the Codex SDK compare. It is not a roadmap, only a map of what exists and what
+is open. Good first tasks:
 
 - 🔧 **Client API only**: the request layer exists, so the work is a screen built
   from the kit.
@@ -67,8 +67,8 @@ compares the same features with the public API and the Codex SDK. Good first tas
 - ⬜ **Not implemented**: start from the operation contract and the screen in the
   prototype.
 
-When a status changes, update both `docs/feature-map.md` and
-`docs/feature-map.json` in the same commit.
+The matrix is generated from `docs/feature-map.json`. When a status changes,
+update the JSON and run `python3 scripts/feature-matrix.py` in the same commit.
 
 ## Comparing with the official app
 
@@ -112,7 +112,7 @@ You need a Mac with Apple Silicon and Xcode. A device is optional at first.
    make test        # offline checks, a few minutes
    make phone-build # the app IPA
    ```
-2. Pick a 🔧 or 🟡 row in [docs/feature-map.md](docs/feature-map.md), or an open
+2. Pick a 🔧 or 🟡 row in [docs/feature-matrix.md](docs/feature-matrix.md), or an open
    issue. Say in the issue that you are on it.
 3. Find the screen in `design/uxui/` and the components in
    [docs/ui-kit.md](docs/ui-kit.md). Kit work can be checked in the gallery
@@ -162,6 +162,6 @@ docs: regenerate feature map after projects work
 
 ## Pull requests
 
-Describe the user-visible change, link the feature-map rows it affects and
+Describe the user-visible change, link the feature-matrix rows it affects and
 attach screenshots taken with the **English** interface. Mention any limits that
 remain.

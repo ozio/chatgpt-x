@@ -34,6 +34,7 @@ def suites():
         'dil-script': lambda out: [sys.executable, 'tests/dil-script/run.py', str(out)],
         'codex-pair': lambda out: ['sh', 'tests/codex-pair/run.sh', str(out)],
         'voice-realtime': lambda out: ['sh', 'tests/voice-realtime/run.sh', str(out)],
+        'feature-matrix': lambda out: [sys.executable, 'scripts/feature-matrix.py', '--check'],
     }
     for name in replay_suites():
         found['replay/' + name] = (lambda n: lambda out: [sys.executable, str(REPLAYS), n, str(out)])(name)

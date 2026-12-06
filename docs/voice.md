@@ -25,7 +25,7 @@ its audio lifecycle releases the microphone and playback resources.
 Stop streaming audio on terminal service errors. Keep connection, audible
 playback, transcript, and canonically stored history as separate acceptance
 observations. The feature map records the app's current scope.
-[Voice feature status](feature-map.md#voice-conversations)
+[Voice feature status](feature-matrix.md#voice-conversations)
 
 ## Dictation
 

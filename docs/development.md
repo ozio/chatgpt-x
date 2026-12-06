@@ -77,7 +77,7 @@ passwords or codes; ask the user to sign in.
 | A screen | Its feature directory in `ios/ui/` or `ios/chat/`, built only from kit components |
 | A new control or visual state | The kit, `ios/ui/CGX*.h/m`, plus a gallery page in `ios/ui/gallery/` and an entry in `docs/ui-kit.md` |
 | Text | `CGXL(@"English")` → `ios/localization/Resources/{en,ru}.lproj/Client.strings`; kit text `CGXKitL()` → `Kit.strings` |
-| A feature status change | `docs/feature-map.md` and `docs/feature-map.json` |
+| A feature status change | `docs/feature-map.json`, then `python3 scripts/feature-matrix.py` |
 
 Keys are English sentences. A translation may be shorter than its key; change the
 value in both languages instead of editing the key in code.

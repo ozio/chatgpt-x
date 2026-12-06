@@ -145,7 +145,7 @@ USB. [docs/development.md](docs/development.md) is the full guide;
 | [docs/building.md](docs/building.md) | Every build input and release builds |
 | [docs/device.md](docs/device.md) | Device setup and the USB install tooling |
 | [docs/testing.md](docs/testing.md) | Offline, device and live checks |
-| [docs/feature-matrix.md](docs/feature-matrix.md), [docs/feature-map.md](docs/feature-map.md) | What the app can do, feature by feature |
+| [docs/feature-matrix.md](docs/feature-matrix.md) | What the app can do, feature by feature |
 | [docs/README.md](docs/README.md) | Index of the implementation guides |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Project layout, rules, commits and pull requests |
 | [AGENTS.md](AGENTS.md) | Instructions for AI agents |

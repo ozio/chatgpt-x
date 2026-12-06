@@ -1,7 +1,7 @@
 # Codex section — screen design (iOS 6)
 
 A clean-slate design of the Codex section, made from the Codex features of the
-[feature map](feature-map.md) that are useful on a phone: everything implemented
+[feature matrix](feature-matrix.md#codex-and-remote-work) that are useful on a phone: everything implemented
 plus what iOS 6 can do. Voice, remote desktop and the local lock are out. It is
 built in the ChatGPTXKit gallery first, without the API, from the kit: the
 "Codex section (new design)" pages (`chatgptxkit://page/CxTasks`, `CxWhere`, …).

@@ -22,5 +22,5 @@ See [Testing](testing.md) for the offline, device and live checks.
 
 - [Build inputs](building.md) and [USB installation](device.md)
 - [UI kit](ui-kit.md), [kit rules](ui-kit-brief.md), and [Codex screens](codex-ui.md)
-- [Feature map](feature-map.md) and [verification workflow](development.md#6-checking-your-work)
+- [Feature matrix](feature-matrix.md) and [verification workflow](development.md#6-checking-your-work)
 - [Contribution rules](../CONTRIBUTING.md)

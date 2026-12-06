@@ -95,9 +95,11 @@ to Claude:
 
 ## Feature map
 
-`docs/feature-map.md` and `docs/feature-map.json` describe every feature of the
-official app and its status here. When your change alters a feature's status,
-update both files in the same commit.
+`docs/feature-map.json` describes every feature of the official app and its
+status here. `docs/feature-matrix.md` is generated from it: never edit the
+matrix by hand. When your change alters a feature's status, update the JSON and
+run `python3 scripts/feature-matrix.py` in the same commit. `make test` fails
+while the matrix is out of date.
 
 ## Commit messages
 

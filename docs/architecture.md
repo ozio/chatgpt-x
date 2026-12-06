@@ -19,7 +19,7 @@ network providers. [Development guide](development.md) · [UI kit](ui-kit.md)
    stale context. The session adapter supplies an opaque account and workspace key.
    A context change cancels outstanding requests and invalidates old callbacks.
 
-[Core and provider interface](../ios/api/CGXAPICore.h) · [Coordinator](../ios/chat/CGXChatCoordinator.m) · [Feature map](feature-map.md)
+[Core and provider interface](../ios/api/CGXAPICore.h) · [Coordinator](../ios/chat/CGXChatCoordinator.m) · [Feature matrix](feature-matrix.md)
 
 ## Where the contracts live
 

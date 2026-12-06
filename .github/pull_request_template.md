@@ -1,6 +1,6 @@
 ## What changes
 
-<!-- The user-visible change and why. Link the feature-map rows it affects. -->
+<!-- The user-visible change and why. Link the feature-matrix rows it affects. -->
 
 ## Checks
 
@@ -18,6 +18,6 @@
 ## Checklist
 
 - [ ] Built only from the kit in `ios/ui`; new strings in English and Russian
-- [ ] `docs/feature-map.md` and `.json` updated if a feature's status changed
+- [ ] `docs/feature-map.json` updated and `docs/feature-matrix.md` regenerated if a feature's status changed
 - [ ] Nothing copied or decompiled from the official app
 - [ ] Commits follow CONTRIBUTING.md (`<area>: <summary>`)

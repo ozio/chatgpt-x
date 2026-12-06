@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Check [docs/feature-map.md](../blob/main/docs/feature-map.md) first: it lists
+        Check [docs/feature-matrix.md](../blob/main/docs/feature-matrix.md) first: it lists
         every feature of the official app and its status here.
   - type: input
     id: row
