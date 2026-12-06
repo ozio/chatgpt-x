@@ -82,11 +82,24 @@ static CGXLampState HostLamp(NSDictionary *p) {
 }
 
 UIViewController *CGXChatCodexWhere(id<CGXChatCodexBackend> b);
-@interface CGXCodexComputer : CGXFormViewController <CGXFormDelegate, UIActionSheetDelegate> { CGXChatCodexModel *_model; NSDictionary *_profile; }
+@interface CGXCodexComputer : CGXFormViewController <CGXFormDelegate, UIActionSheetDelegate> { CGXChatCodexModel *_model; NSDictionary *_profile; BOOL _shown, _dirty; }
 - (id)initBackend:(id<CGXChatCodexBackend>)b profile:(NSDictionary *)p;
 @end
 UIViewController *CGXChatCodexAddComputer(id<CGXChatCodexBackend> b);
 UIViewController *CGXChatCodexCompose(id<CGXChatCodexBackend> b);
+
+// Model changes come in bursts (every call posts when it starts and when it ends) and also
+// reach screens lower in the navigation stack. A screen on display renders at most once per
+// run-loop pass; a hidden one only notes it and renders when it appears again.
+@protocol CGXCodexRenderLater
+- (void)renderIfDirty;
+@end
+static void RenderLater(UIViewController *c, BOOL shown, BOOL *dirty) {
+    *dirty = YES;
+    if (!shown || !c.isViewLoaded) return;
+    [NSObject cancelPreviousPerformRequestsWithTarget:c selector:@selector(renderIfDirty) object:nil];
+    [c performSelector:@selector(renderIfDirty) withObject:nil afterDelay:0];
+}
 
 #pragma mark - Projects, task states, schedules
 
@@ -231,7 +244,7 @@ static NSString *UpdatedText(NSDate *d) {
 // reads the next 100.
 @interface CGXCodexTasks : UITableViewController <UISearchBarDelegate> {
     CGXChatCodexModel *_model; NSMutableArray *_items, *_sections; NSString *_cursor, *_search, *_kind; NSDictionary *_project; NSArray *_projects; BOOL _connecting, _sortCreated;
-    CGXRefreshControl *_refresh; UISearchBar *_searchBar; NSDate *_updated; BOOL _list;
+    CGXRefreshControl *_refresh; UISearchBar *_searchBar; NSDate *_updated; BOOL _list, _shown, _dirty;
 }
 - (id)initBackend:(id<CGXChatCodexBackend>)b kind:(NSString *)kind project:(NSDictionary *)project projects:(NSArray *)projects;
 @end
@@ -261,11 +274,15 @@ static NSString *UpdatedText(NSDate *d) {
 }
 - (void)viewWillAppear:(BOOL)a {
     [super viewWillAppear:a];
+    _shown = YES;
     if (_model.stale && [_model sameAccount]) [_model rebind];
     [self load];
+    [self renderIfDirty];
 }
 - (void)viewWillDisappear:(BOOL)a { [super viewWillDisappear:a]; [self.navigationController setToolbarHidden:YES animated:a]; }
-- (void)changed:(NSNotification *)n { if (self.isViewLoaded) [self render]; }
+- (void)viewDidDisappear:(BOOL)a { [super viewDidDisappear:a]; _shown = NO; }
+- (void)changed:(NSNotification *)n { RenderLater(self, _shown, &_dirty); }
+- (void)renderIfDirty { if (_dirty) [self render]; }
 
 - (NSDictionary *)connections { return _model.data[@"connections"]; }
 - (NSDictionary *)selectedHost { for (NSDictionary *p in [self connections][@"data"]) if (On(p[@"selected"])) return p; return nil; }
@@ -361,6 +378,7 @@ static NSString *UpdatedText(NSDate *d) {
 
 - (void)render {
     if (!self.isViewLoaded) return;
+    _dirty = NO;
     BOOL dark = [CGXTheme isDark];
     NSDictionary *host = [self selectedHost]; BOOL cloud = [self cloud], ready = [self ready];
     self.navigationItem.rightBarButtonItem = ready ? GlyphItem(@"compose", self, @selector(compose), CGXL(@"New task")) : nil;
@@ -559,7 +577,7 @@ static CGXFormRow *AutomationRow(NSDictionary *a, NSArray *projects) {
 }
 @end
 
-@interface CGXCodexAutomationList : CGXFormViewController <CGXFormDelegate> { CGXChatCodexModel *_model; NSArray *_projects, *_initial; }
+@interface CGXCodexAutomationList : CGXFormViewController <CGXFormDelegate> { CGXChatCodexModel *_model; NSArray *_projects, *_initial; BOOL _shown, _dirty; }
 - (id)initBackend:(id<CGXChatCodexBackend>)b automations:(NSArray *)a projects:(NSArray *)projects;
 @end
 @implementation CGXCodexAutomationList
@@ -568,15 +586,19 @@ static CGXFormRow *AutomationRow(NSDictionary *a, NSArray *projects) {
         _model = [[CGXChatCodexModel alloc] initWithBackend:b]; _projects = [projects copy];
         _initial = [a copy];
         self.title = CGXL(@"Automations"); self.delegate = self;
-        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(render) name:CGXChatCodexModelChanged object:_model];
+        [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(changed:) name:CGXChatCodexModelChanged object:_model];
     }
     return self;
 }
 - (void)dealloc { [NSNotificationCenter.defaultCenter removeObserver:self]; self.delegate = nil; [_model cancel]; [_model release]; [_projects release]; [_initial release]; [super dealloc]; }
 - (void)viewDidLoad { [super viewDidLoad]; self.tableView.accessibilityIdentifier = @"chat.codex.automations"; [self render]; }
-- (void)viewWillAppear:(BOOL)a { [super viewWillAppear:a]; [_model call:@"codex.automations.list" parameters:@{} slot:@"automations" mutation:NO completion:nil]; }
+- (void)viewWillAppear:(BOOL)a { [super viewWillAppear:a]; _shown = YES; [_model call:@"codex.automations.list" parameters:@{} slot:@"automations" mutation:NO completion:nil]; [self renderIfDirty]; }
+- (void)viewDidDisappear:(BOOL)a { [super viewDidDisappear:a]; _shown = NO; }
+- (void)changed:(NSNotification *)n { RenderLater(self, _shown, &_dirty); }
+- (void)renderIfDirty { if (_dirty) [self render]; }
 - (void)render {
     if (!self.isViewLoaded) return;
+    _dirty = NO;
     NSArray *all = _model.data[@"automations"][@"data"] ?: _initial;
     NSMutableArray *on = [NSMutableArray array], *off = [NSMutableArray array];
     for (NSDictionary *a in all) [([a[@"status"] isEqual:@"ACTIVE"] ? on : off) addObject:AutomationRow(a, _projects)];
@@ -631,7 +653,7 @@ static CGXFormRow *AutomationRow(NSDictionary *a, NSArray *projects) {
 // how many, a lamp for waiting/running), then automations, tasks outside projects, all
 // tasks and the archive. Where tasks run is the title; the toolbar shows the update time.
 @interface CGXCodexHome : CGXFormViewController <CGXFormDelegate> {
-    CGXChatCodexModel *_model; CGXTitleView *_titleView; NSDate *_updated; BOOL _connecting, _names, _restored, _automationsAsked;
+    CGXChatCodexModel *_model; CGXTitleView *_titleView; NSDate *_updated; BOOL _connecting, _names, _restored, _automationsAsked, _shown, _dirty;
 }
 @end
 @implementation CGXCodexHome
@@ -655,11 +677,15 @@ static CGXFormRow *AutomationRow(NSDictionary *a, NSArray *projects) {
 }
 - (void)viewWillAppear:(BOOL)a {
     [super viewWillAppear:a];
+    _shown = YES;
     if (_model.stale && [_model sameAccount]) [_model rebind];
     [self load];
+    [self renderIfDirty];
 }
 - (void)viewWillDisappear:(BOOL)a { [super viewWillDisappear:a]; [self.navigationController setToolbarHidden:YES animated:a]; }
-- (void)changed:(NSNotification *)n { if (self.isViewLoaded) [self render]; }
+- (void)viewDidDisappear:(BOOL)a { [super viewDidDisappear:a]; _shown = NO; }
+- (void)changed:(NSNotification *)n { RenderLater(self, _shown, &_dirty); }
+- (void)renderIfDirty { if (_dirty) [self render]; }
 
 - (NSDictionary *)connections { return _model.data[@"connections"]; }
 - (NSDictionary *)selectedHost { for (NSDictionary *p in [self connections][@"data"]) if (On(p[@"selected"])) return p; return nil; }
@@ -730,6 +756,7 @@ static CGXFormRow *AutomationRow(NSDictionary *a, NSArray *projects) {
 }
 - (void)render {
     if (!self.isViewLoaded) return;
+    _dirty = NO;
     NSDictionary *host = [self selectedHost]; BOOL cloud = [self cloud], ready = [self ready];
     NSString *where = cloud ? CGXL(@"Cloud") : host ? HostName(host) : CGXL(@"No computer");
     CGXLampState lamp = (ready || cloud) ? CGXLampOK : _connecting ? CGXLampBusy : host ? CGXLampWarn : CGXLampOff;
@@ -832,7 +859,7 @@ static CGXFormRow *AutomationRow(NSDictionary *a, NSArray *projects) {
 
 #pragma mark - Where to run (Settings › Wi-Fi)
 
-@interface CGXCodexWhere : CGXFormViewController <CGXFormDelegate> { CGXChatCodexModel *_model; BOOL _refreshing; }
+@interface CGXCodexWhere : CGXFormViewController <CGXFormDelegate> { CGXChatCodexModel *_model; BOOL _refreshing, _shown, _dirty; }
 @end
 
 @implementation CGXCodexWhere
@@ -850,6 +877,7 @@ static CGXFormRow *AutomationRow(NSDictionary *a, NSArray *projects) {
 }
 - (void)viewWillAppear:(BOOL)a {
     [super viewWillAppear:a];
+    _shown = YES;
     if (_model.stale && [_model sameAccount]) [_model rebind];
     [self.navigationController setToolbarHidden:YES animated:a];
     [self list];
@@ -860,10 +888,13 @@ static CGXFormRow *AutomationRow(NSDictionary *a, NSArray *projects) {
         [_model call:@"codex.pair.environments" parameters:@{} slot:nil mutation:NO completion:^(NSDictionary *r, NSError *err) { _refreshing = NO; [self list]; }];
     }];
     [_model call:@"ui.environment.get" parameters:@{} slot:@"environment" mutation:NO completion:nil];
+    [self renderIfDirty];
 }
+- (void)viewDidDisappear:(BOOL)a { [super viewDidDisappear:a]; _shown = NO; }
 - (void)close { if (self.navigationController.viewControllers.count == 1) [self dismissViewControllerAnimated:YES completion:nil]; else [self.navigationController popViewControllerAnimated:YES]; }
 - (void)list { [_model call:@"ui.connections.list" parameters:@{} slot:@"connections" mutation:NO completion:nil]; }
-- (void)changed:(NSNotification *)n { if (self.isViewLoaded) [self render]; }
+- (void)changed:(NSNotification *)n { RenderLater(self, _shown, &_dirty); }
+- (void)renderIfDirty { if (_dirty) [self render]; }
 - (CGXFormRow *)hostRow:(NSDictionary *)p {
     CGXFormRow *r = [CGXFormRow rowWithKind:CGXFormRowValue title:HostName(p)];
     r.subtitle = HostLine(p); r.leadingCheck = YES; r.checked = On(p[@"selected"]); r.detailButton = YES;
@@ -872,6 +903,7 @@ static CGXFormRow *AutomationRow(NSDictionary *a, NSArray *projects) {
 }
 - (void)render {
     if (!self.isViewLoaded) return;
+    _dirty = NO;
     self.busy = _model.busy && !_refreshing;
     NSDictionary *d = _model.data; NSMutableArray *sections = [NSMutableArray array], *rows = [NSMutableArray array];
     if (_model.stale) { CGXFormRow *n = [CGXFormRow rowWithKind:CGXFormRowNote title:CGXChatCodexError(_model.error)]; self.sections = @[[CGXFormSection sectionWithTitle:nil rows:@[n]]]; return; }
@@ -939,11 +971,15 @@ static CGXFormRow *AutomationRow(NSDictionary *a, NSArray *projects) {
 - (void)changed:(NSNotification *)n {
     // Re-read this computer from the list after a rename.
     for (NSDictionary *p in _model.data[@"connections"][@"data"]) if ([p[@"id"] isEqual:_profile[@"id"]]) { [_profile release]; _profile = [p copy]; }
-    if (self.isViewLoaded) [self render];
+    RenderLater(self, _shown, &_dirty);
 }
+- (void)viewWillAppear:(BOOL)a { [super viewWillAppear:a]; _shown = YES; [self renderIfDirty]; }
+- (void)viewDidDisappear:(BOOL)a { [super viewDidDisappear:a]; _shown = NO; }
+- (void)renderIfDirty { if (_dirty) [self render]; }
 - (CGXFormRow *)value:(NSString *)t :(NSString *)v { CGXFormRow *r = [CGXFormRow rowWithKind:CGXFormRowValue title:t]; r.value = v; return r; }
 - (void)render {
     if (!self.isViewLoaded) return;
+    _dirty = NO;
     self.busy = _model.busy;
     BOOL relay = [_profile[@"type"] isEqual:@"relay"];
     CGXDeviceHeaderView *h = [[[CGXDeviceHeaderView alloc] initWithFrame:CGRectZero] autorelease];
@@ -1093,7 +1129,7 @@ static CGXFormRow *AutomationRow(NSDictionary *a, NSArray *projects) {
 #pragma mark - New task (Mail compose)
 
 @interface CGXCodexCompose : UIViewController <UITextViewDelegate> {
-    CGXChatCodexModel *_model; UIScrollView *_scroll; NSMutableArray *_fields; UITextView *_text; UILabel *_placeholder; NSString *_cwd;
+    CGXChatCodexModel *_model; UIScrollView *_scroll; NSMutableArray *_fields; UITextView *_text; UILabel *_placeholder; NSString *_cwd; BOOL _shown, _dirty;
 }
 @end
 
@@ -1132,6 +1168,7 @@ static CGXFormRow *AutomationRow(NSDictionary *a, NSArray *projects) {
 }
 - (void)viewWillAppear:(BOOL)a {
     [super viewWillAppear:a];
+    _shown = YES;
     if (_model.stale && [_model sameAccount]) [_model rebind];
     [self.navigationController setToolbarHidden:YES animated:a];
     [_model call:@"ui.connections.list" parameters:@{} slot:@"connections" mutation:NO completion:nil];
@@ -1139,9 +1176,12 @@ static CGXFormRow *AutomationRow(NSDictionary *a, NSArray *projects) {
     [self render];
 }
 - (void)viewDidAppear:(BOOL)a { [super viewDidAppear:a]; if (!_text.attributedText.length) [_text becomeFirstResponder]; }
-- (void)changed:(NSNotification *)n { if (self.isViewLoaded) [self render]; }
+- (void)viewDidDisappear:(BOOL)a { [super viewDidDisappear:a]; _shown = NO; }
+- (void)changed:(NSNotification *)n { RenderLater(self, _shown, &_dirty); }
+- (void)renderIfDirty { if (_dirty) [self render]; }
 - (BOOL)cloud { return On(_model.data[@"connections"][@"cloud"]); }
 - (void)render {
+    _dirty = NO;
     BOOL dark = [CGXTheme isDark], cloud = [self cloud];
     self.view.backgroundColor = _scroll.backgroundColor = dark ? [CGXTheme cardColor] : [UIColor whiteColor];
     NSDictionary *host = nil; for (NSDictionary *p in _model.data[@"connections"][@"data"]) if (On(p[@"selected"])) host = p;
