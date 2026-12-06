@@ -6,10 +6,10 @@ numbered modules.
 
 | Responsibility | Source |
 | --- | --- |
-| Open the picker or Inbox and pass a selected file to the app | [Attachment picker](../ios/ui/attachments/CGXAttachmentPicker.m) · [Inbox screen](../ios/ui/attachments/CGXInboxController.m) |
-| Import and verify a file, maintain the asset index, and recover local state | [File store](../ios/CGXFiles.m) |
+| Open the picker or Inbox and pass a selected file to the app | [Attachment picker](../ios/screens/attachments/CGXAttachmentPicker.m) · [Inbox screen](../ios/screens/attachments/CGXInboxController.m) |
+| Import and verify a file, maintain the asset index, and recover local state | [File store](../ios/core/CGXFiles.m) |
 | Bind assets to an account context and draft, dispatch upload, and track processing | [Media provider](../ios/api/attachments/CGXAttachmentProvider.m) |
-| Request previews, cache displayed images, and show a placeholder when needed | [Image preview](../ios/ui/images/CGXImagePreview.m) |
+| Request previews, cache displayed images, and show a placeholder when needed | [Image preview](../ios/screens/images/CGXImagePreview.m) |
 | Present the attachment and send it with the correct draft | [Conversation controller](../ios/chat/CGXChatConversationController.m) |
 
 ## Keep local and remote state distinct
@@ -20,7 +20,7 @@ imported file, confirmed upload bytes, and a ready attachment describe
 different stages. The media provider has a separate processing-resume path for
 eligible records with confirmed bytes. Write transitions belong to the same
 account, context generation and draft as the initial request.
-[File store interface](../ios/CGXFiles.h) · [Media interface](../ios/api/attachments/CGXAttachmentProvider.h)
+[File store interface](../ios/core/CGXFiles.h) · [Media interface](../ios/api/attachments/CGXAttachmentProvider.h)
 
 ## Regression checks
 

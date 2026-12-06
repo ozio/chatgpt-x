@@ -506,7 +506,7 @@ sections. ChatGPT X's Model screen uses it for Default, Model family,
 Mode and Thinking effort. The app only binds data and callbacks
 (`CGXModelPickerController`); the kit
 owns cells, headers, footer, fonts, metrics and the check.
-[Model picker](../ios/ui/models/CGXModelPicker.m)
+[Model picker](../ios/screens/models/CGXModelPicker.m)
 
 | Part | Behaviour |
 |---|---|

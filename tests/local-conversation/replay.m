@@ -3,7 +3,7 @@
 #include <unistd.h>
 #import "../../ios/api/local-conversation/CGXLocalConversationProvider.h"
 #import "../../ios/api/CGXAPICore.h"
-#import "../../ios/CGXFiles.h"
+#import "../../ios/core/CGXFiles.h"
 #import "../../ios/api/CGXAPIHTTP.h"
 static NSUInteger checks;
 #define CHECK(x) do{checks++;if(!(x)){fprintf(stderr,"G fixture line %d: %s\n",__LINE__,#x);exit(1);}}while(0)

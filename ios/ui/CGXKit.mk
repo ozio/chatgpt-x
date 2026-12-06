@@ -1,5 +1,5 @@
 # ChatGPTX UI kit (ios/ui) for Theos projects. Include AFTER common.mk:
-#   CGXKIT_DIR := ../../ui            # path from the project dir to ios/ui
+#   CGXKIT_DIR := ../ui               # path from the project dir to ios/ui
 #   include $(THEOS_PROJECT_DIR)/$(CGXKIT_DIR)/CGXKit.mk
 #   App_FILES      += $(CGXKIT_FILES)
 #   App_CFLAGS     += $(CGXKIT_CFLAGS)

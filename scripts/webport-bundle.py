@@ -6,7 +6,7 @@ import argparse,hashlib,io,json,lzma,os,pathlib,shutil,struct,subprocess,tarfile
 R=pathlib.Path(__file__).resolve().parents[1]
 import sys;sys.path.insert(0,str(R/'scripts'));import deps
 O=deps.WEBPORT_DIR
-INPUT=R/'support/webport-bundle/inputs.json'
+INPUT=R/'third-party/webport/inputs.json'
 sha=lambda p:hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()
 ROOT_RELOCATIONS=[(b'/var/mobile/',b'./UserFiles/'),(b'/var/wkd/',b'./WebKit/'),(b'/var/wkd',b'./WebKit'),(b'/Library/',b'./Config/'),(b'/var/tmp/',b'./Caches/'),(b'/usr/lib/libcrypto.3.dylib',b'./LibSSL/libcrypto.3.dylib'),(b'/usr/lib/libssl.3.dylib',b'./LibSSL/libssl.3.dylib'),(b'/usr/lib/libvlc.dylib',b'./LibVLC/libvlc.dylib')]
 assert all(len(a)==len(b)for a,b in ROOT_RELOCATIONS)

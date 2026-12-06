@@ -34,12 +34,12 @@ recipe changed.
 | Step | Input | Used for | Pin | Recipe |
 |---|---|---|---|---|
 | `tools` | Babel, core-js and other npm tools | Preparing JavaScript for the iOS 6 web view | `tools/package-lock.json` | `npm ci --ignore-scripts` in `tools/` |
-| `mbedtls` | Mbed TLS 3.6.7 | Native HTTPS and TLS 1.3 | release tarball and source tree hash in `support/deps/pins.json` | `support/native-api/transport/build.py` with `mbed-user-threaded.h` |
-| `sentinel` | Two chatgpt.com JavaScript files | The Sentinel module (below) | URLs and hashes in `support/deps/pins.json` | downloaded only |
-| `libssh2` | libssh2 1.11.1 on that Mbed TLS | Codex over SSH | tarball hash in `support/deps/pins.json` | `support/codex/build-ssh.py` |
-| `voice` | libpeer, libsrtp, usrsctp, Opus and a private Mbed TLS | Realtime voice | git commits in `support/deps/pins.json` | `support/voice-realtime/build.py` |
-| `pocketsphinx` | PocketSphinx 5.0.4 and the en-US model | Offline dictation fallback | tag, commit and tarball hash in the recipe | `support/offline-transcription/build.py` |
-| `webport` | [Web Port](https://lululab.net/) by lululab | Modern web engine for sign-in and web pages | packages in `support/webport-bundle/inputs.json`, result in `runtime.json` | `scripts/webport-bundle.py` |
+| `mbedtls` | Mbed TLS 3.6.7 | Native HTTPS and TLS 1.3 | release tarball and source tree hash in `third-party/pins.json` | `third-party/mbedtls/build.py` with `mbed-user-threaded.h` |
+| `sentinel` | Two chatgpt.com JavaScript files | The Sentinel module (below) | URLs and hashes in `third-party/pins.json` | downloaded only |
+| `libssh2` | libssh2 1.11.1 on that Mbed TLS | Codex over SSH | tarball hash in `third-party/pins.json` | `third-party/libssh2/build.py` |
+| `voice` | libpeer, libsrtp, usrsctp, Opus and a private Mbed TLS | Realtime voice | git commits in `third-party/pins.json` | `third-party/voice/build.py` |
+| `pocketsphinx` | PocketSphinx 5.0.4 and the en-US model | Offline dictation fallback | tag, commit and tarball hash in the recipe | `third-party/pocketsphinx/build.py` |
+| `webport` | [Web Port](https://lululab.net/) by lululab | Modern web engine for sign-in and web pages | packages in `third-party/webport/inputs.json`, result in `runtime.json` | `scripts/webport-bundle.py` |
 
 ```bash
 make deps-check                       # state of every step: ok, missing, stale or modified
@@ -74,7 +74,7 @@ code changes, the recipe stops instead of patching blindly.
 ### Root certificates
 
 The app's TLS trust store is
-`support/native-api/transport/system-public-roots.pem`, an export of the macOS
+`third-party/mbedtls/system-public-roots.pem`, an export of the macOS
 public system roots. It contains public CA certificates only and is committed so
 that every build gets the same store. To refresh it from your Mac, run
 `make roots` and commit the result.
@@ -83,14 +83,14 @@ that every build gets the same store. To refresh it from your Mac, run
 
 To send a message, chatgpt.com requires the browser to run its Sentinel checks.
 ChatGPT X does not reimplement or bypass them. At build time,
-`support/sentinel-minimal/extract.mjs` reads two public JavaScript files that
+`third-party/sentinel/extract.mjs` reads two public JavaScript files that
 chatgpt.com serves to every browser. It copies four modules from them unchanged
 and wraps them in a small loader. The app then runs these modules in its web view,
 exactly as a browser would.
 
 These files are OpenAI's code. They are **not** stored in this repository:
 `make deps` downloads them by the URLs and hashes pinned in
-`support/deps/pins.json`. When chatgpt.com ships new versions, the pins and the
+`third-party/pins.json`. When chatgpt.com ships new versions, the pins and the
 module names in `extract.mjs` must be updated.
 
 ## Build

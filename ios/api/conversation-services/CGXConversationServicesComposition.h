@@ -1,5 +1,5 @@
 #import "CGXConversationServicesCore.h"
-#import "../../CGXFiles.h"
+#import "../../core/CGXFiles.h"
 #import "../media/CGXLocalMediaPlatform.h"
 #import "../dictation/CGXDictationAudioCapture.h"
 #import "../transport/CGXSessionRequestTransport.h"

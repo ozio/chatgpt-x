@@ -15,13 +15,13 @@ NSString *CGXConversationServiceContractName(NSString *module) {
 }
 
 NSString *CGXConversationServiceContractSource(NSString *module) {
- NSDictionary *namedSources = @{CGXConversationCatalogModuleID: @"support/conversation-catalog/contracts.json",
-                                CGXPersonalizationModuleID: @"support/personalization/contracts.json",
-                                CGXProjectConversationsModuleID: @"support/projects/conversation-contracts.json",
-                                CGXRemoteLibraryModuleID: @"support/library/remote-file-contracts.json",
-                                CGXAccountPrivacyModuleID: @"support/account-privacy/contracts.json",
-                                CGXConversationToolsModuleID: @"support/conversation-tools/contracts.json",
-                                CGXLocalConversationModuleID: @"support/local-conversation/contracts.json"};
+ NSDictionary *namedSources = @{CGXConversationCatalogModuleID: @"contracts/conversation-catalog/contracts.json",
+                                CGXPersonalizationModuleID: @"contracts/personalization/contracts.json",
+                                CGXProjectConversationsModuleID: @"contracts/projects/conversation-contracts.json",
+                                CGXRemoteLibraryModuleID: @"contracts/library/remote-file-contracts.json",
+                                CGXAccountPrivacyModuleID: @"contracts/account-privacy/contracts.json",
+                                CGXConversationToolsModuleID: @"contracts/conversation-tools/contracts.json",
+                                CGXLocalConversationModuleID: @"contracts/local-conversation/contracts.json"};
  return module ? namedSources[module] : nil;
 }
 

@@ -13,7 +13,7 @@ packages/
 *.key
 *.pem
 # Public CA roots bundled in the app (no keys): see docs/building.md
-!support/native-api/transport/system-public-roots.pem
+!third-party/mbedtls/system-public-roots.pem
 *.p12
 *.o
 *.Td

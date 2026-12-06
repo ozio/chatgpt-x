@@ -1,6 +1,6 @@
 #import "CGXDeviceConversationMedia.h"
 #import "../attachments/CGXAttachmentProvider.h"
-#import "../../CGXFiles.h"
+#import "../../core/CGXFiles.h"
 #import <CommonCrypto/CommonDigest.h>
 #import <dispatch/dispatch.h>
 static BOOL Text(id v,NSUInteger max){return [v isKindOfClass:NSString.class]&&[v length]&&[v length]<=max&&[v rangeOfCharacterFromSet:NSCharacterSet.controlCharacterSet].location==NSNotFound;}

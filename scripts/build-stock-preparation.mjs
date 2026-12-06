@@ -1,6 +1,6 @@
 // Reproducible ES5/standard compatibility resources. No network, account or VM.
 import fs from'node:fs';import path from'node:path';import crypto from'node:crypto';import{createRequire}from'node:module';import{execFileSync}from'node:child_process';
-import{assertStockGrammar}from'../support/stock-compat/syntax-check.mjs';
+import{assertStockGrammar}from'../third-party/stock-compat/syntax-check.mjs';
 const root=path.resolve(import.meta.dirname,'..'),req=createRequire(path.join(root,'tools/package.json')),babel=req('@babel/core'),preset=req('@babel/preset-env').default;
 if(req('@babel/core/package.json').version!=='8.1.0'||req('@babel/preset-env/package.json').version!=='8.0.7')throw Error('Babel pin drift');
 const [input,out,roots]=process.argv.slice(2);if(!input||!out||!roots)throw Error('usage: ORIGINAL_CORE OUTPUT ROOTS');fs.mkdirSync(out,{recursive:true});
@@ -15,7 +15,7 @@ walk(tree,n=>{if(n.type==='ObjectProperty'&&n.key.value==='sXNb'){if(factory)thr
 walk(factory,n=>{if(n.type==='ReturnStatement'&&n.argument?.type==='CallExpression'&&n.argument.callee.name==='r'&&n.argument.arguments.length===1&&n.argument.arguments[0].name==='_a4'){if(ret)throw Error('ambiguous RNG call');ret=n;}});
 if(!ret||code.slice(ret.start,ret.end)!=='return r(_a4);'||!code.slice(factory.start,factory.end).includes('r = crypto.getRandomValues.bind(crypto)'))throw Error('RNG caller drift');
 code=code.slice(0,ret.start)+'var _cgxNativeRNGResult = r(_a4);\n          return _cgxNativeRNGResult === undefined ? _a4 : _cgxNativeRNGResult;'+code.slice(ret.end);assertStockGrammar(code);
-execFileSync(process.execPath,[path.join(root,'support/stock-compat/build-resources.mjs'),'--output',out],{cwd:root,stdio:'pipe'});
+execFileSync(process.execPath,[path.join(root,'third-party/stock-compat/build-resources.mjs'),'--output',out],{cwd:root,stdio:'pipe'});
 fs.writeFileSync(path.join(out,'SentinelCore.js'),code);
 const bridge=fs.readFileSync(path.join(root,'ios/chat/Resources/sentinel-bridge.js'),'utf8');fs.writeFileSync(path.join(out,'SentinelBridge.js'),lower(bridge));
 for(const name of ['DocumentCheck.js','DocumentMIME.js','LegacyCrypto.js'])fs.copyFileSync(path.join(root,'ios/chat/stock',name),path.join(out,name));

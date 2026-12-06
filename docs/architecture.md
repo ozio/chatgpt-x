@@ -23,15 +23,15 @@ network providers. [Development guide](development.md) · [UI kit](ui-kit.md)
 
 ## Where the contracts live
 
-The base registry is [native-api/contracts.json](../support/native-api/contracts.json).
-The build script captures feature registries under `support` and packages
+The base registry is [native-api/contracts.json](../contracts/native-api/contracts.json).
+The build script captures feature registries under `contracts` and packages
 them with the matching provider and admission rules.
-[Conversation catalog contracts](../support/conversation-catalog/contracts.json) · [Project conversation contracts](../support/projects/conversation-contracts.json) · [Remote library contracts](../support/library/remote-file-contracts.json) · [Codex contracts](../support/codex/contracts.json) · [Package build](../scripts/build-chat.py)
+[Conversation catalog contracts](../contracts/conversation-catalog/contracts.json) · [Project conversation contracts](../contracts/projects/conversation-contracts.json) · [Remote library contracts](../contracts/library/remote-file-contracts.json) · [Codex contracts](../contracts/codex/contracts.json) · [Package build](../scripts/build-chat.py)
 
 The admission manifests record which operations each composition admits.
 Keep the operation ID and schema, provider routing, and availability checks
 in sync when changing an operation.
-[Conversation service admission](../support/conversation-services/admission.json) · [Account feature admission](../support/account-features/admission.json)
+[Conversation service admission](../contracts/conversation-services/admission.json) · [Account feature admission](../contracts/account-features/admission.json)
 
 Journaled mutations reserve the operation ID before dispatch. A rejection before
 dispatch can support an explicit retry where the operation permits it. An

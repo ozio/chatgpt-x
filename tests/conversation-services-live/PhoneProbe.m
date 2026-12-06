@@ -11,7 +11,7 @@
 #import "../../ios/chat/CGXChatNativePolicy.h"
 #include <sys/stat.h>
 #import "../../ios/chat/CGXChatNativeProvider.h"
-#import "../../ios/CGXFiles.h"
+#import "../../ios/core/CGXFiles.h"
 #import <ImageIO/ImageIO.h>
 #import "../../ios/api/CGXAPIWire.h"
 #import "../../ios/api/conversation-tools/CGXDataAnalysisPayload.h"

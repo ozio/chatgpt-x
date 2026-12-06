@@ -1,7 +1,7 @@
 #import "CGXConversationContent.h"
 #import "../CGXAPIOperations.h"
 #import "../attachments/CGXAttachmentProvider.h"
-#import "../../CGXFiles.h"
+#import "../../core/CGXFiles.h"
 #import "../../chat/CGXChatNativePolicy.h"
 
 @class CGXConversationContentCall;

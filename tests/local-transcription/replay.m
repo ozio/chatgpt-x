@@ -1,6 +1,6 @@
 #import "../../ios/api/offline-transcription/CGXOfflineTranscription.h"
 #import "../../ios/api/offline-transcription/CGXOfflineTranscriptionEngine.h"
-#import "../../ios/CGXFiles.h"
+#import "../../ios/core/CGXFiles.h"
 #import <dispatch/dispatch.h>
 static NSUInteger checks;
 #define C(...) do{checks++;if(!(__VA_ARGS__)){fprintf(stderr,"Offline transcription fixture line %d: %s\n",__LINE__,#__VA_ARGS__);exit(1);}}while(0)

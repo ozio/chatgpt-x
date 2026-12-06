@@ -15,7 +15,7 @@ An incompatible preloaded or partial engine produces a bootstrap failure.
 The bundled runtime is part of the IPA. Preserve the pinned inputs, manifest
 and integrity checks when changing packaging. The app needs the jailbreak's
 hooking support to load that runtime.
-[Bootstrap](../ios/webport/CGXWebPortBootstrap.m) · [Build inputs](building.md) · [Runtime pin](../support/webport-bundle/runtime.json)
+[Bootstrap](../ios/webport/CGXWebPortBootstrap.m) · [Build inputs](building.md) · [Runtime pin](../third-party/webport/runtime.json)
 
 A successful load includes checks of image origin and JavaScript capability.
 The verification cache accelerates launch while the recorded files and
@@ -31,7 +31,7 @@ context change invalidate the attempt. The factory selects the implementation
 for the detected engine and build target. Stock WebView compatibility is scoped
 to its preparation implementation. Interactive sign-in has its own engine
 availability check.
-[Preparation interface](../ios/chat/CGXChatPreparation.h) · [Factory](../ios/chat/CGXChatPreparationFactory.m) · [Stock compatibility](../support/stock-compat/README.md)
+[Preparation interface](../ios/chat/CGXChatPreparation.h) · [Factory](../ios/chat/CGXChatPreparationFactory.m) · [Stock compatibility](../third-party/stock-compat/README.md)
 
 ## Regression checks
 

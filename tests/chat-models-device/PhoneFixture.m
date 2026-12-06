@@ -1,7 +1,7 @@
 // Acceptance-only composition of production UIKit/Core8 with synthetic account,
 // generation, picker, recorder and HTTP boundaries. No live service or capture.
 #import <UIKit/UIKit.h>
-#import "../../ios/ui/attachments/CGXInboxController.h"
+#import "../../ios/screens/attachments/CGXInboxController.h"
 #import "../../ios/chat/CGXInstalledState.h"
 #define CGX_GENERATION_REPLAY_LIBRARY 1
 #pragma clang diagnostic push
@@ -38,7 +38,7 @@
 @end
 // Exercise the actual app-supplied Inbox screen and native picker adapter;
 // camera/photos still use synthetic files, and all file HTTP remains synthetic.
-#import "../../ios/ui/attachments/CGXAttachmentPicker.h"
+#import "../../ios/screens/attachments/CGXAttachmentPicker.h"
 #import "../../ios/api/attachments/CGXAttachmentPolicy.h"
 #import "../../ios/api/generation/CGXMessageGenerationPlan.h"
 @interface FixturePicker:P8{CGXAttachmentPicker*_documents;}

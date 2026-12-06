@@ -5,8 +5,8 @@
 // Media/vault downloads and generation and operation controls, all in isolated Library storage. Below that,
 // Backend.m answers only fixture reads and refuses/counts everything that would reach the
 // service. No account, session, socket or microphone.
-#import "../../ios/ui/common/CGXOperationAccess.h"
-#import "../../ios/ui/common/CGXUnresolvedIntents.h"
+#import "../../ios/screens/common/CGXOperationAccess.h"
+#import "../../ios/screens/common/CGXUnresolvedIntents.h"
 #import <UIKit/UIKit.h>
 #import "../../ios/chat/CGXInstalledState.h"
 #include <sys/stat.h>
@@ -19,11 +19,11 @@
 #import "../../ios/api/attachments/CGXAttachmentProvider.h"
 #import "../../ios/api/generation/CGXNativeGenerationProvider.h"
 #import "../../ios/api/chat-feature-extensions/CGXChatFeatureExtensions.h"
-#import "../../ios/ui/images/CGXImagePreview.h"
+#import "../../ios/screens/images/CGXImagePreview.h"
 #import "../../ios/api/CGXAPILocalProvider.h"
 #import "../../ios/api/CGXAPIWebAdapter.h"
-#import "../../ios/CGXFiles.h"
-#import "../../ios/ui/conversation-interactions/CGXConversationInteractions.h"
+#import "../../ios/core/CGXFiles.h"
+#import "../../ios/screens/conversation-interactions/CGXConversationInteractions.h"
 #import "CGXTheme.h"
 #import "CGXPlaybackView.h"
 #import "CGXCodeBlockView.h"

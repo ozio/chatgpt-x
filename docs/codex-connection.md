@@ -48,7 +48,7 @@ transcript data and admission against the Codex contracts. Account or connection
 changes invalidate earlier callbacks. Mutating operations keep a pending
 record. If the result is ambiguous, carry its uncertainty forward instead of
 repeating the claim or treating a refreshed list as confirmation.
-[Relay](../ios/api/codex/pair/CGXCodexPairRelay.m) · [Session](../ios/api/codex/CGXCodexSession.m) · [Contracts](../support/codex/contracts.json)
+[Relay](../ios/api/codex/pair/CGXCodexPairRelay.m) · [Session](../ios/api/codex/CGXCodexSession.m) · [Contracts](../contracts/codex/contracts.json)
 
 ## Regression checks
 

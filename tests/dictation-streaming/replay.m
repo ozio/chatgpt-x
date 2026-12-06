@@ -6,7 +6,7 @@
 #import "../../ios/api/dictation/CGXDictationWire.h"
 #import "../../ios/api/transport/CGXWebSocketWire.h"
 #import "../../ios/api/CGXAPIHTTP.h"
-#import "../../ios/CGXFiles.h"
+#import "../../ios/core/CGXFiles.h"
 #import <dispatch/dispatch.h>
 NSString *const CGXAPIHTTPErrorDomain=@"CGXAPIHTTP";
 static NSUInteger hc,calls,mode,audio,closed;static CGXStreamingDictationProvider*stream;static CGXWebSession*web;static BOOL action;static volatile BOOL replayDone;static id limitCapture;static void FeedLimit(void);

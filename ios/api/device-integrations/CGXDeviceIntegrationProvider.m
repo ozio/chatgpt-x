@@ -1,7 +1,7 @@
 #import "CGXDeviceIntegration.h"
 #import "../CGXAPIOperations.h"
 #import "../attachments/CGXAttachmentProvider.h"
-#import "../../CGXFiles.h"
+#import "../../core/CGXFiles.h"
 #import <CommonCrypto/CommonDigest.h>
 #import <dispatch/dispatch.h>
 #import <math.h>

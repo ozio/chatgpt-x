@@ -2,16 +2,16 @@
 // Every row is real in this build: session restore/renew/login (10), log out (9),
 // text size (8), appearance (7) and the stage itself. Rows for features this
 // build cannot perform are not shown.
-#import "../ui/account/CGXAccountSettings.h"
-#import "../ui/conversation-catalog/CGXConversationArchive.h"
-#import "../ui/library/CGXRemoteLibrary.h"
-#import "../ui/projects/CGXConversationProjects.h"
+#import "../screens/account/CGXAccountSettings.h"
+#import "../screens/conversation-catalog/CGXConversationArchive.h"
+#import "../screens/library/CGXRemoteLibrary.h"
+#import "../screens/projects/CGXConversationProjects.h"
 #import "../localization/CGXLocalization.h"
 #import "CGXInstalledState.h"
 #import "CGXChatSessionController.h"
 #import "CGXChatUIState.h"
 #import "CGXChatScreens.h"
-#import "../ui/account/CGXAccountFeatureNavigation.h"
+#import "../screens/account/CGXAccountFeatureNavigation.h"
 #import "CGXTheme.h"
 #import "CGXGlyph.h"
 #import "CGXLampView.h"
@@ -19,7 +19,7 @@
 #import "CGXHUD.h"
 #import "CGXAccountHeaderView.h"
 #import "CGXFormViewController.h"
-#import "../ui/common/CGXChatDrawerExtensions.h"
+#import "../screens/common/CGXChatDrawerExtensions.h"
 #import <QuartzCore/QuartzCore.h> // headers only (layer messages)
 
 typedef enum { CGXRowStatus, CGXRowRenewal, CGXRowRenew, CGXRowRestore, CGXRowSignIn, CGXRowTextSize, CGXRowAppearance, CGXRowDrawer, CGXRowSource } CGXAccountRow;

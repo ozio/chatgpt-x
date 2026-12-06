@@ -1,6 +1,6 @@
 #import "CGXAttachmentPolicy.h"
 #import "../CGXAPISchema.h"
-#import "../../CGXContent.h"
+#import "../../core/CGXContent.h"
 #include <sys/stat.h>
 #include <unistd.h>
 

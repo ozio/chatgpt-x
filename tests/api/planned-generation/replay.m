@@ -10,7 +10,7 @@
 #import "../../../ios/api/attachments/CGXAttachmentProvider.h"
 #import "../../../ios/api/attachments/CGXAttachmentPolicy.h"
 #import "../../../ios/api/CGXAPIWire.h"
-#import "../../../ios/CGXFiles.h"
+#import "../../../ios/core/CGXFiles.h"
 #import <ImageIO/ImageIO.h>
 #import <CoreGraphics/CoreGraphics.h>
 #import "../../../ios/api/conversation-catalog/CGXConversationSources.h"

@@ -8,7 +8,7 @@
 #import "../../ios/api/generation/CGXNativeGenerationProvider.h"
 #import "../../ios/api/generation/CGXChatOperationControls.h"
 #import "../../ios/api/CGXAPILocalProvider.h"
-#import "../../ios/CGXFiles.h"
+#import "../../ios/core/CGXFiles.h"
 #import "../../ios/api/CGXAPIHTTP.h"
 #import "../../ios/api/generation/CGXNativeGenerationHost.h"
 static NSUInteger checks;

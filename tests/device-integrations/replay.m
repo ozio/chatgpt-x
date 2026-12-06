@@ -2,7 +2,7 @@
 #import "../../ios/api/video/CGXLocalVideoFile.h"
 #import "../../ios/api/device-conversation-media/CGXDeviceConversationMedia.h"
 #import "../../ios/api/conversation-content-actions/CGXConversationContent.h"
-#import "../../ios/CGXFiles.h"
+#import "../../ios/core/CGXFiles.h"
 #import <Foundation/Foundation.h>
 #import <CoreFoundation/CoreFoundation.h>
 #import <dispatch/dispatch.h>

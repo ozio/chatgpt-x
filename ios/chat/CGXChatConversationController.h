@@ -1,4 +1,4 @@
-#import "../ui/models/CGXModelCatalog.h"
+#import "../screens/models/CGXModelCatalog.h"
 #import <UIKit/UIKit.h>
 #import "../api/CGXAPICore.h"
 @class CGXChatConversationController,CGXModelCatalog,CGXConversationInteractions;

@@ -1,12 +1,12 @@
 // Acceptance-only bounded actions against the unchanged production Core.
 // No provider/session substitution, fixture responses, sign-in or auto resend.
 #import "../../ios/chat/CGXChatCoordinator.h"
-#import "../../ios/ui/attachments/CGXInboxController.h"
+#import "../../ios/screens/attachments/CGXInboxController.h"
 #import "../../ios/chat/CGXChatNativeProvider.h"
 #import "../../ios/chat/CGXChatNativePolicy.h"
 #import "../../ios/chat/CGXChatUIState.h"
 #import "../../ios/api/CGXAPIOperations.h"
-#import "../../ios/CGXFiles.h"
+#import "../../ios/core/CGXFiles.h"
 #import "../../ios/api/CGXAPICore.h"
 #import "../../ios/api/attachments/CGXAttachmentProvider.h"
 #import <ImageIO/ImageIO.h>

@@ -26,14 +26,17 @@ must follow it too.
 
 | Path | What it is |
 |---|---|
+| `ios/app/` | Theos project for the app itself: `main.m`, resources, `Makefile` |
 | `ios/chat/` | App controllers: root, conversation, session, coordinator, Codex screens |
+| `ios/screens/` | Feature screens, one folder per feature, built from the kit |
+| `ios/ui/` | The UI kit (`CGX*` classes), its gallery and the ChatGPTXKit gallery app |
 | `ios/api/` | Client request layer. `CGXAPICore` routes named operations to providers grouped by domain. |
 | `ios/auth/` | Web session, sign-in page and keychain storage |
-| `ios/ui/` | The UI kit (`CGX*` classes), feature screens and the kit gallery app |
+| `ios/core/` | Shared code without UI: message content parsing, the file store, audio recording |
 | `ios/voice/`, `ios/webport/` | Realtime voice runtime and the embedded web engine loader |
 | `ios/localization/` | `Client.strings` (app) and `Kit.strings` (UI kit), English and Russian |
-| `ios/standalone/chat-app/` | Theos project for the app itself |
-| `support/` | Operation contracts (JSON schemas) shipped in the app and build helpers |
+| `contracts/` | Operation contracts (JSON) shipped in the app, and the scripts that extract them |
+| `third-party/` | Pinned third-party inputs (`pins.json`) and their build recipes; `make deps` builds them |
 | `scripts/` | Build (`build-chat.py`) and device tooling (`phone.py`) |
 | `design/` | Icon sources and the HTML prototype of every screen (`design/uxui/`) |
 | `docs/` | Building, device workflow, UI kit and the feature map |

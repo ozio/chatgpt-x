@@ -29,7 +29,7 @@ NSDictionary *CGXAccountFeatureAdmission(NSDictionary *manifest,NSDictionary *ex
    BOOL local=[wire[@"status"]isEqual:@"local"]||[wire[@"method"]isEqual:@"LOCAL"];
    BOOL remote=mutation&&!local&&![readEffects containsObject:identifier];
    if(([tier isEqual:@"local"]&&!local)||([tier isEqual:@"candidate_read"]&&remote)||([tier isEqual:@"handoff"]&&![wire[@"method"]isEqual:@"BROWSER_HANDOFF"]))return AdmissionFailure(error);
-   NSString *source=[NSString stringWithFormat:@"support/%@/contracts.json",module];
+   NSString *source=[NSString stringWithFormat:@"contracts/%@/contracts.json",module];
    if([tier isEqual:@"user_action"]&&(!remote||![entry[@"requiresUserAction"]isEqual:@YES]||![entry[@"requiresConfirmation"]isEqual:@YES]||![entry[@"source"]isEqual:source]))return AdmissionFailure(error);
    if([tier isEqual:@"live_verified"]){id evidence=entry[@"evidence"];if(![evidence isKindOfClass:NSDictionary.class]||!AdmissionText(evidence[@"date"])||!AdmissionText(evidence[@"reference"])||!AdmissionText(evidence[@"scope"]))return AdmissionFailure(error);}
    tiers[identifier]=tier;if(![tier isEqual:@"denied"])[caps addObject:identifier];

@@ -2,7 +2,7 @@
 #import "CGXUploadHeaders.h"
 #import "CGXAttachmentPolicy.h"
 #import "../CGXAPIOperations.h"
-#import "../../CGXFiles.h"
+#import "../../core/CGXFiles.h"
 #import "../../chat/CGXChatNativePolicy.h"
 #import <dispatch/dispatch.h>
 #include <fcntl.h>

@@ -4,7 +4,7 @@
 #import "../media/CGXLocalMediaPlatform.h"
 #import "../media/CGXSpeechAudioDecoder.h"
 #import "../../chat/CGXChatNativePolicy.h"
-#import "../../CGXFiles.h"
+#import "../../core/CGXFiles.h"
 #import <dispatch/dispatch.h>
 static NSDictionary *D(id x){return[x isKindOfClass:NSDictionary.class]?x:nil;}
 static NSString *ID(void){CFUUIDRef id_=CFUUIDCreate(NULL);NSString *s=[(NSString*)CFUUIDCreateString(NULL,id_)autorelease];CFRelease(id_);return s.lowercaseString;}

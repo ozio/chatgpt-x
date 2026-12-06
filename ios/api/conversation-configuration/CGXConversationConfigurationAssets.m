@@ -1,6 +1,6 @@
 #import "CGXConversationConfigurationAssets.h"
 #import "CGXConversationConfigurationPolicy.h"
-#import "../../CGXFiles.h"
+#import "../../core/CGXFiles.h"
 #import "../../chat/CGXChatNativePolicy.h"
 #import <CommonCrypto/CommonDigest.h>
 #include <sys/stat.h>

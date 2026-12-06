@@ -26,8 +26,8 @@ SOURCES = [
     ROOT / 'ios/auth/CGXWebSession.m',
     ROOT / 'ios/auth/CGXWebCookies.m',
     ROOT / 'ios/chat/CGXChatNativePolicy.m',
-    ROOT / 'ios/CGXContent.m',
-    ROOT / 'ios/CGXFiles.m',
+    ROOT / 'ios/core/CGXContent.m',
+    ROOT / 'ios/core/CGXFiles.m',
     Path(__file__).with_name('replay.m'),
 ]
 
@@ -52,7 +52,7 @@ def main():
              '-Wall', '-Wextra', '-Werror', '-Wno-deprecated-declarations',
              '-I', args.mbed_include, '-I', ROOT / 'ios/auth',
              '-DMBEDTLS_USER_CONFIG_FILE="' +
-             str(ROOT / 'support/native-api/transport/mbed-user-threaded.h') + '"']
+             str(ROOT / 'third-party/mbedtls/mbed-user-threaded.h') + '"']
     frameworks = [arg for name in ['Foundation', 'CoreFoundation', 'CFNetwork',
                                     'Security', 'ImageIO', 'CoreGraphics']
                   for arg in ['-framework', name]]
@@ -68,8 +68,8 @@ def main():
         with tempfile.TemporaryDirectory(prefix=mode + '-', dir=output) as fixture:
             run = subprocess.run(
                 ['/usr/bin/sandbox-exec', '-p', '(version 1)(allow default)(deny network*)',
-                 binary, ROOT / 'support/native-api/contracts.json',
-                 ROOT / 'support/local-conversation/contracts.json', fixture],
+                 binary, ROOT / 'contracts/native-api/contracts.json',
+                 ROOT / 'contracts/local-conversation/contracts.json', fixture],
                 env=env, check=True, stdout=subprocess.PIPE, text=True, timeout=180,
             )
             if not run.stdout.startswith('DICTATION_STREAMING_REPLAY_OK'):

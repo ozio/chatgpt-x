@@ -1,5 +1,5 @@
-#import "../ui/common/CGXChatCapabilities.h"
-#import "../ui/messages/CGXMessageTextScale.h"
+#import "../screens/common/CGXChatCapabilities.h"
+#import "../screens/messages/CGXMessageTextScale.h"
 #import "../localization/CGXLocalization.h"
 #import "CGXInstalledState.h"
 #import "CGXChatScreens.h"
@@ -12,8 +12,8 @@
 #import "CGXAnswerCardView.h"
 #import "CGXHUD.h"
 #import "CGXComposerView.h"
-#import "../ui/messages/CGXMessagePresentation.h"
-#import "../ui/account/CGXAccountFeatureNavigation.h"
+#import "../screens/messages/CGXMessagePresentation.h"
+#import "../screens/account/CGXAccountFeatureNavigation.h"
 
 void CGXChatApplySavedLook(void) {
     NSUserDefaults *d = [NSUserDefaults standardUserDefaults];

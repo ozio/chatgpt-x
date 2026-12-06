@@ -1,7 +1,7 @@
 #import "CGXOfflineTranscription.h"
 #import "CGXOfflineTranscriptionEngine.h"
 #import "../attachments/CGXAttachmentProvider.h"
-#import "../../CGXFiles.h"
+#import "../../core/CGXFiles.h"
 #import <dispatch/dispatch.h>
 #import <CommonCrypto/CommonDigest.h>
 static BOOL Text(id s,NSUInteger max){return[s isKindOfClass:NSString.class]&&[s length]&&[s length]<=max&&[s rangeOfCharacterFromSet:NSCharacterSet.controlCharacterSet].location==NSNotFound;}

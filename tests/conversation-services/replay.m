@@ -13,7 +13,7 @@
 #import "../../ios/api/attachments/CGXAttachmentProvider.h"
 #import "../../ios/api/generation/CGXChatOperationControls.h"
 #import "../../ios/api/CGXAPILocalProvider.h"
-#import "../../ios/CGXFiles.h"
+#import "../../ios/core/CGXFiles.h"
 #import "../../ios/api/generation/CGXNativeGenerationHost.h"
 static NSUInteger checks;
 #define CHECK(...) do{checks++;if(!(__VA_ARGS__)){fprintf(stderr,"All fixture line %d\n",__LINE__);exit(1);}}while(0)
@@ -40,7 +40,7 @@ static NSDictionary*Load(NSString*path){return[NSJSONSerialization JSONObjectWit
 static NSDictionary*Invoke(CGXAPICore*core,NSString*op,NSDictionary*p,NSString*code){__block NSUInteger n=0;__block NSDictionary*result=nil;[core perform:op parameters:p event:nil completion:^(NSDictionary*r,NSError*e){n++;if(code){if(![e.userInfo[@"code"]isEqual:code])fprintf(stderr,"%s code=%s\n",op.UTF8String,[e.userInfo[@"code"]UTF8String]);CHECK([e.userInfo[@"code"]isEqual:code]);}else CHECK(!e);result=[r retain];}];CHECK(n==1);return[result autorelease];}
 static id Sample(NSDictionary*s,NSString*key,NSDictionary*types){if(s[@"$ref"])return Sample(types[[s[@"$ref"]substringFromIndex:8]],key,types);if(s[@"enum"])return[s[@"enum"]objectAtIndex:0];id t=s[@"type"];if([t isKindOfClass:NSArray.class]){if([t containsObject:@"null"])return NSNull.null;t=[t objectAtIndex:0];}if([t isEqual:@"object"]){NSMutableDictionary*r=[NSMutableDictionary dictionary];for(NSString*k in s[@"required"])r[k]=Sample(s[@"properties"][k],k,types);return r;}if([t isEqual:@"array"]){NSMutableArray*r=[NSMutableArray array];for(NSUInteger i=0;i<[s[@"minItems"]unsignedIntegerValue];i++)[r addObject:Sample(s[@"items"],key,types)];return r;}if([t isEqual:@"boolean"])return@NO;if([t isEqual:@"integer"]||[t isEqual:@"number"])return s[@"minimum"]?:@0;if([key isEqual:@"projectId"])return@"g-p-fixture";if([key hasSuffix:@"Id"]||[key isEqual:@"id"])return ID();if([key isEqual:@"countryCode"])return@"US";NSUInteger min=MAX(1,[s[@"minLength"]unsignedIntegerValue]);return[@"fixture"stringByPaddingToLength:MAX(min,(NSUInteger)7)withString:@"a"startingAtIndex:0];}
 static void CheckAdmission(NSString *repo, NSDictionary *extensions) {
- NSDictionary *manifest = Load([repo stringByAppendingPathComponent:@"support/conversation-services/admission.json"]);
+ NSDictionary *manifest = Load([repo stringByAppendingPathComponent:@"contracts/conversation-services/admission.json"]);
  NSError *error = nil;
  NSDictionary *admission = CGXConversationServiceAdmission(manifest, extensions, &error);
  CHECK(admission && !error);
@@ -57,7 +57,7 @@ static void CheckAdmission(NSString *repo, NSDictionary *extensions) {
  bad[@"operations"] = operations;
  CHECK(!CGXConversationServiceAdmission(bad, extensions, &error) && error);
  write[@"tier"] = CGXConversationAdmissionUserAction;
- write[@"source"] = @"support/personalization/contracts.json";
+ write[@"source"] = @"contracts/personalization/contracts.json";
  CHECK(!CGXConversationServiceAdmission(bad, extensions, &error));
  NSMutableDictionary *missing = [[extensions mutableCopy] autorelease];
  [missing removeObjectForKey:@"remote-library"];

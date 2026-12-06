@@ -12,7 +12,7 @@ import wave
 
 ROOT = Path(__file__).resolve().parents[2]
 API = ROOT / 'ios/api'
-CONTRACTS = ROOT / 'support'
+CONTRACTS = ROOT / 'contracts'
 CATALOG = 'conversation-catalog'
 CATALOG_CONTRACT = CONTRACTS / 'conversation-catalog/contracts.json'
 PERSONALIZATION_CONTRACT = CONTRACTS / 'personalization/contracts.json'
@@ -27,7 +27,7 @@ COMMON = [
     API / 'conversation-catalog/CGXConversationCatalogPolicy.m',
     API / 'generation/CGXGenerationOperationCore.m',
     API / 'generation/CGXRemoteOperationCore.m',
-    ROOT / 'ios/CGXContent.m',
+    ROOT / 'ios/core/CGXContent.m',
 ]
 GENERATION_HELPERS = [
     API / 'generation/CGXMessageGenerationPlan.m',
@@ -42,7 +42,7 @@ SCOPED = [
 ]
 ATTACHMENT_PROVIDER = [
     API / 'attachments/CGXAttachmentProvider.m',
-    ROOT / 'ios/CGXFiles.m',
+    ROOT / 'ios/core/CGXFiles.m',
 ]
 SUBSCRIPTION_POLICY = API / 'account-subscription/CGXAccountSubscriptionPolicy.m'
 CONTENT_POLICY = API / 'conversation-content-actions/CGXConversationContentPolicy.m'
@@ -52,7 +52,7 @@ SUITES = {
         [API / 'offline-transcription/CGXOfflineTranscriptionEngine.m',
          API / 'offline-transcription/CGXOfflineTranscriptionProvider.m',
          API / 'offline-transcription/CGXOfflineTranscriptionRegistry.m',
-         ROOT / 'ios/CGXFiles.m'],
+         ROOT / 'ios/core/CGXFiles.m'],
         [],
         'LOCAL_TRANSCRIPTION_REPLAY_OK',
     ),
@@ -195,7 +195,7 @@ SUITES = {
             API / 'read-aloud/CGXChatFeatureProvider+ReadAloud.m',
             API / 'transport/CGXChatFeatureHTTPClient.m',
             API / 'media/CGXSpeechAudioDecoder.m',
-            ROOT / 'ios/CGXFiles.m',
+            ROOT / 'ios/core/CGXFiles.m',
             ROOT / 'tests/chat-feature-extensions/network-stubs.m',
         ],
         [],
@@ -209,11 +209,11 @@ SUITES = {
             API / 'account-privacy/CGXAccountPrivacyPolicy.m',
             API / 'conversation-tools/CGXConversationToolsPolicy.m',
             API / 'local-conversation/CGXLocalConversationProvider.m',
-            ROOT / 'ios/CGXFiles.m',
+            ROOT / 'ios/core/CGXFiles.m',
             ROOT / 'ios/chat/CGXChatUIState.m',
-            ROOT / 'ios/ui/conversation-sharing/CGXSharePreparation.m',
-            ROOT / 'ios/ui/common/CGXOperationAccess.m',
-            ROOT / 'ios/ui/common/CGXRequestOutcome.m',
+            ROOT / 'ios/screens/conversation-sharing/CGXSharePreparation.m',
+            ROOT / 'ios/screens/common/CGXOperationAccess.m',
+            ROOT / 'ios/screens/common/CGXRequestOutcome.m',
         ],
         [],
         'SHARE_PREPARATION_REPLAY_OK',
@@ -236,7 +236,7 @@ SUITES = {
             API / 'account-controls/CGXAccountControlsPolicy.m',
             API / 'conversation-configuration/CGXConversationConfigurationPolicy.m',
             ROOT / 'ios/chat/CGXInstalledState.m',
-            ROOT / 'ios/CGXFiles.m',
+            ROOT / 'ios/core/CGXFiles.m',
         ],
         [CONTRACTS / 'account-features/admission.json'],
         'ACCOUNT_FEATURE_ADMISSION_REPLAY_OK',
@@ -248,7 +248,7 @@ SUITES = {
             API / 'models/CGXModelConfiguration.m',
             API / 'conversation-configuration/CGXConversationConfigurationAssets.m',
             API / 'voice-settings/CGXVoiceSessionPresentation.m',
-            ROOT / 'ios/CGXFiles.m',
+            ROOT / 'ios/core/CGXFiles.m',
         ],
         [CONTRACTS / 'conversation-configuration/contracts.json'],
         'CONVERSATION_CONFIGURATION_REPLAY_OK',
@@ -345,7 +345,7 @@ SUITES = {
             *GENERATION_HELPERS,
             API / 'attachments/CGXAttachmentPolicy.m',
             ROOT / 'ios/chat/CGXChatNativePolicy.m',
-            ROOT / 'ios/CGXFiles.m',
+            ROOT / 'ios/core/CGXFiles.m',
         ],
         [CONTRACTS / 'local-conversation/contracts.json'],
         'LOCAL_CONVERSATION_REPLAY_OK',
@@ -373,7 +373,7 @@ SUITES = {
             API / 'generation/CGXChatOperationControls.m',
             API / 'dictation/CGXChatOperationControls+Dictation.m',
             API / 'generation/CGXStopGenerationRequest.m',
-            ROOT / 'ios/CGXFiles.m',
+            ROOT / 'ios/core/CGXFiles.m',
         ],
         [],
         'CONVERSATION_SERVICES_REPLAY_OK',
@@ -401,14 +401,14 @@ SUITES = {
             API / 'CGXAPISessionProvider.m',
             ROOT / 'ios/auth/CGXWebSession.m',
             ROOT / 'ios/auth/CGXWebCookies.m',
-            ROOT / 'ios/CGXFiles.m',
+            ROOT / 'ios/core/CGXFiles.m',
         ],
         [CATALOG_CONTRACT, PERSONALIZATION_CONTRACT, CONTRACTS / 'library/remote-file-contracts.json'],
         'REMOTE_LIBRARY_REPLAY_OK',
     ),
 }
 EXTRA_INPUTS = {
-    'local-conversation': [ROOT / 'ios/standalone/chat-app/Resources/Icon-Small.png'],
+    'local-conversation': [ROOT / 'ios/app/Resources/Icon-Small.png'],
     'account-feature-admission': [CONTRACTS],
     'chat-feature-extensions': [ROOT],
     'conversation-content-actions': [ROOT],

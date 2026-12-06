@@ -63,4 +63,4 @@ deps-check:
 	$(PYTHON) scripts/deps.py --check
 # Refresh the bundled TLS trust store from this Mac's public system roots.
 roots:
-	security find-certificate -a -p /System/Library/Keychains/SystemRootCertificates.keychain > support/native-api/transport/system-public-roots.pem
+	security find-certificate -a -p /System/Library/Keychains/SystemRootCertificates.keychain > third-party/mbedtls/system-public-roots.pem

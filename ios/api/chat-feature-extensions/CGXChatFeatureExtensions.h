@@ -1,6 +1,6 @@
 #import "../account-features/CGXAccountFeatureCore.h"
 #import "../transport/CGXSessionRequestTransport.h"
-#import "../../CGXFiles.h"
+#import "../../core/CGXFiles.h"
 @protocol CGXLocalMediaPlatform;
 // Additions that share the chat session and compose over its base operation registry.
 NSDictionary *CGXChatFeatureRegistry(NSDictionary *base, NSDictionary *suggestions, NSDictionary *autocomplete, NSError **error);

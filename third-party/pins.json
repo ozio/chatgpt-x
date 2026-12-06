@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "mbedtls": {
+    "version": "3.6.7",
+    "url": "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.7/mbedtls-3.6.7.tar.bz2",
+    "sha256": "a7e8bcbec0e6f761b4af24f25677626b35f762f68eef79c08677a363212d11f6",
+    "top": "mbedtls-3.6.7",
+    "treeRoots": ["include", "library"],
+    "treeFiles": 276,
+    "treeSHA256": "605381178de436e0915cc4cd01fec6be6cd54b1ce90311494f1a4a1952d2ce4f"
+  },
+  "libssh2": {
+    "version": "1.11.1",
+    "url": "https://libssh2.org/download/libssh2-1.11.1.tar.gz",
+    "sha256": "d9ec76cbe34db98eec3539fe2c899d26b0c837cb3eb466a56b0f109cabf658f7",
+    "top": "libssh2-1.11.1"
+  },
+  "libpeer": {
+    "url": "https://github.com/sepfy/libpeer.git",
+    "commit": "5b849de378545c31d34759a145413846953e1366"
+  },
+  "libsrtp": {
+    "submoduleOf": "libpeer",
+    "path": "third_party/libsrtp",
+    "commit": "90d05bf8980d16e4ac3f16c19b77e296c4bc207b"
+  },
+  "usrsctp": {
+    "submoduleOf": "libpeer",
+    "path": "third_party/usrsctp",
+    "commit": "01cc4e042e2235b29d9d489d89728a6f9ac063ed"
+  },
+  "opus": {
+    "url": "https://github.com/xiph/opus.git",
+    "tag": "v1.5.2",
+    "commit": "ddbe48383984d56acd9e1ab6a090c54ca6b735a6"
+  },
+  "pocketsphinx": {
+    "note": "Pinned in third-party/pocketsphinx/build.py (v5.0.4, a9ec4b88)."
+  },
+  "webport": {
+    "note": "Packages pinned in third-party/webport/inputs.json; result pinned in runtime.json."
+  },
+  "sentinel": {
+    "note": "Public chatgpt.com scripts, read by third-party/sentinel/extract.mjs. OpenAI's code: never commit these files.",
+    "files": [
+      {
+        "name": "698524.7253a53056.js",
+        "url": "https://chatgpt.com/cdn/assets/698524.7253a53056.js",
+        "sha256": "e116b0dd85d5fd80672ec6c7464d03e672476840dd4c3c9a7098d9a0ba9b0e1d"
+      },
+      {
+        "name": "226913.b323f04fd6.js",
+        "url": "https://chatgpt.com/cdn/assets/226913.b323f04fd6.js",
+        "sha256": "a43a8d883a9a8e6066c10797c3c523f1a6072cac4cb212046254f24dbee776a6"
+      }
+    ]
+  }
+}

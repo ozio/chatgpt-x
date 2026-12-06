@@ -773,7 +773,7 @@ availability can vary by plan, workspace, region and device.
 [apple-health]: https://developer.apple.com/documentation/healthkit
 [apple-finance]: https://developer.apple.com/documentation/financekit
 [x-codex]: codex-ui.md#in-the-app-18-november-2026
-[x-library]: ../ios/ui/library/CGXRemoteLibrary.m#L118-L138
+[x-library]: ../ios/screens/library/CGXRemoteLibrary.m#L118-L138
 [ios-shared-tasks]: https://help.openai.com/en/articles/7925741-sharing-conversations-and-scheduled-tasks-in-chatgpt
 [ios-library]: https://help.openai.com/en/articles/20001052-using-library-to-manage-files-in-chatgpt
 [ios-images]: https://help.openai.com/en/articles/11084440-images-in-chatgpt

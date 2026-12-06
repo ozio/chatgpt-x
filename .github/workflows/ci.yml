@@ -50,7 +50,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .artifacts/deps
-          key: deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('support/deps/pins.json', 'scripts/deps.py', 'support/**/build*.py', 'support/webport-bundle/*.json', 'tools/package-lock.json', 'ios/voice/CGXVoice*.c') }}
+          key: deps-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('third-party/pins.json', 'scripts/deps.py', 'third-party/**/build*.py', 'third-party/webport/*.json', 'tools/package-lock.json', 'ios/voice/CGXVoice*.c') }}
           restore-keys: deps-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Third-party inputs

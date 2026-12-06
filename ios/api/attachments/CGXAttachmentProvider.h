@@ -1,6 +1,6 @@
 #import "../CGXAPICore.h"
 #import "CGXAttachmentHTTPClient.h"
-#import "../../CGXFiles.h"
+#import "../../core/CGXFiles.h"
 // Trusted remote attachment source. Handles are owner/draft-bound; this source
 // never supplies bytes, file paths or credentials. The Media host outlives it.
 @protocol CGXRemoteAttachmentSource <NSObject>

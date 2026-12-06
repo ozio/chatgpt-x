@@ -1,5 +1,5 @@
 #import "../CGXAPICore.h"
-#import "../../CGXFiles.h"
+#import "../../core/CGXFiles.h"
 #import "../media/CGXLocalMediaPlatform.h"
 #import "../dictation/CGXDictationStream.h"
 

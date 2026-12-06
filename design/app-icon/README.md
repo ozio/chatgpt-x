@@ -27,7 +27,7 @@ magick icon-1024.png \( -size 1024x1024 xc:none -fill white -draw "roundrectangl
   -alpha off -compose CopyOpacity -composite -filter Lanczos -resize 256x256 -strip PNG32:../../docs/images/icon.png
 ```
 
-The app's resource folder `ios/standalone/chat-app/Resources` contains the
+The app's resource folder `ios/app/Resources` contains the
 selected icon as `Icon-Tumblr*.png`. `UIPrerenderedIcon=true` stops iOS from
 adding a second gloss. The plain `Icon*.png` files are compatibility copies of
 the same icon.

@@ -1,0 +1,799 @@
+{
+ "schema": 1,
+ "scope": "Account feature admission. candidate_read runs only on an explicit user action and is unverified service data; handoff opens a first-party page with completed:false; local stays on the iPhone; user_action is an explicit source-backed inventory requiring user confirmation and real provider owner/eligibility/auth prerequisites. It never claims live verification. Unknown operations remain denied. Only live_verified has actual live evidence.",
+ "operations": {
+  "account.auth.emailCode": {
+   "tier": "handoff",
+   "module": "account-sessions"
+  },
+  "account.auth.mfaPush": {
+   "tier": "handoff",
+   "module": "account-sessions"
+  },
+  "account.auth.passwordReset": {
+   "tier": "handoff",
+   "module": "account-sessions"
+  },
+  "account.auth.phone": {
+   "tier": "handoff",
+   "module": "account-sessions"
+  },
+  "account.auth.recoveryCode": {
+   "tier": "handoff",
+   "module": "account-sessions"
+  },
+  "account.auth.signup": {
+   "tier": "handoff",
+   "module": "account-sessions"
+  },
+  "account.sessions.list": {
+   "tier": "candidate_read",
+   "module": "account-sessions"
+  },
+  "account.sessions.reconcile": {
+   "tier": "candidate_read",
+   "module": "account-sessions"
+  },
+  "account.sessions.revoke": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/account-sessions/contracts.json",
+   "module": "account-sessions"
+  },
+  "account.sessions.revokeAll": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/account-sessions/contracts.json",
+   "module": "account-sessions"
+  },
+  "catalog.reconcile": {
+   "tier": "local",
+   "module": "workspace-collections"
+  },
+  "composer.mentions.list": {
+   "tier": "candidate_read",
+   "module": "workspace-integrations"
+  },
+  "composer.mentions.send": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-integrations/contracts.json",
+   "module": "workspace-integrations"
+  },
+  "configuration.operation.reconcile": {
+   "tier": "local",
+   "module": "conversation-configuration"
+  },
+  "connectors.catalog": {
+   "tier": "candidate_read",
+   "module": "workspace-integrations"
+  },
+  "connectors.disable": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-integrations/contracts.json",
+   "module": "workspace-integrations"
+  },
+  "connectors.disconnect": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-integrations/contracts.json",
+   "module": "workspace-integrations"
+  },
+  "connectors.enable": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-integrations/contracts.json",
+   "module": "workspace-integrations"
+  },
+  "connectors.get": {
+   "tier": "candidate_read",
+   "module": "workspace-integrations"
+  },
+  "connectors.install": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-integrations/contracts.json",
+   "module": "workspace-integrations"
+  },
+  "connectors.installed": {
+   "tier": "candidate_read",
+   "module": "workspace-integrations"
+  },
+  "connectors.operation.reconcile": {
+   "tier": "local",
+   "module": "workspace-integrations"
+  },
+  "connectors.permissions.default.get": {
+   "tier": "candidate_read",
+   "module": "workspace-integrations"
+  },
+  "connectors.permissions.default.set": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-integrations/contracts.json",
+   "module": "workspace-integrations"
+  },
+  "connectors.permissions.get": {
+   "tier": "candidate_read",
+   "note": "POST list_accessible is a read",
+   "module": "workspace-integrations"
+  },
+  "connectors.permissions.set": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-integrations/contracts.json",
+   "module": "workspace-integrations"
+  },
+  "connectors.remove": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-integrations/contracts.json",
+   "module": "workspace-integrations"
+  },
+  "connectors.settings.get": {
+   "tier": "candidate_read",
+   "module": "workspace-integrations"
+  },
+  "conversations.branch": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/conversation-access/contracts.json",
+   "module": "conversation-access"
+  },
+  "conversations.report": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/conversation-access/contracts.json",
+   "module": "conversation-access"
+  },
+  "conversations.reportReasons": {
+   "tier": "candidate_read",
+   "module": "conversation-access"
+  },
+  "gpts.actions.get": {
+   "tier": "candidate_read",
+   "module": "workspace-integrations"
+  },
+  "gpts.category": {
+   "tier": "candidate_read",
+   "module": "workspace-integrations"
+  },
+  "gpts.explore": {
+   "tier": "candidate_read",
+   "module": "workspace-integrations"
+  },
+  "gpts.get": {
+   "tier": "candidate_read",
+   "module": "workspace-integrations"
+  },
+  "gpts.personal": {
+   "tier": "candidate_read",
+   "module": "workspace-integrations"
+  },
+  "gpts.search": {
+   "tier": "candidate_read",
+   "module": "workspace-integrations"
+  },
+  "gpts.send": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-integrations/contracts.json",
+   "module": "workspace-integrations"
+  },
+  "library.autoContext.get": {
+   "tier": "candidate_read",
+   "module": "workspace-collections"
+  },
+  "library.autoContext.update": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-collections/contracts.json",
+   "module": "workspace-collections"
+  },
+  "library.browse": {
+   "tier": "candidate_read",
+   "module": "workspace-collections"
+  },
+  "library.entity.move": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-collections/contracts.json",
+   "module": "workspace-collections"
+  },
+  "library.entity.set": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-collections/contracts.json",
+   "module": "workspace-collections"
+  },
+  "library.entity.status": {
+   "tier": "candidate_read",
+   "note": "POST status lookup",
+   "module": "workspace-collections"
+  },
+  "library.favorite.set": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-collections/contracts.json",
+   "module": "workspace-collections"
+  },
+  "library.favorite.status": {
+   "tier": "candidate_read",
+   "note": "POST status lookup",
+   "module": "workspace-collections"
+  },
+  "library.favoriteFolders.list": {
+   "tier": "candidate_read",
+   "module": "workspace-collections"
+  },
+  "library.favorites.list": {
+   "tier": "candidate_read",
+   "module": "workspace-collections"
+  },
+  "library.folder.create": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-collections/contracts.json",
+   "module": "workspace-collections"
+  },
+  "library.folder.path": {
+   "tier": "candidate_read",
+   "module": "workspace-collections"
+  },
+  "library.mounted.browse": {
+   "tier": "candidate_read",
+   "module": "workspace-collections"
+  },
+  "library.mounted.capabilities": {
+   "tier": "candidate_read",
+   "module": "workspace-collections"
+  },
+  "library.mounted.roots": {
+   "tier": "candidate_read",
+   "module": "workspace-collections"
+  },
+  "library.mounted.search": {
+   "tier": "candidate_read",
+   "module": "workspace-collections"
+  },
+  "library.node.delete": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-collections/contracts.json",
+   "module": "workspace-collections"
+  },
+  "library.node.deleteForever": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-collections/contracts.json",
+   "module": "workspace-collections"
+  },
+  "library.node.get": {
+   "tier": "candidate_read",
+   "module": "workspace-collections"
+  },
+  "library.node.move": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-collections/contracts.json",
+   "module": "workspace-collections"
+  },
+  "library.node.rename": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-collections/contracts.json",
+   "module": "workspace-collections"
+  },
+  "library.node.restore": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-collections/contracts.json",
+   "module": "workspace-collections"
+  },
+  "library.response.move": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-collections/contracts.json",
+   "module": "workspace-collections"
+  },
+  "library.response.set": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-collections/contracts.json",
+   "module": "workspace-collections"
+  },
+  "library.responses.list": {
+   "tier": "candidate_read",
+   "module": "workspace-collections"
+  },
+  "library.trash.empty": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-collections/contracts.json",
+   "module": "workspace-collections"
+  },
+  "library.trash.list": {
+   "tier": "candidate_read",
+   "note": "POST listing",
+   "module": "workspace-collections"
+  },
+  "library.view.get": {
+   "tier": "local",
+   "module": "workspace-collections"
+  },
+  "library.view.set": {
+   "tier": "local",
+   "module": "workspace-collections"
+  },
+  "locked.access.clear": {
+   "tier": "local",
+   "module": "conversation-access"
+  },
+  "locked.conversations.get": {
+   "tier": "candidate_read",
+   "module": "conversation-access"
+  },
+  "locked.conversations.list": {
+   "tier": "candidate_read",
+   "module": "conversation-access"
+  },
+  "locked.conversations.lock": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/conversation-access/contracts.json",
+   "module": "conversation-access"
+  },
+  "locked.conversations.unlock": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/conversation-access/contracts.json",
+   "module": "conversation-access"
+  },
+  "locked.memory": {
+   "tier": "candidate_read",
+   "module": "conversation-access"
+  },
+  "locked.pin.change": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/conversation-access/contracts.json",
+   "module": "conversation-access"
+  },
+  "locked.pin.create": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/conversation-access/contracts.json",
+   "module": "conversation-access"
+  },
+  "locked.pin.reset": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/conversation-access/contracts.json",
+   "module": "conversation-access"
+  },
+  "locked.pin.resetChallenge": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/conversation-access/contracts.json",
+   "module": "conversation-access"
+  },
+  "locked.pin.verify": {
+   "tier": "candidate_read",
+   "note": "PIN check opens a short server grant; no account data changes (server lockout applies)",
+   "module": "conversation-access"
+  },
+  "locked.reconcile": {
+   "tier": "candidate_read",
+   "module": "conversation-access"
+  },
+  "locked.status": {
+   "tier": "candidate_read",
+   "module": "conversation-access"
+  },
+  "memories.capacity": {
+   "tier": "candidate_read",
+   "module": "account-controls"
+  },
+  "memories.citations": {
+   "tier": "candidate_read",
+   "module": "account-controls"
+  },
+  "memories.correctCitation": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/account-controls/contracts.json",
+   "module": "account-controls"
+  },
+  "memories.delete": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/account-controls/contracts.json",
+   "module": "account-controls"
+  },
+  "memories.deleteAll": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/account-controls/contracts.json",
+   "module": "account-controls"
+  },
+  "memories.feedback": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/account-controls/contracts.json",
+   "module": "account-controls"
+  },
+  "memories.list": {
+   "tier": "candidate_read",
+   "module": "account-controls"
+  },
+  "memories.management.get": {
+   "tier": "candidate_read",
+   "module": "account-controls"
+  },
+  "memories.management.update": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/account-controls/contracts.json",
+   "module": "account-controls"
+  },
+  "memories.prioritize": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/account-controls/contracts.json",
+   "module": "account-controls"
+  },
+  "memories.reconcile": {
+   "tier": "candidate_read",
+   "module": "account-controls"
+  },
+  "memories.search": {
+   "tier": "candidate_read",
+   "module": "account-controls"
+  },
+  "modelControls.autoPreference.get": {
+   "tier": "local",
+   "module": "conversation-configuration"
+  },
+  "modelControls.autoPreference.set": {
+   "tier": "local",
+   "module": "conversation-configuration"
+  },
+  "modelControls.catalog": {
+   "tier": "candidate_read",
+   "module": "conversation-configuration"
+  },
+  "modelControls.newDraft": {
+   "tier": "local",
+   "module": "conversation-configuration"
+  },
+  "modelControls.select": {
+   "tier": "local",
+   "module": "conversation-configuration"
+  },
+  "modelControls.send": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/conversation-configuration/contracts.json",
+   "module": "conversation-configuration"
+  },
+  "preferences.advanced.get": {
+   "tier": "candidate_read",
+   "module": "account-controls"
+  },
+  "preferences.reconcile": {
+   "tier": "candidate_read",
+   "module": "account-controls"
+  },
+  "preferences.setAutoWebSearch": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/account-controls/contracts.json",
+   "module": "account-controls"
+  },
+  "preferences.setImageCreation": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/account-controls/contracts.json",
+   "module": "account-controls"
+  },
+  "privacy.appsAccess.list": {
+   "tier": "candidate_read",
+   "module": "workspace-integrations"
+  },
+  "privacy.appsAccess.revoke": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-integrations/contracts.json",
+   "module": "workspace-integrations"
+  },
+  "privacy.deleteAccount": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/account-controls/contracts.json",
+   "module": "account-controls"
+  },
+  "privacy.exportData": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/account-controls/contracts.json",
+   "module": "account-controls"
+  },
+  "privacy.locationControls.get": {
+   "tier": "candidate_read",
+   "module": "account-controls"
+  },
+  "privacy.locationControls.reconcile": {
+   "tier": "candidate_read",
+   "module": "account-controls"
+  },
+  "privacy.locationControls.update": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/account-controls/contracts.json",
+   "module": "account-controls"
+  },
+  "privacy.operationStatus": {
+   "tier": "candidate_read",
+   "module": "account-controls"
+  },
+  "projects.create": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-collections/contracts.json",
+   "module": "workspace-collections"
+  },
+  "projects.delete": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-collections/contracts.json",
+   "module": "workspace-collections"
+  },
+  "projects.detail": {
+   "tier": "candidate_read",
+   "module": "workspace-collections"
+  },
+  "projects.instructions.update": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-collections/contracts.json",
+   "module": "workspace-collections"
+  },
+  "projects.list": {
+   "tier": "candidate_read",
+   "module": "workspace-collections"
+  },
+  "projects.update": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-collections/contracts.json",
+   "module": "workspace-collections"
+  },
+  "research.exportPDF": {
+   "tier": "candidate_read",
+   "note": "renders an existing research answer as a PDF into the private vault",
+   "module": "conversation-configuration"
+  },
+  "scanDraft.discard": {
+   "tier": "local",
+   "module": "conversation-configuration"
+  },
+  "scanDraft.keep": {
+   "tier": "local",
+   "module": "conversation-configuration"
+  },
+  "scanDraft.leave": {
+   "tier": "local",
+   "module": "conversation-configuration"
+  },
+  "scanDraft.status": {
+   "tier": "local",
+   "module": "conversation-configuration"
+  },
+  "search.global": {
+   "tier": "candidate_read",
+   "note": "POST search query",
+   "module": "conversation-configuration"
+  },
+  "tasks.create": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/account-controls/contracts.json",
+   "module": "account-controls"
+  },
+  "tasks.delete": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/account-controls/contracts.json",
+   "module": "account-controls"
+  },
+  "tasks.get": {
+   "tier": "candidate_read",
+   "module": "account-controls"
+  },
+  "tasks.list": {
+   "tier": "candidate_read",
+   "module": "account-controls"
+  },
+  "tasks.reconcile": {
+   "tier": "candidate_read",
+   "module": "account-controls"
+  },
+  "tasks.runNow": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/account-controls/contracts.json",
+   "module": "account-controls"
+  },
+  "tasks.setEnabled": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/account-controls/contracts.json",
+   "module": "account-controls"
+  },
+  "tasks.setSchedule": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/account-controls/contracts.json",
+   "module": "account-controls"
+  },
+  "tasks.update": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/account-controls/contracts.json",
+   "module": "account-controls"
+  },
+  "voice.catalog.list": {
+   "tier": "candidate_read",
+   "module": "conversation-configuration"
+  },
+  "voice.catalog.select": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/conversation-configuration/contracts.json",
+   "module": "conversation-configuration"
+  },
+  "voice.languages.list": {
+   "tier": "local",
+   "module": "conversation-configuration"
+  },
+  "voice.languages.select": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/conversation-configuration/contracts.json",
+   "module": "conversation-configuration"
+  },
+  "voice.modes.list": {
+   "tier": "candidate_read",
+   "module": "conversation-configuration"
+  },
+  "voice.modes.select": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/conversation-configuration/contracts.json",
+   "module": "conversation-configuration"
+  },
+  "voice.preview.start": {
+   "tier": "candidate_read",
+   "module": "conversation-configuration"
+  },
+  "voice.preview.status": {
+   "tier": "local",
+   "module": "conversation-configuration"
+  },
+  "voice.preview.stop": {
+   "tier": "local",
+   "module": "conversation-configuration"
+  },
+  "voice.settings.get": {
+   "tier": "candidate_read",
+   "module": "conversation-configuration"
+  },
+  "voice.transcript.get": {
+   "tier": "local",
+   "module": "conversation-configuration"
+  },
+  "voice.transcript.set": {
+   "tier": "local",
+   "module": "conversation-configuration"
+  },
+  "voice.usage.get": {
+   "tier": "local",
+   "module": "conversation-configuration"
+  },
+  "voice.usage.useStandard": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/conversation-configuration/contracts.json",
+   "module": "conversation-configuration"
+  },
+  "work.handoff.accept": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-integrations/contracts.json",
+   "module": "workspace-integrations"
+  },
+  "work.handoff.decline": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-integrations/contracts.json",
+   "module": "workspace-integrations"
+  },
+  "work.handoff.get": {
+   "tier": "candidate_read",
+   "module": "workspace-integrations"
+  },
+  "work.models": {
+   "tier": "candidate_read",
+   "module": "workspace-integrations"
+  },
+  "work.send": {
+   "tier": "user_action",
+   "requiresUserAction": true,
+   "requiresConfirmation": true,
+   "source": "contracts/workspace-integrations/contracts.json",
+   "module": "workspace-integrations"
+  }
+ }
+}

@@ -2,7 +2,7 @@
 #import "../attachments/CGXAttachmentPolicy.h"
 #import "../CGXAPISchema.h"
 #import "../../chat/CGXChatNativePolicy.h"
-#import "../../CGXContent.h"
+#import "../../core/CGXContent.h"
 #import <CoreFoundation/CoreFoundation.h>
 
 static id InvalidPlan(NSError **e, NSString *code) { if(e)*e=CGXAPIError(code,@"none");return nil; }

@@ -1,6 +1,6 @@
 #import "CGXConversationSources.h"
 #import "../CGXAPISchema.h"
-#import "../../CGXContent.h"
+#import "../../core/CGXContent.h"
 
 static id InvalidSource(NSError **e, NSString *code) { if(e)*e=CGXAPIError(code,@"none");return nil; }
 

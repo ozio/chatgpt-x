@@ -4,7 +4,7 @@
 #undef main
 #import "../../ios/api/conversation-configuration/CGXConversationConfigurationProvider.h"
 #import "../../ios/api/conversation-configuration/CGXConversationConfigurationClient.h"
-#import "../../ios/CGXFiles.h"
+#import "../../ios/core/CGXFiles.h"
 #import "../../ios/api/CGXAPIOperations.h"
 #import <sys/stat.h>
 static NSString*const CID=@"11111111-1111-4111-8111-111111111111",*const MID=@"22222222-2222-4222-8222-222222222222",*const SID=@"33333333-3333-4333-8333-333333333333";

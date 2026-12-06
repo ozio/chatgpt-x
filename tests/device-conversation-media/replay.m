@@ -1,5 +1,5 @@
 #import "../../ios/api/device-conversation-media/CGXDeviceConversationMedia.h"
-#import "../../ios/CGXFiles.h"
+#import "../../ios/core/CGXFiles.h"
 #import <Foundation/Foundation.h>
 static NSUInteger checks;
 #define REQUIRE(...) do{checks++;if(!(__VA_ARGS__)){fprintf(stderr,"failed line %d: %s\n",__LINE__,#__VA_ARGS__);exit(1);}}while(0)

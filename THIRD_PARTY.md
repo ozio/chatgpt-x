@@ -3,7 +3,7 @@
 The code in this repository is MIT-licensed (see [LICENSE](LICENSE)). The
 components below are not stored here, except quirc and the root certificates.
 `make deps` fetches and builds them from the sources pinned in
-`support/deps/pins.json` (see [docs/building.md](docs/building.md)), and a built
+`third-party/pins.json` (see [docs/building.md](docs/building.md)), and a built
 IPA includes their licence texts under `Licenses/`.
 
 | Component | Version | Licence | Used for |
@@ -14,11 +14,11 @@ IPA includes their licence texts under `Licenses/`.
 | Opus | 1.5.2 | BSD-3-Clause | Voice codec |
 | libsrtp, usrsctp | pinned commits | BSD-3-Clause | Realtime voice transport |
 | libpeer | pinned commit | MIT | WebRTC peer connection |
-| Public root certificates | macOS system roots, `support/native-api/transport/system-public-roots.pem` | Public CA certificates | TLS trust store for native HTTPS |
+| Public root certificates | macOS system roots, `third-party/mbedtls/system-public-roots.pem` | Public CA certificates | TLS trust store for native HTTPS |
 | quirc | vendored in `ios/chat/codex/qr/` | ISC | QR code reading for Codex pairing |
 | core-js | 3.51.0 | MIT | JavaScript polyfills for the iOS 6 web view |
 | Babel | 8.x (build time only) | MIT | JavaScript preparation |
-| [Web Port](https://lululab.net/) by lululab | pinned packages in `support/webport-bundle/inputs.json` | Belongs to lululab; its WebKit and LibVLC parts are LGPL/BSD | Embedded modern web engine |
+| [Web Port](https://lululab.net/) by lululab | pinned packages in `third-party/webport/inputs.json` | Belongs to lululab; its WebKit and LibVLC parts are LGPL/BSD | Embedded modern web engine |
 
 ## Not included
 

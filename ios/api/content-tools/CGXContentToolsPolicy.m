@@ -1,7 +1,7 @@
 #import "CGXContentTools.h"
 #import "../CGXAPIWire.h"
 #import "../../chat/CGXChatNativePolicy.h"
-#import "../../CGXContent.h"
+#import "../../core/CGXContent.h"
 #include <math.h>
 static NSDictionary *D(id v){return[v isKindOfClass:NSDictionary.class]?v:nil;}
 static NSArray *A(id v){return[v isKindOfClass:NSArray.class]?v:nil;}

@@ -3,7 +3,7 @@
 #import "../CGXAPIWebAdapter.h"
 #import "../CGXAPIHTTP.h"
 #import <dispatch/dispatch.h>
-#import "../../CGXContent.h"
+#import "../../core/CGXContent.h"
 
 @interface CGXGroupConversationNetworkTask : NSObject <CGXAPITask> { BOOL _cancelled; }
 - (BOOL)cancelled;

@@ -3,7 +3,7 @@
 #import "../conversation-content-actions/CGXConversationContent.h"
 #import "../account-subscription/CGXAccountSubscription.h"
 #import "../attachments/CGXAttachmentProvider.h"
-#import "../../CGXFiles.h"
+#import "../../core/CGXFiles.h"
 NSDictionary *CGXConversationCapabilitiesRegistry(NSDictionary *base,NSError **error){
  if(![base isKindOfClass:NSDictionary.class]){if(error)*error=CGXAPIError(@"invalid_request",@"none");return nil;}
  NSDictionary *r=CGXDeviceConversationMediaRegistry(base,error);

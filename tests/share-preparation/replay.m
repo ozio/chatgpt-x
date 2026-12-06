@@ -13,7 +13,7 @@
 //   sandbox-exec -p '(version 1)(allow default)(deny network*)' ./share-preparation "$PWD" <tmpdir>
 // Prints "SHARE_PREPARATION_REPLAY_OK checks=N" on success.
 #import "../../ios/api/CGXAPISchema.h"
-#import "../../ios/ui/conversation-sharing/CGXSharePreparation.h"
+#import "../../ios/screens/conversation-sharing/CGXSharePreparation.h"
 #import <Foundation/Foundation.h>
 #import "../../ios/api/generation/CGXGenerationOperationCore.h"
 #import "../../ios/api/attachments/CGXAttachmentPolicy.h"

@@ -73,8 +73,8 @@ passwords or codes; ask the user to sign in.
 
 | To add… | Put it in |
 |---|---|
-| A request to the service | An operation in `ios/api/…` (provider and policy) and its JSON schema in `support/<module>/contracts.json` |
-| A screen | Its feature directory in `ios/ui/` or `ios/chat/`, built only from kit components |
+| A request to the service | An operation in `ios/api/…` (provider and policy) and its JSON schema in `contracts/<module>/contracts.json` |
+| A screen | Its feature directory in `ios/screens/` or `ios/chat/`, built only from kit components |
 | A new control or visual state | The kit, `ios/ui/CGX*.h/m`, plus a gallery page in `ios/ui/gallery/` and an entry in `docs/ui-kit.md` |
 | Text | `CGXL(@"English")` → `ios/localization/Resources/{en,ru}.lproj/Client.strings`; kit text `CGXKitL()` → `Kit.strings` |
 | A feature status change | `docs/feature-map.json`, then `python3 scripts/feature-matrix.py` |

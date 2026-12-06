@@ -1,5 +1,5 @@
 #import "CGXAPILocalProvider.h"
-#import "../CGXContent.h"
+#import "../core/CGXContent.h"
 #import <CoreFoundation/CoreFoundation.h>
 @interface CGXAPILocalTask:NSObject<CGXAPITask>@end
 @implementation CGXAPILocalTask

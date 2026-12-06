@@ -10,20 +10,20 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURE = Path(__file__).resolve().parent
 SOURCES = [
-    'ios/ui/common/CGXChatCapabilities.m',
-    'ios/ui/common/CGXRequestOutcome.m',
-    'ios/ui/generation/CGXGenerationPresentation.m',
-    'ios/ui/attachments/CGXDraftAttachments.m',
-    'ios/ui/attachments/CGXAttachmentDownloads.m',
-    'ios/ui/attachments/CGXFilePresentation.m',
-    'ios/ui/conversation-catalog/CGXConversationSearch.m',
-    'ios/ui/conversation-catalog/CGXConversationSourceRows.m',
-    'ios/ui/messages/CGXMessageTextScale.m',
-    'ios/ui/account/CGXSignInNotice.m',
-    'ios/ui/models/CGXModelCatalog.m',
-    'ios/ui/translation/CGXTranslation.m',
-    'ios/ui/generation/CGXGenerationActions.m',
-    'ios/ui/dictation/CGXDictationModel.m',
+    'ios/screens/common/CGXChatCapabilities.m',
+    'ios/screens/common/CGXRequestOutcome.m',
+    'ios/screens/generation/CGXGenerationPresentation.m',
+    'ios/screens/attachments/CGXDraftAttachments.m',
+    'ios/screens/attachments/CGXAttachmentDownloads.m',
+    'ios/screens/attachments/CGXFilePresentation.m',
+    'ios/screens/conversation-catalog/CGXConversationSearch.m',
+    'ios/screens/conversation-catalog/CGXConversationSourceRows.m',
+    'ios/screens/messages/CGXMessageTextScale.m',
+    'ios/screens/account/CGXSignInNotice.m',
+    'ios/screens/models/CGXModelCatalog.m',
+    'ios/screens/translation/CGXTranslation.m',
+    'ios/screens/generation/CGXGenerationActions.m',
+    'ios/screens/dictation/CGXDictationModel.m',
     'ios/chat/CGXChatUIState.m',
     'ios/api/generation/CGXGenerationOperationCore.m',
     'ios/api/generation/CGXNativeGenerationProvider.m',
@@ -47,8 +47,8 @@ SOURCES = [
     'ios/auth/CGXWebSession.m',
     'ios/auth/CGXWebCookies.m',
     'ios/chat/CGXChatNativePolicy.m',
-    'ios/CGXContent.m',
-    'ios/CGXFiles.m',
+    'ios/core/CGXContent.m',
+    'ios/core/CGXFiles.m',
 ]
 FRAMEWORKS = ('Foundation', 'CoreFoundation', 'CFNetwork', 'Security', 'ImageIO', 'CoreGraphics')
 
@@ -80,7 +80,7 @@ def main():
                         '-lz', '-o', binary], cwd=ROOT, check=True)
         with tempfile.TemporaryDirectory(dir=output) as storage:
             replay = subprocess.run(['/usr/bin/sandbox-exec', '-p', '(version 1)(allow default)(deny network*)',
-                                     binary, 'support/native-api/contracts.json', storage],
+                                     binary, 'contracts/native-api/contracts.json', storage],
                                     cwd=ROOT, check=True, text=True, stdout=subprocess.PIPE,
                                     env=dict(os.environ, ASAN_OPTIONS='detect_leaks=0:abort_on_error=1',
                                              UBSAN_OPTIONS='halt_on_error=1'))

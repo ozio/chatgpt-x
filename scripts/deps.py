@@ -2,7 +2,7 @@
 """Fetch and build every pinned third-party input of ChatGPT X.
 
 Everything lands in the git-ignored .artifacts/deps/. Each download is pinned by
-SHA-256 in support/deps/pins.json (or in the step's own manifest), and every
+SHA-256 in third-party/pins.json (or in the step's own manifest), and every
 step records the hashes of what it produced in .artifacts/deps/state.json.
 
   python3 scripts/deps.py              build whatever is missing or out of date
@@ -17,12 +17,12 @@ from pathlib import Path, PurePosixPath
 R = Path(__file__).resolve().parents[1]
 DEPS = R / '.artifacts/deps'
 DOWNLOADS = DEPS / 'downloads'
-PINS = R / 'support/deps/pins.json'
+PINS = R / 'third-party/pins.json'
 
 MBED_DIR = DEPS / 'mbedtls'
 MBED_SOURCE = MBED_DIR / 'mbedtls-3.6.7'
 MBED_BUILD = MBED_DIR / 'build.json'
-ROOTS = R / 'support/native-api/transport/system-public-roots.pem'
+ROOTS = R / 'third-party/mbedtls/system-public-roots.pem'
 SSH_DIR = DEPS / 'libssh2'
 SSH_SOURCE = SSH_DIR / 'libssh2-1.11.1'
 SSH_BUILD = SSH_DIR / 'build.json'
@@ -145,25 +145,25 @@ STEPS = [
     dict(name='tools', what='Babel and core-js for JavaScript preparation (npm ci)', run=_tools,
          recipe=['tools/package.json', 'tools/package-lock.json'],
          outputs=lambda: {'tools/node_modules/.package-lock.json': R / 'tools/node_modules/.package-lock.json'}),
-    dict(name='mbedtls', what='Mbed TLS 3.6.7, host and armv7 archives', run=lambda: _run_script(R / 'support/native-api/transport/build.py'),
-         recipe=['support/native-api/transport/build.py', 'support/native-api/transport/mbed-user-threaded.h'], pins=['mbedtls'],
+    dict(name='mbedtls', what='Mbed TLS 3.6.7, host and armv7 archives', run=lambda: _run_script(R / 'third-party/mbedtls/build.py'),
+         recipe=['third-party/mbedtls/build.py', 'third-party/mbedtls/mbed-user-threaded.h'], pins=['mbedtls'],
          outputs=lambda: {'build.json': MBED_BUILD, 'libmbed-armv7.a': MBED_DIR / 'libmbed-armv7.a', 'libmbed-host.a': MBED_DIR / 'libmbed-host.a'}),
     dict(name='sentinel', what='two public chatgpt.com scripts for the Sentinel module', run=_sentinel, pins=['sentinel'],
          outputs=lambda: {f['name']: SENTINEL_DIR / f['name'] for f in pin('sentinel')['files']}),
-    dict(name='libssh2', what='libssh2 1.11.1 on Mbed TLS, armv7', run=lambda: _run_script(R / 'support/codex/build-ssh.py'),
-         recipe=['support/codex/build-ssh.py'], pins=['libssh2'], after=['mbedtls'],
+    dict(name='libssh2', what='libssh2 1.11.1 on Mbed TLS, armv7', run=lambda: _run_script(R / 'third-party/libssh2/build.py'),
+         recipe=['third-party/libssh2/build.py'], pins=['libssh2'], after=['mbedtls'],
          outputs=lambda: {'build.json': SSH_BUILD, 'libssh2.a': SSH_DIR / 'armv7/src/libssh2.a'}),
-    dict(name='voice', what='realtime voice: libpeer, libsrtp, usrsctp, Opus, private Mbed TLS', run=lambda: _run_script(R / 'support/voice-realtime/build.py', '--target', 'armv7'),
-         recipe=['support/voice-realtime/build.py', 'support/voice-runtime/mbed-voice.h', 'support/voice-runtime/clock.c',
+    dict(name='voice', what='realtime voice: libpeer, libsrtp, usrsctp, Opus, private Mbed TLS', run=lambda: _run_script(R / 'third-party/voice/build.py', '--target', 'armv7'),
+         recipe=['third-party/voice/build.py', 'third-party/voice/mbed-voice.h', 'third-party/voice/clock.c',
                  'ios/voice/CGXVoicePeer.c', 'ios/voice/CGXVoicePacket.c', 'ios/voice/CGXVoicePCM.c',
                  'ios/voice/CGXVoicePeer.h', 'ios/voice/CGXVoicePacket.h', 'ios/voice/CGXVoicePCM.h'],
          pins=['libpeer', 'libsrtp', 'usrsctp', 'opus'], after=['mbedtls'],
          outputs=lambda: {'build.json': VOICE_BUILD, 'libCGXRealtime.a': VOICE_DIR / 'armv7/libCGXRealtime.a', 'THIRD_PARTY_NOTICES.txt': VOICE_NOTICES}),
-    dict(name='pocketsphinx', what='PocketSphinx 5.0.4 and the en-US model', run=lambda: _run_script(R / 'support/offline-transcription/build.py'),
-         recipe=['support/offline-transcription/build.py'], after=['mbedtls'],
+    dict(name='pocketsphinx', what='PocketSphinx 5.0.4 and the en-US model', run=lambda: _run_script(R / 'third-party/pocketsphinx/build.py'),
+         recipe=['third-party/pocketsphinx/build.py'], after=['mbedtls'],
          outputs=lambda: {'build.json': ASR_BUILD, 'libpocketsphinx.a': ASR_DIR / 'armv7/libpocketsphinx.a', 'OfflineSpeechModel': ASR_DIR / 'OfflineSpeechModel'}),
     dict(name='webport', what='Web Port runtime from the pinned lululab packages', run=_webport,
-         recipe=['scripts/webport-bundle.py', 'support/webport-bundle/inputs.json', 'support/webport-bundle/runtime.json'],
+         recipe=['scripts/webport-bundle.py', 'third-party/webport/inputs.json', 'third-party/webport/runtime.json'],
          outputs=lambda: {'runtime': WEBPORT_RUNTIME}),
 ]
 BY_NAME = {s['name']: s for s in STEPS}

@@ -1,6 +1,6 @@
 #import "CGXLocalConversationProvider.h"
 #import "../personalization/CGXPersonalizationPolicy.h"
-#import "../../CGXFiles.h"
+#import "../../core/CGXFiles.h"
 #import <CoreFoundation/CoreFoundation.h>
 #import <dispatch/dispatch.h>
 #import "../CGXAPISchema.h"

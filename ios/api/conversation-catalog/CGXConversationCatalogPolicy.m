@@ -1,5 +1,5 @@
 #import "CGXConversationCatalogPolicy.h"
-#import "../../CGXContent.h"
+#import "../../core/CGXContent.h"
 #import "../CGXAPIWire.h"
 #import "../CGXAPISchema.h"
 

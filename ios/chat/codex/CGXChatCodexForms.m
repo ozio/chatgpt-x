@@ -1,4 +1,4 @@
-#import "../../ui/common/CGXActionSheet.h"
+#import "../../screens/common/CGXActionSheet.h"
 #import "CGXChatCodexScreens.h"
 #import "CGXChatCodexWorkspaceScreens.h"
 #import "CGXChatCodexImages.h"

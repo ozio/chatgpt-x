@@ -4,7 +4,7 @@
 // (Mail compose). Secondary pages (folders, worktrees, MCP, recovery, SSH) stay in
 // CGXChatCodexForms.m. Only kit components; English CGXL strings with Russian in
 // Client.strings.
-#import "../../ui/common/CGXActionSheet.h"
+#import "../../screens/common/CGXActionSheet.h"
 #import "CGXChatCodexScreens.h"
 #import "../CGXInstalledState.h"
 #import "CGXChatCodexWorkspaceScreens.h"

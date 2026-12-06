@@ -33,7 +33,7 @@ Dictation has distinct recording, stop, cancel, recognition and recovery
 states. The conversation controller also restores supported saved recording
 state. The app includes an offline recognizer fallback. A recording's local
 availability and an uncertain transcription result call for different UI.
-[Dictation model](../ios/ui/dictation/CGXDictationModel.m) · [Offline recognizer](../ios/api/offline-transcription/CGXOfflineTranscriptionProvider.m)
+[Dictation model](../ios/screens/dictation/CGXDictationModel.m) · [Offline recognizer](../ios/api/offline-transcription/CGXOfflineTranscriptionProvider.m)
 
 [Streaming dictation](../ios/api/dictation/CGXStreamingDictationProvider.m) · [Offline dictation replay](../tests/dictation-streaming/run.py)
 
