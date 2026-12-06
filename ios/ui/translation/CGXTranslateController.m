@@ -113,7 +113,7 @@ static NSString *CGXEnglishLanguageName(NSString *code) { return [[[[NSLocale al
 - (void)translateDidTapTargetLanguage:(CGXTranslateViewController *)c { (void)c; [self chooseLanguage:NO]; }
 - (void)translateDidSwapLanguages:(CGXTranslateViewController *)c {
     (void)c;
-    if (!_source) { [self renderLanguages]; return; } // «Определить» cannot become a target
+    if (!_source) { [self renderLanguages]; return; } // "Detect" cannot become a target
     if ([self usesCatalog] && CGXCanPerformOperation(_core, @"translation.swapLanguages") && [self codeFor:_source] && [self codeFor:_target]) {
         // The pair must exist in the local store first (configure), then swap returns the new pair.
         [_core perform:@"translation.configure" parameters:@{@"sourceLanguage": [self codeFor:_source], @"targetLanguage": [self codeFor:_target]} event:nil completion:^(NSDictionary *r, NSError *e) { (void)r;

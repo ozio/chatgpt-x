@@ -282,7 +282,7 @@ CGX_SETTER(setErrorText, _errorText)
 - (void)toTapped { if ([_delegate respondsToSelector:@selector(translateDidTapTargetLanguage:)]) [_delegate translateDidTapTargetLanguage:self]; }
 - (void)swapTapped {
     NSString *f = [[_sourceLanguage retain] autorelease];
-    // «Определить» cannot be a target: the caller replaces it after the swap if needed.
+    // "Detect" cannot be a target: the caller replaces it after the swap if needed.
     [_sourceLanguage release]; _sourceLanguage = [_targetLanguage copy];
     [_targetLanguage release]; _targetLanguage = [f copy];
     [_resultText release]; _resultText = nil;

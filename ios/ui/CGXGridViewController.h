@@ -13,7 +13,7 @@ typedef enum { CGXGridStyleImages = 0, CGXGridStyleGPT, CGXGridStyleLibrary } CG
 @interface CGXGridItem : NSObject
 + (id)itemWithTitle:(NSString *)title subtitle:(NSString *)subtitle glyph:(NSString *)glyph tile:(CGXTileColor)tile;
 + (id)itemWithImage:(UIImage *)image title:(NSString *)title;
-@property (nonatomic, copy) NSString *title, *subtitle, *detail; // detail: «Автор: …» line (GPT)
+@property (nonatomic, copy) NSString *title, *subtitle, *detail; // detail: "By …" line (GPT)
 @property (nonatomic, retain) UIImage *image;                    // thumbnail (images, library pictures)
 @property (nonatomic, copy) NSString *glyph;
 @property (nonatomic, assign) CGXTileColor tile;

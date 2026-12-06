@@ -1,8 +1,8 @@
 // CGXAnswerCardView — an assistant answer (app.css .msg.asst .card): white card
 // without a name (every answer is the assistant's), a reasoning row ("Thinking"
 // shimmers like "slide to unlock" while the answer is prepared; expandable steps), body text,
-// part views (e.g. CGXPartPlaceholderView), cut-off note or "Продолжить ответ",
-// and an CGXActionBar. Long press: system Copy (+ "Выделить" when enabled).
+// part views (e.g. CGXPartPlaceholderView), cut-off note or "Continue answer",
+// and an CGXActionBar. Long press: system Copy (+ "Select Text" when enabled).
 #import <UIKit/UIKit.h>
 #import "CGXActionBar.h"
 #import "CGXMarkdownView.h"
@@ -40,18 +40,18 @@ typedef enum {
 @property (nonatomic, assign) CGXAnswerState state;
 @property (nonatomic, copy) NSString *text;
 @property (nonatomic, assign) CGXAnswerTextMode textMode;
-@property (nonatomic, assign) BOOL copyCodeEnabled;      // "Копировать" on code blocks
+@property (nonatomic, assign) BOOL copyCodeEnabled;      // "Copy" on code blocks
 @property (nonatomic, assign) id<CGXCodeBlockViewDelegate> codeDelegate;
 @property (nonatomic, copy) NSString *assistantName;    // "ChatGPT"; VoiceOver only: every answer is the assistant's, so no name is drawn
 @property (nonatomic, assign) BOOL showsReasoning;      // reasoning status row
-@property (nonatomic, copy) NSString *reasoningTitle;   // "Думаю" / "Думал 4 с · искал в интернете"
+@property (nonatomic, copy) NSString *reasoningTitle;   // "Thinking" / "Thought for 4 s · searched the web"
 @property (nonatomic, copy) NSArray *reasoningSteps;    // NSString list, shown when expanded
 @property (nonatomic, assign) BOOL reasoningExpanded;
 @property (nonatomic, copy) NSArray *partViews;         // views with -heightForWidth: or sizeThatFits:
 @property (nonatomic, assign) BOOL continueAvailable;   // Cut: pill instead of the note
-@property (nonatomic, copy) NSString *cutNoteText;      // "Ответ не завершён"
+@property (nonatomic, copy) NSString *cutNoteText;      // "The answer is incomplete"
 @property (nonatomic, assign) BOOL copyMenuEnabled;     // long-press callout, default YES
-@property (nonatomic, assign) BOOL selectMenuEnabled;   // adds "Выделить"
+@property (nonatomic, assign) BOOL selectMenuEnabled;   // adds "Select Text"
 @property (nonatomic, copy) NSSet *citationURLs;
 // A visual answer (metadata.model_dil_v2): {code, constants, appData, widgets}.
 // In Markdown mode a finished answer shows it natively (CGXVisualAnswerView); when

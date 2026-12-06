@@ -1,7 +1,7 @@
 // CGXScannerViewController — document scanner (app.css .scanner): dark bar
-// «Сканирование» with Отмена / Готово (save as PDF), a viewfinder (the caller's camera preview,
+// "Scan" with Cancel / Done (save as PDF), a viewfinder (the caller's camera preview,
 // or a dim placeholder with a paper sheet) with green corner guides, a strip of
-// page thumbnails (tap selects), the white shutter and «N стр.». The caller owns
+// page thumbnails (tap selects), the white shutter and "N p.". The caller owns
 // the camera and the pages; this screen reports taps.
 #import <UIKit/UIKit.h>
 

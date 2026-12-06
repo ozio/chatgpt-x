@@ -44,7 +44,7 @@ NSString *CGXFileChangeKindName(CGXFileChangeKind kind); // "Added", "Modified",
 @end
 
 // One-line summary control; UIControlEventTouchUpInside opens the change list.
-// review = YES (tier 2 «codex.review», .cx-strip.review): yellow «Ревью · замечаний: N ›»
+// review = YES (tier 2 «codex.review», .cx-strip.review): yellow "Review · N remarks ›"
 // that opens the diff with the review notes; the +/− counts are not shown.
 @interface CGXChangesStripView : UIControl
 @property (nonatomic, assign) BOOL review;

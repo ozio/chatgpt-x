@@ -1,5 +1,5 @@
 // Composer and dictation states (docs/ui-kit.md, «Composer and dictation states»):
-// Отмена while recognising (cancelsRecognition), the caller's
+// Cancel while recognising (cancelsRecognition), the caller's
 // failure note (failureText), tray item taps (composerView:didTapAttachmentAtIndex:)
 // with the item's VoiceOver status (CGXComposerAttachment.detail).
 // Route: chatgptxkit://page/ComposerStates (old route Priority8). Dictation states need

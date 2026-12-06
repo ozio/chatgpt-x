@@ -14,20 +14,20 @@ typedef enum { CGXPINModeUnlock = 0, CGXPINModeSet } CGXPINMode; // Set includes
 - (BOOL)pinController:(CGXPINViewController *)controller checkPIN:(NSString *)pin;
 @optional
 - (void)pinController:(CGXPINViewController *)controller didSetPIN:(NSString *)pin; // Set: entered twice, equal
-- (void)pinControllerDidCancel:(CGXPINViewController *)controller;               // «Отмена»
+- (void)pinControllerDidCancel:(CGXPINViewController *)controller;               // "Cancel"
 @end
 
 @interface CGXPINViewController : UIViewController
 - (id)initWithMode:(CGXPINMode)mode;
 @property (nonatomic, readonly) CGXPINMode mode;
-@property (nonatomic, copy) NSString *titleText;   // nil: «Введите PIN» / «Придумайте PIN» / «Повторите PIN»
+@property (nonatomic, copy) NSString *titleText;   // nil: "Enter PIN" / "Create a PIN" / "Repeat PIN"
 @property (nonatomic, copy) NSString *message;     // grey line under the boxes (e.g. which chat)
 @property (nonatomic, readonly) NSUInteger failures;
-@property (nonatomic, assign) BOOL showsCancel;    // «Отмена» in the navigation bar, default YES
+@property (nonatomic, assign) BOOL showsCancel;    // "Cancel" in the navigation bar, default YES
 @property (nonatomic, assign) id<CGXPINViewControllerDelegate> delegate;
 - (void)showError:(NSString *)text;                 // red line + shake
-- (void)lockForSeconds:(NSUInteger)seconds;         // «Слишком много попыток. Повторите через N с» (N мин from a minute on); counts down by the clock, also while hidden
-// The caller checks the PIN elsewhere (e.g. with the service): boxes stay filled, «Проверка…», keypad off.
+- (void)lockForSeconds:(NSUInteger)seconds;         // "Too many attempts. Try again in N s" (N min from a minute on); counts down by the clock, also while hidden
+// The caller checks the PIN elsewhere (e.g. with the service): boxes stay filled, "Checking…", keypad off.
 // -showError:, -lockForSeconds: and -reset end it.
 @property (nonatomic, assign) BOOL checking;
 - (void)reset;

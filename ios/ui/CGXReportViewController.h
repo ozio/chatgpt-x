@@ -1,8 +1,8 @@
-// CGXReportViewController — «Отчёт» of a deep research task (prototype): an
-// orange research tile with the title and the meta line («Готово · 12 мин ·
-// 18 источников · 9 стр.»), the report body as CGXMarkdownView on an answer card,
-// the numbered sources (CGXSourceRowView) and footer pills «Сохранить PDF» /
-// «Поделиться». Follows text size and appearance. Actions go to the delegate.
+// CGXReportViewController — "Report" of a deep research task (prototype): an
+// orange research tile with the title and the meta line ("Done · 12 min ·
+// 18 sources · 9 pp."), the report body as CGXMarkdownView on an answer card,
+// the numbered sources (CGXSourceRowView) and footer pills "Save PDF" /
+// "Share". Follows text size and appearance. Actions go to the delegate.
 #import <UIKit/UIKit.h>
 #import "CGXSourcesSheet.h"
 

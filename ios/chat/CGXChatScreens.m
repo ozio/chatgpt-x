@@ -41,7 +41,7 @@ void CGXChatToggleDrawer(UIViewController *controller) {
     [reveal toggleDrawer:nil];
 }
 
-// «Выделить»: the kit's selection screen. Copy (selection or all)
+// "Select Text": the kit's selection screen. Copy (selection or all)
 // goes through the app's content.copy, then UIPasteboard, as before.
 @interface CGXChatSelectController : CGXSelectTextViewController <CGXSelectTextViewControllerDelegate> { CGXAPICore *_core; NSString *_messageId; }
 @end
@@ -73,7 +73,7 @@ UIViewController *CGXChatCreateSelectController(CGXAPICore *core, NSDictionary *
     return c;
 }
 
-// «Источники»: the kit's sources sheet; a row goes to `open` after the sheet closes.
+// "Sources": the kit's sources sheet; a row goes to `open` after the sheet closes.
 @interface CGXChatSourcesActions : NSObject <CGXSourcesSheetDelegate> { @public void (^open)(NSDictionary *); NSArray *sources; CGXSourcesSheet *_sheet; }
 @end
 @implementation CGXChatSourcesActions
@@ -105,7 +105,7 @@ void CGXChatPresentSources(UIViewController *host, NSArray *sources, void (^open
     [CGXTheme presentFormSheet:nav fromViewController:host animated:YES completion:nil];
 }
 
-// «Размер текста»: the kit slider over a live sample answer.
+// "Text size": the kit slider over a live sample answer.
 @interface CGXChatTextSizeController : UIViewController { CGXTextSizeSlider *_slider; CGXAnswerCardView *_sample; @public CGXAPICore *_core; }
 @end
 @implementation CGXChatTextSizeController

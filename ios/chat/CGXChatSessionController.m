@@ -1,4 +1,4 @@
-// «Аккаунт»: one grouped table that grows with the stage, as in the prototype.
+// "Account": one grouped table that grows with the stage, as in the prototype.
 // Every row is real in this build: session restore/renew/login (10), log out (9),
 // text size (8), appearance (7) and the stage itself. Rows for features this
 // build cannot perform are not shown.

@@ -14,7 +14,7 @@ UIColor *CGXHex(unsigned rgb);
 NSString *CGXKitL(NSString *english);
 UIColor *CGXHexA(unsigned rgb, CGFloat alpha);
 // Fills rect with a vertical gradient. colors: UIColor array; locations: NSNumber 0…1 (nil = evenly spaced).
-// Text prepared for iOS 6 system fonts: they have no ₽ (U+20BD, Unicode 7.0), shown as "руб.".
+// Text prepared for iOS 6 system fonts: they have no ₽ (U+20BD, Unicode 7.0), shown as "RUB".
 // Display only; copy and send the original string.
 NSString *CGXDisplayText(NSString *text);
 // iOS 6.1.4 (device-verified): plain UILabel.text and -sizeWithFont: disagree on line

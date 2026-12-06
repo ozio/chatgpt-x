@@ -51,7 +51,7 @@
 - (void)configureAnswerRow:(NSDictionary *)row card:(id)card parts:(NSMutableArray *)parts isLast:(BOOL)last measuring:(BOOL)measuring;
 - (BOOL)canExportImagesForRow:(NSDictionary *)row;
 - (void)exportImagesForRow:(NSDictionary *)row destination:(NSString *)destination; // photos | share; choose when several images
-- (BOOL)continueRow:(NSDictionary *)row;    // CGXAnswerCut «Продолжить ответ»
+- (BOOL)continueRow:(NSDictionary *)row;    // CGXAnswerCut "Continue answer"
 - (NSArray *)moreTitlesForRow:(NSDictionary *)row isLast:(BOOL)last;
 - (BOOL)performMore:(NSString *)title row:(NSDictionary *)row;
 - (BOOL)shouldKitCopyCode:(CGXCodeBlockView *)view row:(NSDictionary *)row; // NO: copied through content.copyCode

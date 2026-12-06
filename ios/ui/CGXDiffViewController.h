@@ -8,7 +8,7 @@
 // monospaced advance, so no text is measured before the first frame.
 // Read only; the app sets the title and any «Next» bar button.
 // Tier 2 review («codex.review»): a hunk may carry comments, drawn after their line
-// as yellow notes («Codex · ревью», text, optional «Исправить» reported to the
+// as yellow notes ("Codex · review", text, optional "Fix" reported to the
 // delegate — the app sends it to the task, the view changes nothing itself).
 #import <UIKit/UIKit.h>
 #import "CGXFileChangesPartView.h"

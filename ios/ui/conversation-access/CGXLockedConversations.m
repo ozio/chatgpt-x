@@ -198,7 +198,7 @@ typedef enum { CGXLockedPurposeList = 0, CGXLockedPurposeLock, CGXLockedPurposeS
     if (![self bind:@{@"pin": pin} op:op error:&e]) { [c showError:CGXOperationErrorText(e)]; return YES; }
     c.checking = YES;
     if (![_verify perform:@"locked.pin.verify" parameters:@{@"operationId": op}]) [c showError:CGXL(@"This function is not available in this build.")];
-    return YES; // the service answers; -verifyArrived ends «Проверка…»
+    return YES; // the service answers; -verifyArrived ends "Checking…"
 }
 - (void)pinController:(CGXPINViewController *)c didSetPIN:(NSString *)pin {
     BOOL change = [_phase isEqual:@"change-new"]; NSString *op = CGXNewOperationID(); NSError *e = nil;

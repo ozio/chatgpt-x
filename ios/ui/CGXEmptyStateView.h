@@ -1,8 +1,8 @@
 // CGXEmptyStateView — an empty or blocked screen on linen, iOS 6 style: a large
 // line glyph debossed into the linen (engraved shadow), a bold engraved title, a
 // centred explanation and up to two 44 pt buttons (green primary, white secondary)
-// stacked under it. Used when a section has nothing to show yet («Подключите
-// компьютер», «Нет задач»). The caller adds targets to the exposed buttons.
+// stacked under it. Used when a section has nothing to show yet ("Connect a
+// computer", "No tasks"). The caller adds targets to the exposed buttons.
 // Light/dark, VoiceOver (title as header).
 #import <UIKit/UIKit.h>
 @class CGXButton;

@@ -40,5 +40,5 @@
 @property (nonatomic, copy) NSArray *sections;              // CGXChecklistSection; setting reloads
 @property (nonatomic, copy) NSString *footerText;           // note under the last section (nil: none)
 @property (nonatomic, assign) BOOL busy;
-@property (nonatomic, copy) NSString *busyAccessibilityLabel; // spinner's VoiceOver label (default «Подождите…»)
+@property (nonatomic, copy) NSString *busyAccessibilityLabel; // spinner's VoiceOver label (default "Please wait…")
 @end

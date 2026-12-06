@@ -1,6 +1,6 @@
 // CGXWelcomeViewController — first launch / signed-out screen (app.css .welcome):
 // dark linen, the bare white embossed brand mark, «ChatGPT X», large green
-// «Войти» (and dark «Создать аккаунт» when available) and a short footnote
+// "Log in" (and dark "Create an account" when available) and a short footnote
 // (by default: an unofficial app, not affiliated with OpenAI).
 // States: idle; checking (spinner + status, buttons hidden: restoring a saved
 // login); error (amber/red lamp + text above the buttons); signed out (note).
@@ -8,9 +8,9 @@
 
 typedef enum {
     CGXWelcomeIdle = 0,
-    CGXWelcomeChecking,   // «Проверяю сохранённый вход…»
+    CGXWelcomeChecking,   // "Checking the saved login…"
     CGXWelcomeError,      // statusText in the error line, buttons stay
-    CGXWelcomeSignedOut   // «Вы вышли…» note, buttons stay
+    CGXWelcomeSignedOut   // "You logged out." note, buttons stay
 } CGXWelcomeState;
 
 @class CGXWelcomeViewController;

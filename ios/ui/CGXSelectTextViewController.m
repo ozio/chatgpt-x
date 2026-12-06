@@ -139,7 +139,7 @@
 - (NSString *)textToCopy {
     NSString *shown = _textView.text ? _textView.text : @"";
     NSRange r = _textView.selectedRange;
-    // The view shows CGXDisplayText (₽ → "руб."); copy the original text unless a fragment is selected.
+    // The view shows CGXDisplayText (₽ → "RUB"); copy the original text unless a fragment is selected.
     if (r.location == NSNotFound || r.length == 0 || NSMaxRange(r) > shown.length) return _text ? _text : @"";
     if (r.location == 0 && r.length == shown.length) return _text ? _text : @"";
     return [shown substringWithRange:r];

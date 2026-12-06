@@ -1,8 +1,8 @@
 // CGXPlanPartView — the agent's work plan inside a task history (prototype
-// css/codex.css .cx-plan, Codex capability «codex.plan»): header «План» with the sliders
-// glyph and, while proposed, a blue «ждёт согласия»; numbered steps in glossy
+// css/codex.css .cx-plan, Codex capability «codex.plan»): header "Plan" with the sliders
+// glyph and, while proposed, a blue "waiting for approval"; numbered steps in glossy
 // circles that turn into jade checks when done (the text dims); while proposed,
-// «Изменить» / «Выполнить план» (44 pt, white / green). The view never accepts the
+// "Change" / "Run the plan" (44 pt, white / green). The view never accepts the
 // plan by itself: the app sends the decision and sets `state` when confirmed.
 // Light/dark, VoiceOver (each step reads its number and done state).
 #import "CGXPartView.h"
@@ -18,8 +18,8 @@ typedef enum { CGXPlanProposed = 0, CGXPlanAccepted, CGXPlanFinished } CGXPlanSt
 @class CGXPlanPartView;
 @protocol CGXPlanPartViewDelegate <NSObject>
 @optional
-- (void)planPartDidAccept:(CGXPlanPartView *)part;  // «Выполнить план»
-- (void)planPartDidAskToEdit:(CGXPlanPartView *)part; // «Изменить»: the app focuses its composer
+- (void)planPartDidAccept:(CGXPlanPartView *)part;  // "Run the plan"
+- (void)planPartDidAskToEdit:(CGXPlanPartView *)part; // "Change": the app focuses its composer
 @end
 
 @interface CGXPlanPartView : CGXPartView

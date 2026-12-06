@@ -60,7 +60,7 @@ NSString *CGXShareIDFromURL(NSURL *u) {
 #pragma mark - Share link sheet (history.get → shares.create; chat.sharedLink.delete; open → shares.get)
 
 // The sheet opens Preparing: one read-only history.get of the exact conversation supplies its
-// current node (list summaries may lack it). «Создать ссылку» appears only after that read;
+// current node (list summaries may lack it). "Create link" appears only after that read;
 // the tap re-checks the prepared conversation/node/context. Nothing is published automatically.
 @interface CGXShareConversationController : NSObject <CGXShareLinkSheetDelegate, CGXChatModelDelegate, UIActionSheetDelegate> {
 @public CGXAPICore *core; CGXShareLinkSheet *sheet; CGXJournaledMutation *create; CGXSharePreparation *prep; NSString *cid; NSString *shareId; UIViewController *host;

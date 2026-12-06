@@ -1,6 +1,6 @@
-// CGXSourcesSheet — «Источники» (prototype S.sources): a modal grouped list
-// «N источников» with a numbered row per source (site initial tile, title, host)
-// with optional caller-supplied footer; «Готово» closes. Tapping a row
+// CGXSourcesSheet — "Sources" (prototype S.sources): a modal grouped list
+// "N sources" with a numbered row per source (site initial tile, title, host)
+// with optional caller-supplied footer; "Done" closes. Tapping a row
 // goes to the delegate (the caller confirms and opens the URL). CGXSourceRowView is
 // the same row as a plain view for other screens (e.g. CGXReportViewController).
 #import <UIKit/UIKit.h>
@@ -12,7 +12,7 @@
 @property (nonatomic, retain) UIImage *icon; // favicon; nil: initial on a tile
 @end
 
-// «1 источник», «3 источника», «12 источников»
+// "1 source", "3 sources", "12 sources"
 NSString *CGXSourcesCountTitle(NSUInteger count);
 
 @interface CGXSourceRowView : UIControl

@@ -21,7 +21,7 @@
 
 @interface CGXActivitySheet : UIView
 - (id)initWithTitle:(NSString *)title items:(NSArray *)items;
-@property (nonatomic, copy) NSString *cancelTitle; // "Отмена"
+@property (nonatomic, copy) NSString *cancelTitle; // "Cancel"
 @property (nonatomic, assign) id<CGXActivitySheetDelegate> delegate;
 @property (nonatomic, readonly) NSArray *items;
 - (void)showInView:(UIView *)view; // usually the window

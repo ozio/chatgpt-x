@@ -45,7 +45,7 @@
     [self setNeedsDisplay];
 }
 
-// The text keeps clear of the action button however long its title is («Прочитать снова»).
+// The text keeps clear of the action button however long its title is ("Read again").
 - (CGFloat)textWidthForWidth:(CGFloat)width { return width - 34 - (_action ? MAX(90, ceil(_action.frame.size.width) + 16) : 10); }
 
 - (CGFloat)heightForWidth:(CGFloat)width {

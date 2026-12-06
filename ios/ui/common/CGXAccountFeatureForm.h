@@ -9,7 +9,7 @@
 
 id<CGXAccountFeatureHost> CGXCurrentAccountFeatureHost(void);
 NSString *CGXText(id value, NSString *fallback);     // a non-empty string, else fallback
-NSString *CGXRelativeDate(id value);                  // ISO-8601 / epoch → «сегодня, 14:05» style; nil if unknown
+NSString *CGXRelativeDate(id value);                  // ISO-8601 / epoch → "today, 14:05" style; nil if unknown
 // The trusted host bound this eligibility policy for the current context (CGXAccountFeatureHost
 // -chatPolicyBound:). NO when the host does not say so: the setting stays read-only.
 BOOL CGXPolicyBound(NSString *policy);
@@ -27,19 +27,19 @@ void CGXConfirm(UIView *view, NSString *title, NSString *confirmTitle, BOOL dest
 void CGXSay(UIView *view, NSString *text);
 
 // A grouped form with one read (CGXScopedOperation) and the honest list states:
-// loading («Загрузка…»), error (+ «Прочитать снова» when retryable), empty (note).
+// loading ("Loading…"), error (+ "Read again" when retryable), empty (note).
 @interface CGXAccountFeatureForm : CGXFormViewController <CGXFormDelegate, CGXChatModelDelegate> {
 @protected CGXAPICore *_core; id<CGXChatNavigator> _nav; CGXScopedOperation *_read; BOOL _loaded;
 }
 - (id)initWithCore:(CGXAPICore *)core navigator:(id<CGXChatNavigator>)nav title:(NSString *)title;
-- (void)load;                 // first appearance and «Прочитать снова»
+- (void)load;                 // first appearance and "Read again"
 - (void)render;
 - (CGXFormRow *)note:(NSString *)text;
 - (CGXFormRow *)button:(NSString *)title info:(id)info identifier:(NSString *)identifier;
 - (CGXFormRow *)value:(NSString *)title value:(NSString *)value info:(id)info identifier:(NSString *)identifier;
 // Appends the state rows of `call` to rows: loading / error + retry / empty. YES when a state was added.
 - (BOOL)addStateOf:(CGXScopedOperation *)call to:(NSMutableArray *)rows empty:(NSString *)empty hasItems:(BOOL)hasItems identifier:(NSString *)identifier;
-// The same for a pager: loading / error + «Прочитать снова» (that page) / «Показать ещё» / empty.
+// The same for a pager: loading / error + "Read again" (that page) / "Show more" / empty.
 // The rows' userInfo is handled by this class (-form:didSelectRow: calls the pager); subclasses
 // that override -form:didSelectRow: call super for rows they do not own.
 - (BOOL)addStateOfPager:(CGXOperationPager *)pager to:(NSMutableArray *)rows empty:(NSString *)empty identifier:(NSString *)identifier;

@@ -1,4 +1,4 @@
-// CGXAccountHeaderView — the «Аккаунт» hero (app.css .hero/.badge-plan): 64 pt round
+// CGXAccountHeaderView — the "Account" hero (app.css .hero/.badge-plan): 64 pt round
 // avatar (photo, or initials on the jade gradient), name, e-mail and the plan
 // badge pill. Engraved text on linen, follows the appearance. Use as a grouped
 // table header (set the frame height from -heightForWidth:). With showsDisclosure

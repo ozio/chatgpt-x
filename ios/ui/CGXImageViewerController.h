@@ -1,10 +1,10 @@
 // CGXImageViewerController — image lightbox (S.lightbox in design/uxui/js/s-sheets.js,
 // app.css .lightbox) in the iOS 6 Photos idiom: black backdrop, the image fitted under
 // black translucent bars, zoom/pan (double tap zooms), a single tap fades the bars and
-// status bar. Navigation bar: «Готово» on the left, one Action button on the right that
-// opens a black translucent action sheet («Сохранить в «Фото»», «Поделиться…»). The
+// status bar. Navigation bar: "Done" on the left, one Action button on the right that
+// opens a black translucent action sheet ("Save to Photos", "Share…"). The
 // prompt is a caption band below the navigation bar. A bottom toolbar appears only for
-// editing tools («Изменить»). Actions go to the delegate; nothing is saved here.
+// editing tools ("Edit"). Actions go to the delegate; nothing is saved here.
 // Feedback for an action (saving, saved, failure) belongs in `viewer.view`: the
 // presenting screen is off-screen while the viewer is up. -showHUDText:kind:seconds:
 // does that and keeps a busy HUD so -finishHUDWithText: can resolve it.

@@ -1,5 +1,5 @@
 // CGXLaunchView — the launch screen (prototype app.js launch(); concept B
-// «Прожектор», chosen 10 November 2026): dark linen, one soft radial light from the
+// "Spotlight", chosen 10 November 2026): dark linen, one soft radial light from the
 // centre (a jade glow easing into darker corners) and only the bare white embossed brand mark (CGXBrandMarkEmbossedWhite,
 // no tile) centred in the view — no title, status text or spinner.
 // The bundled launch images (Default.png, Default@2x.png, Default-568h@2x.png in
@@ -14,7 +14,7 @@
 //                           over the welcome screen, which has it in the same place.
 // -showStatusAfterDelay: draws nothing (user decision, 10 November 2026: the
 // splash is the mark alone); after the delay only the VoiceOver label gains
-// statusText («Восстанавливаю сессию…»).
+// statusText ("Restoring session…").
 // Looks the same in light and dark appearance (like the welcome screen).
 #import <UIKit/UIKit.h>
 
@@ -25,7 +25,7 @@ typedef enum {
 
 @interface CGXLaunchView : UIView
 @property (nonatomic, copy) NSString *appTitle;    // «ChatGPT X»; VoiceOver label only, not drawn
-@property (nonatomic, copy) NSString *statusText;  // nil: «Восстанавливаю сессию…»; VoiceOver only, not drawn
+@property (nonatomic, copy) NSString *statusText;  // nil: "Restoring session…"; VoiceOver only, not drawn
 @property (nonatomic, readonly, getter=isFinishing) BOOL finishing;
 - (void)showStatusAfterDelay:(NSTimeInterval)delay; // VoiceOver label only; no-op once finishing
 // Animates, removes itself from its superview, then calls completion. Once only.

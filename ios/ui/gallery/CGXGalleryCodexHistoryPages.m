@@ -186,9 +186,9 @@ static NSArray *CGXGalleryCodexChanges(void) {
 
 // Codex plan and review examples (design/uxui Codex preset “connected”).
 //  • CGXGalleryCodexPlanPage — plan (proposed, sending, running, finished), network access
-//    with «Разрешить…» → «Только сейчас / Всегда для домена», an MCP tool call
+//    with "Allow…" → "Only Now / Always for This Domain", an MCP tool call
 //    (CGXTaskPartView), the yellow review strip; screens: diff with review notes and
-//    «Исправить», connections and «Добавить компьютер…», SSH, model and where to run.
+//    "Fix", connections and "Add a computer…", SSH, model and where to run.
 //    Route chatgptxkit://page/CodexPlan, old route CodexTwo (open=3 review diff, 4 connections, 5 SSH, 6 model, 7 where).
 //  • Connections, SSH and model are kit forms/checklists (CGXFormViewController,
 //    CGXChecklistViewController); pairing choices and the host key use stock sheets/alerts.
@@ -381,7 +381,7 @@ static NSArray *CGXGalleryCodexChanges(void) {
 //    (CGXChartPartView), rating (CGXRatingRowView), task menu (rename / fork / files /
 //    archive), worktree choice; screens: Codex settings (profile + CGXStatsRowView,
 //    permissions, answer style, lock with CGXPINViewController, report), task list with
-//    «Архив» segment and swipe «В архив», project files and a file, computer snapshot
+//    "Archive" segment and swipe "Archive", project files and a file, computer snapshot
 //    (CGXImageViewerController), cloud machine choice.
 //    Route chatgptxkit://page/CodexGoal, old route CodexThree (open=3 settings, 4 tasks, 5 files, 6 screen,
 //    7 lock, 8 permissions, 9 machine).

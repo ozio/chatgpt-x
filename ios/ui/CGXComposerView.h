@@ -47,7 +47,7 @@ typedef enum { CGXChipBlue = 0, CGXChipGreen, CGXChipPurple, CGXChipOrange } CGX
 @property (nonatomic, assign) BOOL voiceAvailable; // 8+
 // live state
 @property (nonatomic, copy) NSString *text;
-@property (nonatomic, copy) NSString *placeholder;  // "Сообщение"
+@property (nonatomic, copy) NSString *placeholder;  // "Message"
 @property (nonatomic, assign) BOOL streaming;
 @property (nonatomic, assign) BOOL preparing;       // readiness lamp on Send
 @property (nonatomic, assign) BOOL sendBlocked;      // Send unavailable for the caller's reasons (session, loading)

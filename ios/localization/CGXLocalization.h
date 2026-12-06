@@ -6,7 +6,7 @@
 // language setting). The development region is English and keys are the English
 // text, so a missing translation falls back to the key itself.
 // The same strings run on iPhone and iPad: on an iPad «iPhone» in a string reads
-// «iPad» («этого iPhone» → «этого iPad», «on the iPhone» → «on the iPad»). A model
+// «iPad» («this iPhone» → «this iPad», «on the iPhone» → «on the iPad»). A model
 // name («iPhone 5», «iPhone 4») stays, since it names that hardware. Foundation and
 // libc only (uname), so the API layer can use it too.
 static inline BOOL CGXDeviceIsPad(void) {

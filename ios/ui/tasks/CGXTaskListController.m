@@ -1,4 +1,4 @@
-// «Задачи»: the paged list (tasks.list with the
+// "Tasks": the paged list (tasks.list with the
 // opaque nextCursor sent back unchanged and a «Show» filter: all / scheduled / paused / finished),
 // «New task…» (tasks.create), and the task card (tasks.get): request, schedule, next runs, time
 // zone, timing, model. The card's writes — «Active» (tasks.setEnabled), «Edit…» (tasks.update),

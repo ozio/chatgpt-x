@@ -4,7 +4,7 @@
 //    route chatgptxkit://page/Form (open=3: busy, open=4: read-only state with notes);
 //    needs CGXGalleryCapAccountSettings.
 //  • CGXGalleryPlaybackPage — CGXPlaybackView states, CGXClarifyPartView structured answers
-//    (own answer hidden per question), CGXShareLinkSheet with «Открыть снимок» / «Удалить ссылку»,
+//    (own answer hidden per question), CGXShareLinkSheet with "Open snapshot" / "Delete link",
 //    CGXCodeBlockView with blockIndex and app-side copy, CGXDrawerController long press;
 //    route chatgptxkit://page/Playback (old route Priority7); needs CGXGalleryCapReadAloud.
 #import "CGXGalleryPages.h"

@@ -1,6 +1,6 @@
 // CGXDeviceHeaderView — the top of a device's details (the iOS 6 Contacts / Wi-Fi
 // network card): a 57 pt glossy tile, the device name in bold engraved type and a
-// status line with a lamp («В сети · через ChatGPT»), centred on linen. Used as a
+// status line with a lamp ("Online · via ChatGPT"), centred on linen. Used as a
 // table header above grouped rows. Light/dark, VoiceOver (name + status).
 #import <UIKit/UIKit.h>
 #import "CGXGlyph.h"

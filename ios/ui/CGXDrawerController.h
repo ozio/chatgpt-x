@@ -1,13 +1,13 @@
 // CGXDrawerController — the reveal drawer's content (app.css .dr): dark green
 // linen, dark search bar, uppercase section headers, rows (navigation, chats,
-// sub-items with a colour dot, "Показать ещё"), and the account footer.
+// sub-items with a colour dot, "Show more"), and the account footer.
 #import <UIKit/UIKit.h>
 
 typedef enum {
-    CGXDrawerRowNav = 0, // bold 16, glyph at left: Новый чат, Библиотека…
+    CGXDrawerRowNav = 0, // bold 16, glyph at left: New chat, Library…
     CGXDrawerRowChat,    // regular 15, optional small glyph (pinned)
     CGXDrawerRowSub,     // regular 15, inset, optional colour dot (projects)
-    CGXDrawerRowMore     // 14 bold dim, optional spinner: "Показать ещё"
+    CGXDrawerRowMore     // 14 bold dim, optional spinner: "Show more"
 } CGXDrawerRowStyle;
 
 @interface CGXDrawerItem : NSObject
@@ -47,7 +47,7 @@ typedef enum {
 // (a background history refresh). Falls back to a plain reload off screen or for big changes.
 - (void)setSections:(NSArray *)sections animated:(BOOL)animated;
 @property (nonatomic, assign) BOOL showsSearch;
-@property (nonatomic, copy) NSString *searchPlaceholder; // "Поиск по чатам"
+@property (nonatomic, copy) NSString *searchPlaceholder; // "Search chats"
 @property (nonatomic, copy) NSString *accountName, *accountEmail, *accountInitials;
 @property (nonatomic, assign) id<CGXDrawerControllerDelegate> delegate;
 @property (nonatomic, readonly) UITableView *tableView;

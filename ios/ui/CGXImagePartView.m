@@ -467,7 +467,7 @@ static CGGradientRef CGXIrisGradient(void) {
         [self updateArt];
         _makingLabel.frame = CGRectMake(0, 92, art.size.width, 17);
         _bar.frame = CGRectMake(floor((art.size.width - 160) / 2), 92 + 17 + 8, 160, 9);
-        if (!_making_) { // preview: measured, wrapped and centred above the Сохранить / Отправить strip
+        if (!_making_) { // preview: measured, wrapped and centred above the Save / Send strip
             CGFloat lw = art.size.width - 24, top = 6, avail = 230 - 38 - 4 - top;
             CGFloat th = _previewTitle.hidden ? 0 : ceil(CGXMeasureText(_previewTitle.text, _previewTitle.font, lw).height);
             CGFloat dh = _previewDetail.hidden ? 0 : ceil(CGXMeasureText(_previewDetail.text, _previewDetail.font, lw).height);

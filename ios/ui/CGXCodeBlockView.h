@@ -1,5 +1,5 @@
 // CGXCodeBlockView — fenced code in an answer (app.css .code): dark green panel,
-// uppercase language header with optional "Копировать", monospaced body
+// uppercase language header with optional "Copy", monospaced body
 // that scrolls sideways, light keyword/string/comment highlighting.
 #import <UIKit/UIKit.h>
 
@@ -7,7 +7,7 @@
 @protocol CGXCodeBlockViewDelegate <NSObject>
 @optional
 - (void)codeBlockViewDidCopy:(CGXCodeBlockView *)view; // text is already on the pasteboard
-// «Копировать» tapped. Return NO to copy yourself (e.g. the app's content.copyCode); the kit
+// "Copy" tapped. Return NO to copy yourself (e.g. the app's content.copyCode); the kit
 // then leaves the pasteboard alone and does not call -codeBlockViewDidCopy:.
 - (BOOL)codeBlockViewShouldCopy:(CGXCodeBlockView *)view;
 @end

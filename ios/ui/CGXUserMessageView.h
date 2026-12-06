@@ -1,7 +1,7 @@
 // CGXUserMessageView — the user's own message (app.css .msg.user): matte jade
 // bubble with a swoosh tail (graphite in a temporary chat), honest delivery
 // badge ("!" failed → safe retry, "?" unconfirmed → check history) and meta line.
-// Long press shows the system Copy menu (UIMenuController), plus "Изменить" if enabled.
+// Long press shows the system Copy menu (UIMenuController), plus "Edit" if enabled.
 #import <UIKit/UIKit.h>
 #import "CGXLampView.h"
 
@@ -43,7 +43,7 @@ NSString *CGXAttachmentPendingThumbnail(id attachment);
 @property (nonatomic, copy) NSArray *attachments;  // CGXComposerAttachment: 74 pt thumbnails above the bubble
 @property (nonatomic, assign) NSUInteger pagerIndex, pagerCount; // edited versions "‹ 1 / 2 ›"
 @property (nonatomic, assign) BOOL copyMenuEnabled; // long-press callout, default YES
-@property (nonatomic, assign) BOOL editMenuEnabled; // adds "Изменить" to the callout
+@property (nonatomic, assign) BOOL editMenuEnabled; // adds "Edit" to the callout
 @property (nonatomic, assign) id<CGXUserMessageViewDelegate> delegate;
 @property (nonatomic, readonly) UIButton *badgeButton;
 @property (nonatomic, readonly) UIView *bubbleView;

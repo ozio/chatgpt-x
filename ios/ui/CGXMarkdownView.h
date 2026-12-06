@@ -23,7 +23,7 @@ NSString *CGXMathReadableText(NSString *tex);
 @interface CGXMarkdownView : UIView
 @property (nonatomic, copy) NSString *markdown;
 @property (nonatomic, copy) NSSet *citationURLs; // source links use compact site labels
-@property (nonatomic, assign) BOOL copyCodeEnabled;   // "Копировать" in code headers
+@property (nonatomic, assign) BOOL copyCodeEnabled;   // "Copy" in code headers
 @property (nonatomic, assign) BOOL showsCursor;       // streaming: ▌ after the last text
 @property (nonatomic, assign) BOOL cursorOn;          // blink phase (cheap: recolours one label)
 @property (nonatomic, assign) id<CGXCodeBlockViewDelegate> codeDelegate;

@@ -23,7 +23,7 @@
 - (void)applyAccountProfile:(NSDictionary*)profile; // {name?, email?}; display only, never in receipts
 - (void)showSessionError:(NSError*)error;
 // auth.begin / auth.status / auth.cancel Interaction DTO from the host: shows the
-// waiting, cancelled or failed login honestly; «Войти» stays for a new attempt.
+// waiting, cancelled or failed login honestly; "Log in" stays for a new attempt.
 - (void)applySignInInteraction:(NSDictionary*)interaction;
 // Optional admission of chat features; nil allows every
 // feature whose operations the composed Core registry has.

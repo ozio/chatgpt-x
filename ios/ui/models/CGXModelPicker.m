@@ -6,7 +6,7 @@
 #import "CGXHUD.h"
 #import "CGXChecklistViewController.h"
 
-// «Модель» on the kit's CGXChecklistViewController: Default, Model family, Mode and Thinking
+// "Model" on the kit's CGXChecklistViewController: Default, Model family, Mode and Thinking
 // effort sections. This class only binds catalog data and callbacks; every tap is one
 // models.select of an exact (model, effort) pair and the catalog's notification moves the checks.
 static id FirstItem(NSArray *a) { return a.count ? a[0] : nil; } // -firstObject is not public before iOS 7

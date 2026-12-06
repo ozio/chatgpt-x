@@ -1,5 +1,5 @@
 // CGXBannerView — strip under the navigation bar (app.css .banner): warn (amber,
-// "session expired · Войти") and err (red, "no connection, draft saved").
+// "session expired · Log in") and err (red, "no connection, draft saved").
 #import <UIKit/UIKit.h>
 #import "CGXButton.h"
 

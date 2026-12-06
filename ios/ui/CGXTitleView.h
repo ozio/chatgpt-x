@@ -1,5 +1,5 @@
 // CGXTitleView — navigation bar title with an optional second line (app.css .tv-inner):
-// "Новый чат" over "● Готов к отправке" / "● Подготовка отправки… 42 с" / "GPT-5 ▾".
+// "New chat" over "● Ready to send" / "● Preparing to send… 42 s" / "GPT-5 ▾".
 // Tappable (UIControlEventTouchUpInside) when the second line is a model picker.
 #import <UIKit/UIKit.h>
 #import "CGXLampView.h"

@@ -6,6 +6,6 @@
 
 @interface CGXPartPlaceholderView : UIView
 - (id)initWithGlyph:(NSString *)glyph tile:(CGXTileColor)tile title:(NSString *)title text:(NSString *)text;
-+ (NSString *)defaultText; // "Этот элемент ответа пока не показывается на iPhone — он сохранён в разговоре."
++ (NSString *)defaultText; // "This part of the answer cannot be shown on the iPhone yet — it is saved in the conversation."
 - (CGFloat)heightForWidth:(CGFloat)width;
 @end

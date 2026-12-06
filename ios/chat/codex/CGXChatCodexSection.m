@@ -41,7 +41,7 @@ static UINavigationController *Sheet(UIViewController *vc) {
     [CGXTheme styleNavigationBar:n.navigationBar variant:CGXBarVariantJade];
     return n;
 }
-// «01:04» today, «вчера», a weekday within a week, else «12 нояб.».
+// "01:04" today, "yesterday", a weekday within a week, else "Nov 12".
 static NSString *When(id seconds) {
     if (![seconds isKindOfClass:NSNumber.class] || [seconds doubleValue] <= 0) return @"";
     NSDate *d = [NSDate dateWithTimeIntervalSince1970:[seconds doubleValue]];
@@ -62,7 +62,7 @@ static NSTimeInterval ISOSeconds(id v) {
     return [[f dateFromString:[v substringToIndex:19]] timeIntervalSince1970];
 }
 static NSString *HostName(NSDictionary *p) { NSString *n = S(p[@"name"]); return n.length ? n : CGXL(@"Computer"); }
-// «В сети · Codex 0.48 · macOS» / «Не в сети · был вчера» / «SSH · oz@host:22».
+// "Online · Codex 0.48 · macOS" / "Offline · seen yesterday" / "SSH · oz@host:22".
 static NSString *HostLine(NSDictionary *p) {
     if ([p[@"type"] isEqual:@"relay"]) {
         NSMutableArray *a = [NSMutableArray array];
@@ -150,9 +150,9 @@ static NSString *ClockText(NSInteger hour, NSInteger minute) {
     NSDateFormatter *f = [[[NSDateFormatter alloc] init] autorelease]; f.timeStyle = NSDateFormatterShortStyle; f.dateStyle = NSDateFormatterNoStyle;
     return [f stringFromDate:[[NSCalendar currentCalendar] dateFromComponents:c]];
 }
-// An automation's RRULE in words: «Каждую субботу в 10:00», «Каждый час в :40»,
-// «По будням в 9:00», «Один раз: 14 нояб. в 11:00». Unusual rules fall back to
-// «По расписанию».
+// An automation's RRULE in words: "Every Saturday at 10:00", "Every hour at :40",
+// "On weekdays at 9:00", "Once: Nov 14 at 11:00". Unusual rules fall back to
+// "On a schedule".
 static NSString *ScheduleText(NSString *rrule) {
     NSDictionary *r = CGXCodexParseRRule(rrule); if (!r) return CGXL(@"On a schedule");
     NSString *freq = r[@"FREQ"]; NSInteger interval = MAX(1, [r[@"INTERVAL"] integerValue]), count = [r[@"COUNT"] integerValue];

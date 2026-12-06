@@ -1,6 +1,6 @@
 // CGXActionBar — the strip under a finished answer (app.css .actions): copy,
-// another variant, read aloud, share, more; "Источники N" and a version pager
-// float right; "Память" sits left of "Источники" when the answer used memory. Only the actions the current stage has are present; slots never
+// another variant, read aloud, share, more; "Sources N" and a version pager
+// float right; "Memory" sits left of "Sources" when the answer used memory. Only the actions the current stage has are present; slots never
 // show disabled "soon" buttons.
 #import <UIKit/UIKit.h>
 
@@ -10,9 +10,9 @@ typedef enum {
     CGXAnswerActionSpeak = 1 << 2,
     CGXAnswerActionShare = 1 << 3,
     CGXAnswerActionMore = 1 << 4,
-    CGXAnswerActionSources = 1 << 5, // tapped "Источники"
+    CGXAnswerActionSources = 1 << 5, // tapped "Sources"
     CGXAnswerActionPager = 1 << 6,   // tapped the version pager
-    CGXAnswerActionMemory = 1 << 7   // tapped "Память" (the memory this answer used)
+    CGXAnswerActionMemory = 1 << 7   // tapped "Memory" (the memory this answer used)
 } CGXAnswerAction;
 
 @class CGXActionBar;
@@ -23,8 +23,8 @@ typedef enum {
 @interface CGXActionBar : UIView
 @property (nonatomic, assign) NSUInteger actions;       // CGXAnswerAction mask (Copy…More)
 @property (nonatomic, copy) NSArray *sourceIcons; // UIImage, up to three site favicons; no networking in the kit
-@property (nonatomic, assign) NSUInteger sourcesCount;  // 0 hides "Источники"
-@property (nonatomic, assign) BOOL memoryShown;         // "Память" with a brain, left of "Источники": the answer used saved memory or past chats
+@property (nonatomic, assign) NSUInteger sourcesCount;  // 0 hides "Sources"
+@property (nonatomic, assign) BOOL memoryShown;         // "Memory" with a brain, left of "Sources": the answer used saved memory or past chats
 @property (nonatomic, assign) NSUInteger pagerIndex;    // 0-based
 @property (nonatomic, assign) NSUInteger pagerCount;    // < 2 hides the pager
 @property (nonatomic, assign) BOOL speaking;            // speaker glyph turns jade

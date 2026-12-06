@@ -1,7 +1,7 @@
 // CGXListHeaderView — iOS 6 plain-table section header (the grey gradient strip of
 // Mail, Contacts and Music), recoloured to the jade palette: 23 pt, top hairline,
 // white bold title with a dark engraved shadow, optional right-hand count. Used by
-// plain lists such as the Codex task list («Ждут вас», «Выполняются», «Сегодня»).
+// plain lists such as the Codex task list ("Waiting for you", "Running", "Today").
 // Light/dark; VoiceOver header trait.
 #import <UIKit/UIKit.h>
 

@@ -1,5 +1,5 @@
 // CGXSwipeToDelete — the kit's own swipe-to-delete (kit.css .delete-btn, K.swipeDelete):
-// a horizontal swipe on a row pops a glossy red «Удалить» button at the row's right
+// a horizontal swipe on a row pops a glossy red "Delete" button at the row's right
 // edge (it grows from the right, .2 s); a tap elsewhere hides it, a tap on it asks
 // the delegate to delete. Attach it to any UITableView — grouped settings rows or
 // the dark-linen drawer — and do NOT implement -tableView:commitEditingStyle:… so
@@ -21,7 +21,7 @@
 
 @interface CGXSwipeToDelete : NSObject <UIGestureRecognizerDelegate>
 - (id)initWithTableView:(UITableView *)tableView; // installs gesture recognizers; table is not retained
-@property (nonatomic, copy) NSString *title;      // «Удалить»
+@property (nonatomic, copy) NSString *title;      // "Delete"
 @property (nonatomic, assign) id<CGXSwipeToDeleteDelegate> delegate;
 @property (nonatomic, readonly) NSIndexPath *revealedIndexPath;
 - (void)hideAnimated:(BOOL)animated;              // call before reloading the table

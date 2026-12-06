@@ -1,5 +1,5 @@
 // CGXWebFrameController — native chrome around the service's sign-in page (app.css
-// .webview): jade navbar with «Отмена» and the title («Вход»), an address strip
+// .webview): jade navbar with "Cancel" and the title ("Log In"), an address strip
 // with a lamp, lock and the real host («auth.openai.com»), a thin jade load
 // progress line, an optional error banner, and the caller's content view (the
 // app's existing UIWebView / login view) filling the rest. No web code here.
@@ -9,7 +9,7 @@
 @protocol CGXWebFrameControllerDelegate <NSObject>
 - (void)webFrameDidCancel:(CGXWebFrameController *)frame;
 @optional
-- (void)webFrameDidTapErrorAction:(CGXWebFrameController *)frame; // «Повторить»
+- (void)webFrameDidTapErrorAction:(CGXWebFrameController *)frame; // "Retry"
 @end
 
 @interface CGXWebFrameController : UIViewController

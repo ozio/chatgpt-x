@@ -1,4 +1,4 @@
-// CGXRatingRowView — «Как результат?» under a finished Codex task (prototype
+// CGXRatingRowView — "How is the result?" under a finished Codex task (prototype
 // css/codex.css .cx-fb, Codex capability «codex.feedback»): engraved label on linen and
 // two small glossy square buttons, thumb up / thumb down. The chosen one turns jade
 // (up) or red (down); the app sends the rating (a down vote may open a report).

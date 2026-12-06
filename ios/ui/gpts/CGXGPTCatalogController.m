@@ -1,9 +1,9 @@
 // GPT discovery: search, the user’s GPTs and discovery collections (one query per keyboard
-// «Найти»), «Мои GPT» (gpts.personal) and the discovery collections (gpts.explore); a collection
+// "Search"), "My GPTs" (gpts.personal) and the discovery collections (gpts.explore); a collection
 // continues with gpts.category; then a GPT card (gpts.get) with its external actions
-// (gpts.actions.get, read only) and «Начать чат» (gpts.send through the conversation's GPT mode).
+// (gpts.actions.get, read only) and "Start a chat" (gpts.send through the conversation's GPT mode).
 // Every list keeps the service's opaque nextPageToken (sent back unchanged) and its own error and
-// «Прочитать снова»: a failed «Мои GPT» is shown even when discovery succeeded, and vice versa.
+// "Read again": a failed "My GPTs" is shown even when discovery succeeded, and vice versa.
 #import "../common/CGXSettingsFormController.h"
 #import "../common/CGXOperationAccess.h"
 #import "../common/CGXScopedOperation.h"
@@ -108,7 +108,7 @@ static void PagerItems(CGXOperationPager *p, NSMutableArray *items) {
         state = _search.busy ? CGXL(@"Searching…") : _search.loaded ? CGXL(@"Nothing found.") : nil;
         self.emptyTitle = CGXL(@"Search GPTs");
     } else {
-        // «Мои GPT»: its own section with its own error/retry/continuation, independent of discovery.
+        // "My GPTs": its own section with its own error/retry/continuation, independent of discovery.
         if (CGXAccountFeatureAvailable(_core, @"gpts.personal")) {
             NSMutableArray *items = [NSMutableArray array]; for (NSDictionary *g in _mine.items) [items addObject:GPTItem(g)];
             PagerItems(_mine, items);

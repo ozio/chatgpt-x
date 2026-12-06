@@ -1,6 +1,6 @@
 // CGXSegmentedControl — kit.css .seg in two looks: jade (on jade bars and drawer
 // panels) and light (.seg.light: white-to-mist segments, jade selected segment)
-// for grouped screens on linen («Меньше | Обычно | Больше», library tabs, GPT
+// for grouped screens on linen ("Less | Normal | More", library tabs, GPT
 // categories). Own UIControl: no private UIKit; UIControlEventValueChanged.
 #import <UIKit/UIKit.h>
 

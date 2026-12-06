@@ -59,7 +59,7 @@ BOOL CGXAccountFeaturesAvailable(CGXAPICore *core, NSArray *operations);
 NSArray *CGXDrawerEntries(CGXAPICore *core);
 BOOL CGXIsDrawerKey(id key);
 UIViewController *CGXCreateDrawerScreen(CGXAPICore *core, NSString *key, id<CGXChatNavigator> navigator);
-// «Аккаунт» rows: [{key, title, glyph, tile}] like CGXAccountSettingsEntries.
+// "Account" rows: [{key, title, glyph, tile}] like CGXAccountSettingsEntries.
 NSArray *CGXAccountEntries(CGXAPICore *core);
 // An account, privacy or memory key (answers, devices, memories, apps_access, location, apps,
 // apps_permissions, voice, models, export, delete_account, locked_settings); unknown keys return nil.
@@ -71,7 +71,7 @@ NSArray *CGXPrivacyEntries(CGXAPICore *core);
 NSArray *CGXLibraryEntries(CGXAPICore *core);
 UIViewController *CGXCreateLibraryManagementScreen(CGXAPICore *core, NSString *key, id<CGXChatNavigator> navigator);
 // Project screens: create/edit/instructions/delete. Each returns nil when not granted.
-// «Войти»: the first-party browser pages (other sign-in methods, two-step verification).
+// "Log in": the first-party browser pages (other sign-in methods, two-step verification).
 // [{key, title, operation}] for the sign-in sheet; CGXOpenBrowserHandoff opens one after the tap.
 NSArray *CGXSignInHandoffs(CGXAPICore *core);
 #ifdef __cplusplus

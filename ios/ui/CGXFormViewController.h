@@ -1,5 +1,5 @@
 // CGXFormViewController — grouped iOS 6 settings form (kit.css .group/.cell, prototype
-// s-account.js «Персонализация», «Память», «Конфиденциальность»…). Sections with an
+// s-account.js "Personalization", "Memory", "Privacy"…). Sections with an
 // engraved header and a centred engraved footer; an optional note above the first
 // section. Rows:
 //   Value     title (+ second line), right value, optional 29 pt tile, lamp, disclosure, spinner
@@ -50,7 +50,7 @@ typedef enum { CGXFormRowValue = 0, CGXFormRowSwitch, CGXFormRowButton, CGXFormR
 + (CGXFormSection *)sectionWithTitle:(NSString *)title rows:(NSArray *)rows;
 @property (nonatomic, copy) NSString *title, *footer;
 @property (nonatomic, copy) NSArray *rows; // CGXFormRow
-@property (nonatomic, assign) BOOL busy;   // grey spinner after the header title («Поиск…» in Wi-Fi)
+@property (nonatomic, assign) BOOL busy;   // grey spinner after the header title ("Searching…" in Wi-Fi)
 @end
 @class CGXFormViewController;
 @protocol CGXFormDelegate <NSObject>

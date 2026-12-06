@@ -35,7 +35,7 @@ NSString *CGXOnOffLabel(id v) { return [v isEqual:@YES] ? CGXL(@"On") : [v isEqu
     CGXFormSection *s = [CGXFormSection sectionWithTitle:nil rows:rows];
     return s;
 }
-// Write status: running / done (verified or only acknowledged) / failed / uncertain with «Проверить».
+// Write status: running / done (verified or only acknowledged) / failed / uncertain with "Check".
 - (CGXFormSection *)writeSection {
     NSString *p = _write.phase; if (!p || [p isEqual:@"idle"]) return nil;
     NSMutableArray *rows = [NSMutableArray array];
