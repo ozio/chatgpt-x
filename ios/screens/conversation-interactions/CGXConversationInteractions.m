@@ -373,7 +373,11 @@ static NSData *DecodeEncodedImage(NSString *s) {
     [self say:[_preview.refusal isEqual:@"unresolved"] ? CGXL(@"The image download has an unknown result. It is not repeated.") : CGXL(@"Wait until the image is ready.")];
 }
 - (void)imageViewerDidTapSave:(CGXImageViewerController *)v { if (v == _viewer) [self imageExportInfo:_viewerInfo destination:@"photos"]; }
-- (void)imageViewerDidTapShare:(CGXImageViewerController *)v { if (v == _viewer) [self imageExportInfo:_viewerInfo destination:@"share"]; }
+- (void)imageViewerDidTapShare:(CGXImageViewerController *)v {
+    if (v != _viewer) return;
+    if (_viewerInfo[@"chart"]) { [CGXTheme presentActivityController:[[[UIActivityViewController alloc] initWithActivityItems:@[_viewerInfo[@"chart"]] applicationActivities:nil] autorelease] fromViewController:_viewer anchorView:nil]; return; }
+    [self imageExportInfo:_viewerInfo destination:@"share"];
+}
 - (void)imageViewerDidFinish:(CGXImageViewerController *)v {
     if (v != _viewer) return; v.delegate = nil; [[_host interactionPresenter] dismissViewControllerAnimated:YES completion:nil];
     [_viewer release]; _viewer = nil; [_viewerInfo release]; _viewerInfo = nil;
@@ -573,16 +577,36 @@ static NSData *DecodeEncodedImage(NSString *s) {
         for (NSDictionary *o in x[@"output"]) [rows addObject:[CGXTaskRow paramWithKey:o[@"kind"] value:o[@"text"]]];
         CGXTaskPartView *out = [[[CGXTaskPartView alloc] initWithGlyph:@"text" tile:([x[@"status"] isEqual:@"error"] ? CGXTileRed : CGXTileGray)] autorelease];
         out.title = [NSString stringWithFormat:CGXL(@"Run %lu"), (unsigned long)n]; out.subtitle = x[@"status"]; out.rows = rows; out.progress = -1; [views addObject:out];
+        // Static chart fallback: the validated PNG, whole and titled, opens in the viewer; without a
+        // readable picture the title and the reason stay as text (the run's output is above it).
         for (NSDictionary *v in x[@"visualizations"]) {
-            CGXImagePartView *img = [[[CGXImagePartView alloc] initWithFrame:CGRectMake(0, 0, 280, 280)] autorelease]; img.actionsEnabled = NO;
-            NSData *png = [v[@"available"] boolValue] && [v[@"data"] isKindOfClass:NSString.class] ? DecodeEncodedImage(v[@"data"]) : nil;
-            img.image = png ? [UIImage imageWithData:png] : nil; img.accessibilityLabel = [v[@"title"] isKindOfClass:NSString.class] ? v[@"title"] : CGXL(@"Chart");
-            [views addObject:img];
-            if (!img.image) { CGXTaskPartView *note = [[[CGXTaskPartView alloc] initWithGlyph:@"chart" tile:CGXTileGray] autorelease]; note.title = img.accessibilityLabel; note.subtitle = CGXL(@"Only the chart's description is available; the picture is not shown here."); note.progress = -1; [views addObject:note]; }
+            NSString *title = [v[@"title"] isKindOfClass:NSString.class] && [v[@"title"] length] ? v[@"title"] : [v[@"type"] isEqual:@"chart"] ? CGXL(@"Chart") : CGXL(@"Image");
+            BOOL inline_ = [v[@"available"] boolValue] && [v[@"data"] isKindOfClass:NSString.class];
+            NSData *png = inline_ ? DecodeEncodedImage(v[@"data"]) : nil; UIImage *picture = png ? [UIImage imageWithData:png] : nil;
+            if (picture) {
+                CGXImagePartView *img = [[[CGXImagePartView alloc] initWithFrame:CGRectMake(0, 0, 280, 280)] autorelease]; img.actionsEnabled = NO;
+                img.fitsImage = YES; img.image = picture; img.caption = title; img.previewState = CGXImagePreviewShown; img.viewerAvailable = YES;
+                [img.artButton addTarget:self action:@selector(openChart:) forControlEvents:UIControlEventTouchUpInside];
+                [views addObject:img]; continue;
+            }
+            CGXTaskPartView *note = [[[CGXTaskPartView alloc] initWithGlyph:@"chart" tile:CGXTileGray] autorelease]; note.title = title; note.progress = -1;
+            note.subtitle = inline_ ? CGXL(@"The chart's picture could not be read.") : [v[@"artifactId"] isKindOfClass:NSString.class] ? CGXL(@"The chart's picture stays in the account; it is not downloaded here.") : CGXL(@"Only the chart's description is available; the picture is not shown here.");
+            [views addObject:note];
         }
     }
     CGXConversationPartsController *page = [[[CGXConversationPartsController alloc] init] autorelease]; page.title = CGXL(@"Analysis results"); [page setViews:views];
     [[_host interactionPresenter].navigationController pushViewController:page animated:YES];
+}
+
+// A chart picture from the results page: the viewer with Share (the system sheet can also save it).
+- (void)openChart:(UIButton *)b {
+    UIView *v = b; while (v && ![v isKindOfClass:CGXImagePartView.class]) v = v.superview;
+    CGXImagePartView *part = (CGXImagePartView *)v; if (!part.image || _viewer || !_host) return;
+    [_viewerInfo release]; _viewerInfo = [@{@"chart": part.image} retain];
+    _viewer = [[CGXImageViewerController alloc] initWithImage:part.image caption:part.caption ?: CGXL(@"Chart")]; _viewer.delegate = self;
+    _viewer.saveAvailable = NO; _viewer.shareAvailable = YES; _viewer.editAvailable = NO; _viewer.returnFocusView = part;
+    UINavigationController *nav = [[[UINavigationController alloc] initWithRootViewController:_viewer] autorelease];
+    [[_host interactionPresenter] presentViewController:nav animated:YES completion:nil];
 }
 
 #pragma mark Pending clarifications and action approvals

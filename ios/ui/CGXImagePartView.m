@@ -23,15 +23,17 @@ static BOOL CGXDrawsOnMainThread(UIImage *image) { // a small or already decoded
     return !cg || CGImageGetWidth(cg) * CGImageGetHeight(cg) <= 1024 * 1024;
 }
 
-// The picture as the aspect-fill image view showed it, rounded, at `size` points. Thread-safe
-// UIKit drawing (iOS 4+): runs on the worker for a big picture.
-static UIImage *CGXRenderArt(UIImage *source, CGSize size, CGFloat scale) {
+// The picture as the aspect-fill image view showed it, rounded, at `size` points; with `fit` the
+// whole picture, centred on white (a chart's own paper). Thread-safe UIKit drawing (iOS 4+): runs
+// on the worker for a big picture.
+static UIImage *CGXRenderArt(UIImage *source, CGSize size, CGFloat scale, BOOL fit) {
     CGSize is = source.size;
     if (is.width < 1 || is.height < 1 || size.width < 1 || size.height < 1) return nil;
     UIGraphicsBeginImageContextWithOptions(size, NO, scale);
     CGPathRef p = CGXCreateRoundedRectPath(CGRectMake(0, 0, size.width, size.height), CGX_ART_RADIUS);
     CGContextAddPath(UIGraphicsGetCurrentContext(), p); CGContextClip(UIGraphicsGetCurrentContext()); CGPathRelease(p);
-    CGFloat q = MAX(size.width / is.width, size.height / is.height);
+    if (fit) { [[UIColor whiteColor] setFill]; UIRectFill(CGRectMake(0, 0, size.width, size.height)); }
+    CGFloat q = fit ? MIN(size.width / is.width, size.height / is.height) : MAX(size.width / is.width, size.height / is.height);
     [source drawInRect:CGRectMake((size.width - is.width * q) / 2, (size.height - is.height * q) / 2, is.width * q, is.height * q)];
     UIImage *out = UIGraphicsGetImageFromCurrentImageContext();
     UIGraphicsEndImageContext();
@@ -50,19 +52,19 @@ static void CGXArtStore(NSString *key, UIImage *source, UIImage *art, CGFloat sc
 }
 // The art for `source` at `size`, or nil while a big picture renders on the worker
 // (CGXImagePartArtDidRenderNotification follows) or when it cannot be drawn.
-static UIImage *CGXArtForImage(UIImage *source, CGSize size) {
-    NSString *key = [NSString stringWithFormat:@"%p-%g-%d-%gx%g", (void *)source.CGImage, source.scale, (int)source.imageOrientation, size.width, size.height];
+static UIImage *CGXArtForImage(UIImage *source, CGSize size, BOOL fit) {
+    NSString *key = [NSString stringWithFormat:@"%p-%g-%d-%gx%g%@", (void *)source.CGImage, source.scale, (int)source.imageOrientation, size.width, size.height, fit ? @"-fit" : @""];
     NSArray *hit = source.CGImage ? [CGXArtCache() objectForKey:key] : nil;
     if (hit && [[hit objectAtIndex:0] CGImage] == source.CGImage) { id art = [hit objectAtIndex:1]; return [art isKindOfClass:UIImage.class] ? art : nil; }
     CGFloat scale = [UIScreen mainScreen].scale;
-    if (CGXDrawsOnMainThread(source)) { UIImage *art = CGXRenderArt(source, size, scale); if (source.CGImage) CGXArtStore(key, source, art, scale); return art; }
+    if (CGXDrawsOnMainThread(source)) { UIImage *art = CGXRenderArt(source, size, scale, fit); if (source.CGImage) CGXArtStore(key, source, art, scale); return art; }
     static NSMutableSet *rendering;
     if (!rendering) rendering = [[NSMutableSet alloc] init];
     if ([rendering containsObject:key]) return nil;
     [rendering addObject:key];
     dispatch_async(CGXImagePartQueue(), ^{
         NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
-        UIImage *art = [CGXRenderArt(source, size, scale) retain];
+        UIImage *art = [CGXRenderArt(source, size, scale, fit) retain];
         dispatch_async(dispatch_get_main_queue(), ^{
             [rendering removeObject:key];
             CGXArtStore(key, source, art, scale);
@@ -282,11 +284,11 @@ static CGGradientRef CGXIrisGradient(void) {
 // _clip: 1 pt inside the part's stroke with the concentric 7 pt radius, so all four corners are
 // rounded and nothing covers the border (art used to sit on the stroke; wash and shade were square).
 // _clip no longer clips: each layer in it brings its own rounded corners (see Rounded art).
-@interface CGXImagePartView () { UIView *_clip; UIImageView *_art, *_wash, *_shade; UIView *_making; UILabel *_makingLabel, *_previewTitle, *_previewDetail; CGXProgressView *_bar; UIImage *_image, *_artSource; CGXInstantPhoto *_photo; CGXIrisView *_iris; }
+@interface CGXImagePartView () { UIView *_clip; UIImageView *_art, *_wash, *_shade; UIView *_making; UILabel *_makingLabel, *_previewTitle, *_previewDetail, *_captionLabel; NSString *_caption; CGXProgressView *_bar; UIImage *_image, *_artSource; CGXInstantPhoto *_photo; CGXIrisView *_iris; }
 @end
 
 @implementation CGXImagePartView
-@synthesize making = _making_, progress = _progress, actionsEnabled = _actionsEnabled, viewerAvailable = _viewerAvailable, previewState = _previewState, saveButton = _save, sendButton = _send, artButton = _artButton;
+@synthesize making = _making_, progress = _progress, actionsEnabled = _actionsEnabled, viewerAvailable = _viewerAvailable, previewState = _previewState, fitsImage = _fitsImage, saveButton = _save, sendButton = _send, artButton = _artButton;
 
 + (UIImage *)placeholderArt {
     return [CGXTheme imageForKey:@"image-part-placeholder" size:CGSizeMake(16, 230) capInsets:UIEdgeInsetsMake(0, 4, 0, 4) drawing:^(CGContextRef ctx, CGRect r) {
@@ -303,7 +305,7 @@ static CGGradientRef CGXIrisGradient(void) {
     UIImage *art = [cache objectForKey:key];
     if (art) return art;
     UIImage *ph = [CGXImagePartView placeholderArt];
-    art = CGXRenderArt([UIImage imageWithCGImage:ph.CGImage scale:ph.scale orientation:UIImageOrientationUp], size, [UIScreen mainScreen].scale);
+    art = CGXRenderArt([UIImage imageWithCGImage:ph.CGImage scale:ph.scale orientation:UIImageOrientationUp], size, [UIScreen mainScreen].scale, NO);
     if (art) { if (cache.count > 8) [cache removeAllObjects]; [cache setObject:art forKey:key]; }
     return art;
 }
@@ -339,6 +341,9 @@ static CGGradientRef CGXIrisGradient(void) {
         [_making addSubview:_makingLabel];
         _previewTitle = [[self labelWithRole:CGXPartTextTitle font:nil] retain];
         _previewDetail = [[self labelWithRole:CGXPartTextSecondary font:nil] retain];
+        _captionLabel = [[self labelWithRole:CGXPartTextSecondary font:nil] retain];
+        _captionLabel.numberOfLines = 3; _captionLabel.hidden = YES; _captionLabel.isAccessibilityElement = NO; // read with the art
+        [self addSubview:_captionLabel];
         for (UILabel *l in [NSArray arrayWithObjects:_previewTitle, _previewDetail, nil]) {
             l.numberOfLines = 0; l.lineBreakMode = NSLineBreakByWordWrapping; l.textAlignment = NSTextAlignmentCenter; l.shadowOffset = CGSizeMake(0, 1);
             [_making addSubview:l]; // still a role label: -applyAppearance recolours it
@@ -359,17 +364,27 @@ static CGGradientRef CGXIrisGradient(void) {
     return self;
 }
 
-- (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self name:CGXThemeTextSizeDidChangeNotification object:nil]; [[NSNotificationCenter defaultCenter] removeObserver:self name:CGXImagePartArtDidRenderNotification object:nil]; [_wash release]; [_artSource release]; [_previewTitle release]; [_previewDetail release]; [_clip release]; [_art release]; [_artButton release]; [_shade release]; [_save release]; [_send release]; [_making release]; [_makingLabel release]; [_bar release]; [_image release]; [_photo release]; [_iris release]; [super dealloc]; }
+- (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self name:CGXThemeTextSizeDidChangeNotification object:nil]; [[NSNotificationCenter defaultCenter] removeObserver:self name:CGXImagePartArtDidRenderNotification object:nil]; [_wash release]; [_artSource release]; [_previewTitle release]; [_previewDetail release]; [_captionLabel release]; [_caption release]; [_clip release]; [_art release]; [_artButton release]; [_shade release]; [_save release]; [_send release]; [_making release]; [_makingLabel release]; [_bar release]; [_image release]; [_photo release]; [_iris release]; [super dealloc]; }
 
 - (UIImage *)image { return _image; }
-- (void)setImage:(UIImage *)img { if (img == _image) return; [_image release]; _image = [img retain]; [_photo setPicture:img ? img : [CGXImagePartView placeholderArt]]; [self updateArt]; }
+- (void)setImage:(UIImage *)img { if (img == _image) return; [_image release]; _image = [img retain]; [_photo setPicture:img ? img : [CGXImagePartView placeholderArt]]; [self updateArt]; if (_fitsImage) [self setNeedsLayout]; }
+- (void)setFitsImage:(BOOL)f { if (f == _fitsImage) return; _fitsImage = f; [self setNeedsLayout]; [self updateArt]; }
+- (NSString *)caption { return _caption; }
+- (void)setCaption:(NSString *)c { if (c == _caption || [c isEqualToString:_caption]) return; [_caption release]; _caption = [c length] ? [c copy] : nil; CGXLabelSetText(_captionLabel, _caption ?: @""); _captionLabel.hidden = !_caption; [self refresh]; }
+// Art height: 228 pt, or with fitsImage the shown picture's own shape (clamped).
+- (CGFloat)artHeightForWidth:(CGFloat)w {
+    BOOL gone = _previewState == CGXImagePreviewDeleted || _previewState == CGXImagePreviewBlocked || _previewState == CGXImagePreviewLoading;
+    CGSize is = _image.size;
+    if (!_fitsImage || _making_ || gone || is.width < 1 || is.height < 1) return 228;
+    return MAX(96, MIN(420, round((w - 2) * is.height / is.width)));
+}
 // While a preview downloads the art stays neutral, so a picture set just before Shown
 // first appears when the shutter opens (its rounded art is made meanwhile). A big picture is
 // rendered on the worker: until then the placeholder, or the same picture at the old size, stays.
 - (void)updateArt {
     CGSize size = _clip.bounds.size;
     if (size.width < 1 || size.height < 1) return; // laid out later
-    UIImage *art = _image ? CGXArtForImage(_image, size) : nil;
+    UIImage *art = _image ? CGXArtForImage(_image, size, _fitsImage) : nil;
     BOOL gone = !_making_ && (_previewState == CGXImagePreviewDeleted || _previewState == CGXImagePreviewBlocked); // never a picture kept from before
     BOOL picture = _image && !gone && (_making_ || _previewState != CGXImagePreviewLoading);
     if (picture && !art && _artSource == _image) return;
@@ -416,7 +431,7 @@ static CGGradientRef CGXIrisGradient(void) {
 // Body text step: title one point under the body, detail three (XS 13/11 … XL 21/19).
 - (void)applyPreviewLook {
     CGFloat pt = [CGXTheme bodyFont].pointSize;
-    _previewTitle.font = [UIFont boldSystemFontOfSize:pt - 1]; _previewDetail.font = [UIFont systemFontOfSize:pt - 3];
+    _previewTitle.font = [UIFont boldSystemFontOfSize:pt - 1]; _previewDetail.font = _captionLabel.font = [UIFont systemFontOfSize:pt - 3];
     _previewTitle.shadowColor = _previewDetail.shadowColor = [CGXTheme engravedShadowColor];
 }
 - (void)applyAppearance { [super applyAppearance]; [self applyPreviewLook]; [_photo applyAppearance]; [self refresh]; }
@@ -456,23 +471,25 @@ static CGGradientRef CGXIrisGradient(void) {
     _artButton.userInteractionEnabled = tappable;
     _artButton.accessibilityTraits = s == CGXImagePreviewShown ? (UIAccessibilityTraitImage | (tappable ? UIAccessibilityTraitButton : 0)) : UIAccessibilityTraitButton;
     if (s == CGXImagePreviewShown && tappable) hint = CGXKitL(@"Open image");
-    _artButton.accessibilityLabel = !title ? CGXKitL(@"Image") : detail ? [NSString stringWithFormat:@"%@. %@", title, detail] : title;
+    _artButton.accessibilityLabel = !title ? (_caption ?: CGXKitL(@"Image")) : detail ? [NSString stringWithFormat:@"%@. %@", title, detail] : title;
     _artButton.accessibilityHint = hint;
-    self.accessibilityLabel = _making_ ? title : CGXKitL(@"Image");
+    self.accessibilityLabel = _making_ ? title : (_caption ?: CGXKitL(@"Image"));
     self.accessibilityValue = _making_ ? [NSString stringWithFormat:@"%d %%", (int)round(MAX(0, MIN(1, _progress)) * 100)] : nil;
     [self setNeedsLayout];
 }
 
 - (CGFloat)layoutForWidth:(CGFloat)w apply:(BOOL)apply {
+    CGFloat ah = [self artHeightForWidth:w], ch = _caption ? MIN(ceil(CGXMeasureText(_caption, _captionLabel.font, w - 24).height), ceil(_captionLabel.font.lineHeight * 3)) : 0;
     if (apply) {
-        _clip.frame = CGRectMake(1, 1, w - 2, 228);
+        _clip.frame = CGRectMake(1, 1, w - 2, ah);
+        _captionLabel.frame = CGRectMake(12, ah + 2 + 6, w - 24, ch);
         CGRect art = _clip.bounds;
         _art.frame = art; _artButton.frame = art; _making.frame = art; _wash.frame = _making.bounds;
         [self updateArt];
         _makingLabel.frame = CGRectMake(0, 92, art.size.width, 17);
         _bar.frame = CGRectMake(floor((art.size.width - 160) / 2), 92 + 17 + 8, 160, 9);
         if (!_making_) { // preview: measured, wrapped and centred above the Save / Send strip
-            CGFloat lw = art.size.width - 24, top = 6, avail = 230 - 38 - 4 - top;
+            CGFloat lw = art.size.width - 24, top = 6, avail = ah + 2 - 38 - 4 - top;
             CGFloat th = _previewTitle.hidden ? 0 : ceil(CGXMeasureText(_previewTitle.text, _previewTitle.font, lw).height);
             CGFloat dh = _previewDetail.hidden ? 0 : ceil(CGXMeasureText(_previewDetail.text, _previewDetail.font, lw).height);
             CGFloat bh = _bar.hidden ? 0 : 8 + 9;
@@ -486,10 +503,10 @@ static CGGradientRef CGXIrisGradient(void) {
         CGFloat ph = 228 - 16, pw = MIN(art.size.width - 16, round(ph * .84));
         _photo.frame = CGRectMake(floor((art.size.width - pw) / 2), 8, pw, ph);
         if (_iris.superview) _iris.frame = art;
-        _shade.frame = CGRectMake(0, 228 - 37, art.size.width, 37); // bottom 38 pt of the part, under the pills
+        _shade.frame = CGRectMake(0, ah - 37, art.size.width, 37); // bottom 38 pt of the part, under the pills
         CGFloat x = w - 6;
-        for (CGXButton *b in [NSArray arrayWithObjects:_send, _save, nil]) { CGRect f = b.frame; x -= f.size.width; b.frame = CGRectMake(x, 230 - 6 - 26, f.size.width, 26); x -= 6; }
+        for (CGXButton *b in [NSArray arrayWithObjects:_send, _save, nil]) { CGRect f = b.frame; x -= f.size.width; b.frame = CGRectMake(x, ah + 2 - 6 - 26, f.size.width, 26); x -= 6; }
     }
-    return 230;
+    return ah + 2 + (ch > 0 ? 6 + ch + 8 : 0);
 }
 @end

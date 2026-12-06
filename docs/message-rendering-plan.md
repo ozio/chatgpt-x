@@ -55,6 +55,7 @@ P1 work done so far, each committed with offline checks:
 | Deleted, blocked and failed images: no Retry where it cannot work, no cached picture | `3a746ef` |
 | Code versus visual preview: a drawn SVG switches to its source with Copy | `94ada9f` |
 | Copy variants: an answer with a table also copies as HTML | `0f800a3` |
+| Static chart fallback: a run's chart picture whole and titled, opens in the viewer with Share; otherwise its title and why there is no picture | this change |
 
 | P0 feature | Built in |
 |---|---|
@@ -112,7 +113,7 @@ P1 work done so far, each committed with offline checks:
 | File actions | Download only | M |
 | Code execution results | Only on a separate page, only for this session's runs | M |
 | Data Analysis result row | Same as above | M |
-| Static chart fallback | No caption or Open | S |
+| Static chart fallback | A chart kept as an account file is named but not downloaded: Core has no download path for tool files | S |
 | Declarative templates | Unknown component without its fallback | S |
 | Host-defined cards | Official cards render as nothing | M |
 | Layout primitives | No carousel or flow | M |

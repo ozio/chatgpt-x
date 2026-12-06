@@ -3166,5 +3166,9 @@
 	<string>Источник добавлен.</string>
 	<key>Upload a file in a chat first. You can add it here once it is ready.</key>
 	<string>Загрузите файл в чате. Когда загрузка завершится, его можно будет добавить в проект.</string>
+	<key>The chart's picture could not be read.</key>
+	<string>Изображение графика не удалось прочитать.</string>
+	<key>The chart's picture stays in the account; it is not downloaded here.</key>
+	<string>Изображение графика хранится в аккаунте и здесь не загружается.</string>
 </dict>
 </plist>

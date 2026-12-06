@@ -889,6 +889,15 @@ then include Image and Button, with the existing Open image hint. Loading and
 unknown outcomes stay noninteractive; the component still performs no I/O.
 The Parts gallery demonstrates the shown-image tap with the existing image viewer.
 
+### Static chart pictures
+
+`CGXImagePartView.fitsImage` shows the whole picture instead of the 228 pt aspect-fill
+crop: the art takes the picture's own shape (96–420 pt tall), centred on white where the
+clamp leaves room, so a chart keeps its axes and labels. `caption` adds up to three
+lines of secondary text under the art; VoiceOver reads it as the image's label instead
+of "Image". The Parts gallery shows a static chart with its title that opens in the viewer.
+The Analysis results page uses both for the charts of a run and opens them with Share.
+
 In the app, an answer without non-whitespace text has no Copy/Share text footer
 buttons or Copy/Select long-press menu. Mixed image/text answers keep those text
 actions. Image Save/Send remain on the image itself. Report is the stock action

@@ -2920,5 +2920,7 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>Удалено — без повтора, без сохранённой картинки</string>
 	<key>Blocked by the service — no retry</key>
 	<string>Заблокировано сервисом — без повтора</string>
+	<key>Static chart: the whole picture, its title under it</key>
+	<string>Статичный график: картинка целиком, под ней название</string>
 </dict>
 </plist>

@@ -7,6 +7,9 @@
 // download result is not known; nothing is repeated), Unavailable (no preview here),
 // Deleted (gone from the account) or Blocked (refused by the service): neither retries,
 // shows a picture kept from before, nor offers Save / Send.
+// fitsImage (charts and other pictures that must not be cropped): the whole picture is shown and
+// the art takes its shape, 96…420 pt tall; without it the art is a 228 pt aspect-fill crop.
+// caption: up to three lines under the art (the chart's title); VoiceOver reads it as the image.
 // The app owns the download; the view only reports artButton taps.
 #import "CGXPartView.h"
 #import "CGXButton.h"
@@ -33,4 +36,6 @@ typedef enum {
 @property (nonatomic, assign) CGXImagePreviewState previewState; // ignored while making
 @property (nonatomic, readonly) CGXButton *saveButton, *sendButton;
 @property (nonatomic, readonly) UIButton *artButton;
+@property (nonatomic, assign) BOOL fitsImage;
+@property (nonatomic, copy) NSString *caption;
 @end

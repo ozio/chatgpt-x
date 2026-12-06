@@ -2920,5 +2920,7 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>Deleted — no retry, no picture kept</string>
 	<key>Blocked by the service — no retry</key>
 	<string>Blocked by the service — no retry</string>
+	<key>Static chart: the whole picture, its title under it</key>
+	<string>Static chart: the whole picture, its title under it</string>
 </dict>
 </plist>

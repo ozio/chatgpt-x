@@ -160,6 +160,22 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
 #pragma mark - Rich parts
 
 // A made-up picture for the image parts: a sunset over hills and a lake.
+// A static chart as an analysis run returns it: a wide PNG on white paper, axes and bars.
+static UIImage *CGXGalleryStaticChart(void) {
+    static UIImage *picture;
+    if (picture) return picture;
+    CGSize size = CGSizeMake(480, 300);
+    UIGraphicsBeginImageContextWithOptions(size, YES, 1);
+    CGContextRef ctx = UIGraphicsGetCurrentContext();
+    [[UIColor whiteColor] setFill]; CGContextFillRect(ctx, CGRectMake(0, 0, size.width, size.height));
+    [CGXHex(0x333333) setFill]; CGContextFillRect(ctx, CGRectMake(48, 30, 1.5, 230)); CGContextFillRect(ctx, CGRectMake(48, 259, 400, 1.5));
+    CGFloat values[] = { 1.2, 1.5, 1.9, 1.7, 2.4 };
+    [CGXHex(0xdddddd) setFill]; for (int i = 1; i <= 4; i++) CGContextFillRect(ctx, CGRectMake(50, 259 - i * 50, 398, 1));
+    [CGXHex(0x1f77b4) setFill]; for (int i = 0; i < 5; i++) { CGFloat h = values[i] * 90; CGContextFillRect(ctx, CGRectMake(70 + i * 76, 259 - h, 48, h)); }
+    picture = [UIGraphicsGetImageFromCurrentImageContext() retain];
+    UIGraphicsEndImageContext();
+    return picture;
+}
 static UIImage *CGXGallerySunset(void) {
     static UIImage *picture;
     if (picture) return picture;
@@ -240,6 +256,12 @@ static UIImage *CGXGallerySunset(void) {
         ch.code = CGXKitL(@"import matplotlib.pyplot as plt\nplt.bar([\"Jan\",\"Feb\",\"Mar\"], [1.2, 1.5, 1.9])\nplt.title(\"Revenue, M RUB\")");
         ch.codeCopyEnabled = YES;
         [self addPart:ch caption:CGXKitL(@"Chart") text:CGXKitL(@"Sales are growing for the third month in a row:")];
+        // Static fallback: a chart that is only a picture keeps its whole shape and its title.
+        CGXImagePartView *still = [[[CGXImagePartView alloc] init] autorelease];
+        still.fitsImage = YES; still.image = CGXGalleryStaticChart(); still.caption = CGXKitL(@"Revenue, M RUB");
+        still.previewState = CGXImagePreviewShown; still.viewerAvailable = CGXGalleryHas(CGXGalleryCapImageTools);
+        [still.artButton addTarget:self action:@selector(openStaticChart:) forControlEvents:UIControlEventTouchUpInside];
+        [self addPart:still caption:CGXKitL(@"Static chart: the whole picture, its title under it") text:nil];
     } else [self addPart:[self placeholder:@"chart" tile:CGXTileTeal title:CGXKitL(@"Chart")] caption:[NSString stringWithFormat:CGXKitL(@"%@ → placeholder"), CGXKitL(@"Chart")] text:nil];
 
     // research; “Save PDF” comes with PDF export
@@ -333,6 +355,7 @@ static UIImage *CGXGallerySunset(void) {
 - (void)saved { CGXGalleryHUD(self.view, CGXKitL(@"Saved to Photos")); }
 - (void)previewTapped:(UIButton *)b { if (b != _offer.artButton || _offer.previewState != CGXImagePreviewOffer) { CGXGalleryHUD(self.view, CGXKitL(@"The app would retry the download")); return; } _offer.previewState = CGXImagePreviewLoading; [self performSelector:@selector(previewLoaded) withObject:nil afterDelay:1.5]; }
 - (void)openShownImage:(UIButton *)sender { (void)sender; [self presentViewController:[CGXImageViewerController navigationControllerWithImage:[CGXTheme appIconImage:57] caption:CGXKitL(@"Image") delegate:nil] animated:YES completion:nil]; }
+- (void)openStaticChart:(UIButton *)sender { (void)sender; [self presentViewController:[CGXImageViewerController navigationControllerWithImage:CGXGalleryStaticChart() caption:CGXKitL(@"Revenue, M RUB") delegate:nil] animated:YES completion:nil]; }
 - (void)previewLoaded { _offer.image = CGXGallerySunset(); _offer.previewState = CGXImagePreviewShown; }
 // Footer buttons are removed on the next run-loop turn, never inside their own action.
 - (void)settle:(CGXTaskPartView *)t { t.footerButtons = nil; [self relayout]; }

@@ -3166,5 +3166,9 @@
 	<string>Source added.</string>
 	<key>Upload a file in a chat first. You can add it here once it is ready.</key>
 	<string>Upload a file in a chat first. You can add it here once it is ready.</string>
+	<key>The chart's picture could not be read.</key>
+	<string>The chart's picture could not be read.</string>
+	<key>The chart's picture stays in the account; it is not downloaded here.</key>
+	<string>The chart's picture stays in the account; it is not downloaded here.</string>
 </dict>
 </plist>
