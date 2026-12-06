@@ -1,20 +1,20 @@
 #import <Foundation/Foundation.h>
 
-extern NSString * const ORLHTTPErrorDomain;
+extern NSString * const CGXWebHTTPErrorDomain;
 
-typedef NS_ENUM(NSInteger, ORLHTTPErrorCode) {
-    ORLHTTPInvalidRequest = 1,
-    ORLHTTPCancelled = 2,
-    ORLHTTPTimeout = 3,
-    ORLHTTPDNSFailure = 4,
-    ORLHTTPConnectFailure = 5,
-    ORLHTTPTLSFailure = 6,
-    ORLHTTPCertificateFailure = 7,
-    ORLHTTPInvalidResponse = 8,
-    ORLHTTPSizeLimit = 9,
-    ORLHTTPBodyStreamFailure = 10,
-    ORLHTTPIOFailure = 11,
-    ORLHTTPUnsupportedEncoding = 12
+typedef NS_ENUM(NSInteger, CGXWebHTTPErrorCode) {
+    CGXWebHTTPInvalidRequest = 1,
+    CGXWebHTTPCancelled = 2,
+    CGXWebHTTPTimeout = 3,
+    CGXWebHTTPDNSFailure = 4,
+    CGXWebHTTPConnectFailure = 5,
+    CGXWebHTTPTLSFailure = 6,
+    CGXWebHTTPCertificateFailure = 7,
+    CGXWebHTTPInvalidResponse = 8,
+    CGXWebHTTPSizeLimit = 9,
+    CGXWebHTTPBodyStreamFailure = 10,
+    CGXWebHTTPIOFailure = 11,
+    CGXWebHTTPUnsupportedEncoding = 12
 };
 
 /*
@@ -41,14 +41,14 @@ typedef NS_ENUM(NSInteger, ORLHTTPErrorCode) {
  * headers and chunk metadata each have a 64 KiB cumulative bound.
  * Errors contain only stable generic codes, never a URL/query/header/body.
  */
-NSDictionary *ORLHTTPPerform(NSURLRequest *request,
+NSDictionary *CGXWebHTTPPerform(NSURLRequest *request,
                              NSString *CAFile,
                              NSSet *allowedHosts,
                              BOOL (^cancelled)(void),
                              NSError **error);
 
-#if defined(ORL_HTTP_TESTING)
+#if defined(CGX_WEB_HTTP_TESTING)
 /* Offline fixture interfaces. Not exported by a normal app build. */
-NSDictionary *ORLHTTPParseForTesting(NSArray *fragments, NSString *method, NSError **error);
-NSData *ORLHTTPRequestForTesting(NSURLRequest *request, NSError **error);
+NSDictionary *CGXWebHTTPParseForTesting(NSArray *fragments, NSString *method, NSError **error);
+NSData *CGXWebHTTPRequestForTesting(NSURLRequest *request, NSError **error);
 #endif

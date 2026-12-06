@@ -64,7 +64,7 @@ def main():
     expected = {operation for feature in feature_contract['selected'] for operation in feature['operations']}
     compile_flags = (
         '-fno-objc-arc', '-fblocks', '-Wall', '-Wextra', '-Werror', '-Wno-deprecated-declarations',
-        '-Iios/auth', '-Iios', '-Iios/api', '-Iprototype-login',
+        '-Iios/auth', '-Iios', '-Iios/api',
         *transport['includeFlags'],
     )
     framework_flags = [flag for framework in FRAMEWORKS for flag in ('-framework', framework)]

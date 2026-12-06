@@ -11,17 +11,9 @@ include $(THEOS)/makefiles/common.mk
 CGXKIT_DIR := ../../ui
 include $(THEOS_PROJECT_DIR)/$(CGXKIT_DIR)/CGXKit.mk
 APPLICATION_NAME := ChatGPTX
-ChatGPTX_FILES := main.m ../../chat/CGXChatCoordinator.m ../../chat/CGXChatEngine.m ../../chat/CGXChatRootController.m ../../chat/CGXChatConversationController.m ../../chat/CGXChatSessionController.m ../../chat/CGXChatUIState.m ../../chat/CGXChatScreens.m ../../chat/CGXChatWelcomeController.m ../../chat/CGXChatNativeProvider.m ../../chat/CGXChatPreparation.m ../../chat/CGXChatWebPreparation.m ../../chat/CGXChatNativeHTTP.m ../../chat/CGXChatNativePolicy.m ../../chat/CGXChatRecoveryStore.m ../../api/CGXAPICore.m ../../api/CGXAPISchema.m ../../api/CGXAPIOperations.m ../../api/CGXAPILocalProvider.m ../../api/CGXAPISessionProvider.m ../../api/CGXAPIHTTP.m ../../api/CGXAPIWire.m ../../api/CGXAPIWebAdapter.m ../../CGXContent.m ../../auth/CGXWebSession.m ../../auth/CGXWebStore.m ../../auth/CGXWebCookies.m ../../auth/CGXWebTransport.m ../../../prototype-login/ORLHTTP.m
-ifeq ($(CGX_ENGINE_APP),1)
-ChatGPTX_FILES += ../../yozora/CGXManualWebLoginController.m ../../yozora/CGXEngineTrace.m
-else
+ChatGPTX_FILES := main.m ../../chat/CGXChatCoordinator.m ../../chat/CGXChatEngine.m ../../chat/CGXChatRootController.m ../../chat/CGXChatConversationController.m ../../chat/CGXChatSessionController.m ../../chat/CGXChatUIState.m ../../chat/CGXChatScreens.m ../../chat/CGXChatWelcomeController.m ../../chat/CGXChatNativeProvider.m ../../chat/CGXChatPreparation.m ../../chat/CGXChatWebPreparation.m ../../chat/CGXChatNativeHTTP.m ../../chat/CGXChatNativePolicy.m ../../chat/CGXChatRecoveryStore.m ../../api/CGXAPICore.m ../../api/CGXAPISchema.m ../../api/CGXAPIOperations.m ../../api/CGXAPILocalProvider.m ../../api/CGXAPISessionProvider.m ../../api/CGXAPIHTTP.m ../../api/CGXAPIWire.m ../../api/CGXAPIWebAdapter.m ../../CGXContent.m ../../auth/CGXWebSession.m ../../auth/CGXWebStore.m ../../auth/CGXWebCookies.m ../../auth/CGXWebTransport.m ../../auth/CGXWebHTTP.m
 ChatGPTX_FILES += ../../auth/CGXWebLoginController.m
-endif
-ifeq ($(CGX_USE_YOZORA),1)
-ChatGPTX_FILES += ../../yozora/CGXYozoraRuntime.m ../../yozora/CGXYozoraPreparation.m ../../yozora/vendor/YZSceneView.m
-else
 ChatGPTX_FILES += $(wildcard ../../webport/*.m) $(wildcard ../../webport/*.c)
-endif
 ChatGPTX_FILES += ../../chat/CGXChatFavicons.m ../../chat/CGXInstalledState.m ../../chat/CGXChatPreparationFactory.m $(wildcard ../../chat/stock/*.m)
 ChatGPTX_FILES += $(wildcard ../../ui/generation/*.m) $(wildcard ../../ui/messages/*.m) $(wildcard ../../ui/dictation/*.m) $(wildcard ../../api/dictation/*.m) ../../CGXAudio.m
 ChatGPTX_FILES += $(foreach module,common conversation-catalog account models translation settings personalization,$(wildcard ../../ui/$(module)/*.m)) $(wildcard ../../api/session/*.m) $(wildcard ../../api/attachments/*.m) $(wildcard ../../api/generation/*.m) $(wildcard ../../api/models/*.m) ../../CGXFiles.m
@@ -43,7 +35,7 @@ ChatGPTX_LIBRARIES := z
 ChatGPTX_USE_MODULES := 0
 ChatGPTX_FILES += $(CGXKIT_FILES)
 ChatGPTX_RESOURCE_DIRS := Resources $(CGXKIT_RESOURCE_DIRS)
-ChatGPTX_CFLAGS := -fno-objc-arc -fblocks $(CGXKIT_CFLAGS) -I$(THEOS_PROJECT_DIR)/../../chat -I$(THEOS_PROJECT_DIR)/../../api -I$(THEOS_PROJECT_DIR)/../../auth -I$(THEOS_PROJECT_DIR)/../../../prototype-login -I$(CGX_API_MBED_SOURCE)/include -DMBEDTLS_USER_CONFIG_FILE=\"$(THEOS_PROJECT_DIR)/../../../support/native-api/transport/mbed-user-threaded.h\"
+ChatGPTX_CFLAGS := -fno-objc-arc -fblocks $(CGXKIT_CFLAGS) -I$(THEOS_PROJECT_DIR)/../../chat -I$(THEOS_PROJECT_DIR)/../../api -I$(THEOS_PROJECT_DIR)/../../auth -I$(CGX_API_MBED_SOURCE)/include -DMBEDTLS_USER_CONFIG_FILE=\"$(THEOS_PROJECT_DIR)/../../../support/native-api/transport/mbed-user-threaded.h\"
 ifeq ($(CGX_LEGACY_REALTIME_ABI),1)
 ChatGPTX_CFLAGS += -include $(THEOS_PROJECT_DIR)/../../voice/CGXLegacyRealtimeABI.h
 endif
@@ -67,19 +59,6 @@ endif
 ifeq ($(CGX_PERF_PROBE),1)
 ChatGPTX_FILES += ../../chat/CGXChatPerfProbe.m
 ChatGPTX_CFLAGS += -DCGX_PERF_PROBE
-endif
-ifeq ($(CGX_ENGINE_APP),1)
-ChatGPTX_CFLAGS += -DCGX_ENGINE_APP
-ChatGPTX_LDFLAGS += -Wl,-dead_strip
-endif
-ifeq ($(CGX_ENGINE_COMPARISON),1)
-ChatGPTX_FILES += ../../yozora/CGXEngineComparison.m ../../yozora/CGXEngineTrace.m
-ChatGPTX_CFLAGS += -DCGX_ENGINE_COMPARISON
-ChatGPTX_LDFLAGS += -Wl,-dead_strip
-endif
-ifeq ($(CGX_USE_YOZORA),1)
-ChatGPTX_CFLAGS += -DCGX_USE_YOZORA -I$(CGX_YOZORA_INCLUDE)/core -I$(CGX_YOZORA_INCLUDE)/core/core
-ChatGPTX_LDFLAGS += @$(CGX_YOZORA_LINK)
 endif
 include $(THEOS_MAKE_PATH)/application.mk
 

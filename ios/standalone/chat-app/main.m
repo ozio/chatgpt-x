@@ -11,9 +11,6 @@
 #ifdef CGX_PERF_PROBE
 #import "../../chat/CGXChatPerfProbe.h"
 #endif
-#ifdef CGX_ENGINE_COMPARISON
-#import "../../yozora/CGXEngineComparison.h"
-#endif
 #ifdef CGX_CHAT_ACCEPTANCE
 void CGXChatAcceptanceStart(UIWindow*,CGXChatCoordinator*);
 #endif
@@ -32,9 +29,6 @@ void CGXChatAcceptanceStart(UIWindow*,CGXChatCoordinator*);
 #endif
  return YES;}
 - (void)startCoordinator{[_coordinator start];
-#ifdef CGX_ENGINE_COMPARISON
- CGXEngineComparisonAppReady(_window);
-#endif
 #ifdef CGX_PERF_PROBE
  CGXPerfProbeStart(_coordinator);
 #endif
@@ -46,21 +40,13 @@ void CGXChatAcceptanceStart(UIWindow*,CGXChatCoordinator*);
 #ifdef CGX_PERF_PROBE
  if(CGXPerfProbeHandleURL(url))return YES;
 #endif
-#ifdef CGX_ENGINE_COMPARISON
- if(CGXEngineComparisonURL(url))return YES;
-#endif
-#ifdef CGX_ENGINE_APP
- NSString *scheme = [NSBundle.mainBundle.bundleIdentifier hasSuffix:@".yozora"] ? @"cgx-app-yozora" : @"cgx-app-webport";
- return [url.absoluteString isEqual:[scheme stringByAppendingString:@"://open"]];
-#else
  if(url.isFileURL)return CGXInboxContainsDeliveredFile(url,NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES)[0]);
  /* chatgpt:/openai:/com.openai.chat:/codex: links: routes.resolve after the session is ready; the draft stays, nothing is sent. */
  if(CGXIsChatRoute(url))return url.absoluteString.length<=4096&&!url.user&&!url.password&&!url.port&&[_coordinator openRouteURL:url];if(![url.scheme isEqual:@"chatgptx-auth"]||url.query||url.fragment||url.user||url.password||url.port)return NO;if([url.host isEqual:@"open"])return !url.path.length;if([url.host isEqual:@"conversation"]&&[url.path hasPrefix:@"/"])return[_coordinator openConversationIdentifier:[url.path substringFromIndex:1]];return NO;
-#endif
 }
 - (void)applicationWillResignActive:(UIApplication*)app{(void)app;[_coordinator deactivate];if(!_privacy){_privacy=[[UIView alloc]initWithFrame:_window.bounds];_privacy.backgroundColor=[CGXTheme contentBackgroundColor];[_window addSubview:_privacy];}}
 - (void)applicationDidBecomeActive:(UIApplication*)app{(void)app;[_privacy removeFromSuperview];[_privacy release];_privacy=nil;[_coordinator activate];}
 - (void)remoteControlReceivedWithEvent:(UIEvent*)event{if(event.type==UIEventTypeRemoteControl)[NSNotificationCenter.defaultCenter postNotificationName:CGXMediaRemoteControlNotification object:nil userInfo:@{@"subtype":@(event.subtype)}];} // read aloud: the playback device acts
 - (void)dealloc{[_coordinator deactivate];[_coordinator release];[_privacy release];[_window release];[super dealloc];}
 @end
-int main(int argc,char**argv){NSAutoreleasePool*p=[NSAutoreleasePool new];CGXWebPortBootstrap([[NSBundle.mainBundle objectForInfoDictionaryKey:@"CGXWebPortProbeRequireBundled"]boolValue]);int result=UIApplicationMain(argc,argv,nil,NSStringFromClass(ChatGPTXApp.class));[p drain];return result;}
+int main(int argc,char**argv){NSAutoreleasePool*p=[NSAutoreleasePool new];CGXWebPortBootstrap(NO);int result=UIApplicationMain(argc,argv,nil,NSStringFromClass(ChatGPTXApp.class));[p drain];return result;}

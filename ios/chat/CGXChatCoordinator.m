@@ -27,9 +27,6 @@
 #import "../api/conversation-content-actions/CGXConversationContent.h"
 #import "../api/account-subscription/CGXAccountSubscription.h"
 #import "CGXChatPreparationFactory.h"
-#ifdef CGX_ENGINE_COMPARISON
-#import "../yozora/CGXEngineComparison.h"
-#endif
 #import "CGXChatCoordinator.h"
 #import "CGXChatNativeProvider.h"
 #import "../api/CGXAPIWebAdapter.h"
@@ -368,13 +365,7 @@ static CGXAssetDataReader PreviewReaderWithFallback(CGXAssetDataReader first, CG
 - (NSDictionary*)chatRecoveryForConversation:(NSString*)identifier{return _session.authenticated&&!_session.busy?[_web recoverySnapshotForConversation:identifier]:nil;}
 - (void)chatSignIn{[self chatSignInWithProvider:@"google"];}
 - (void)chatSignInWithProvider:(NSString*)provider{
-#ifdef CGX_ENGINE_COMPARISON
- (void)provider;CGXEngineComparisonPreviewLogin();
-#elif defined(CGX_ENGINE_APP)
- [self presentProvider:provider generation:0 completion:nil];
-#else
  if(_login)return;if(![@[@"google",@"email"]containsObject:provider]||![CGXAuthEngine()[@"webPortAvailable"]boolValue]){[_root showSessionError:CGXAPIError(@"capability_unavailable",@"none")];return;}[_core perform:@"auth.begin"parameters:@{@"provider":provider}event:nil completion:^(NSDictionary*r,NSError*e){[_interactionId release];_interactionId=[r[@"interactionId"]copy];if(e)[_root showSessionError:e];[self requestSync];}];
-#endif
 }
 - (id<CGXAPITask>)presentProvider:(NSString*)provider generation:(NSUInteger)generation completion:(void(^)(NSString*))completion{
  if(![@[@"google",@"email"]containsObject:provider]||_login||_root.presentedViewController)return nil;

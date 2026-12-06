@@ -1,5 +1,0 @@
-"Local HTTPS and JavaScript" = "Локальный HTTPS и JavaScript";
-"Running fixture…" = "Проверка выполняется…";
-"Could not write result." = "Не удалось сохранить результат.";
-"Failed (%@)" = "Ошибка (%@)";
-"Passed. HTTPS and JavaScript worked. Reuse, cancellation and reopening verified." = "HTTPS и JavaScript работают. Повторное использование, отмена и открытие проверены.";

@@ -1,6 +1,6 @@
 #import "CGXWebTransport.h"
 #import "CGXWebCookies.h"
-#import "ORLHTTP.h"
+#import "CGXWebHTTP.h"
 #import <dispatch/dispatch.h>
 #include <mach/mach_time.h>
 #include <mbedtls/platform_time.h>
@@ -32,7 +32,7 @@ static NSString *Issue(NSInteger status){return status==401?@"invalid_session":s
     r.HTTPMethod=@"GET";[r setValue:@"application/json"forHTTPHeaderField:@"Accept"];[r setValue:@"LegacyClient/0.2 (iOS 6)"forHTTPHeaderField:@"User-Agent"];return r;
 }
 - (NSDictionary *)send:(NSURLRequest *)request task:(CGXWebNetworkTask *)task {
-    return ORLHTTPPerform(request,_roots,[NSSet setWithObject:@"chatgpt.com"],^BOOL{return task.cancelled;},NULL);
+    return CGXWebHTTPPerform(request,_roots,[NSSet setWithObject:@"chatgpt.com"],^BOOL{return task.cancelled;},NULL);
 }
 - (NSDictionary *)body:(NSDictionary *)response {
     if(![response[@"certificateVerified"]isEqual:@YES])return nil;

@@ -4,7 +4,7 @@
 //
 // Standalone harness (from projects/chatgpt-ios6; T = .artifacts/deps/mbedtls/build.json):
 //   $T.clang $T.hostFlags -fno-objc-arc -fblocks -Wall -Wextra -Werror -Wno-deprecated-declarations
-//     -Wno-unused-parameter $T.includeFlags -Iios/auth -Iios -Iios/ui -Iios/api -Iprototype-login
+//     -Wno-unused-parameter $T.includeFlags -Iios/auth -Iios -Iios/ui -Iios/api
 //     [-fsanitize=address,undefined -fno-omit-frame-pointer -g -O1]
 //     <the `api` + `models` lists of tests/chat-ui7/verify.py> tests/chat-ui7/share-preparation.m
 //     $T.hostArchive.path -framework Foundation -framework CoreFoundation -framework CFNetwork

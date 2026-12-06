@@ -1,6 +1,8 @@
 # Stock UIWebView compatibility resources
 
-Research only. Production keeps CGXChatWebPreparation and the existing web
+Build inputs for the stock UIWebView preparation (`ios/chat/stock/`):
+`scripts/build-stock-preparation.mjs` turns them into the app's
+`StockPreparation` resources. Production keeps the existing web
 session/history/native transport. No account, service, collector, proof search
 or challenge VM is used by this layer's fixtures.
 
@@ -12,7 +14,7 @@ Then run independent host checks under OS deny-network:
 
     /usr/bin/sandbox-exec -p '(version 1)(allow default)(deny network*)' node support/stock-compat/verify.mjs --output .artifacts/stock-compat-20261111/host-new
 
-The existing prototype-login/tools lock pins core-js3.51.0; vendor-lock.json
+The tools lock (`tools/package-lock.json`) pins core-js3.51.0; vendor-lock.json
 additionally pins the selected transitive module bytes and complete MIT notice.
 Only the selected modules are bundled; no npm postinstall is run. The generated
 resource and original license notices go into the separate research IPA.
