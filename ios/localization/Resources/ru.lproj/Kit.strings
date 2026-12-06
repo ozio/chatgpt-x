@@ -2812,8 +2812,8 @@ plt.title("Выручка, млн ₽")</string>
 	<string>Казань с реки и с кремлёвских стен:</string>
 	<key>Kazan from the river and from the Kremlin walls.</key>
 	<string>Казань с реки и с кремлёвских стен.</string>
-	<key>Pictures in an answer come from its image search results: a rounded frame shows the thumbnail and opens the picture when touched. A picture that cannot be loaded leaves its frame with a mark.</key>
-	<string>Картинки в ответе берутся из результатов поиска изображений: в скруглённой рамке видна миниатюра, касание открывает картинку. Если картинку загрузить не удалось, в рамке остаётся значок.</string>
+	<key>Pictures in an answer come from its image search results: each is a photo print, the thumbnail in a white border, and opens the picture when touched. A picture that cannot be loaded leaves its frame with a mark.</key>
+	<string>Картинки в ответе берутся из результатов поиска изображений: каждая — фотокарточка, миниатюра в белой рамке, касание открывает картинку. Если картинку загрузить не удалось, в рамке остаётся значок.</string>
 	<key>Tasks, nested quotes, aligned columns</key>
 	<string>Задачи, вложенные цитаты, выравнивание столбцов</string>
 	<key>Book the hotel</key>

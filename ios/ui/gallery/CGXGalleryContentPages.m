@@ -710,7 +710,7 @@ static NSDictionary *CGXGalleryPicturesVisual(void) {
     pics.visual = CGXGalleryPicturesVisual();
     pics.state = CGXAnswerDone; pics.delegate = self;
     [self addView:pics];
-    [self addNote:CGXKitL(@"Pictures in an answer come from its image search results: a rounded frame shows the thumbnail and opens the picture when touched. A picture that cannot be loaded leaves its frame with a mark.")];
+    [self addNote:CGXKitL(@"Pictures in an answer come from its image search results: each is a photo print, the thumbnail in a white border, and opens the picture when touched. A picture that cannot be loaded leaves its frame with a mark.")];
     [self addCaption:CGXKitL(@"Bar chart")];
     CGXChartView *bars = [[[CGXChartView alloc] initWithFrame:CGRectZero] autorelease];
     bars.chart = @{@"chartType": @"bar", @"xKey": @"d", @"series": @[@{@"dataKey": @"v", @"label": CGXKitL(@"Visitors a day")}],

@@ -906,6 +906,24 @@ space that carries a given attribute and is kerned to the icon's width. A UILabe
 calls it from `-drawTextInRect:`; the text is laid out again with Core Text to find each place.
 Visual answers use it for the site icon at the start of a Cite pill.
 
+### Source tokens and photo prints
+
+Source pills and answer pictures follow iOS 6 rather than today's flat shapes.
+
+- **Source token.** A source pill is an address token, like a recipient in Mail's To field:
+  a light glossy capsule (white shine inside a darker jade rim) with the site's icon and name
+  in regular text 4 pt smaller than the answer's. `CGXSourceTokenStyle(body, font)` gives a
+  run its attributes; `CGXDrawSourceTokens` (`CGXMarkdownView.h`), called by the label before
+  it draws its text, draws the capsule line by line and paints the token's text raised to the
+  middle of the line (iOS 6 cannot move text off the baseline, so the label leaves it
+  unpainted). The capsule stays inside the label, the word before it keeps 3 pt more room and
+  the text 3 pt inside each round end. Text the streaming fade still hides keeps its token
+  hidden too. Markdown pills and visual answers' `Cite` use it.
+- **Photo print.** `CGXDrawPhotoPrint(bounds)` draws a picture as a print on a desk: square
+  corners, a white border (3 pt; 2 or 1 pt on small frames), a soft shadow below, all inside
+  the frame; it returns the rectangle left for the picture. Pictures in Markdown answers use
+  it, and visual answers' search pictures whose answer gives them no radius of their own.
+
 ### Picture actions
 
 A long press on a picture in an answer (Markdown, search pictures, visual answers) calls
@@ -1258,7 +1276,7 @@ then the legacy `componentData`. Set `genui` (the whole `appData.opGenui`) rathe
 loaded (the picture fields of resolved results, their `safe_urls`, and
 `modelDataBindingSafeUrls` for bindings that exist); an AsyncImage `src` must also appear in
 `modelDataBindings`. The pictures are drawn into the frame's own layer, so rounded corners
-cost no offscreen pass while scrolling.
+and photo prints cost no offscreen pass while scrolling.
 
 Loading belongs to the app: `+[CGXVisualAnswerView setImageLoader:]` takes a block
 `(url, maxPixels, done)`; without one, pictures show the mark. The chat app installs
@@ -1283,8 +1301,9 @@ Headings and table header cells carry the header trait; each body cell reads its
   below 62 %; a display formula is centred and scrolls sideways when wider than the answer.
   A formula iosMath cannot take, or one still arriving, reads as text (`CGXMathReadableText`),
   and VoiceOver always reads that text. Copy gives the TeX source.
-- **Source pills.** `[ host +N ](cgxcite:N)` is a pill; `pillIcons` (one UIImage or NSNull per
-  pill) leads each with its site's icon, 13 pt with rounded corners. New icons only redraw.
+- **Source pills.** `[ host +N ](cgxcite:N)` is a source token (see Source tokens and photo
+  prints); `pillIcons` (one UIImage or NSNull per pill) leads each with its site's icon, 13 pt
+  with rounded corners. New icons only redraw.
   The app gives the favicon of the group's first source, or the lettered tile of
   `+[CGXSourceRowView tileForSource:]`.
 - **Pictures in place.** `![](cgx-picture:N)` places `pictures[N]` (grid, single, bento or

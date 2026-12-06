@@ -42,6 +42,26 @@ NSString *CGXMathReadableText(NSString *tex);
 extern "C"
 #endif
 void CGXDrawInlineIcons(NSAttributedString *text, CGRect rect, CGFloat width, NSString *attribute, CGFloat side, CGFloat inset, UIImage *(^icon)(id value));
+// Source pills are drawn as address tokens: a light glossy capsule with a darker rim behind
+// each run of text that has CGXSourceTokenAttribute, line by line, kept inside `height`
+// (the label's own). Call before drawing the text; the text keeps a few points of room at
+// both ends (kern) for the capsule's round ends.
+extern NSString *const CGXSourceTokenAttribute;
+// The attributes of a token's text: `font` for it, `body` the text's around it.
+#ifdef __cplusplus
+extern "C"
+#endif
+NSDictionary *CGXSourceTokenStyle(UIFont *body, UIFont *font);
+#ifdef __cplusplus
+extern "C"
+#endif
+void CGXDrawSourceTokens(NSAttributedString *text, CGRect rect, CGFloat width, CGFloat height);
+// A picture as a photo print on the desk: square corners, a white border and a soft shadow,
+// all inside `bounds`. Returns the rectangle left for the picture itself.
+#ifdef __cplusplus
+extern "C"
+#endif
+CGRect CGXDrawPhotoPrint(CGRect bounds);
 
 @interface CGXMarkdownView : UIView
 @property (nonatomic, copy) NSString *markdown;

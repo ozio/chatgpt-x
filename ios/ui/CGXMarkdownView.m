@@ -17,6 +17,22 @@ static NSString *const CGXMDFormulaAttribute = @"CGXMDFormula";
 // The room kept at the start of a source pill for its site's icon: the pill's index (cgxcite:N).
 static NSString *const CGXMDPillIconAttribute = @"CGXMDPillIcon";
 static const CGFloat CGXMDPillIconSide = 13, CGXMDPillIconInset = 3;
+NSString *const CGXSourceTokenAttribute = @"CGXSourceToken";
+// The label leaves a token's text unpainted (this colour, never UIColor's own clearColor,
+// which the ink fade uses to hide text still arriving) and CGXDrawSourceTokens paints it,
+// raised to the middle of the line: iOS 6 cannot move text off the line's baseline.
+UIColor *CGXSourceTokenHiddenInk(void) { static UIColor *c; if (!c) c = [[UIColor alloc] initWithRed:0 green:0 blue:0 alpha:0]; return c; }
+NSDictionary *CGXSourceTokenStyle(UIFont *body, UIFont *font) {
+    return @{NSFontAttributeName: font, NSForegroundColorAttributeName: CGXSourceTokenHiddenInk(),
+             CGXSourceTokenAttribute: @{@"ink": CGXHex([CGXTheme isDark] ? 0xdde9e2 : 0x1f3329), @"body": body ?: font}};
+}
+// How far a token's text is raised: the middle of its capitals to that of the line's text.
+static CGFloat CGXSourceTokenLift(NSAttributedString *s, NSUInteger k) {
+    NSDictionary *t = [s attribute:CGXSourceTokenAttribute atIndex:k effectiveRange:NULL];
+    UIFont *font = [s attribute:NSFontAttributeName atIndex:k effectiveRange:NULL], *body = [t objectForKey:@"body"];
+    if (![t isKindOfClass:[NSDictionary class]] || !font || !body) return 0;
+    return MAX(0, round(body.capHeight - font.capHeight) / 2);
+}
 // A suggested follow-up in the text (cgxfollowup:N): link colour and a dotted underline
 // that CGXMDTextLabel draws, so it does not read as a web address.
 static NSString *const CGXMDFollowUpAttribute = @"CGXMDFollowUp";
@@ -134,10 +150,8 @@ typedef struct { BOOL bold, italic, strike, underline; NSURL *link; BOOL pill; }
         UIFont *mono = [UIFont fontWithName:@"Menlo-Regular" size:size - 3]; if (!mono) mono = [UIFont fontWithName:@"Courier" size:size - 2];
         if (mono) [a setObject:mono forKey:NSFontAttributeName];
         [a setObject:CGXHex(dark ? 0x26352e : 0xedf2ef) forKey:NSBackgroundColorAttributeName];
-    } else if (st.pill) {
-        [a setObject:[UIFont boldSystemFontOfSize:MAX(10, size - 4)] forKey:NSFontAttributeName];
-        [a setObject:[CGXTheme answerSecondaryColor] forKey:NSForegroundColorAttributeName];
-        [a setObject:CGXHex(dark ? 0x2c3d35 : 0xe4ece8) forKey:NSBackgroundColorAttributeName];
+    } else if (st.pill) { // an address token (CGXDrawSourceTokens)
+        [a addEntriesFromDictionary:CGXSourceTokenStyle(font, [UIFont systemFontOfSize:MAX(10, size - 4)])];
     } else if (bold || st.italic) {
         [a setObject:(bold && !st.italic ? [UIFont boldSystemFontOfSize:size] : st.italic && !bold ? [UIFont italicSystemFontOfSize:size] : CGXMDFont(size, YES, YES)) forKey:NSFontAttributeName];
     }
@@ -199,6 +213,8 @@ typedef struct { BOOL bold, italic, strike, underline; NSURL *link; BOOL pill; }
             CGXMDStyle l = st;
             l.link = CGXMDSafeURL(n->url, NO);
             l.pill = [l.link.scheme isEqualToString:@"cgxcite"];
+            if (l.pill && [out.string hasSuffix:@" "]) // the shape keeps clear of the word before it
+                [out addAttribute:NSKernAttributeName value:@3 range:NSMakeRange(out.length - 1, 1)];
             if (l.pill && pillIcons) { // room for the site's icon, drawn by CGXMDTextLabel
                 NSMutableDictionary *a = [[[self attributes:l code:NO] mutableCopy] autorelease];
                 CGFloat space = [@"\u00a0" sizeWithFont:[a objectForKey:NSFontAttributeName]].width;
@@ -212,7 +228,12 @@ typedef struct { BOOL bold, italic, strike, underline; NSURL *link; BOOL pill; }
                 NSString *host = [l.link.host hasPrefix:@"www."] ? [l.link.host substringFromIndex:4] : l.link.host;
                 l.pill = YES; [self append:[NSString stringWithFormat:@" %@ ", host] style:l code:NO to:out]; return;
             }
+            NSUInteger from = out.length;
             for (CGXMDNode *c in n->children) [self node:c style:l to:out depth:depth + 1];
+            if (l.pill && out.length > from) { // room inside the shape's round ends
+                if (!pillIcons) [out addAttribute:NSKernAttributeName value:@3 range:NSMakeRange(from, 1)];
+                [out addAttribute:NSKernAttributeName value:@3 range:NSMakeRange(out.length - 1, 1)];
+            }
             return;
         }
         case CGXMDNodeEmphasis: st.italic = YES; break;
@@ -328,7 +349,7 @@ void CGXDrawInlineIcons(NSAttributedString *s, CGRect rect, CGFloat w, NSString 
             if (![image isKindOfClass:[UIImage class]]) break;
             UIFont *font = [s attribute:NSFontAttributeName atIndex:k effectiveRange:NULL];
             CGFloat x = origins[i].x + CTLineGetOffsetForStringIndex(line, k, NULL), baseline = top + tall - origins[i].y;
-            CGFloat middle = baseline - (font ? (font.ascender + font.descender) / 2 : 5);
+            CGFloat middle = baseline - CGXSourceTokenLift(s, k) - (font ? (font.ascender + font.descender) / 2 : 5);
             CGRect box = CGRectMake(round(rect.origin.x + x + inset), round(middle - side / 2), side, side);
             CGContextRef ctx = UIGraphicsGetCurrentContext(); CGContextSaveGState(ctx);
             [[UIBezierPath bezierPathWithRoundedRect:box cornerRadius:3] addClip]; [image drawInRect:box];
@@ -337,6 +358,78 @@ void CGXDrawInlineIcons(NSAttributedString *s, CGRect rect, CGFloat w, NSString 
         }
     }
     free(origins); CFRelease(frame);
+}
+
+static void CGXMDFillGradient(CGContextRef ctx, CGRect r, UIColor *top, UIColor *bottom) {
+    CGColorSpaceRef space = CGColorSpaceCreateDeviceRGB();
+    CGGradientRef g = CGGradientCreateWithColors(space, (CFArrayRef)@[(id)top.CGColor, (id)bottom.CGColor], NULL);
+    CGContextDrawLinearGradient(ctx, g, CGPointMake(0, CGRectGetMinY(r)), CGPointMake(0, CGRectGetMaxY(r)), 0);
+    CGGradientRelease(g); CGColorSpaceRelease(space);
+}
+void CGXDrawSourceTokens(NSAttributedString *s, CGRect rect, CGFloat w, CGFloat height) {
+    NSMutableArray *at = [NSMutableArray array];
+    if (s.length) [s enumerateAttribute:CGXSourceTokenAttribute inRange:NSMakeRange(0, s.length) options:0 usingBlock:^(id v, NSRange r, BOOL *stop) { if (v) [at addObject:[NSValue valueWithRange:r]]; }];
+    if (!at.count) return;
+    BOOL dark = [CGXTheme isDark];
+    CGFloat tall = 100000, top = rect.origin.y + MAX(0, floor((rect.size.height - CGXMDTextHeight(s, w)) / 2));
+    CTFrameRef frame = CGXMDCreateFrame(s, w, tall); CFArrayRef lines = CTFrameGetLines(frame); CFIndex n = CFArrayGetCount(lines);
+    CGPoint *origins = n ? malloc(sizeof(CGPoint) * n) : NULL; if (n) CTFrameGetLineOrigins(frame, CFRangeMake(0, 0), origins);
+    CGContextRef ctx = UIGraphicsGetCurrentContext();
+    for (NSValue *v in at) {
+        NSRange fr = v.rangeValue;
+        if ([s attribute:NSForegroundColorAttributeName atIndex:fr.location effectiveRange:NULL] != CGXSourceTokenHiddenInk()) continue; // hidden while it arrives
+        UIFont *font = [s attribute:NSFontAttributeName atIndex:fr.location effectiveRange:NULL] ?: [UIFont systemFontOfSize:13];
+        id style = [s attribute:CGXSourceTokenAttribute atIndex:fr.location effectiveRange:NULL];
+        UIColor *ink = [style isKindOfClass:[NSDictionary class]] ? [style objectForKey:@"ink"] : nil;
+        CGFloat lift = CGXSourceTokenLift(s, fr.location);
+        for (CFIndex i = 0; i < n; i++) {
+            CTLineRef line = CFArrayGetValueAtIndex(lines, i); CFRange lr = CTLineGetStringRange(line);
+            NSUInteger a = MAX(fr.location, (NSUInteger)lr.location), b = MIN(NSMaxRange(fr), (NSUInteger)(lr.location + lr.length));
+            while (b > a && [s.string characterAtIndex:b - 1] == '\n') b--;
+            if (b <= a) continue;
+            CGFloat x1 = origins[i].x + CTLineGetOffsetForStringIndex(line, a, NULL), x2 = origins[i].x + CTLineGetOffsetForStringIndex(line, b, NULL);
+            if (b == (NSUInteger)(lr.location + lr.length) && [s.string characterAtIndex:b - 1] == 0xa0) { // Core Text drops the space that ends a line: keep the room
+                UIFont *f = [s attribute:NSFontAttributeName atIndex:b - 1 effectiveRange:NULL] ?: font;
+                x2 = MIN(w, origins[i].x + CTLineGetOffsetForStringIndex(line, b - 1, NULL) + [@"\u00a0" sizeWithFont:f].width + [[s attribute:NSKernAttributeName atIndex:b - 1 effectiveRange:NULL] floatValue]);
+            }
+            CGFloat tx = x1;
+            if (a == fr.location) x1 -= 2; // a little into the space before: the icon keeps clear of the round end
+            CGFloat baseline = top + tall - origins[i].y - lift, middle = baseline - font.capHeight / 2;
+            CGFloat h = round(font.lineHeight + 3);
+            CGFloat y = round(middle - h / 2), fit = MAX(0, MIN(y, floor(height - h))); // the label draws only inside itself: keep the whole rim on it
+            baseline += fit - y; y = fit;
+            CGRect r = CGRectMake(round(rect.origin.x + x1), y, round(x2 - x1), h);
+            UIBezierPath *path = [UIBezierPath bezierPathWithRoundedRect:r cornerRadius:h / 2];
+            CGContextSaveGState(ctx); [path addClip];
+            CGXMDFillGradient(ctx, r, CGXHex(dark ? 0x3d5047 : 0xf5faf7), CGXHex(dark ? 0x2b3a33 : 0xd8e6de));
+            [[UIColor colorWithWhite:1 alpha:dark ? .08f : .9f] setStroke]; // the shine inside the rim
+            UIBezierPath *shine = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(r, 1.5f, 1.5f) cornerRadius:h / 2 - 1.5f]; shine.lineWidth = 1; [shine stroke];
+            CGContextRestoreGState(ctx);
+            [CGXHex(dark ? 0x5d766a : 0x9dbbab) setStroke];
+            UIBezierPath *rim = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(r, .5f, .5f) cornerRadius:h / 2 - .5f]; rim.lineWidth = 1; [rim stroke];
+            if (ink) { // the text, on its own raised baseline
+                NSMutableAttributedString *t = [[[s attributedSubstringFromRange:NSMakeRange(a, b - a)] mutableCopy] autorelease];
+                NSRange all = NSMakeRange(0, t.length);
+                [t removeAttribute:NSParagraphStyleAttributeName range:all]; [t removeAttribute:NSUnderlineStyleAttributeName range:all];
+                [t addAttribute:NSForegroundColorAttributeName value:ink range:all];
+                [t drawAtPoint:CGPointMake(rect.origin.x + tx, baseline - font.ascender)];
+            }
+        }
+    }
+    free(origins); CFRelease(frame);
+}
+CGRect CGXDrawPhotoPrint(CGRect b) {
+    BOOL dark = [CGXTheme isDark];
+    CGFloat side = MIN(b.size.width, b.size.height), border = side >= 60 ? 3 : side >= 30 ? 2 : 1;
+    CGRect paper = CGRectMake(b.origin.x + 1, b.origin.y, b.size.width - 2, b.size.height - 2); // room for the shadow below
+    CGContextRef c = UIGraphicsGetCurrentContext();
+    CGContextSaveGState(c);
+    CGContextSetShadowWithColor(c, CGSizeMake(0, 1), 1.5f, [UIColor colorWithWhite:0 alpha:dark ? .7f : .4f].CGColor);
+    [CGXHex(dark ? 0xe4e6e1 : 0xffffff) setFill]; UIRectFill(paper);
+    CGContextRestoreGState(c);
+    CGRect pic = CGRectInset(paper, border, border);
+    [CGXHex(dark ? 0xc9cdc8 : 0xe3e6e3) setFill]; UIRectFill(pic);
+    return pic;
 }
 
 // A text label that also draws the typeset formulas in its text over the spaces kept for
@@ -383,6 +476,7 @@ void CGXDrawInlineIcons(NSAttributedString *s, CGRect rect, CGFloat w, NSString 
     CGContextRestoreGState(ctx); free(origins); CFRelease(frame);
 }
 - (void)drawTextInRect:(CGRect)rect {
+    CGXDrawSourceTokens(self.attributedText, rect, self.bounds.size.width, self.bounds.size.height);
     [super drawTextInRect:rect];
     [self drawFollowUpDotsInRect:rect];
     NSAttributedString *s = self.attributedText;
@@ -412,7 +506,7 @@ void CGXDrawInlineIcons(NSAttributedString *s, CGRect rect, CGFloat w, NSString 
                 NSUInteger n = pill.unsignedIntegerValue; UIImage *icon = n < icons.count ? [icons objectAtIndex:n] : nil;
                 if (![icon isKindOfClass:[UIImage class]]) break;
                 UIFont *font = [s attribute:NSFontAttributeName atIndex:k effectiveRange:NULL];
-                CGFloat middle = baseline - (font ? (font.ascender + font.descender) / 2 : 5);
+                CGFloat middle = baseline - CGXSourceTokenLift(s, k) - (font ? (font.ascender + font.descender) / 2 : 5);
                 CGRect box = CGRectMake(round(rect.origin.x + x + CGXMDPillIconInset), round(middle - CGXMDPillIconSide / 2), CGXMDPillIconSide, CGXMDPillIconSide);
                 CGContextRef ctx = UIGraphicsGetCurrentContext(); CGContextSaveGState(ctx);
                 [[UIBezierPath bezierPathWithRoundedRect:box cornerRadius:3] addClip]; [icon drawInRect:box];
@@ -444,7 +538,7 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
 
 #pragma mark - Pictures
 
-// A picture in a rounded frame: placeholder while it loads, the picture fitted to cover
+// A picture as a photo print (CGXDrawPhotoPrint): placeholder while it loads, the picture fitted to cover
 // the frame, or its description (alt text) when it cannot be shown. Loads through the
 // app's loader (+[CGXVisualAnswerView imageLoader]) once it is on screen with a size.
 // The button under a drawn SVG that switches the block between the picture and its source.
@@ -494,27 +588,25 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
     settled = YES;
 }
 - (void)drawRect:(CGRect)rect {
-    CGRect b = self.bounds;
-    BOOL dark = [CGXTheme isDark];
-    UIBezierPath *path = [UIBezierPath bezierPathWithRoundedRect:b cornerRadius:MIN(10, b.size.height / 4)];
-    [CGXHex(dark ? 0x26352e : 0xe9efec) setFill]; [path fill];
+    CGRect pic = CGXDrawPhotoPrint(self.bounds);
+    CGContextRef c = UIGraphicsGetCurrentContext();
+    UIBezierPath *path = [UIBezierPath bezierPathWithRect:pic];
     if (image) {
         CGSize s = image.size; if (s.width <= 0 || s.height <= 0) return;
-        CGFloat k = MAX(b.size.width / s.width, b.size.height / s.height);
+        CGFloat k = MAX(pic.size.width / s.width, pic.size.height / s.height);
         CGSize d = CGSizeMake(s.width * k, s.height * k);
-        CGContextRef c = UIGraphicsGetCurrentContext();
         CGContextSaveGState(c); [path addClip];
         CGContextSetInterpolationQuality(c, kCGInterpolationHigh);
-        [image drawInRect:CGRectMake(floor((b.size.width - d.width) / 2), floor((b.size.height - d.height) / 2), ceil(d.width), ceil(d.height))];
+        [image drawInRect:CGRectMake(floor(CGRectGetMidX(pic) - d.width / 2), floor(CGRectGetMidY(pic) - d.height / 2), ceil(d.width), ceil(d.height))];
         if (self.highlighted) { [[UIColor colorWithWhite:0 alpha:.2f] setFill]; [path fill]; }
         CGContextRestoreGState(c);
     } else if (failed) {
         NSString *t = title.length ? title : CGXKitL(@"Image unavailable");
         UIFont *f = [UIFont systemFontOfSize:13];
-        [[CGXTheme answerSecondaryColor] set];
-        CGRect box = CGRectInset(b, 10, 8);
+        [CGXHex(0x5d6662) set]; // on the print's grey, in either theme
+        CGRect box = CGRectInset(pic, 10, 8);
         CGSize ts = [t sizeWithFont:f constrainedToSize:box.size lineBreakMode:NSLineBreakByTruncatingTail];
-        [t drawInRect:CGRectMake(box.origin.x, floor(CGRectGetMidY(b) - ts.height / 2), box.size.width, ts.height) withFont:f lineBreakMode:NSLineBreakByTruncatingTail alignment:NSTextAlignmentCenter];
+        [t drawInRect:CGRectMake(box.origin.x, floor(CGRectGetMidY(pic) - ts.height / 2), box.size.width, ts.height) withFont:f lineBreakMode:NSLineBreakByTruncatingTail alignment:NSTextAlignmentCenter];
     }
 }
 @end

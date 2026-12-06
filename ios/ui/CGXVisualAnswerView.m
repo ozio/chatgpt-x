@@ -635,7 +635,7 @@ static CGFloat CGXVPixels(id v) { CGFloat pts = -1, pct = -1; return v && CGXVLe
     NSString *title, *radiusToken;
     UIImage *image;
     CGFloat aspect, maxHeight, minHeight;
-    BOOL contain, loading, failed, requested, interactive, settled;
+    BOOL contain, loading, failed, requested, interactive, settled, print;
 }
 @end
 @implementation CGXVImageFrame
@@ -687,8 +687,9 @@ static CGFloat CGXVPixels(id v) { CGFloat pts = -1, pct = -1; return v && CGXVLe
 - (void)drawRect:(CGRect)rect {
     CGRect b = self.bounds;
     CGFloat r = radiusToken ? CGXVRadius(radiusToken, b.size.width, b.size.height) : 0;
-    UIBezierPath *path = r > 0 ? [UIBezierPath bezierPathWithRoundedRect:b cornerRadius:r] : [UIBezierPath bezierPathWithRect:b];
-    [CGXVSurface(@"surface-tertiary") setFill]; [path fill];
+    UIBezierPath *path;
+    if (print) { b = CGXDrawPhotoPrint(b); path = [UIBezierPath bezierPathWithRect:b]; }
+    else { path = r > 0 ? [UIBezierPath bezierPathWithRoundedRect:b cornerRadius:r] : [UIBezierPath bezierPathWithRect:b]; [CGXVSurface(@"surface-tertiary") setFill]; [path fill]; }
     if (image) {
         CGSize s = image.size; if (s.width <= 0 || s.height <= 0) return;
         CGFloat k = contain ? MIN(b.size.width / s.width, b.size.height / s.height) : MAX(b.size.width / s.width, b.size.height / s.height);
@@ -696,13 +697,13 @@ static CGFloat CGXVPixels(id v) { CGFloat pts = -1, pct = -1; return v && CGXVLe
         CGContextRef c = UIGraphicsGetCurrentContext();
         CGContextSaveGState(c); [path addClip];
         CGContextSetInterpolationQuality(c, kCGInterpolationHigh);
-        [image drawInRect:CGRectMake(floor((b.size.width - d.width) / 2), floor((b.size.height - d.height) / 2), ceil(d.width), ceil(d.height))];
+        [image drawInRect:CGRectMake(floor(CGRectGetMidX(b) - d.width / 2), floor(CGRectGetMidY(b) - d.height / 2), ceil(d.width), ceil(d.height))];
         if (self.highlighted && interactive) { [[UIColor colorWithWhite:0 alpha:.2f] setFill]; [path fill]; }
         CGContextRestoreGState(c);
     } else if (failed || (!url && !loading)) {
         UIImage *mark = CGXVIconImage(@"image", 24, [CGXTheme answerSecondaryColor]);
         CGSize m = mark.size;
-        [mark drawAtPoint:CGPointMake(floor((b.size.width - m.width) / 2), floor((b.size.height - m.height) / 2))];
+        [mark drawAtPoint:CGPointMake(floor(CGRectGetMidX(b) - m.width / 2), floor(CGRectGetMidY(b) - m.height / 2))];
     }
 }
 @end
@@ -733,6 +734,7 @@ static const CGFloat CGXVPillIconSide = 12, CGXVPillIconInset = 3;
 @end
 @implementation CGXVTextLabel
 - (void)drawTextInRect:(CGRect)rect {
+    CGXDrawSourceTokens(self.attributedText, rect, self.bounds.size.width, self.bounds.size.height);
     [super drawTextInRect:rect];
     UIImage *(^provider)(NSURL *) = CGXVSiteIcon;
     if (provider) CGXDrawInlineIcons(self.attributedText, rect, self.bounds.size.width, CGXVPillIconAttribute, CGXVPillIconSide, CGXVPillIconInset, ^UIImage *(id v) { return [v isKindOfClass:[NSURL class]] ? provider(v) : nil; });
@@ -899,13 +901,14 @@ static NSURL *CGXVWebURL(NSString *s) {
             [links addObject:@{@"url": u, @"title": CGXVStr(item[@"title"]) ?: CGXVStr(item[@"source_name"]) ?: u.host}];
         }
         if (!links.count) return; // unresolved: nothing to point at
-        // The same source pill as in Markdown answers: the first site and "+N" on a tinted ground.
-        CGXVStyle cs = st; cs.bold = YES; cs.italic = NO; cs.size = MAX(10, st.size - 4); cs.color = [CGXTheme answerSecondaryColor];
+        // The same source pill as in Markdown answers: the first site and "+N" in an address token.
+        CGXVStyle cs = st; cs.bold = NO; cs.italic = NO;
         NSMutableDictionary *a = [[[self attributes:cs] mutableCopy] autorelease];
-        a[NSBackgroundColorAttributeName] = CGXHex([CGXTheme isDark] ? 0x2c3d35 : 0xe4ece8);
-        [a removeObjectForKey:NSUnderlineStyleAttributeName];
+        [a addEntriesFromDictionary:CGXSourceTokenStyle(a[NSFontAttributeName], [UIFont systemFontOfSize:MAX(10, st.size - 4)])];
+        [a removeObjectForKey:NSUnderlineStyleAttributeName]; [a removeObjectForKey:NSStrikethroughStyleAttributeName];
         a[CGXVLinkAttribute] = links;
         NSMutableDictionary *gapA = [[[self attributes:st] mutableCopy] autorelease];
+        gapA[NSKernAttributeName] = @3; // the token keeps clear of the word before it
         [out appendAttributedString:[[[NSAttributedString alloc] initWithString:@" " attributes:gapA] autorelease]];
         if (CGXVSiteIcon) { // room for the first source's site icon, drawn by CGXVTextLabel
             NSMutableDictionary *ia = [[a mutableCopy] autorelease];
@@ -913,7 +916,12 @@ static NSURL *CGXVWebURL(NSString *s) {
             ia[NSKernAttributeName] = @(CGXVPillIconInset + CGXVPillIconSide - space); ia[CGXVPillIconAttribute] = links[0][@"url"];
             [out appendAttributedString:[[[NSAttributedString alloc] initWithString:@"\u00a0" attributes:ia] autorelease]];
         }
-        [out appendAttributedString:[[[NSAttributedString alloc] initWithString:[NSString stringWithFormat:@"\u00a0%@\u00a0", CGXDisplayText([self citeLabel:items])] attributes:a] autorelease]];
+        // Room inside the round ends. The room at the end is the last letter's kern, not a space:
+        // a space that ends a line is left out of the label's measured width.
+        NSMutableAttributedString *label = [[[NSMutableAttributedString alloc] initWithString:[NSString stringWithFormat:@"\u00a0%@", CGXDisplayText([self citeLabel:items])] attributes:a] autorelease];
+        if (!CGXVSiteIcon) [label addAttribute:NSKernAttributeName value:@3 range:NSMakeRange(0, 1)];
+        [label addAttribute:NSKernAttributeName value:@(3 + [@"\u00a0" sizeWithFont:a[NSFontAttributeName]].width) range:NSMakeRange(label.length - 1, 1)];
+        [out appendAttributedString:label];
         return;
     }
     else if ([t isEqual:@"Entity"]) {
@@ -1261,8 +1269,10 @@ typedef enum { CGXVPending = 0, CGXVResolved, CGXVFailed } CGXVResolution;
     f->interactive = ![p[@"interactive"] isEqual:@NO];
     id aspect = state[@"frame_aspect_ratio"] ?: p[@"aspectRatio"];
     f->aspect = CGXVAspect(aspect);
-    id radius = presentation[@"radius"] ?: p[@"radius"] ?: (component ? @"xl" : nil);
-    if (radius) f->radiusToken = [([radius isKindOfClass:[NSString class]] ? radius : [radius description]) copy];
+    id radius = presentation[@"radius"] ?: p[@"radius"];
+    f->print = component && !radius; // a search picture with no shape of its own: a photo print, like pictures in text
+    if (!radius && component) radius = @"xl";
+    if (radius && !f->print) f->radiusToken = [([radius isKindOfClass:[NSString class]] ? radius : [radius description]) copy];
     f->maxHeight = CGXVPixels(state[@"max_height"] ?: p[@"maxHeight"]);
     f->minHeight = CGXVPixels(presentation[@"min_height"] ?: p[@"minHeight"]);
     NSString *fit = CGXVStr(p[@"fit"]) ?: CGXVStr(state[@"image_fit"]) ?: (direct && !f->aspect ? @"contain" : @"cover");
