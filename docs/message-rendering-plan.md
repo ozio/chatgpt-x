@@ -42,9 +42,19 @@ Most P0 rows share three foundations. They are built first.
 On December 6, 2026, every P0 route below is built and committed locally, with offline
 checks passing (`make test`, the kit gallery and the phone build). No P0 row is ✅ yet: that
 needs one pass over real conversations on the phone (citations with favicons, search
-pictures and their viewer, formulas, a locked chat), which has not run because no iPhone
-was connected. P1 work starts with the image viewer, which now pages through a group with
-attribution.
+pictures and their viewer, formulas, a locked chat). A first look on the iPad (build 245)
+showed a real answer with a table, a heading, a search picture and a citation; the
+citation in a visual answer was still text in parentheses and is now a pill (`7bcbbaa`).
+
+P1 work done so far, each committed with offline checks:
+
+| P1 feature | Commit |
+|---|---|
+| Image viewer: paging through a group, attribution, loading and failed states | `2c56f65`, `9f4d997` |
+| Image zoom and accessibility: VoiceOver zoom and paging, escape to close, focus return | `9f4d997` |
+| Deleted, blocked and failed images: no Retry where it cannot work, no cached picture | `3a746ef` |
+| Code versus visual preview: a drawn SVG switches to its source with Copy | `94ada9f` |
+| Copy variants: an answer with a table also copies as HTML | `0f800a3` |
 
 | P0 feature | Built in |
 |---|---|
