@@ -2862,5 +2862,25 @@ plt.title("Выручка, млн ₽")</string>
 	<string>Пустая ячейка</string>
 	<key>Row %lu</key>
 	<string>Строка %lu</string>
+	<key>The roots of $ax^2 + bx + c = 0$ are
+
+$$\boxed{x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}}$$
+
+$$f(x) = \begin{cases} x^2 &amp; x \ge 0 \\ -x &amp; x &lt; 0 \end{cases}$$
+
+$$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{n(n-1)}{2} x^{n-2} y^2 + \cdots + y^n$$
+
+An unfinished formula stays text: \(\frac{1}{2\).</key>
+	<string>Корни уравнения $ax^2 + bx + c = 0$:
+
+$$\boxed{x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}}$$
+
+$$f(x) = \begin{cases} x^2 &amp; x \ge 0 \\ -x &amp; x &lt; 0 \end{cases}$$
+
+$$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{n(n-1)}{2} x^{n-2} y^2 + \cdots + y^n$$
+
+Незаконченная формула остаётся текстом: \(\frac{1}{2\).</string>
+	<key>Formulas are typeset with iosMath in Latin Modern Math, inline in the line and display formulas centred; a display formula wider than the answer scrolls sideways. A formula iosMath cannot take, or one still arriving, reads as text. VoiceOver reads each formula as text.</key>
+	<string>Формулы набираются iosMath шрифтом Latin Modern Math: в строке — прямо в тексте, отдельные — по центру; отдельная формула шире ответа прокручивается вбок. Формула, которую iosMath не принимает или которая ещё приходит, показывается текстом. VoiceOver читает каждую формулу текстом.</string>
 </dict>
 </plist>

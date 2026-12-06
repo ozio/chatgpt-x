@@ -424,3 +424,77 @@ static NSString *CGXMDDocumentText(CGXMDNode *document, BOOL urls) {
 }
 NSString *CGXMarkdownDocumentReadableText(CGXMDNode *document) { return CGXMDDocumentText(document, YES); }
 NSString *CGXMarkdownDocumentPlainText(CGXMDNode *document) { return CGXMDDocumentText(document, NO); }
+
+// The end of the brace group that opens at `open` (a "{"), or NSNotFound.
+static NSUInteger CGXMathGroupEnd(NSString *s, NSUInteger open) {
+    NSInteger depth = 0;
+    for (NSUInteger i = open; i < s.length; i++) {
+        unichar c = [s characterAtIndex:i];
+        if (c == '\\') { i++; continue; }
+        if (c == '{') depth++;
+        else if (c == '}' && --depth == 0) return i;
+    }
+    return NSNotFound;
+}
+// Replaces each `\name{a}{b}…` (`args` groups) with what `make` builds from the groups.
+static NSString *CGXMathRewrite(NSString *s, NSString *name, NSUInteger args, NSString *(^make)(NSArray *groups)) {
+    NSString *command = [@"\\" stringByAppendingString:name];
+    NSMutableString *out = [NSMutableString string]; NSUInteger at = 0;
+    while (at < s.length) {
+        NSRange r = [s rangeOfString:command options:0 range:NSMakeRange(at, s.length - at)];
+        NSUInteger after = NSMaxRange(r);
+        if (r.location == NSNotFound) break;
+        if (after < s.length && isalpha([s characterAtIndex:after])) { [out appendString:[s substringWithRange:NSMakeRange(at, after - at)]]; at = after; continue; } // a longer command
+        NSMutableArray *groups = [NSMutableArray array]; NSUInteger end = after;
+        for (NSUInteger k = 0; k < args; k++) {
+            while (end < s.length && [s characterAtIndex:end] == ' ') end++;
+            NSUInteger close = end < s.length && [s characterAtIndex:end] == '{' ? CGXMathGroupEnd(s, end) : NSNotFound;
+            if (close == NSNotFound) { groups = nil; break; }
+            [groups addObject:[s substringWithRange:NSMakeRange(end + 1, close - end - 1)]]; end = close + 1;
+        }
+        [out appendString:[s substringWithRange:NSMakeRange(at, r.location - at)]];
+        if (groups) { [out appendString:make(groups)]; at = end; }
+        else { [out appendString:command]; at = after; }
+    }
+    if (at < s.length) [out appendString:[s substringFromIndex:at]];
+    return out;
+}
+NSString *CGXMathTeXForTypesetting(NSString *tex, BOOL *boxed) {
+    if (boxed) *boxed = NO;
+    if (![tex isKindOfClass:NSString.class]) return @"";
+    NSString *s = [tex stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    // One \boxed{} around the whole formula is drawn as a frame by the caller.
+    if ([s hasPrefix:@"\\boxed{"] && CGXMathGroupEnd(s, 6) == s.length - 1) { s = [s substringWithRange:NSMakeRange(7, s.length - 8)]; if (boxed) *boxed = YES; }
+    s = CGXMathRewrite(s, @"boxed", 1, ^NSString *(NSArray *g) { return [NSString stringWithFormat:@"{%@}", g[0]]; });
+    s = CGXMathRewrite(s, @"cancel", 1, ^NSString *(NSArray *g) { return [NSString stringWithFormat:@"{%@}", g[0]]; });
+    s = CGXMathRewrite(s, @"color", 2, ^NSString *(NSArray *g) { return [NSString stringWithFormat:@"{%@}", g[1]]; });
+    s = CGXMathRewrite(s, @"overset", 2, ^NSString *(NSArray *g) { return [NSString stringWithFormat:@"{%@}^{%@}", g[1], g[0]]; });
+    s = CGXMathRewrite(s, @"stackrel", 2, ^NSString *(NSArray *g) { return [NSString stringWithFormat:@"{%@}^{%@}", g[1], g[0]]; });
+    s = CGXMathRewrite(s, @"xrightarrow", 1, ^NSString *(NSArray *g) { return [NSString stringWithFormat:@"\\rightarrow^{%@}", g[0]]; });
+    s = CGXMathRewrite(s, @"xleftarrow", 1, ^NSString *(NSArray *g) { return [NSString stringWithFormat:@"\\leftarrow^{%@}", g[0]]; });
+    s = CGXMathRewrite(s, @"tag", 1, ^NSString *(NSArray *g) { return [NSString stringWithFormat:@"\\qquad (%@)", g[0]]; });
+    s = CGXMathRewrite(s, @"pmod", 1, ^NSString *(NSArray *g) { return [NSString stringWithFormat:@"\\quad (\\mathrm{mod}\\,%@)", g[0]]; });
+    s = CGXMathRewrite(s, @"displaylines", 1, ^NSString *(NSArray *g) { return [NSString stringWithFormat:@"\\begin{gather}%@\\end{gather}", g[0]]; });
+    for (NSString *name in @[@"textbf", @"textit", @"textrm", @"textsf", @"texttt", @"emph"])
+        s = CGXMathRewrite(s, name, 1, ^NSString *(NSArray *g) { return [NSString stringWithFormat:@"\\text{%@}", g[0]]; });
+    NSArray *regex = @[
+        @[@"\\\\operatorname\\*?\\{", @"\\\\mathrm{"],
+        @[@"\\\\(begin|end)\\{(?:align|alignat|flalign|eqnarray)\\*?\\}", @"\\\\$1{aligned}"],
+        @[@"\\\\(begin|end)\\{(?:gather|multline)\\*?\\}", @"\\\\$1{gather}"],
+        @[@"\\\\(?:begin|end)\\{equation\\*?\\}", @""],
+        @[@"\\\\begin\\{array\\}\\{[^{}]*\\}", @"\\\\begin{matrix}"], @[@"\\\\end\\{array\\}", @"\\\\end{matrix}"],
+        @[@"\\\\[Bb]ig{1,2}[lrm]?(?![a-zA-Z])", @""], @[@"\\\\middle(?![a-zA-Z])", @""],
+        @[@"\\\\(?:label|nonumber|notag|hline)(?:\\{[^{}]*\\})?", @""],
+    ];
+    for (NSArray *r in regex) s = [[NSRegularExpression regularExpressionWithPattern:r[0] options:0 error:NULL] stringByReplacingMatchesInString:s options:0 range:NSMakeRange(0, s.length) withTemplate:r[1]];
+    NSArray *words = @[@[@"\\dfrac", @"\\frac"], @[@"\\tfrac", @"\\frac"], @[@"\\cfrac", @"\\frac"], @[@"\\dbinom", @"\\binom"], @[@"\\tbinom", @"\\binom"],
+                       @[@"\\dots", @"\\ldots"], @[@"\\dotsc", @"\\ldots"], @[@"\\dotsb", @"\\cdots"],
+                       @[@"\\lvert", @"|"], @[@"\\rvert", @"|"], @[@"\\lVert", @"\\|"], @[@"\\rVert", @"\\|"],
+                       @[@"\\leqslant", @"\\leq"], @[@"\\geqslant", @"\\geq"], @[@"\\implies", @"\\Rightarrow"], @[@"\\impliedby", @"\\Leftarrow"],
+                       @[@"\\bmod", @"\\mathrm{mod}"], @[@"\\mod", @"\\mathrm{mod}"], @[@"\\underbrace", @""], @[@"\\overbrace", @""],
+                       @[@"\\displaystyle", @""], @[@"\\textstyle", @""]];
+    for (NSArray *w in words) s = CGXMathRewrite(s, [w[0] substringFromIndex:1], 0, ^NSString *(NSArray *g) { return w[1]; });
+    NSArray *spaces = @[@[@"\\not=", @"\\neq"], @[@"\\not\\in", @"\\notin"], @[@"\\;", @"\\,\\,"], @[@"\\:", @"\\,"], @[@"\\>", @"\\,"], @[@"\\!", @""], @[@"\\&", @"\\text{&}"]];
+    for (NSArray *w in spaces) s = [s stringByReplacingOccurrencesOfString:w[0] withString:w[1]];
+    return s;
+}

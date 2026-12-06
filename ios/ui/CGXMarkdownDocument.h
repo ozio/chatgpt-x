@@ -58,3 +58,9 @@ NSString *CGXMarkdownDocumentPlainText(CGXMDNode *document);
 #ifdef __cplusplus
 }
 #endif
+
+// A formula's TeX as iosMath (CGXMathFormula) can typeset it: commands it does not know
+// rewritten to near equivalents (\dfrac → \frac, align → aligned, \operatorname → \mathrm,
+// \lvert → |, \tag{n} → (n) …) and decorations it cannot draw removed (\color, \cancel,
+// \big…). A formula wrapped whole in \boxed{} loses the wrapper and sets *boxed.
+NSString *CGXMathTeXForTypesetting(NSString *tex, BOOL *boxed);

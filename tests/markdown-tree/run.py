@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Parse synthetic Markdown with CGXMarkdownDocument (md4c) on the Mac and check the trees,
-the readable text and the code tokens (CGXCodeHighlight)."""
+the readable text, the code tokens (CGXCodeHighlight) and which formulas iosMath parses."""
 import argparse
 import json
 import os
@@ -21,7 +21,8 @@ def main():
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
-    deps.require('md4c')
+    deps.require('md4c', 'iosmath')
+    iosmath = json.loads(deps.IOSMATH_BUILD.read_text())
     toolchain = json.loads((ROOT / '.artifacts/deps/mbedtls/build.json').read_text())
     md4c = Path(json.loads(deps.MD4C_BUILD.read_text())['include'])
     # md4c is compiled from its source here so the sanitizers cover it as well.
@@ -39,8 +40,8 @@ def main():
             obj = output / (name + '-' + Path(c).stem + '.o')
             subprocess.run([toolchain['clang'], *toolchain['hostFlags'], '-std=c99', '-w', *flags, '-c', c, '-o', obj], cwd=ROOT, check=True)
             objects.append(str(obj))
-        subprocess.run([toolchain['clang'], *toolchain['hostFlags'], *compile_flags, *flags, '-Iios/ui', '-I' + str(md4c),
-                        *sources, *objects, '-framework', 'Foundation', '-o', binary], cwd=ROOT, check=True)
+        subprocess.run([toolchain['clang'], *toolchain['hostFlags'], *compile_flags, *flags, '-Iios/ui', '-I' + str(md4c), '-isystem', iosmath['include'],
+                        *sources, *objects, iosmath['hostArchive']['path'], '-framework', 'Foundation', '-framework', 'CoreGraphics', '-o', binary], cwd=ROOT, check=True)
         replay = subprocess.run(['/usr/bin/sandbox-exec', '-p', '(version 1)(allow default)(deny network*)',
                                  binary, str(FIXTURE), *(['--print'] if args.print else [])],
                                 cwd=ROOT, text=True, stdout=subprocess.PIPE,

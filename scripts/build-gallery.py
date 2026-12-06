@@ -27,10 +27,12 @@ def build(output=None):
     project = src / 'ui/gallery-app'
     sys.path.insert(0, str(R / 'scripts'))
     import deps
-    deps.require('md4c')
+    deps.require('md4c', 'iosmath')
     md4c = json.loads(deps.MD4C_BUILD.read_text())
+    iosmath = json.loads(deps.IOSMATH_BUILD.read_text())
     env = dict(os.environ, THEOS=os.environ.get('THEOS', str(Path.home() / 'theos')),
-               CGX_MD4C_INCLUDE=md4c['include'], CGX_MD4C_ARCHIVE=md4c['armv7Archive']['path'])
+               CGX_MD4C_INCLUDE=md4c['include'], CGX_MD4C_ARCHIVE=md4c['armv7Archive']['path'],
+               CGX_IOSMATH_INCLUDE=iosmath['include'], CGX_IOSMATH_ARCHIVE=iosmath['armv7Archive']['path'])
     with (out / 'build.log').open('w') as log:
         result = subprocess.run(['gmake', 'clean', 'stage', 'messages=yes'], cwd=project, env=env,
                                 stdout=log, stderr=subprocess.STDOUT)
@@ -39,6 +41,7 @@ def build(output=None):
     app = project / '.theos/_/Applications/ChatGPTXKit.app'
     if not (app / 'ChatGPTXKit').is_file():
         sys.exit('Gallery app missing after build: ' + str(out / 'build.log'))
+    shutil.copytree(iosmath['fontBundle'], app / 'mathFonts.bundle')
     for lang in ['en', 'ru']:
         target = app / (lang + '.lproj')
         target.mkdir(exist_ok=True)

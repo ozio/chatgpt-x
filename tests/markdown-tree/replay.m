@@ -1,8 +1,11 @@
 // Parses each case of cases.json with CGXMarkdownParse and compares a compact dump of the
-// tree, and the readable text, with the expected values. `--print` shows what it produced.
+// tree, and the readable text, with the expected values; then code tokens and which
+// formulas iosMath parses. `--print` shows what it produced.
 #import <Foundation/Foundation.h>
 #import "CGXMarkdownDocument.h"
 #import "CGXCodeHighlight.h"
+#import "compat.h"
+#import "MTMathListBuilder.h"
 
 static NSString *Quote(NSString *s) {
     s = [s stringByReplacingOccurrencesOfString:@"\\" withString:@"\\\\"];
@@ -59,8 +62,17 @@ int main(int argc, char **argv) {
             if (![got isEqual:c[@"tokens"]]) { printf("FAIL code %s\n got: %s\n", [c[@"name"] UTF8String], got.description.UTF8String); failed++; }
         }
         if (![CGXCodeLanguage(@"py {.numberLines}") isEqual:@"python"] || ![CGXCodeLanguage(@"Objective-C") isEqual:@"objc"] || ![CGXCodeLanguage(@"") isEqual:@""]) { printf("FAIL code languages\n"); failed++; }
+        // Formulas iosMath parses after CGXMathTeXForTypesetting (typeset on the phone) and
+        // those it still rejects (readable text).
+        NSArray *math = [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:[@(argv[1]) stringByAppendingPathComponent:@"math.json"]] options:0 error:NULL];
+        for (NSDictionary *c in math) {
+            BOOL parses = NO;
+            @try { NSError *error = nil; MTMathList *list = [MTMathListBuilder buildFromString:CGXMathTeXForTypesetting(c[@"tex"], NULL) error:&error]; parses = list && !error; } @catch (NSException *e) { parses = NO; }
+            if (print) { printf("== math %s %s\n", parses ? "parses" : "rejected", [c[@"tex"] UTF8String]); continue; }
+            if (parses != [c[@"parses"] boolValue]) { printf("FAIL math %s: %s\n", [c[@"tex"] UTF8String], parses ? "parses" : "rejected"); failed++; }
+        }
         if (failed) { printf("MARKDOWN_TREE_FAILED %lu\n", (unsigned long)failed); return 1; }
-        printf("MARKDOWN_TREE_OK cases=%lu code=%lu\n", (unsigned long)cases.count, (unsigned long)code.count);
+        printf("MARKDOWN_TREE_OK cases=%lu code=%lu math=%lu\n", (unsigned long)cases.count, (unsigned long)code.count, (unsigned long)math.count);
     }
     return 0;
 }

@@ -15,6 +15,14 @@
     "sha256": "d9ec76cbe34db98eec3539fe2c899d26b0c837cb3eb466a56b0f109cabf658f7",
     "top": "libssh2-1.11.1"
   },
+  "iosmath": {
+    "version": "0.9.4",
+    "url": "https://github.com/kostub/iosMath/archive/refs/tags/0.9.4.tar.gz",
+    "sha256": "273612f584461365a0e116c8b6b011629b4fc3ae3db44e4f15ae680d3387d934",
+    "top": "iosMath-0.9.4",
+    "treeFiles": 41,
+    "treeSHA256": "e23fee9edaae8714ab3ac40ad934904c76337a29548ea97c9ef09d60691ff4d8"
+  },
   "md4c": {
     "version": "0.5.2",
     "url": "https://github.com/mity/md4c/archive/refs/tags/release-0.5.2.tar.gz",

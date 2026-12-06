@@ -6,10 +6,14 @@
 #import "CGXTextStackView.h"
 #import "CGXSVGView.h"
 #import "CGXVisualAnswerView.h"
+#import "CGXMathFormula.h"
 #import <CoreText/CoreText.h>
 #import <QuartzCore/QuartzCore.h> // headers only (layer messages), no QuartzCore link
 
 static NSString *const CGXMDLinkAttribute = @"CGXMDLink";
+// A typeset inline formula: {formula: CGXMathFormula, scale, tex}. Its text is one no-break
+// space kerned to the formula's width; the label draws the formula over it.
+static NSString *const CGXMDFormulaAttribute = @"CGXMDFormula";
 
 static NSURL *CGXMDSafeURL(NSString *raw, BOOL imagesOnly) {
     NSString *t = [raw stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -133,6 +137,23 @@ typedef struct { BOOL bold, italic, strike, underline; NSURL *link; BOOL pill; }
     if (st.link) [a setObject:st.link forKey:CGXMDLinkAttribute];
     return a;
 }
+// An inline formula typeset to sit in the line: scaled down if it is taller than the line
+// leaves room for, readable text instead (nil) when that would make it too small.
+- (NSAttributedString *)formula:(NSString *)tex style:(CGXMDStyle)st {
+    NSMutableDictionary *a = [[[self attributes:st code:NO] mutableCopy] autorelease];
+    UIFont *font = [a objectForKey:NSFontAttributeName];
+    CGXMathFormula *f = font ? [CGXMathFormula formulaWithTeX:tex fontSize:round(font.pointSize * 1.12f) display:NO] : nil;
+    if (!f) return nil;
+    NSParagraphStyle *ps = [a objectForKey:NSParagraphStyleAttributeName];
+    CGFloat line = ps.maximumLineHeight > 0 ? ps.maximumLineHeight : font.lineHeight, extra = MAX(0, (line - font.lineHeight) / 2) + 1;
+    CGFloat scale = MIN(1, MIN((font.ascender + extra) / MAX(f.ascent, 1), (-font.descender + extra) / MAX(f.descent, .01f)));
+    if (scale < .62f) return nil;
+    CGFloat space = [@"\u00a0" sizeWithFont:font].width;
+    [a setObject:[NSNumber numberWithFloat:ceil(f.width * scale + 1) - space] forKey:NSKernAttributeName];
+    [a setObject:@{@"formula": f, @"scale": [NSNumber numberWithFloat:scale], @"tex": tex} forKey:CGXMDFormulaAttribute];
+    [a removeObjectForKey:NSUnderlineStyleAttributeName]; [a removeObjectForKey:NSStrikethroughStyleAttributeName];
+    return [[[NSAttributedString alloc] initWithString:@"\u00a0" attributes:a] autorelease];
+}
 - (void)append:(NSString *)s style:(CGXMDStyle)st code:(BOOL)code to:(NSMutableAttributedString *)out {
     if (!s.length) return;
     [out appendAttributedString:[[[NSAttributedString alloc] initWithString:s attributes:[self attributes:st code:code]] autorelease]];
@@ -144,7 +165,11 @@ typedef struct { BOOL bold, italic, strike, underline; NSURL *link; BOOL pill; }
         case CGXMDNodeSoftBreak: [self append:@" " style:st code:NO to:out]; return;
         case CGXMDNodeHardBreak: [self append:@"\n" style:st code:NO to:out]; return;
         case CGXMDNodeInlineCode: [self append:n->text style:st code:YES to:out]; return;
-        case CGXMDNodeMath: { CGXMDStyle m = st; m.italic = YES; [self append:CGXMathReadableText(n->text) style:m code:NO to:out]; return; }
+        case CGXMDNodeMath: {
+            NSAttributedString *f = [self formula:n->text style:st];
+            if (f) { [out appendAttributedString:f]; return; }
+            CGXMDStyle m = st; m.italic = YES; [self append:CGXMathReadableText(n->text) style:m code:NO to:out]; return;
+        }
         case CGXMDNodeImage: {
             NSString *alt = [[n plainText] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
             NSMutableDictionary *p = [NSMutableDictionary dictionaryWithObject:alt forKey:@"alt"];
@@ -181,8 +206,8 @@ typedef struct { BOOL bold, italic, strike, underline; NSURL *link; BOOL pill; }
     for (CGXMDNode *n in nodes) [self node:n style:st to:out depth:0];
     // Text left beside a picture that has moved out: no blank lines at the edges.
     NSCharacterSet *ws = NSCharacterSet.whitespaceAndNewlineCharacterSet;
-    while (out.length && [ws characterIsMember:[out.string characterAtIndex:out.length - 1]]) [out deleteCharactersInRange:NSMakeRange(out.length - 1, 1)];
-    while (out.length && [ws characterIsMember:[out.string characterAtIndex:0]]) [out deleteCharactersInRange:NSMakeRange(0, 1)];
+    while (out.length && [ws characterIsMember:[out.string characterAtIndex:out.length - 1]] && ![out attribute:CGXMDFormulaAttribute atIndex:out.length - 1 effectiveRange:NULL]) [out deleteCharactersInRange:NSMakeRange(out.length - 1, 1)];
+    while (out.length && [ws characterIsMember:[out.string characterAtIndex:0]] && ![out attribute:CGXMDFormulaAttribute atIndex:0 effectiveRange:NULL]) [out deleteCharactersInRange:NSMakeRange(0, 1)];
     return out;
 }
 @end
@@ -206,10 +231,7 @@ static NSArray *CGXMDLinksIn(NSAttributedString *s) {
 // The link at a point of a label: CoreText lays the label's text out again (UIKit fonts
 // and paragraph styles are not CoreText's on iOS 6, so they are converted) and the
 // character under the finger, within its line, decides. nil between links.
-static NSDictionary *CGXMDLinkAtPoint(UILabel *label, CGPoint p) {
-    NSAttributedString *s = label.attributedText;
-    NSArray *links = CGXMDLinksIn(s);
-    if (!links.count || label.bounds.size.width < 1) return nil;
+static CTFrameRef CGXMDCreateFrame(NSAttributedString *s, CGFloat width, CGFloat tall) {
     NSMutableAttributedString *ct = [[[NSMutableAttributedString alloc] initWithString:s.string] autorelease];
     [s enumerateAttributesInRange:NSMakeRange(0, s.length) options:0 usingBlock:^(NSDictionary *a, NSRange r, BOOL *stop) {
         UIFont *f = [a objectForKey:NSFontAttributeName];
@@ -222,11 +244,21 @@ static NSDictionary *CGXMDLinkAtPoint(UILabel *label, CGPoint p) {
             CTParagraphStyleRef cps = CTParagraphStyleCreate(set, 3);
             [ct addAttribute:(id)kCTParagraphStyleAttributeName value:(id)cps range:r]; CFRelease(cps);
         }
+        NSNumber *kern = [a objectForKey:NSKernAttributeName];
+        if (kern) [ct addAttribute:(id)kCTKernAttributeName value:kern range:r];
     }];
-    CGFloat tall = 100000;
     CTFramesetterRef fs = CTFramesetterCreateWithAttributedString((CFAttributedStringRef)ct);
-    CGPathRef path = CGPathCreateWithRect(CGRectMake(0, 0, label.bounds.size.width, tall), NULL);
+    CGPathRef path = CGPathCreateWithRect(CGRectMake(0, 0, width, tall), NULL);
     CTFrameRef frame = CTFramesetterCreateFrame(fs, CFRangeMake(0, 0), path, NULL);
+    CGPathRelease(path); CFRelease(fs);
+    return frame;
+}
+static NSDictionary *CGXMDLinkAtPoint(UILabel *label, CGPoint p) {
+    NSAttributedString *s = label.attributedText;
+    NSArray *links = CGXMDLinksIn(s);
+    if (!links.count || label.bounds.size.width < 1) return nil;
+    CGFloat tall = 100000;
+    CTFrameRef frame = CGXMDCreateFrame(s, label.bounds.size.width, tall);
     CFArrayRef lines = CTFrameGetLines(frame);
     CFIndex n = CFArrayGetCount(lines), index = kCFNotFound;
     CGPoint *origins = n ? malloc(sizeof(CGPoint) * n) : NULL;
@@ -248,14 +280,62 @@ static NSDictionary *CGXMDLinkAtPoint(UILabel *label, CGPoint p) {
         }
         break;
     }
-    free(origins); CFRelease(frame); CGPathRelease(path); CFRelease(fs);
+    free(origins); CFRelease(frame);
     if (index == kCFNotFound) return nil;
     for (NSDictionary *l in links) if (NSLocationInRange((NSUInteger)index, [[l objectForKey:@"range"] rangeValue])) return l;
     return nil;
 }
 
+// A text label that also draws the typeset formulas in its text over the spaces kept for
+// them (CGXMDFormulaAttribute), found by laying the text out again with Core Text.
+@interface CGXMDTextLabel : UILabel
+@end
+@implementation CGXMDTextLabel
+- (void)setAttributedText:(NSAttributedString *)s {
+    [super setAttributedText:s];
+    // VoiceOver reads each formula as readable text, not as the space kept for it.
+    __block NSMutableString *spoken = nil; __block NSInteger shift = 0;
+    if (s.length) [s enumerateAttribute:CGXMDFormulaAttribute inRange:NSMakeRange(0, s.length) options:0 usingBlock:^(id v, NSRange r, BOOL *stop) {
+        if (!v) return;
+        if (!spoken) spoken = [[s.string mutableCopy] autorelease];
+        NSString *t = [NSString stringWithFormat:@" %@ ", CGXMathReadableText([v objectForKey:@"tex"])];
+        [spoken replaceCharactersInRange:NSMakeRange(r.location + shift, r.length) withString:t]; shift += (NSInteger)t.length - (NSInteger)r.length;
+    }];
+    self.accessibilityLabel = spoken;
+}
+- (void)drawTextInRect:(CGRect)rect {
+    [super drawTextInRect:rect];
+    NSAttributedString *s = self.attributedText;
+    if (!s.length || [s.string rangeOfString:@"\u00a0"].location == NSNotFound) return;
+    NSMutableArray *at = [NSMutableArray array];
+    [s enumerateAttribute:CGXMDFormulaAttribute inRange:NSMakeRange(0, s.length) options:0 usingBlock:^(id v, NSRange r, BOOL *stop) { if (v) [at addObject:[NSValue valueWithRange:r]]; }];
+    if (!at.count) return;
+    CGFloat tall = 100000, w = self.bounds.size.width;
+    CGFloat top = rect.origin.y + MAX(0, floor((rect.size.height - CGXMDTextHeight(s, w)) / 2)); // UILabel centres its text
+    CTFrameRef frame = CGXMDCreateFrame(s, w, tall);
+    CFArrayRef lines = CTFrameGetLines(frame);
+    CFIndex n = CFArrayGetCount(lines);
+    CGPoint *origins = n ? malloc(sizeof(CGPoint) * n) : NULL;
+    if (n) CTFrameGetLineOrigins(frame, CFRangeMake(0, 0), origins);
+    for (NSValue *v in at) {
+        NSUInteger k = v.rangeValue.location;
+        for (CFIndex i = 0; i < n; i++) {
+            CTLineRef line = CFArrayGetValueAtIndex(lines, i);
+            CFRange r = CTLineGetStringRange(line);
+            if ((CFIndex)k < r.location || (CFIndex)k >= r.location + r.length) continue;
+            NSDictionary *f = [s attribute:CGXMDFormulaAttribute atIndex:k effectiveRange:NULL];
+            UIColor *color = [s attribute:NSForegroundColorAttributeName atIndex:k effectiveRange:NULL] ?: self.textColor;
+            CGFloat x = origins[i].x + CTLineGetOffsetForStringIndex(line, k, NULL);
+            [[f objectForKey:@"formula"] drawAtBaseline:CGPointMake(rect.origin.x + x, top + tall - origins[i].y) scale:[[f objectForKey:@"scale"] floatValue] color:color];
+            break;
+        }
+    }
+    free(origins); CFRelease(frame);
+}
+@end
+
 static UILabel *CGXMDLabel(NSAttributedString *s) {
-    UILabel *l = [[[UILabel alloc] initWithFrame:CGRectZero] autorelease];
+    UILabel *l = [[[CGXMDTextLabel alloc] initWithFrame:CGRectZero] autorelease];
     l.backgroundColor = [UIColor clearColor];
     l.numberOfLines = 0;
     l.lineBreakMode = NSLineBreakByWordWrapping;
@@ -350,6 +430,38 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
 // blocks of finished top-level blocks (see -parseReusing:). _tail: the label the cursor
 // would follow (nil after code, tables, rules and pictures). _frames: the label frames
 // measured for _framesWidth.
+// A display formula, centred; one wider than the answer scrolls sideways.
+@interface CGXMDFormulaView : UIScrollView { @public CGXMathFormula *_formula; UIColor *_color; UIView *_canvas; }
+- (CGFloat)heightForWidth:(CGFloat)w;
+@end
+@interface CGXMDFormulaCanvas : UIView { @public CGXMDFormulaView *_owner; }
+@end
+@implementation CGXMDFormulaCanvas
+- (void)drawRect:(CGRect)rect { CGXMDFormulaView *o = _owner; [o->_formula drawAtBaseline:CGPointMake(4, 4 + ceil(o->_formula.ascent)) scale:1 color:o->_color]; }
+@end
+@implementation CGXMDFormulaView
+- (id)initWithFormula:(CGXMathFormula *)f color:(UIColor *)color {
+    if ((self = [super initWithFrame:CGRectZero])) {
+        _formula = [f retain]; _color = [color retain];
+        self.showsVerticalScrollIndicator = NO; self.alwaysBounceHorizontal = NO; self.scrollsToTop = NO; self.backgroundColor = [UIColor clearColor];
+        CGXMDFormulaCanvas *c = [[[CGXMDFormulaCanvas alloc] initWithFrame:CGRectZero] autorelease];
+        c->_owner = self; c.opaque = NO; c.backgroundColor = [UIColor clearColor]; c.contentMode = UIViewContentModeRedraw; c.userInteractionEnabled = NO;
+        _canvas = c; [self addSubview:c];
+        self.isAccessibilityElement = YES;
+    }
+    return self;
+}
+- (void)dealloc { [_formula release]; [_color release]; [super dealloc]; }
+- (CGFloat)heightForWidth:(CGFloat)w { return ceil(_formula.ascent) + ceil(_formula.descent) + 8; }
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CGSize b = self.bounds.size; CGFloat fw = ceil(_formula.width) + 8;
+    CGRect f = CGRectMake(fw < b.width ? floor((b.width - fw) / 2) : 0, 0, fw, b.height);
+    if (!CGRectEqualToRect(_canvas.frame, f)) { _canvas.frame = f; [_canvas setNeedsDisplay]; }
+    self.contentSize = CGSizeMake(MAX(fw, b.width), b.height);
+}
+@end
+
 @interface CGXMDBlock : UIView { @public CGXMDKind _kind; CGFloat _top, _bottom, _indent, _markerWidth; NSMutableArray *_labels; NSArray *_rows, *_quotes; UILabel *_marker;
     CGFloat _cachedWidth, _cachedHeight; NSUInteger _root; UILabel *_tail; NSArray *_frames; CGFloat _framesWidth, _framesHeight; int _links; }
 - (CGFloat)heightForWidth:(CGFloat)w;
@@ -372,6 +484,12 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
         CGXSVGView *v = [_labels lastObject];
         CGFloat h = [v heightForWidth:w];
         if (apply) v.frame = CGRectMake(0, 0, [v preferredWidthForWidth:w], h);
+        return h;
+    }
+    if (_kind == CGXMDMathBlock && [[_labels lastObject] isKindOfClass:[CGXMDFormulaView class]]) {
+        CGXMDFormulaView *v = [_labels lastObject];
+        CGFloat h = [v heightForWidth:w];
+        if (apply) v.frame = CGRectMake(0, 0, w, h);
         return h;
     }
     if (_kind == CGXMDCode) {
@@ -929,7 +1047,16 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
             }
             case CGXMDNodeRule: [self addBlock:CGXMDRule top:2 bottom:9 indent:indent quotes:quotes marker:marker width:mw]; last = nil; break;
             case CGXMDNodeMathBlock: {
-                // Display math: centred, as readable text (the whole formula, even while it arrives).
+                // Display math: typeset and centred once it is closed; while it arrives, or when
+                // iosMath does not take it, centred readable text.
+                CGXMathFormula *f = n->open ? nil : [CGXMathFormula formulaWithTeX:n->text fontSize:round(size * 1.18f) display:YES];
+                if (f) {
+                    CGXMDBlock *b = [self addBlock:CGXMDMathBlock top:4 bottom:12 indent:indent quotes:quotes marker:marker width:mw];
+                    CGXMDFormulaView *v = [[[CGXMDFormulaView alloc] initWithFormula:f color:ink] autorelease];
+                    v.accessibilityLabel = CGXMathReadableText(n->text);
+                    [b addSubview:v]; [b->_labels addObject:v]; last = nil;
+                    break;
+                }
                 NSString *shown = CGXMathReadableText(n->text);
                 if (!shown.length) break;
                 NSMutableParagraphStyle *ps = [[[NSMutableParagraphStyle alloc] init] autorelease];
