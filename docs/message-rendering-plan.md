@@ -57,7 +57,8 @@ P1 work done so far, each committed with offline checks:
 | Copy variants: an answer with a table also copies as HTML | `0f800a3` |
 | Static chart fallback: a run's chart picture whole and titled, opens in the viewer with Share; otherwise its title and why there is no picture | `1229123` |
 | Reasoning and interrupted output: an answer the service ended early is cut with Continue after a reload; a failed or interrupted run says so | `c2acff3` |
-| Declarative templates: an unknown component shows the fallback its node carries, in place | this change |
+| Declarative templates: an unknown component shows the fallback its node carries, in place | `2d104a5` |
+| Inline citations in visual answers: a Cite pill starts with its site's icon, as in Markdown | `7c62666` |
 
 | P0 feature | Built in |
 |---|---|
