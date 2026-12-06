@@ -146,6 +146,7 @@ USB. [docs/development.md](docs/development.md) is the full guide;
 | [docs/device.md](docs/device.md) | Device setup and the USB install tooling |
 | [docs/testing.md](docs/testing.md) | Offline, device and live checks |
 | [docs/feature-matrix.md](docs/feature-matrix.md) | What the app can do, feature by feature |
+| [docs/message-rendering-map.md](docs/message-rendering-map.md) | How the official iOS app renders messages |
 | [docs/README.md](docs/README.md) | Index of the implementation guides |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Project layout, rules, commits and pull requests |
 | [AGENTS.md](AGENTS.md) | Instructions for AI agents |
