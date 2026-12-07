@@ -133,7 +133,6 @@ P1 work done so far, each committed with offline checks:
 |---|:---:|---|:---:|
 | Structural message parts | ⬜ | Done: a slot before the body (`leadingPartViews`), where a code run's card now sits above the answer's text, checked on the phone. Left: insertion points between blocks for parts other than pictures, and parts shown while the answer streams | L |
 | Widget state across streaming | ⬜ | Done: what the person set in a visual answer (checkboxes, switches, fields) survives scrolling away and back and remeasuring: the last 24 answers' scripts are kept by their code and shared by the cards that show or measure them. Left, the larger half: widgets still appear only after the answer ends (no provisional tree while streaming, no deferred actions) | M |
-| Stable identity during updates | ⬜ | No part or reference identity; expansion keyed by message | M |
 | Reference placement | 🟡 | Each reference has a compact form in the answer's flow and an expanded one: a source pill opens the source panel with just its sources, in Markdown and now in visual answers too (site, date and excerpt where the answer has them); a picture opens the viewer; a link list or summary sits in place of its marker. Checked on the phone (the STScI pill of the James Webb answer). Left: VoiceOver focus is not put back on the pill when the panel closes | M |
 | Image viewer | ✅ | Paging through a group, attribution, loading and failed states | M |
 | Image zoom and accessibility | ✅ | VoiceOver zoom and paging, escape to close, focus returns | S |
@@ -167,6 +166,10 @@ P1 work done so far, each committed with offline checks:
 | Reasoning and interrupted output | 🟡 | Done apart from a recap kept across a reload (needs the recap in the history row) | S |
 
 ## P2
+
+Stable identity during updates (moved from P1 on December 7, 2026: a per-part key so an
+update keeps each part's expansion, scroll and selection; today the key is the message, and
+the resets it causes are rarely visible).
 
 Weather forecast, stock quotes, sports, calculator and local time, product
 displays, places and maps, learning and translation, canvas previews, writing
