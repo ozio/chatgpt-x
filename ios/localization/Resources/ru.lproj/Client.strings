@@ -3214,5 +3214,9 @@
 	<string>Сообщение слишком длинное, чтобы добавить это предложение.</string>
 	<key>Added to the message</key>
 	<string>Добавлено в сообщение</string>
+	<key>Answer the questions</key>
+	<string>Ответить на вопросы</string>
+	<key>Review the action</key>
+	<string>Проверить действие</string>
 </dict>
 </plist>

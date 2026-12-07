@@ -349,6 +349,13 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  NSMutableArray*inlineViews=nil;NSArray*placed=answer[@"parts"];
  if(placed.count&&[self richText]){NSMutableArray*imageViews=[NSMutableArray array];for(UIView*v in parts)if([v isKindOfClass:CGXImagePartView.class]||v.tag==CGXChatImagePlaceholderTag)[imageViews addObject:v];
   if(imageViews.count==[r[@"images"]count]){inlineViews=[NSMutableArray array];for(NSUInteger k=0;k<imageViews.count;k++)[inlineViews addObject:[placed containsObject:@(k)]?imageViews[k]:(id)[NSNull null]];for(id v in inlineViews)if(v!=[NSNull null])[parts removeObjectIdenticalTo:v];}}
+ // Questions or an approval the answer waits for: a button under the last answer, not only in «⋯»
+ // (the measuring card gets the same button, so heights match).
+ BOOL lastRow=[r[@"index"]isKindOfClass:NSNumber.class]&&[r[@"index"]unsignedIntegerValue]+1==_state.messages.count;
+ if(lastRow&&([r[@"pendingQuestions"]isEqual:@YES]||[r[@"pendingAction"]isEqual:@YES])&&[[_conversationInteractions moreTitlesForRow:r isLast:YES]containsObject:CGXL(@"Questions and actions")]){
+  CGXButton*b=[CGXButton buttonWithStyle:CGXButtonStyleLargeGreen title:([r[@"pendingQuestions"]isEqual:@YES]?CGXL(@"Answer the questions"):CGXL(@"Review the action"))];
+  if(c!=_measureCard){b.accessibilityIdentifier=@"chat.pending.open";[b addTarget:self action:@selector(pendingTapped:)forControlEvents:UIControlEventTouchUpInside];}
+  [parts addObject:b];}
  c.partViews=parts;c.inlinePartViews=inlineViews;
  NSUInteger actions=0;BOOL lastAnswer=[r[@"index"]isKindOfClass:NSNumber.class]&&[r[@"index"]unsignedIntegerValue]+1==_state.messages.count;if(hasText&&[self actionBarAvailable]&&[self copyAvailable])actions|=CGXAnswerActionCopy;if([[_conversationInteractions moreTitlesForRow:r isLast:lastAnswer]count]||[[_accountFeatureActions moreTitlesForRow:r isLast:lastAnswer]count])actions|=CGXAnswerActionMore;c.actionBar.speaking=[_extensionActions isSpeakingRow:r];if([_extensionActions canReadRow:r])actions|=CGXAnswerActionSpeak;if((hasText&&[self shareAvailable])||[_conversationInteractions canExportImagesForRow:r])actions|=CGXAnswerActionShare;actions|=CGXAnswerActionMore;
  c.actionBar.actions=actions;c.actionBar.sourcesCount=[self sourcesAvailable]?[r[@"sources"]count]:0;c.actionBar.memoryShown=CGXContentUsesMemory(r[@"text"])&&[[_accountFeatureActions moreTitlesForRow:r isLast:lastAnswer]containsObject:CGXL(@"Memory used")]; // the answer drew on memory: "Memory" opens the same list as «⋯» → Memory used
@@ -1024,6 +1031,10 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
 - (void)selectRow:(NSDictionary*)r{
  NSUInteger i=[r[@"index"]unsignedIntegerValue];NSArray*messages=_state.messages;if(!r||i>=messages.count)return;[_composer resignFirstResponder];
  UIViewController*select=CGXChatCreateSelectController(_core,messages[i],[self readableTextForRow:r]);if(select)[self.navigationController pushViewController:select animated:YES];
+}
+- (void)pendingTapped:(UIView*)b{
+ UIView*v=b;while(v&&![v isKindOfClass:CGXAnswerCardView.class])v=v.superview;
+ NSDictionary*r=v?[self rowForView:(CGXAnswerCardView*)v]:nil;if(r)[_conversationInteractions performMore:CGXL(@"Questions and actions")row:r];
 }
 - (void)showSources:(NSArray*)sources{
  [_sheetSources release];_sheetSources=[sources copy];

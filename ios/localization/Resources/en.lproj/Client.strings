@@ -3214,5 +3214,9 @@
 	<string>The message is too long to add this suggestion.</string>
 	<key>Added to the message</key>
 	<string>Added to the message</string>
+	<key>Answer the questions</key>
+	<string>Answer the questions</string>
+	<key>Review the action</key>
+	<string>Review the action</string>
 </dict>
 </plist>

@@ -13,6 +13,7 @@ Statuses:
   row's note names what is left. Roughly: the main case works and one or two
   secondary cases (a format, an action, a fallback) do not.
 - ⬜ under half built, or only a gallery demo or an API handler.
+- ⛔ blocked: the service gives this client nothing to build on yet; the note says what is missing.
 
 - **P0** appears in almost every answer, or loses or garbles content today.
 - **P1** is common but not in every conversation, or completes a P0 surface.
@@ -86,7 +87,8 @@ P1 work done so far, each committed with offline checks:
 | Structured chart widgets and chart interactions: formats, bands, reference lines, legend toggles, sideways scrolling | `1ce58cb` |
 | Loading and error states: picture retry, readable fallback for undrawable or missing widgets | `ec7f4ad` |
 | Input controls: switch, select, slider and text field in visual answers | `6796a29` |
-| Surface-specific layout: the shared view resolves pictures and link lists and lists its sources | (this change) |
+| Surface-specific layout: the shared view resolves pictures and link lists and lists its sources | `1aac0a8` |
+| Forms and clarifications: a button under the last answer that waits for questions or an action | (this change) |
 
 | P0 feature | Built in |
 |---|---|
@@ -136,12 +138,12 @@ P1 work done so far, each committed with offline checks:
 | Copy variants | ✅ | An answer with a table also copies as HTML | S |
 | Code versus visual preview | ✅ | A drawn SVG switches to its source with Copy | S |
 | Answer variants | ⬜ | Pager fixed at zero; sibling branches not decoded | L |
-| Notices under an answer | ⬜ | One-line cut note only | M |
+| Notices under an answer | ⛔ | The cut note stays. Blocked: the conversation and stream decoded here carry no other notice under an answer (no moderation, policy or model-change note in the message metadata of the test day), so there is nothing to show; revisit when a fixture with one turns up | M |
 | Surface-specific layout | 🟡 | Done: the shared view resolves an answer's references as the chat does (search pictures, link lists, fallbacks in place of their markers) and lists every source of the chat once, with its site, date and excerpt, opening in Safari; the locked view's sources gain the same detail. Built and checked offline; not opened on the phone (no shared link at hand, and making one publishes the chat). Left: the account's own pictures stay out of the shared view (a private fetch) | M |
 | Streaming image generation | 🟡 | The picture arrives in the answer without a reload, after the developing print; the service's partial previews (progressive frames) are not shown yet | L |
 | Generation progress card | ✅ | An instant photo develops in the answer from the tool call until the picture arrives (no percentage from the service: estimate and barber pole); one picture per turn, no per-item progress for several | M |
 | Files from tools and chats | 🟡 | Done: a downloaded answer file opens in Quick Look (its own Open in… and Print) from a private temporary copy, removed when it closes; built and checked offline, not yet opened on the phone (no answer with a file part that day). Left: Code Interpreter `sandbox:/mnt/data/…` links, which need the interpreter download request and its file host admitted | M |
-| File actions | ⬜ | Download only | M |
+| File actions | 🟡 | Done on this device: download, then Quick Look with its Open in…, Share and Print. Left: favourite, move, delete and version history, which the client API does not reach (it has only the asset reads) | M |
 | Code execution results | ⬜ | Only on a separate page, only for this session's runs | M |
 | Data Analysis result row | ⬜ | Same as above | M |
 | Static chart fallback | 🟡 | A chart kept as an account file is named but not downloaded: Core has no download path for tool files | S |
@@ -155,7 +157,7 @@ P1 work done so far, each committed with offline checks:
 | Chart interactions | 🟡 | Done: a tap on a legend entry hides or shows its series (one always stays); a long series scrolls sideways (`scrollable`, `visiblePoints`, over 24 bars or 60 points), opens once at `initialIndex` / `scrollTo` or the end, and keeps later scrolling; vertical drags still scroll the conversation; VoiceOver stepping keeps the point in view. Left: the toggles and the sideways drag were not driven on the device (the touch tool works only in the app); legend toggles have no VoiceOver action | M |
 | Link lists and summaries | ✅ | Done: a `nav_list` is its title and one row per page (the title as a link, its site), a `tldr` a link with its snippet, in place of the marker; pages stay in Sources. Thumbnails are not drawn; checked offline (the live news answer of the test day had no list) | M |
 | Suggested follow-ups | 🟡 | Done for content references; the separate follow-up shelf above the composer (a request of its own) is not decoded | M |
-| Forms and clarifications | ⬜ | Only from the ⋯ menu, last message only | M |
+| Forms and clarifications | 🟡 | The last answer that waits for questions or an action shows a green button under it (Answer the questions / Review the action) that opens the same sheet as the ⋯ menu; earlier answers cannot be answered by the service anyway. Built and installed on the phone; no pending answer came up there, so the button was not seen live. Left: the questions drawn in place as structured choices instead of a sheet | M |
 | Widget invocation in a message | ⬜ | No expanded presentation | M |
 | Reasoning and interrupted output | 🟡 | Done apart from a recap kept across a reload (needs the recap in the history row) | S |
 
