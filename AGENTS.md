@@ -40,7 +40,8 @@ the iPhone connected directly over USB. Run `make phone-build` for a build only,
 input from a fresh screenshot. If the direct route fails, diagnose it with
 `make phone-doctor`. A new device is set up once with `make phone-setup`.
 
-Run `make test` before every commit. Kit changes are checked with
+`make test` runs in CI on every push; run it locally when a change needs it,
+not as a ritual before each commit. Kit changes are checked with
 `make gallery-sweep PAGES="…"` on the changed pages; see
 [docs/testing.md](docs/testing.md). `make e2e` is slow: run it only when the
 user asks for it or approves that run, never as a routine check. CI runs only
