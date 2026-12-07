@@ -75,6 +75,12 @@ P1 work done so far, each committed with offline checks:
 | Inline citations in visual answers: a Cite pill starts with its site's icon, as in Markdown | `7c62666` |
 | Inline image actions: a long press or the viewer saves, copies and shares the full-size picture and opens its source page | `b449824` |
 | Suggested follow-ups: `followup_a` and its kin decoded; a list under the latest answer or a dotted link in its text; a tap fills the message field and never sends | `e3c32dc` |
+| Generation progress card: a developing instant photo from the image tool call; the picture follows in place | (this change) |
+| Link lists and summaries: `nav_list` and `tldr` references in place of their markers | (this change) |
+| Files from tools and chats: a downloaded answer file opens in Quick Look | (this change) |
+| Answer variants: skipped for now; switching a branch needs the service's current node changed and history rebuilt | — |
+| Text and media primitives: a `markdown` component in visual answers | (this change) |
+| Inline image actions: the long-press sheet on generated images | (this change) |
 
 | P0 feature | Built in |
 |---|---|
@@ -110,42 +116,42 @@ P1 work done so far, each committed with offline checks:
 
 ## P1
 
-| Feature | Gap today | Size |
-|---|---|:---:|
-| Structural message parts | No slot before the body, no insertion points, parts hidden while streaming | L |
-| Widget state across streaming | Widgets appear only after the answer ends; state lost on cache eviction | M |
-| Stable identity during updates | No part or reference identity; expansion keyed by message | M |
-| Reference placement | No compact and expanded modes per reference | M |
-| Image viewer | One image, no paging, no attribution, no full-size error | M |
-| Image zoom and accessibility | No VoiceOver zoom, focus not restored | S |
-| Inline image actions | Done for answer pictures; the long press of a generated image still has no feedback or Library actions (its own Save and Send stay) | S |
-| Deleted, blocked and failed images | Deleted images offer Retry; no blocked state | S |
-| Source panel and rich links | No snippet, date or attribution | M |
-| Copy variants | Plain text only; no HTML table | S |
-| Code versus visual preview | SVG is drawn with no way back to its source or Copy | S |
-| Answer variants | Pager fixed at zero; sibling branches not decoded | L |
-| Notices under an answer | One-line cut note only | M |
-| Surface-specific layout | The shared view is a text report with no images or sources | M |
-| Streaming image generation | Image appears only after reload | L |
-| Generation progress card | None | M |
-| Files from tools and chats | A downloaded file cannot be opened | M |
-| File actions | Download only | M |
-| Code execution results | Only on a separate page, only for this session's runs | M |
-| Data Analysis result row | Same as above | M |
-| Static chart fallback | A chart kept as an account file is named but not downloaded: Core has no download path for tool files | S |
-| Declarative templates | Bound expressions beyond the script's own state are not compiled | S |
-| Host-defined cards | Official cards render as nothing | M |
-| Layout primitives | No carousel or flow | M |
-| Input controls | Checkbox and button only | L |
-| Text and media primitives | Math flattened, no Markdown node | M |
-| Loading and error states | No widget placeholder or retry | M |
-| Structured chart widgets | Axes, formats and bands ignored | M |
-| Chart interactions | No legend toggles or horizontal scroll | M |
-| Link lists and summaries | Marker dropped | M |
-| Suggested follow-ups | Done for content references; the separate follow-up shelf above the composer (a request of its own) is not decoded | M |
-| Forms and clarifications | Only from the ⋯ menu, last message only | M |
-| Widget invocation in a message | No expanded presentation | M |
-| Reasoning and interrupted output | Done apart from a recap kept across a reload (needs the recap in the history row) | S |
+| Feature | | Gap today | Size |
+|---|:---:|---|:---:|
+| Structural message parts | ⬜ | No slot before the body, no insertion points, parts hidden while streaming | L |
+| Widget state across streaming | ⬜ | Widgets appear only after the answer ends; state lost on cache eviction | M |
+| Stable identity during updates | ⬜ | No part or reference identity; expansion keyed by message | M |
+| Reference placement | ⬜ | No compact and expanded modes per reference | M |
+| Image viewer | ✅ | Paging through a group, attribution, loading and failed states | M |
+| Image zoom and accessibility | ✅ | VoiceOver zoom and paging, escape to close, focus returns | S |
+| Inline image actions | ✅ | Answer pictures and generated images: a long press acknowledges the touch and offers Open, Save to Photos and Share… (generated images keep their own Save and Send) | S |
+| Deleted, blocked and failed images | ✅ | No Retry where it cannot work; blocked and deleted states | S |
+| Source panel and rich links | ⬜ | No snippet, date or attribution | M |
+| Copy variants | ✅ | An answer with a table also copies as HTML | S |
+| Code versus visual preview | ✅ | A drawn SVG switches to its source with Copy | S |
+| Answer variants | ⬜ | Pager fixed at zero; sibling branches not decoded | L |
+| Notices under an answer | ⬜ | One-line cut note only | M |
+| Surface-specific layout | ⬜ | The shared view is a text report with no images or sources | M |
+| Streaming image generation | 🟡 | The picture arrives in the answer without a reload, after the developing print; the service's partial previews (progressive frames) are not shown yet | L |
+| Generation progress card | ✅ | An instant photo develops in the answer from the tool call until the picture arrives (no percentage from the service: estimate and barber pole); one picture per turn, no per-item progress for several | M |
+| Files from tools and chats | 🟡 | Done: a downloaded answer file opens in Quick Look (its own Open in… and Print) from a private temporary copy, removed when it closes; built and checked offline, not yet opened on the phone (no answer with a file part that day). Left: Code Interpreter `sandbox:/mnt/data/…` links, which need the interpreter download request and its file host admitted | M |
+| File actions | ⬜ | Download only | M |
+| Code execution results | ⬜ | Only on a separate page, only for this session's runs | M |
+| Data Analysis result row | ⬜ | Same as above | M |
+| Static chart fallback | 🟡 | A chart kept as an account file is named but not downloaded: Core has no download path for tool files | S |
+| Declarative templates | 🟡 | Bound expressions beyond the script's own state are not compiled | S |
+| Host-defined cards | ⬜ | Official cards render as nothing | M |
+| Layout primitives | ⬜ | No carousel or flow | M |
+| Input controls | ⬜ | Checkbox and button only | L |
+| Text and media primitives | 🟡 | Done: math is typeset, a `markdown` component is drawn by the Markdown view, code widgets and pictures as before. Left: audio and provider video components | M |
+| Loading and error states | ⬜ | No widget placeholder or retry | M |
+| Structured chart widgets | ⬜ | Axes, formats and bands ignored | M |
+| Chart interactions | ⬜ | No legend toggles or horizontal scroll | M |
+| Link lists and summaries | ✅ | Done: a `nav_list` is its title and one row per page (the title as a link, its site), a `tldr` a link with its snippet, in place of the marker; pages stay in Sources. Thumbnails are not drawn; checked offline (the live news answer of the test day had no list) | M |
+| Suggested follow-ups | 🟡 | Done for content references; the separate follow-up shelf above the composer (a request of its own) is not decoded | M |
+| Forms and clarifications | ⬜ | Only from the ⋯ menu, last message only | M |
+| Widget invocation in a message | ⬜ | No expanded presentation | M |
+| Reasoning and interrupted output | ⬜ | Done apart from a recap kept across a reload (needs the recap in the history row) | S |
 
 ## P2
 
