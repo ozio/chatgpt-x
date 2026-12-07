@@ -173,28 +173,39 @@ static BOOL Type(id v,NSString*t){
  if([t isEqual:@"integer"])return IsNumber(v)&&floor([v doubleValue])==[v doubleValue];
  return NO;
 }
-static BOOL Check(id v,NSDictionary*s,NSDictionary*types,NSUInteger depth,NSUInteger*budget){
- if(![s isKindOfClass:NSDictionary.class]||depth>48||!*budget)return NO;--*budget;
- static NSSet*allowed;static dispatch_once_t once;dispatch_once(&once,^{allowed=[[NSSet alloc]initWithArray:@[@"type",@"enum",@"required",@"properties",@"additionalProperties",@"items",@"minLength",@"maxLength",@"minimum",@"maximum",@"minItems",@"maxItems",@"$ref",@"description",@"title"]];});
- for(id key in s)if(![key isKindOfClass:NSString.class]||![allowed containsObject:key])return NO;
- if(s[@"$ref"]){NSString*r=s[@"$ref"];if(![r isKindOfClass:NSString.class]||![r hasPrefix:@"#/types/"]||r.length<=8||s.count!=1)return NO;NSString*key=[r substringFromIndex:8];if([key rangeOfString:@"/"].location!=NSNotFound||!types[key])return NO;return Check(v,types[key],types,depth+1,budget);}
- id type=s[@"type"];if(type){NSArray*ts=[type isKindOfClass:NSArray.class]?type:@[type];BOOL match=NO;for(id t in ts){if(![t isKindOfClass:NSString.class])return NO;if(Type(v,t))match=YES;}if(!match)return NO;}
- if(s[@"enum"]){if(![s[@"enum"]isKindOfClass:NSArray.class])return NO;BOOL match=NO;for(id e in s[@"enum"]){if(IsBool(e)!=IsBool(v))continue;if([e isEqual:v])match=YES;}if(!match)return NO;}
- if([v isKindOfClass:NSString.class]){NSUInteger n=[v length];if(s[@"minLength"]&&n<[s[@"minLength"]unsignedIntegerValue])return NO;if(s[@"maxLength"]&&n>[s[@"maxLength"]unsignedIntegerValue])return NO;}
- if(IsNumber(v)){if(s[@"minimum"]&&[v doubleValue]<[s[@"minimum"]doubleValue])return NO;if(s[@"maximum"]&&[v doubleValue]>[s[@"maximum"]doubleValue])return NO;}
+/* Where the last rejected value broke its schema, for diagnostics: the field
+ * path (plain field names and indexes; any other key shows as "*") and the
+ * rule, never a value. */
+static NSString *SchemaLastFailure;
+NSString *CGXAPISchemaLastFailure(void){@synchronized([NSNull null]){return [[SchemaLastFailure retain]autorelease];}}
+static NSString *SchemaPathPart(id key){if([key isKindOfClass:NSNumber.class])return[key stringValue];if(![key isKindOfClass:NSString.class]||[key length]>40)return @"*";for(NSUInteger i=0;i<[key length];i++){unichar c=[key characterAtIndex:i];if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'))return @"*";}return key;}
+#define FAIL(rule) do{if(!*failed){*failed=YES;NSString*f=[NSString stringWithFormat:@"%@: %@",[path componentsJoinedByString:@"/"],rule];@synchronized([NSNull null]){[SchemaLastFailure release];SchemaLastFailure=[f copy];}}return NO;}while(0)
+#define CHILD(value,schema,key) ({[path addObject:SchemaPathPart(key)];BOOL ok_=Check(value,schema,types,depth+1,budget,path,failed);if(ok_)[path removeLastObject];ok_;})
+static BOOL Check(id v,NSDictionary*s,NSDictionary*types,NSUInteger depth,NSUInteger*budget,NSMutableArray*path,BOOL*failed){
+ if(![s isKindOfClass:NSDictionary.class])FAIL(@"schema");if(depth>48)FAIL(@"depth");if(!*budget)FAIL(@"budget");--*budget;
+ static NSSet*allowed;static dispatch_once_t once;dispatch_once(&once,^{allowed=[[NSSet alloc]initWithArray:@[@"type",@"enum",@"required",@"properties",@"additionalProperties",@"items",@"minLength",@"maxLength",@"minimum",@"maximum",@"minItems",@"maxItems",@"maxBytes",@"$ref",@"description",@"title"]];});
+ for(id key in s)if(![key isKindOfClass:NSString.class]||![allowed containsObject:key])FAIL(@"schema");
+ if(s[@"$ref"]){NSString*r=s[@"$ref"];if(![r isKindOfClass:NSString.class]||![r hasPrefix:@"#/types/"]||r.length<=8||s.count!=1)FAIL(@"schema");NSString*key=[r substringFromIndex:8];if([key rangeOfString:@"/"].location!=NSNotFound||!types[key])FAIL(@"schema");return Check(v,types[key],types,depth+1,budget,path,failed);}
+ id type=s[@"type"];if(type){NSArray*ts=[type isKindOfClass:NSArray.class]?type:@[type];BOOL match=NO;for(id t in ts){if(![t isKindOfClass:NSString.class])FAIL(@"schema");if(Type(v,t))match=YES;}if(!match)FAIL(@"type");}
+ if(s[@"enum"]){if(![s[@"enum"]isKindOfClass:NSArray.class])FAIL(@"schema");BOOL match=NO;for(id e in s[@"enum"]){if(IsBool(e)!=IsBool(v))continue;if([e isEqual:v])match=YES;}if(!match)FAIL(@"enum");}
+ if([v isKindOfClass:NSString.class]){NSUInteger n=[v length];if(s[@"minLength"]&&n<[s[@"minLength"]unsignedIntegerValue])FAIL(@"minLength");if(s[@"maxLength"]&&n>[s[@"maxLength"]unsignedIntegerValue])FAIL(@"maxLength");}
+ if(IsNumber(v)){if(s[@"minimum"]&&[v doubleValue]<[s[@"minimum"]doubleValue])FAIL(@"minimum");if(s[@"maximum"]&&[v doubleValue]>[s[@"maximum"]doubleValue])FAIL(@"maximum");}
  if([v isKindOfClass:NSArray.class]){
-  NSUInteger n=[v count];if(n>32768||(s[@"minItems"]&&n<[s[@"minItems"]unsignedIntegerValue])||(s[@"maxItems"]&&n>[s[@"maxItems"]unsignedIntegerValue]))return NO;
-  if(s[@"items"])for(id x in v)if(!Check(x,s[@"items"],types,depth+1,budget))return NO;
+  NSUInteger n=[v count];if(n>32768||(s[@"minItems"]&&n<[s[@"minItems"]unsignedIntegerValue])||(s[@"maxItems"]&&n>[s[@"maxItems"]unsignedIntegerValue]))FAIL(@"items count");
+  if(s[@"items"]){NSUInteger i=0;for(id x in v){if(!CHILD(x,s[@"items"],@(i)))return NO;i++;}}
  }
  if([v isKindOfClass:NSDictionary.class]){
-  if(!s[@"properties"]&&!JSONFits(v,262144))return NO;
-  if([v count]>4096)return NO;NSDictionary*props=s[@"properties"]?:@{};if(![props isKindOfClass:NSDictionary.class])return NO;
-  NSArray*req=s[@"required"]?:@[];if(![req isKindOfClass:NSArray.class])return NO;for(id k in req)if(![k isKindOfClass:NSString.class]||!v[k])return NO;
-  for(id k in v){if(![k isKindOfClass:NSString.class])return NO;id p=props[k];if(p){if(!Check(v[k],p,types,depth+1,budget))return NO;}else if([s[@"additionalProperties"]isEqual:@NO])return NO;}
+  /* A free-form object takes 256 KB as compact JSON unless its schema sets maxBytes (at most 8 MB). */
+  if(!s[@"properties"]&&!JSONFits(v,s[@"maxBytes"]?MIN([s[@"maxBytes"]unsignedIntegerValue],(NSUInteger)8388608):262144))FAIL(@"object size");
+  if([v count]>4096)FAIL(@"object size");NSDictionary*props=s[@"properties"]?:@{};if(![props isKindOfClass:NSDictionary.class])FAIL(@"schema");
+  NSArray*req=s[@"required"]?:@[];if(![req isKindOfClass:NSArray.class])FAIL(@"schema");for(id k in req)if(![k isKindOfClass:NSString.class]||!v[k])FAIL(([NSString stringWithFormat:@"required %@",SchemaPathPart(k)]));
+  for(id k in v){if(![k isKindOfClass:NSString.class])FAIL(@"key");id p=props[k];if(p){if(!CHILD(v[k],p,k))return NO;}else if([s[@"additionalProperties"]isEqual:@NO])FAIL(([NSString stringWithFormat:@"extra %@",SchemaPathPart(k)]));}
  }
  return YES;
 }
-BOOL CGXAPISchemaCheck(id v,NSDictionary*s,NSDictionary*types){@try{NSUInteger budget=131072;return Check(v,s,types,0,&budget);}@catch(NSException*e){(void)e;return NO;}}
+#undef FAIL
+#undef CHILD
+BOOL CGXAPISchemaCheck(id v,NSDictionary*s,NSDictionary*types){@try{NSUInteger budget=131072;BOOL failed=NO;NSMutableArray*path=[NSMutableArray array];return Check(v,s,types,0,&budget,path,&failed);}@catch(NSException*e){(void)e;return NO;}}
 
 BOOL CGXIsUUIDString(id value) {
     if (![value isKindOfClass:NSString.class] || [value length] != 36) return NO;

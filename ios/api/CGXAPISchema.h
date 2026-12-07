@@ -8,6 +8,9 @@ id CGXAPIJSONSnapshot(id value, NSUInteger maximumBytes);
 // computed without encoding. NO if it cannot be encoded or is longer than maximumBytes.
 BOOL CGXAPIJSONWrittenLength(id value, unsigned long long maximumBytes, unsigned long long *length);
 BOOL CGXAPISchemaCheck(id value, NSDictionary *schema, NSDictionary *types);
+// Where the last rejected value broke its schema ("messages/3/parts: items count"): field
+// names and indexes only, never values. Diagnostics.
+NSString *CGXAPISchemaLastFailure(void);
 
 BOOL CGXIsUUIDString(id value);
 NSString *CGXJSONDigest(id value);

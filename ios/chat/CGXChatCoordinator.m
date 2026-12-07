@@ -55,6 +55,7 @@
 #import "../api/conversation-configuration/CGXConversationConfigurationPolicy.h"
 #import "../screens/conversation-interactions/CGXConversationInteractions.h"
 #import "../screens/images/CGXImagePreview.h"
+#import "../screens/images/CGXGeneratedImageLibraryController.h"
 #import "../screens/conversation-interactions/CGXConversationExtensionActions.h"
 #import "../screens/account/CGXAccountFeatureNavigation.h"
 #import "../auth/CGXWebStore.h"
@@ -361,7 +362,7 @@ static CGXAssetDataReader PreviewReaderWithFallback(CGXAssetDataReader first, CG
 - (void)chatPrepareConversation:(NSString*)identifier{if(_active&&_session.authenticated&&!_session.busy)[_web prepareConversation:identifier];}
 - (void)chatRestore{if(_login)return;_restores++;[self runAuth:@"auth.restore"];}
 - (void)chatRenew{if(_login)return;_renews++;[self runAuth:@"auth.renew"];}
-- (void)chatSignOut{if(_login)return;[_pendingConversation release];_pendingConversation=nil;[_interactionId release];_interactionId=nil;[_web clearRecoveryForCurrentAccount];_recoveryChecked=YES;[self runAuth:@"auth.logout"];if(!_session.authenticated)[NSUserDefaults.standardUserDefaults removeObjectForKey:CGXActiveRecordingPreferenceKey];}
+- (void)chatSignOut{if(_login)return;[_pendingConversation release];_pendingConversation=nil;[_interactionId release];_interactionId=nil;[_web clearRecoveryForCurrentAccount];_recoveryChecked=YES;CGXImageLibraryThumbnailsClear();[self runAuth:@"auth.logout"];if(!_session.authenticated)[NSUserDefaults.standardUserDefaults removeObjectForKey:CGXActiveRecordingPreferenceKey];}
 - (NSDictionary*)chatRecoveryForConversation:(NSString*)identifier{return _session.authenticated&&!_session.busy?[_web recoverySnapshotForConversation:identifier]:nil;}
 - (void)chatSignIn{[self chatSignInWithProvider:@"google"];}
 - (void)chatSignInWithProvider:(NSString*)provider{

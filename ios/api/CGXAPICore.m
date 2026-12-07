@@ -66,7 +66,7 @@ static BOOL EphemeralOperation(CGXAPIOperations*journal,NSString*identifier,NSSt
  };
  call->cancelBlock=[^{finish(nil,CGXAPIError(@"cancelled",mutation?@"possible":@"none"));}copy];
  CGXAPIEvent receive=^(NSDictionary*e){
-  if(call->terminal||generation!=_generation)return;NSDictionary*safe=CGXAPIJSONSnapshot(e,1024*1024);NSString*type=safe[@"name"];NSDictionary*schema=nil;
+  if(call->terminal||generation!=_generation)return;NSDictionary*safe=CGXAPIJSONSnapshot(e,2*1024*1024)/* one event: a message with its visual answer, as large as a stream frame */;NSString*type=safe[@"name"];NSDictionary*schema=nil;
   for(NSDictionary*spec in op[@"events"])if([spec[@"name"]isEqual:type])schema=spec[@"schema"];
   if(++call->eventCount>16384||safe.count!=2||!schema||!safe[@"payload"]||!CGXAPISchemaCheck(safe[@"payload"],schema,_registry[@"types"])){finish(nil,CGXAPIError(@"invalid_response",mutation?@"possible":@"none"));return;}if(event)event(safe);
  };

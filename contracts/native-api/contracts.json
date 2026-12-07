@@ -1346,7 +1346,25 @@
           "$ref": "#/types/Text"
         },
         "data": {
-          "type": "object"
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "maxLength": 262144
+            },
+            "constants": {
+              "type": "object",
+              "maxBytes": 2097152
+            },
+            "appData": {
+              "type": "object",
+              "maxBytes": 2097152
+            },
+            "widgets": {
+              "type": "object",
+              "maxBytes": 2097152
+            }
+          }
         },
         "type": {
           "type": "string",

@@ -8,8 +8,14 @@
 NSString *const CGXAPIWireErrorDomain=@"CGXAPIWire";
 /* These limits apply before Foundation parses JSON and again after each patch.
  * Model UI code is never executed. Only bounded data fields are projected. */
-static const NSUInteger WJSON=2097152, WFRAME=131072, WSTREAM=8388608;
-static const NSUInteger WDEPTH=32, WVALUES=32768, WNODES=2048, WTEXT=262144;
+/* A whole document may be as large as the HTTP client accepts (8 MB): a long chat
+ * with several visual answers passes 2 MB and 32,768 values. One array or object
+ * still holds at most WVALUES. */
+/* One SSE frame may take 2 MB: a visual answer's whole script (at most WTEXT
+ * characters, under 1.6 MB even fully escaped) arrives in one. A stream stays
+ * within 8 MB, as a whole document does. */
+static const NSUInteger WJSON=8388608, WFRAME=2097152, WSTREAM=8388608, WDOCVALUES=262144;
+static const NSUInteger WDEPTH=32, WVALUES=32768, WNODES=2048, WTEXT=262144, WCONTEXTS=64;
 static id WNull(void) { return [NSNull null]; }
 static BOOL WDict(id x) { return [x isKindOfClass:[NSDictionary class]]; }
 static BOOL WArray(id x) { return [x isKindOfClass:[NSArray class]]; }
@@ -30,7 +36,15 @@ static BOOL WFileID(id x) {
     for(NSUInteger i=5;i<[x length];i++){unichar c=[x characterAtIndex:i];if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'||c=='-'))return NO;}
     return YES;
 }
-static id WFail(NSError **error,NSInteger code) {
+/* The source line of the last check that rejected wire data: a number, never
+ * content, so diagnostics can say which rule an unknown shape broke. */
+static volatile int WLastFailureLine;
+int CGXAPIWireLastFailureLine(void){return WLastFailureLine;}
+static volatile int WVisualsDropped;
+int CGXAPIWireVisualsDropped(void){return WVisualsDropped;}
+#define WFail(error,code) WFailAt(error,code,__LINE__)
+static id WFailAt(NSError **error,NSInteger code,int line) {
+    WLastFailureLine=line;
     /* Fixed descriptions only: never attach JSON parser errors, paths, IDs,
      * upstream error objects, URLs or response data. */
     static NSString *const messages[]={@"Invalid wire data",@"Wire limit exceeded",@"Invalid conversation graph",@"Invalid stream data",@"Unsupported stream encoding",@"Upstream stream error",@"Incomplete stream",@"Wire identity mismatch"};
@@ -50,7 +64,7 @@ static BOOL WUnicode(NSString *s) {
     } return !high;
 }
 static BOOL WTree(id x,NSUInteger depth,NSUInteger *count) {
-    if(depth>WDEPTH || ++*count>WVALUES) return NO;
+    if(depth>WDEPTH || ++*count>WDOCVALUES) return NO;
     if([x isKindOfClass:[NSString class]]) return WString(x,WTEXT)&&WUnicode(x);
     if(x==WNull() || WBool(x) || WNumber(x)) return YES;
     if(WArray(x)) {if([x count]>WVALUES) return NO;for(id v in x) if(!WTree(v,depth+1,count)) return NO;return YES;}
@@ -76,7 +90,7 @@ static BOOL WJSONBounds(NSData *data,NSUInteger cap) {
             }
         }}
         else if(c=='"') {quoted=YES;if([keys count]&&[keys lastObject]!=WNull()&&[[expectKey lastObject]boolValue])keyStart=i;}
-        else if(c=='[' || c=='{') {if(++depth>WDEPTH||++containers>WVALUES) return NO;[keys addObject:c=='{'?[NSMutableSet set]:WNull()];[expectKey addObject:@(c=='{')];}
+        else if(c=='[' || c=='{') {if(++depth>WDEPTH||++containers>WDOCVALUES) return NO;[keys addObject:c=='{'?[NSMutableSet set]:WNull()];[expectKey addObject:@(c=='{')];}
         else if(c==']' || c=='}') {if(!depth) return NO;depth--;[keys removeLastObject];[expectKey removeLastObject];}
         else if(c==','&&[keys count]&&[keys lastObject]!=WNull())expectKey[[expectKey count]-1]=@YES;
     } return !quoted&&!depth;
@@ -327,7 +341,12 @@ static NSDictionary *WMessage(id message,NSString *nodeID,NSError **error) {
             if(!WString(key,128)||![index isKindOfClass:NSNumber.class]||[index integerValue]<0||(NSUInteger)[index integerValue]>=references.count||widgets.count>=32)continue;
             NSDictionary *reference=references[(NSUInteger)[index integerValue]];if(WDict(reference)&&[reference[@"type"] isEqual:@"client_defined_widget"]&&WDict(reference[@"data"]))widgets[key]=reference[@"data"];}
         if(widgets.count)visual[@"widgets"]=widgets;
-        [parts addObject:@{@"kind":@"visual",@"data":visual}];
+        /* Its free-form members are checked as objects of at most 2 MB each (contract
+         * MessagePart.data maxBytes), as large as one stream frame: image results make
+         * appData large. A larger one would reject the whole conversation, so the answer
+         * keeps its fallback text instead, and the drop is counted. */
+        BOOL fits=YES;for(NSString *key in @[@"constants",@"appData",@"widgets"]){unsigned long long n=0;if(visual[key]&&!CGXAPIJSONWrittenLength(visual[key],WFRAME,&n))fits=NO;}
+        if(fits)[parts addObject:@{@"kind":@"visual",@"data":visual}];else WVisualsDropped++;
     }
     if(parts.count>1000)return WFail(error,2);
     NSMutableDictionary *out=[NSMutableDictionary dictionaryWithDictionary:@{@"id":message[@"id"],@"role":role,@"type":type,@"text":text,@"parts":parts,
@@ -567,26 +586,54 @@ static id WClone(id value) {
  * accepted. Events may hold them (DTO visual data) and the previous state stays
  * intact for identity checks. state itself is a fresh shallow copy of the root;
  * each container on the patch path is copied before it changes, the rest is shared. */
-static BOOL WPatch(NSMutableDictionary *state,NSString *path,NSString *operation,id value) {
-    NSArray *parts=WPath(path);if(!parts||!WString(operation,32)||![@[@"add",@"replace",@"remove",@"append"] containsObject:operation])return NO;
-    if(![parts count]) {if(!([operation isEqual:@"add"]||[operation isEqual:@"replace"])||!WDict(value))return NO;[state setDictionary:WClone(value)];return YES;}
+static NSString *WShapeType(id v);
+static BOOL WPatchWhy(const char **why,const char *reason){if(why)*why=reason;return NO;}
+static BOOL WPatch(NSMutableDictionary *state,NSString *path,NSString *operation,id value,BOOL tree,const char **why) {
+    NSArray *parts=WPath(path);if(!parts||!WString(operation,32)||![@[@"add",@"replace",@"remove",@"append",@"truncate"] containsObject:operation])return WPatchWhy(why,"operation");
+    if(![parts count]) {if(!([operation isEqual:@"add"]||[operation isEqual:@"replace"])||!WDict(value))return WPatchWhy(why,"root");[state setDictionary:WClone(value)];return YES;}
     id parent=state;
     for(NSUInteger i=0;i+1<[parts count];i++){NSString *key=parts[i];id child=nil;NSUInteger index=0;
-        if(WDict(parent))child=parent[key];else if(WArray(parent)){if(!WIndex(key,[parent count],NO,&index))return NO;child=parent[index];}else return NO;if(!child)return NO;
+        if(WDict(parent))child=parent[key];else if(WArray(parent)){if(!WIndex(key,[parent count],NO,&index))return WPatchWhy(why,"parent_index");child=parent[index];}else return WPatchWhy(why,"parent_type");if(!child)return WPatchWhy(why,"parent_missing");
         if(WDict(child)||WArray(child)){child=[[child mutableCopy]autorelease];if(WDict(parent))parent[key]=child;else parent[index]=child;}
         parent=child;}
     NSString *key=[parts lastObject];BOOL add=[operation isEqual:@"add"],remove=[operation isEqual:@"remove"];NSUInteger index=0;id old=nil;
-    if(WDict(parent))old=parent[key];else if(WArray(parent)){if(!WIndex(key,[parent count],add,&index))return NO;if(index<[parent count])old=parent[index];}else return NO;
-    if(!add&&!old)return NO;
+    if(WDict(parent))old=parent[key];else if(WArray(parent)){if(!WIndex(key,[parent count],add,&index))return WPatchWhy(why,"target_index");if(index<[parent count])old=parent[index];}else return WPatchWhy(why,"target_parent_type");
+    if(!add&&!old)return WPatchWhy(why,"target_missing");
     if([operation isEqual:@"append"]) {
-        if(WString(old,WTEXT)&&WString(value,WTEXT)) {if([old length]+[value length]>WTEXT)return NO;value=[old stringByAppendingString:value];}
-        else if(WArray(old)&&WArray(value)){if([old count]+[value count]>WVALUES)return NO;NSMutableArray *joined=[[old mutableCopy]autorelease];[joined addObjectsFromArray:WClone(value)];value=joined;}
-        else if(WDict(old)&&WDict(value)){NSMutableDictionary *joined=[[old mutableCopy]autorelease];for(NSString *member in value){if(!WPath([@"/" stringByAppendingString:member]))return NO;joined[member]=WClone(value[member]);}value=joined;}
-        else return NO;
-    } else if(!remove) {if(!value)return NO;value=WClone(value);}
+        if(WString(old,WTEXT)&&WString(value,WTEXT)) {if([old length]+[value length]>WTEXT)return WPatchWhy(why,"text_bound");value=[old stringByAppendingString:value];}
+        else if(WArray(old)&&WArray(value)){if([old count]+[value count]>WVALUES)return WPatchWhy(why,"array_bound");NSMutableArray *joined=[[old mutableCopy]autorelease];[joined addObjectsFromArray:WClone(value)];value=joined;}
+        else if(WDict(old)&&WDict(value)){NSMutableDictionary *joined=[[old mutableCopy]autorelease];for(NSString *member in value){if(!WPath([@"/" stringByAppendingString:member]))return WPatchWhy(why,"member_name");joined[member]=WClone(value[member]);}value=joined;}
+        else return WPatchWhy(why,"append_types");
+    } else if([operation isEqual:@"truncate"]) {
+        /* Shortens a list or text to its first v items or UTF-16 units, as the
+         * service does when it settles a list it streamed longer (safe_urls). */
+        if(!WInteger(value,WTEXT))return WPatchWhy(why,"truncate_length");NSUInteger n=[value unsignedIntegerValue];
+        if(WArray(old)){if(n>[old count])return WPatchWhy(why,"truncate_length");value=[old subarrayWithRange:NSMakeRange(0,n)];}
+        else if(WString(old,WTEXT)){if(n>[old length])return WPatchWhy(why,"truncate_length");value=[old substringToIndex:n];if(!WUnicode(value))return WPatchWhy(why,"truncate_length");}
+        else return WPatchWhy(why,"truncate_types");
+    } else if(!remove) {if(!value)return WPatchWhy(why,"value_missing");value=WClone(value);}
     if(WDict(parent)){if(remove)[parent removeObjectForKey:key];else parent[key]=value;}
     else {if(remove)[parent removeObjectAtIndex:index];else if(add)[parent insertObject:value atIndex:index];else parent[index]=value;}
-    NSUInteger count=0;return WTree(state,0,&count);
+    if(!tree)return YES;NSUInteger count=0;return WTree(state,0,&count)?YES:WPatchWhy(why,"tree_bound");
+}
+/* The type of each node a failed patch path reaches in the state, for diagnostics only. */
+static NSString *WPathShape(NSDictionary *state,NSString *path){
+    NSArray *parts=WPath(path);if(!parts)return @"invalid";NSMutableArray *out=[NSMutableArray array];id node=state;
+    for(NSString *key in parts){id child=nil;if(WDict(node))child=node[key];else if(WArray(node)){NSUInteger index=0;if(WIndex(key,[node count],NO,&index))child=node[index];}
+        if(!child){[out addObject:WArray(node)?[NSString stringWithFormat:@"missing(of %lu)",(unsigned long)[node count]]:@"missing"];break;}
+        [out addObject:WShapeType(child)];node=child;}
+    return [out componentsJoinedByString:@">"];
+}
+/* A visual answer streams its script, constants and app data as metadata of the
+ * message. A patch there that this client cannot apply must not end the whole
+ * answer: the member it targets (/message/metadata/<member>) becomes null, later
+ * patches inside it are absorbed the same way, and the text keeps streaming. The
+ * readback after the stream brings the canonical message. Anything else fails. */
+static NSString *WPatchOrDropMetadata(NSMutableDictionary *state,NSString *path,NSString *operation,id value,BOOL tree,const char **why) {
+    *why=NULL;if(WPatch(state,path,operation,value,tree,why))return @"";
+    NSArray *parts=WPath(path);if([parts count]<3||![parts[0] isEqual:@"message"]||![parts[1] isEqual:@"metadata"])return nil;
+    NSMutableDictionary *message=WDict(state[@"message"])?[[state[@"message"] mutableCopy]autorelease]:nil,*metadata=message&&WDict(message[@"metadata"])?[[message[@"metadata"] mutableCopy]autorelease]:nil;if(!metadata)return nil;
+    metadata[parts[2]]=WNull();message[@"metadata"]=metadata;state[@"message"]=message;NSUInteger count=0;return !tree||WTree(state,0,&count)?parts[2]:nil;
 }
 
 // Protocol tag fingerprints never include data fields or server error messages.
@@ -621,20 +668,35 @@ static NSString *WReasoningSummary(NSDictionary *m) {
 - (BOOL)reject:(NSInteger)code reason:(NSString *)reason error:(NSError **)error;
 - (void)failure:(NSInteger)code reason:(NSString *)reason;
 @end
+// The shape of a rejected delta frame, for diagnosis: protocol words only
+// (letters, digits, _ - / and bounded), never a value's contents.
+static NSString *WShapeWord(id v,NSUInteger limit){if(![v isKindOfClass:NSString.class]||[v length]>limit)return @"?";for(NSUInteger i=0;i<[v length];i++){unichar c=[v characterAtIndex:i];if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'||c=='-'||c=='/'))return @"?";}return v;}
+static NSString *WShapeType(id v){if(!v)return @"absent";if(v==WNull())return @"null";if(WDict(v))return [NSString stringWithFormat:@"object:%lu",(unsigned long)[v count]];if(WArray(v))return [NSString stringWithFormat:@"array:%lu",(unsigned long)[v count]];if([v isKindOfClass:NSString.class])return [NSString stringWithFormat:@"string:%lu",(unsigned long)[v length]];if([v isKindOfClass:NSNumber.class])return @"number";return @"other";}
+static NSDictionary *WDeltaShape(NSDictionary *payload){
+    NSMutableArray *keys=[NSMutableArray array];for(id key in [[payload allKeys]sortedArrayUsingSelector:@selector(compare:)]){if([keys count]==12)break;[keys addObject:WShapeWord(key,32)];}
+    NSMutableDictionary *d=[NSMutableDictionary dictionaryWithDictionary:@{@"keys":keys,@"v":WShapeType(payload[@"v"])}];
+    if(payload[@"o"])d[@"o"]=WShapeWord(payload[@"o"],32);if(payload[@"p"])d[@"p"]=WShapeWord(payload[@"p"],160);if([payload[@"c"] isKindOfClass:NSNumber.class])d[@"c"]=payload[@"c"];
+    if(WArray(payload[@"v"])){NSMutableArray *ops=[NSMutableArray array];for(id patch in payload[@"v"]){if([ops count]==8)break;[ops addObject:WDict(patch)?WDeltaShape(patch):@{@"v":WShapeType(patch)}];}d[@"patches"]=ops;}
+    return d;
+}
 @implementation CGXAPIDeltaDecoder
 - (id)init {if((self=[super init])){_pending=[[NSMutableData alloc]init];_state=[[NSMutableDictionary alloc]init];_path=[@"" copy];_operation=[@"add" copy];}return self;}
 - (BOOL)done{return _done;}
 - (BOOL)complete{return _complete;}
 - (void)failure:(NSInteger)code reason:(NSString *)reason {
-    if(_failureInfo)return;NSMutableDictionary*d=[NSMutableDictionary dictionaryWithDictionary:_frameInfo?:@{}];d[@"frame"]=@(_blocks);d[@"dataFrame"]=@(_events);d[@"wireCode"]=@(code);d[@"reason"]=reason;
+    if(_failureInfo)return;NSMutableDictionary*d=[NSMutableDictionary dictionaryWithDictionary:_frameInfo?:@{}];d[@"frame"]=@(_blocks);d[@"dataFrame"]=@(_events);d[@"wireCode"]=@(code);d[@"reason"]=reason;if(_deltaPayload)d[@"delta"]=WDeltaShape(_deltaPayload);
     NSString*issue=_failureIssue?:code==6?@"upstream_error":code==2?@"size_limit":code==7?@"uncertain_outcome":@"unknown_wire_shape";d[@"issue"]=issue;_failureInfo=[d copy];if(!_failureIssue)_failureIssue=[issue copy];
 }
 - (BOOL)reject:(NSInteger)code reason:(NSString *)reason error:(NSError **)error{[self failure:code reason:reason];WFail(error,code);return NO;}
 - (NSArray *)fail:(NSError **)error code:(NSInteger)code { [self failure:code reason:code==7?@"incomplete_stream":@"stream_limit"];_failed=YES;[_pending setLength:0];[_state removeAllObjects];return WFail(error,code); }
+- (void)noteDrop:(NSString *)member index:(NSUInteger)index patch:(NSDictionary *)patch reason:(const char *)why before:(NSDictionary *)before {
+    if(_metadataDrops++)return;NSMutableDictionary *d=[NSMutableDictionary dictionaryWithDictionary:WDeltaShape(patch)];d[@"member"]=WShapeWord(member,64);d[@"reason"]=[NSString stringWithUTF8String:why?:"unknown"];d[@"frame"]=@(_blocks);d[@"dataFrame"]=@(_events);
+    if(index!=NSNotFound)d[@"patchIndex"]=@(index);if(before)d[@"reached"]=WPathShape(before,patch[@"p"]);_firstDrop=[d copy];
+}
 - (NSString *)failureIssue{return _failureIssue;}
 - (NSArray *)takeFailureEvents{NSArray*r=[[_failureEvents retain]autorelease];[_failureEvents release];_failureEvents=nil;return r?:@[];}
 - (BOOL)block:(NSData *)block events:(NSMutableArray *)events error:(NSError **)error {
-    _blocks++;[_frameInfo release];_frameInfo=[NSMutableDictionary new];_frameInfo[@"event"]=@"message";_frameInfo[@"frameBytes"]=@(block.length);
+    _blocks++;[_deltaPayload release];_deltaPayload=nil;[_frameInfo release];_frameInfo=[NSMutableDictionary new];_frameInfo[@"event"]=@"message";_frameInfo[@"frameBytes"]=@(block.length);
     NSString *text=[[[NSString alloc]initWithData:block encoding:NSUTF8StringEncoding]autorelease];if(!text||!WUnicode(text))return[self reject:4 reason:@"invalid_utf8"error:error];
     NSMutableArray *lines=[NSMutableArray array];NSString *event=@"message";BOOL eventSeen=NO;
     for(NSString *raw in [text componentsSeparatedByString:@"\n"]) {
@@ -687,19 +749,38 @@ static NSString *WReasoningSummary(NSDictionary *m) {
     // Informational delta frames (for example reasoning status) carry none of the patch keys;
     // they change no message state and are skipped. Partial or mixed patch frames stay invalid.
     if(!payload[@"p"]&&!payload[@"o"]&&!payload[@"c"]&&!payload[@"v"])return YES;
+    _deltaPayload=[payload retain];
     if(_complete){return[self reject:4 reason:@"invalid_frame"error:error];}
     for(NSString *key in payload)if(![@[@"p",@"o",@"c",@"v"] containsObject:key]){return[self reject:4 reason:@"invalid_frame"error:error];}
-    NSString *path=(payload[@"p"]&&payload[@"p"]!=WNull())?payload[@"p"]:_path,*operation=(payload[@"o"]&&payload[@"o"]!=WNull())?payload[@"o"]:_operation;
     id context=(payload[@"c"]&&payload[@"c"]!=WNull())?payload[@"c"]:_context;
-    if(!WPath(path)||!WString(operation,32)||![@[@"add",@"replace",@"remove",@"append",@"patch"] containsObject:operation]||
-       (context&&context!=WNull()&&!WInteger(context,2147483647))){return[self reject:4 reason:@"invalid_frame"error:error];}
+    if(context&&context!=WNull()&&!WInteger(context,2147483647)){return[self reject:4 reason:@"invalid_frame"error:error];}
     BOOL contextChanged=!(context==_context||[context isEqual:_context]);
-    if(contextChanged&& !([path isEqual:@""]&&([operation isEqual:@"add"]||[operation isEqual:@"replace"]))){return[self reject:4 reason:@"invalid_frame"error:error];}
+    NSString *path=(payload[@"p"]&&payload[@"p"]!=WNull())?payload[@"p"]:_path,*operation=(payload[@"o"]&&payload[@"o"]!=WNull())?payload[@"o"]:_operation;
+    if(contextChanged) {
+        /* One stream can interleave messages, for example a hidden search step and the
+         * visible answer, and return to one opened earlier: each context keeps its own
+         * message state. Path and operation are not per context: a frame leaves out the
+         * ones of the frame just before it, whichever message that was. A context opens
+         * with an add or replace of the root; any other change needs one opened before. */
+        BOOL opens=[path isEqual:@""]&&([operation isEqual:@"add"]||[operation isEqual:@"replace"]);
+        NSDictionary *saved=_contexts[context?:WNull()];id current=_context?:WNull();
+        if(!opens&&!saved){return[self reject:4 reason:@"invalid_frame"error:error];}
+        if(!_contexts[current]&&[_contexts count]>=WCONTEXTS){return[self reject:4 reason:@"invalid_frame"error:error];}
+        if(!_contexts)_contexts=[[NSMutableDictionary alloc]init];
+        _contexts[current]=@{@"state":[[_state copy]autorelease],@"visible":@(_visibleMessage)};
+        if(!opens){[_state setDictionary:saved[@"state"]];_visibleMessage=[saved[@"visible"]boolValue];}
+    }
+    if(!WPath(path)||!WString(operation,32)||![@[@"add",@"replace",@"remove",@"append",@"truncate",@"patch"] containsObject:operation]){return[self reject:4 reason:@"invalid_frame"error:error];}
     NSMutableDictionary *next=[[_state mutableCopy]autorelease];BOOL applied=YES;
-    if([operation isEqual:@"patch"]){if(!WArray(payload[@"v"])||[payload[@"v"] count]>256){return[self reject:4 reason:@"invalid_frame"error:error];}
+    /* One frame can carry hundreds of patches when a visual answer settles (696 seen); the frame bound limits them. */
+    if([operation isEqual:@"patch"]){if(!WArray(payload[@"v"])||[payload[@"v"] count]>WNODES*4){return[self reject:4 reason:@"invalid_frame"error:error];}
         for(id patch in payload[@"v"]){if(!WDict(patch)||[patch count]<2||[patch count]>3){applied=NO;break;}for(NSString *key in patch)if(![@[@"p",@"o",@"v"] containsObject:key])applied=NO;
-            if(!applied||!WPatch(next,patch[@"p"],patch[@"o"],patch[@"v"])){applied=NO;break;}}
-    }else applied=WPatch(next,path,operation,payload[@"v"]);
+            if(!applied){break;}NSDictionary *before=_metadataDrops?nil:[[next copy]autorelease];const char *why=NULL;NSString *dropped=WPatchOrDropMetadata(next,patch[@"p"],patch[@"o"],patch[@"v"],NO,&why);
+            if(!dropped){applied=NO;break;}if([dropped length])[self noteDrop:dropped index:[payload[@"v"] indexOfObjectIdenticalTo:patch] patch:patch reason:why before:before];}
+        /* The bounds of the whole message are checked once per frame, not after each of its patches. */
+        NSUInteger count=0;if(applied&&!WTree(next,0,&count))applied=NO;
+    }else{NSDictionary *before=_metadataDrops?nil:[[next copy]autorelease];const char *why=NULL;NSString *dropped=WPatchOrDropMetadata(next,path,operation,payload[@"v"],YES,&why);applied=dropped!=nil;
+        if([dropped length])[self noteDrop:dropped index:NSNotFound patch:@{@"p":path,@"o":operation,@"v":payload[@"v"]?:WNull()} reason:why before:before];}
     if(!applied)return[self reject:4 reason:@"invalid_patch"error:error];
     if(WActiveError(next[@"error"])||WActiveError(next[@"error_code"])){_failureIssue=[WServerIssue(next)copy];return[self reject:6 reason:@"delta_error_state"error:error];}
     id conversationID=next[@"conversation_id"],oldConversation=_state[@"conversation_id"],message=next[@"message"];
@@ -732,7 +813,7 @@ static NSString *WReasoningSummary(NSDictionary *m) {
     NSString *nextPath=[path copy],*nextOperation=[operation copy];id nextContext=[context copy];
     [_state setDictionary:next];_visibleMessage=[dto count]>0;[_path release];_path=nextPath;[_operation release];_operation=nextOperation;[_context release];_context=nextContext;return YES;
 }
-- (NSDictionary *)diagnostics{return @{@"bytes":@(_bytes),@"frames":@(_events),@"deltaFrames":@(_deltaFrames),@"analysisFrames":@(_analysisFrames),@"hiddenAssistantFrames":@(_hiddenAssistantFrames),@"visibleAssistantFrames":@(_visibleAssistantFrames),@"pendingFrameBytes":@(_pending.length),@"failure":_failureInfo?:@{}};}
+- (NSDictionary *)diagnostics{return @{@"bytes":@(_bytes),@"frames":@(_events),@"deltaFrames":@(_deltaFrames),@"analysisFrames":@(_analysisFrames),@"hiddenAssistantFrames":@(_hiddenAssistantFrames),@"visibleAssistantFrames":@(_visibleAssistantFrames),@"pendingFrameBytes":@(_pending.length),@"metadataDrops":@(_metadataDrops),@"firstMetadataDrop":_firstDrop?:@{},@"failure":_failureInfo?:@{}};}
 - (NSArray *)feed:(NSData *)bytes final:(BOOL)final error:(NSError **)error {
     if(error)*error=nil;if(_failed)return WFail(error,4);
     if(![bytes isKindOfClass:[NSData class]]||[bytes length]>WSTREAM-_bytes)return [self fail:error code:2];_bytes+=[bytes length];
@@ -765,5 +846,5 @@ static NSString *WReasoningSummary(NSDictionary *m) {
     if(final&&!_done){[_frameInfo release];_frameInfo=[@{@"event":@"eof",@"pendingBytes":@0}mutableCopy];[_failureEvents release];_failureEvents=[events copy];return [self fail:error code:7];}
     return events;
 }
-- (void)dealloc {[_frameInfo release];[_failureInfo release];[_failureEvents release];[_failureIssue release];[_pending release];[_state release];[_path release];[_operation release];[_context release];[super dealloc];}
+- (void)dealloc {[_firstDrop release];[_contexts release];[_deltaPayload release];[_frameInfo release];[_failureInfo release];[_failureEvents release];[_failureIssue release];[_pending release];[_state release];[_path release];[_operation release];[_context release];[super dealloc];}
 @end

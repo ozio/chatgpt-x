@@ -4,6 +4,10 @@ extern NSString *const CGXAPIWireErrorDomain;
 // Private account data stays in returned DTOs in process, never in NSError text.
 NSDictionary *CGXAPIWireHistory(NSData *data, NSUInteger offset, NSUInteger limit, NSError **error);
 NSDictionary *CGXAPIWireConversation(NSData *data, NSString *expectedID, NSError **error);
+// The source line of the last check that rejected wire data (0: none yet), for diagnostics.
+int CGXAPIWireLastFailureLine(void);
+/* Visual answers kept as fallback text because a member was too large (diagnostics). */
+int CGXAPIWireVisualsDropped(void);
 NSDictionary *CGXAPIWireModels(NSData *data, NSError **error);
 NSDictionary *CGXAPIWireSearch(NSData *data, NSString *previousCursor, NSError **error);
 
@@ -24,9 +28,14 @@ NSDictionary *CGXAPIWireSearch(NSData *data, NSString *previousCursor, NSError *
     NSDictionary *_failureInfo;
     NSArray *_failureEvents;
     NSString *_failureIssue;
+    id _deltaPayload;
+    NSMutableDictionary *_contexts;
+    NSUInteger _metadataDrops; NSDictionary *_firstDrop;
 }
 - (NSArray *)feed:(NSData *)bytes final:(BOOL)final error:(NSError **)error;
-// Counts only; no message IDs/text/metadata or server-provided strings.
+// Counts only; no message IDs/text/metadata. A rejected delta frame adds its
+// shape: key names, operation and path when they are plain protocol words, the
+// context number and the value's type, never its contents.
 - (NSDictionary *)diagnostics;
 // Failure metadata is fixed enums/counts/optional hashes of protocol tags only.
 // NSError remains generic. Account DTOs stay exclusively in the event channel.
