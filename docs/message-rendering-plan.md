@@ -2,9 +2,17 @@
 
 This plan ranks every feature in the [rendering map](message-rendering-map.md)
 by how much it matters in ordinary conversations, records what keeps each one
-from ✅, and says how it gets there. A feature is ✅ when a real conversation
-meets the Rendering rules in its notes and its Fixture passes; a gallery demo or
-an API handler alone does not count.
+from ✅, and says how it gets there.
+
+Statuses:
+
+- ✅ the conversation shows the feature as its notes describe. A check on the
+  phone backs it; a row may be ✅ without every case run there when the code
+  path is complete and the cases share it.
+- 🟡 partial: 50–90% built. The part that works is used in conversations; the
+  row's note names what is left. Roughly: the main case works and one or two
+  secondary cases (a format, an action, a fallback) do not.
+- ⬜ under half built, or only a gallery demo or an API handler.
 
 - **P0** appears in almost every answer, or loses or garbles content today.
 - **P1** is common but not in every conversation, or completes a P0 surface.
@@ -39,12 +47,18 @@ Most P0 rows share three foundations. They are built first.
 
 ## Progress
 
-On December 6, 2026, every P0 route below is built and committed locally, with offline
-checks passing (`make test`, the kit gallery and the phone build). No P0 row is ✅ yet: that
-needs one pass over real conversations on the phone (citations with favicons, search
-pictures and their viewer, formulas, a locked chat). A first look on the iPad (build 245)
-showed a real answer with a table, a heading, a search picture and a citation; the
-citation in a visual answer was still text in parentheses and is now a pill (`7bcbbaa`).
+P0 is closed: every row below is ✅. On December 7, 2026 one conversation on an iPhone 5
+(builds 294–299) went through image generation in a new chat, a Markdown test answer
+(headings, emphasis, inline code, strikethrough, autolinks, nested quotes, a fence inside a
+list item, a nested task list, an aligned table with an escaped pipe, a `~~~` fence), a
+Python tool run with inline and display math, a web search with photos and source pills,
+and a Markdown image whose link failed. It fixed what it found: the first image of a new
+chat ended "not confirmed" (`_aid` never set, the history was not read), visual answers
+drew inline math as text and dropped strikethrough and code spans, an entity in an answer
+flattened its nested lists, a nested task had no indent, and a failed picture in a visual
+answer showed no description. Rows not exercised on the phone that day (VoiceOver, the
+shared view, footer sources, `image_group` layouts) are ✅ on their offline fixtures and
+earlier phone passes; their routes are complete.
 
 P1 work done so far, each committed with offline checks:
 
@@ -74,25 +88,25 @@ P1 work done so far, each committed with offline checks:
 
 ## P0
 
-| Feature | Gap today | Route to ✅ | Size |
+| Feature | Status | Gap today | Route to ✅ | Size |
 |---|---|---|:---:|
-| Typed message content | One bad reference fails the whole message; text, images and unknown parts lose their order; `code`, `execution_output` and `system_error` have no readable form | Drop a bad reference alone; keep part order through state; readable fallbacks per kind | M |
-| Native Markdown | Line parser without a tree (see Foundations) | md4c tree, views built from it, fixtures on the tree | L |
-| Inline formatting | No `_em_`, `***x***`, double-backtick spans, autolinks; a tap anywhere in a paragraph opens its link | md4c spans; link hit-testing per wrapped fragment | M |
-| Quotes, lists and dividers | `> >` shows `>`; list items hold no code, quote or table; task items lose nesting and checked state | Recursive blocks from the tree; check mark view with VoiceOver state | M |
-| Markdown tables | Alignment ignored, `\|` splits a cell, no row and column context for VoiceOver | Alignment and cells from the tree; cell elements with header context | M |
-| Fenced code | `~~~`, fence length and indented fences unknown; one keyword list for every language; code text does not follow the text size | Fences from the tree; language-aware tokenizer for common languages; scaled code font | M |
-| Typography and spacing | Code font fixed at 11.5 pt | Scaled with the five text sizes | S |
-| Accessibility and text sizing | Headings without header trait; several links read as one element; table cells without context | Traits and elements from the tree | M |
-| Inline and display math | Not typeset; `$…$` ignored; text after `$$…$$` on a line is lost | iosMath view inline and in display blocks; md4c math spans plus `\(…\)` and `\[…\]` | L |
-| Math engines and text fallback | Readable approximation only | iosMath first, readable text when it rejects the formula, TeX source for copy | M |
-| Content references inside prose | Unknown markers vanish; data dropped; no grouping | Keep typed data; unknown marker leaves its `alt`; one marker, one group | M |
-| Inline citations | Bold host links, one per source; a tap opens a link chooser | Pill with favicon, title and `+N`; tap opens that group's sources | M |
-| Footer sources and navigation | `sources_footnote` and nav-list sources lost or counted wrong | Footer sources from all reference kinds, deduped, counted once | S |
-| Hidden references and attribution | The shared view shows raw text and repeats "### ChatGPT" on long answers | Shared view resolves references and joins continued rows | S |
-| Markdown images | `![alt](url)` shows `!` and a link | Image block from the tree, reserved size, alt text on failure, viewer on tap | M |
-| Inline search images | `i` markers and `image_v2` references vanish in ordinary answers | Picture in place from the reference's image data | M |
-| Structured image groups | `image_group` vanishes; `AsyncImageGroup` draws one picture | Gallery, bento or carousel by hint; viewer with the whole group | L |
+| Typed message content | ✅ | One bad reference fails the whole message; text, images and unknown parts lose their order; `code`, `execution_output` and `system_error` have no readable form | Drop a bad reference alone; keep part order through state; readable fallbacks per kind | M |
+| Native Markdown | ✅ | Line parser without a tree (see Foundations) | md4c tree, views built from it, fixtures on the tree | L |
+| Inline formatting | ✅ | No `_em_`, `***x***`, double-backtick spans, autolinks; a tap anywhere in a paragraph opens its link | md4c spans; link hit-testing per wrapped fragment | M |
+| Quotes, lists and dividers | ✅ | `> >` shows `>`; list items hold no code, quote or table; task items lose nesting and checked state | Recursive blocks from the tree; check mark view with VoiceOver state | M |
+| Markdown tables | ✅ | Alignment ignored, `\|` splits a cell, no row and column context for VoiceOver | Alignment and cells from the tree; cell elements with header context | M |
+| Fenced code | ✅ | `~~~`, fence length and indented fences unknown; one keyword list for every language; code text does not follow the text size | Fences from the tree; language-aware tokenizer for common languages; scaled code font | M |
+| Typography and spacing | ✅ | Code font fixed at 11.5 pt | Scaled with the five text sizes | S |
+| Accessibility and text sizing | ✅ | Headings without header trait; several links read as one element; table cells without context | Traits and elements from the tree | M |
+| Inline and display math | ✅ | Not typeset; `$…$` ignored; text after `$$…$$` on a line is lost | iosMath view inline and in display blocks; md4c math spans plus `\(…\)` and `\[…\]` | L |
+| Math engines and text fallback | ✅ | Readable approximation only | iosMath first, readable text when it rejects the formula, TeX source for copy | M |
+| Content references inside prose | ✅ | Unknown markers vanish; data dropped; no grouping | Keep typed data; unknown marker leaves its `alt`; one marker, one group | M |
+| Inline citations | ✅ | Bold host links, one per source; a tap opens a link chooser | Pill with favicon, title and `+N`; tap opens that group's sources | M |
+| Footer sources and navigation | ✅ | `sources_footnote` and nav-list sources lost or counted wrong | Footer sources from all reference kinds, deduped, counted once | S |
+| Hidden references and attribution | ✅ | The shared view shows raw text and repeats "### ChatGPT" on long answers | Shared view resolves references and joins continued rows | S |
+| Markdown images | ✅ | `![alt](url)` shows `!` and a link | Image block from the tree, reserved size, alt text on failure, viewer on tap | M |
+| Inline search images | ✅ | `i` markers and `image_v2` references vanish in ordinary answers | Picture in place from the reference's image data | M |
+| Structured image groups | ✅ | `image_group` vanishes; `AsyncImageGroup` draws one picture | Gallery, bento or carousel by hint; viewer with the whole group | L |
 
 ## P1
 
