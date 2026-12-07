@@ -39,7 +39,7 @@
 @end
 
 @implementation CGXAnswerCardView
-@synthesize textMode = _textMode, copyCodeEnabled = _copyCodeEnabled, codeDelegate = _codeDelegate, state = _state, showsReasoning = _showsReasoning, reasoningExpanded = _reasoningExpanded, continueAvailable = _continueAvailable, selectMenuEnabled = _selectMenuEnabled, copyMenuEnabled = _copyMenuEnabled, actionBar = _bar, delegate = _delegate;
+@synthesize textMode = _textMode, copyCodeEnabled = _copyCodeEnabled, codeDelegate = _codeDelegate, state = _state, showsReasoning = _showsReasoning, reasoningExpanded = _reasoningExpanded, continueAvailable = _continueAvailable, selectMenuEnabled = _selectMenuEnabled, copyMenuEnabled = _copyMenuEnabled, actionBar = _bar, delegate = _delegate, partsWhileRunning = _partsWhileRunning;
 
 static UILabel *CGXLabel(UIFont *font, UIColor *color) {
     UILabel *l = [[UILabel alloc] initWithFrame:CGRectZero];
@@ -430,7 +430,7 @@ static CGFloat CGXViewHeight(UIView *v, CGFloat width) {
     _body.hidden = ![self showsBody] || [self usesMarkdown] || visual;
     _md.hidden = ![self showsBody] || ![self usesMarkdown] || visual;
     _visualView.hidden = !visual;
-    if (_state != CGXAnswerThinking && _state != CGXAnswerStreaming) {
+    if (_partsWhileRunning || (_state != CGXAnswerThinking && _state != CGXAnswerStreaming)) {
         for (UIView *v in _partViews) {
             CGFloat ph = CGXViewHeight(v, w);
             if (apply) { v.hidden = NO; v.frame = CGRectMake(x, y + 8, w, ph); }

@@ -31,6 +31,9 @@ typedef enum {
 @property (nonatomic, retain) UIImage *image;          // nil: neutral placeholder art
 @property (nonatomic, assign) BOOL making;
 @property (nonatomic, assign) CGFloat progress;
+// NO: the service gives no percentage. The print still develops with progress (an estimate
+// the app makes), but the bar is a barber pole and VoiceOver reads no percentage.
+@property (nonatomic, assign) BOOL progressUnknown;
 @property (nonatomic, assign) BOOL viewerAvailable;    // Shown art opens the existing viewer when the app supplies a target
 @property (nonatomic, assign) BOOL actionsEnabled;     // Save / Send
 @property (nonatomic, assign) CGXImagePreviewState previewState; // ignored while making

@@ -288,7 +288,7 @@ static CGGradientRef CGXIrisGradient(void) {
 @end
 
 @implementation CGXImagePartView
-@synthesize making = _making_, progress = _progress, actionsEnabled = _actionsEnabled, viewerAvailable = _viewerAvailable, previewState = _previewState, fitsImage = _fitsImage, saveButton = _save, sendButton = _send, artButton = _artButton;
+@synthesize making = _making_, progress = _progress, progressUnknown = _progressUnknown, actionsEnabled = _actionsEnabled, viewerAvailable = _viewerAvailable, previewState = _previewState, fitsImage = _fitsImage, saveButton = _save, sendButton = _send, artButton = _artButton;
 
 + (UIImage *)placeholderArt {
     return [CGXTheme imageForKey:@"image-part-placeholder" size:CGSizeMake(16, 230) capInsets:UIEdgeInsetsMake(0, 4, 0, 4) drawing:^(CGContextRef ctx, CGRect r) {
@@ -404,8 +404,10 @@ static CGGradientRef CGXIrisGradient(void) {
 // Progress moves the bar and the print only: no full refresh and relayout per step.
 - (void)setProgress:(CGFloat)p {
     _progress = p; [_bar setProgress:p animated:YES]; [_photo setProgress:p animated:YES];
-    if (_making_) self.accessibilityValue = [NSString stringWithFormat:@"%d %%", (int)round(MAX(0, MIN(1, _progress)) * 100)];
+    if (_making_) self.accessibilityValue = [self makingValue];
 }
+- (NSString *)makingValue { return _progressUnknown ? nil : [NSString stringWithFormat:@"%d %%", (int)round(MAX(0, MIN(1, _progress)) * 100)]; }
+- (void)setProgressUnknown:(BOOL)u { if (u == _progressUnknown) return; _progressUnknown = u; [self refresh]; }
 - (void)setViewerAvailable:(BOOL)v { if (_viewerAvailable == v) return; _viewerAvailable = v; [self refresh]; }
 - (void)setActionsEnabled:(BOOL)v { _actionsEnabled = v; [self refresh]; }
 - (void)setPreviewState:(CGXImagePreviewState)s {
@@ -458,7 +460,8 @@ static CGGradientRef CGXIrisGradient(void) {
     _wash.image = CGXWashImage(_making_ ? CGXHexA(0xf0f6f3, .55) : [[CGXTheme cardColor] colorWithAlphaComponent:.82]);
     if (_making_) title = CGXKitL(@"Creating image…");
     _bar.hidden = !(_making_ || loading);
-    if (_bar.indeterminate != loading) _bar.indeterminate = loading;
+    BOOL pole = loading || (_making_ && _progressUnknown);
+    if (_bar.indeterminate != pole) _bar.indeterminate = pole;
     _making.hidden = !title || _making_;
     _photo.hidden = !_making_; _art.hidden = _making_; [_photo setActive:_making_];
     BOOL bar = !_making_;
@@ -474,7 +477,7 @@ static CGGradientRef CGXIrisGradient(void) {
     _artButton.accessibilityLabel = !title ? (_caption ?: CGXKitL(@"Image")) : detail ? [NSString stringWithFormat:@"%@. %@", title, detail] : title;
     _artButton.accessibilityHint = hint;
     self.accessibilityLabel = _making_ ? title : (_caption ?: CGXKitL(@"Image"));
-    self.accessibilityValue = _making_ ? [NSString stringWithFormat:@"%d %%", (int)round(MAX(0, MIN(1, _progress)) * 100)] : nil;
+    self.accessibilityValue = _making_ ? [self makingValue] : nil;
     [self setNeedsLayout];
 }
 

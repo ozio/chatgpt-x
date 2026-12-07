@@ -3016,5 +3016,21 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>closed</string>
 	<key> open again.</key>
 	<string> open again.</string>
+	<key>Creating with no percentage from the service: the print develops, the bar is a barber pole</key>
+	<string>Creating with no percentage from the service: the print develops, the bar is a barber pole</string>
+	<key>Markdown in a layout</key>
+	<string>Markdown in a layout</string>
+	<key>Packing list.</key>
+	<string>Packing list.</string>
+	<key>Packing list</key>
+	<string>Packing list</string>
+	<key>- **Documents**: passport, tickets
+- *Clothes* for rain
+- Charger, see `power bank`</key>
+	<string>- **Documents**: passport, tickets
+- *Clothes* for rain
+- Charger, see `power bank`</string>
+	<key>A Markdown component is drawn like an ordinary answer: lists, emphasis and code spans inside the layout.</key>
+	<string>A Markdown component is drawn like an ordinary answer: lists, emphasis and code spans inside the layout.</string>
 </dict>
 </plist>

@@ -284,7 +284,7 @@ static UIImage *CGXGallerySunset(void) {
 }
 
 @interface CGXGalleryPartsPage () <CGXClarifyPartViewDelegate> {
-    NSTimer *_timer; CGXImagePartView *_making, *_offer; CGXTaskPartView *_research; CGXFilePartView *_file; int _tick;
+    NSTimer *_timer; CGXImagePartView *_making, *_makingUnknown, *_offer; CGXTaskPartView *_research; CGXFilePartView *_file; int _tick;
 }
 @end
 
@@ -308,7 +308,7 @@ static UIImage *CGXGallerySunset(void) {
     BOOL rich = CGXGalleryHas(CGXGalleryCapRichParts), files = CGXGalleryHas(CGXGalleryCapFileDownloads);
     BOOL pdf = CGXGalleryHas(CGXGalleryCapPDFExport), send = CGXGalleryHas(CGXGalleryCapMailSend);
     [_timer invalidate]; _timer = nil; _tick = 0;
-    [_making release]; _making = nil; [_offer release]; _offer = nil; [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(previewLoaded) object:nil]; [_research release]; _research = nil; [_file release]; _file = nil;
+    [_making release]; _making = nil; [_makingUnknown release]; _makingUnknown = nil; [_offer release]; _offer = nil; [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(previewLoaded) object:nil]; [_research release]; _research = nil; [_file release]; _file = nil;
 
     // image: rich parts (save/share); opening the viewer comes with image tools
     if (rich) {
@@ -320,6 +320,9 @@ static UIImage *CGXGallerySunset(void) {
         _making.image = CGXGallerySunset();
         _making.making = YES;
         [self addPart:_making caption:CGXKitL(@"Creating: develops like an instant photo, then the shutter opens") text:nil];
+        _makingUnknown = [[CGXImagePartView alloc] init];
+        _makingUnknown.making = YES; _makingUnknown.progressUnknown = YES;
+        [self addPart:_makingUnknown caption:CGXKitL(@"Creating with no percentage from the service: the print develops, the bar is a barber pole") text:nil];
         // Tap-to-show preview: the app downloads only after a tap; the view shows its state.
         _offer = [[CGXImagePartView alloc] init];
         _offer.actionsEnabled = YES; _offer.previewState = CGXImagePreviewOffer;
@@ -430,6 +433,7 @@ static UIImage *CGXGallerySunset(void) {
     // Develops over eight ticks, the shutter shows the picture, it rests, and starts again.
     int t = _tick % 13;
     if (t <= 7) { if (t == 0) { _making.making = YES; [_making setProgress:0]; } else [_making setProgress:t / 7.0]; }
+    if (_makingUnknown) [_makingUnknown setProgress:.9 * (1 - exp(-(_tick % 40) / 8.0))];
     else if (t == 8) _making.making = NO;
     if (_research && _tick % 3 == 0) { CGFloat before = [_research heightForWidth:276]; [self researchStep]; if ([_research heightForWidth:276] != before) [self relayout]; }
     if (_file.state == CGXFileDownloading) {
@@ -655,6 +659,10 @@ static NSString *const kVisualPicturesScript =
     @"__dil.jsx(\"text\",{\"size\":\"sm\",\"color\":\"secondary\"},c[\"p1\"]));},{\"key\":\"body:0\"}));\n";
 
 // A component kind this client does not know, with the fallback the answer carries for it.
+static NSString *const kVisualMarkdownScript =
+    @"DIL.render(__dil.jsx(()=>{const c=DIL.useConstants();\n"
+    @"return __dil.jsx(\"card\",{\"gap\":2},__dil.jsx(\"title\",{\"size\":\"md\"},c[\"t\"]),\n"
+    @"__dil.jsx(\"markdown\",{\"content\":c[\"md\"]}));},{\"key\":\"body:0\"}));\n";
 static NSString *const kVisualFallbackScript =
     @"DIL.render(__dil.jsx(()=>{const c=DIL.useConstants();\n"
     @"return __dil.jsx(\"column\",{\"gap\":2},__dil.jsx(\"title\",{\"size\":\"md\"},c[\"t\"]),\n"
@@ -736,6 +744,12 @@ static NSDictionary *CGXGalleryPicturesVisual(void) {
     fb.state = CGXAnswerDone;
     [self addView:fb];
     [self addNote:CGXKitL(@"A component this client does not know shows the fallback the answer carries for it, in its place among the known ones.")];
+    [self addCaption:CGXKitL(@"Markdown in a layout")];
+    CGXAnswerCardView *mdc = CGXCard(CGXKitL(@"Packing list."));
+    mdc.visual = @{@"code": kVisualMarkdownScript, @"constants": @{@"t": CGXKitL(@"Packing list"), @"md": CGXKitL(@"- **Documents**: passport, tickets\n- *Clothes* for rain\n- Charger, see `power bank`")}};
+    mdc.state = CGXAnswerDone;
+    [self addView:mdc];
+    [self addNote:CGXKitL(@"A Markdown component is drawn like an ordinary answer: lists, emphasis and code spans inside the layout.")];
     [self addCaption:CGXKitL(@"Rows on a narrow screen")];
     CGXAnswerCardView *legend = CGXCard(CGXKitL(@"Active members by year."));
     legend.visual = @{@"code": kVisualLegendScript, @"constants": @{@"t": CGXKitL(@"Active members by year"), @"a": CGXKitL(@"Founders"), @"b": CGXKitL(@"2018 recruits"),

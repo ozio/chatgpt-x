@@ -1077,6 +1077,10 @@ static NSURL *CGXVWebURL(NSString *s) {
     CGXVItem *it = nil;
     if ([t isEqual:@"text"] || [t isEqual:@"paragraph"] || [t isEqual:@"p"]) {
         it = [self textItem:kids style:[self style:st withTextProps:p body:body]];
+    } else if ([t isEqual:@"markdown"]) { // a Markdown leaf: its source in a prop or as its one text child
+        NSString *md = CGXVStr(p[@"content"]) ?: CGXVStr(p[@"markdown"]) ?: CGXVStr(p[@"text"]) ?: CGXVStr(p[@"value"]);
+        if (!md) { NSMutableString *joined = [NSMutableString string]; for (id k in kids) if ([k isKindOfClass:[NSString class]]) [joined appendString:k]; md = joined; }
+        it = [[md stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] length] && md.length <= 65536 ? [self markdownItem:md] : nil;
     } else if ([t isEqual:@"title"] || [t isEqual:@"heading"] || [t isEqual:@"h1"] || [t isEqual:@"h2"] || [t isEqual:@"h3"]) {
         CGXVStyle s = [self style:st withTextProps:@{} body:body];
         s.size = CGXVTitleSize(CGXVStr(p[@"size"]) ?: ([t isEqual:@"h1"] ? @"xl" : [t isEqual:@"h2"] ? @"lg" : @"md"), body); s.bold = YES;

@@ -3016,5 +3016,21 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>закрыт</string>
 	<key> open again.</key>
 	<string> снова открыт.</string>
+	<key>Creating with no percentage from the service: the print develops, the bar is a barber pole</key>
+	<string>Создаётся, сервис не даёт процента: снимок проявляется, полоса — «парикмахерский столб»</string>
+	<key>Markdown in a layout</key>
+	<string>Markdown внутри макета</string>
+	<key>Packing list.</key>
+	<string>Список вещей.</string>
+	<key>Packing list</key>
+	<string>Список вещей</string>
+	<key>- **Documents**: passport, tickets
+- *Clothes* for rain
+- Charger, see `power bank`</key>
+	<string>- **Документы**: паспорт, билеты
+- *Одежда* на дождь
+- Зарядка, см. `пауэрбанк`</string>
+	<key>A Markdown component is drawn like an ordinary answer: lists, emphasis and code spans inside the layout.</key>
+	<string>Компонент Markdown рисуется как обычный ответ: списки, выделение и код внутри макета.</string>
 </dict>
 </plist>

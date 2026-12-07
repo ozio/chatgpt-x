@@ -62,6 +62,9 @@ typedef enum {
 @property (nonatomic, copy) NSArray *reasoningSteps;    // NSString list, shown when expanded
 @property (nonatomic, assign) BOOL reasoningExpanded;
 @property (nonatomic, copy) NSArray *partViews;         // views with -heightForWidth: or sizeThatFits:
+// YES: partViews show while the answer is thinking or streaming too (an image being made);
+// by default they appear only when it is done.
+@property (nonatomic, assign) BOOL partsWhileRunning;
 @property (nonatomic, assign) BOOL continueAvailable;   // Cut: pill instead of the note
 @property (nonatomic, copy) NSString *cutNoteText;      // "The answer is incomplete"
 // Cut: a small pill under the note for what this answer's problem needs, for
