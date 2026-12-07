@@ -18,6 +18,7 @@
     NSMutableDictionary *_completions, *_imageItems, *_imageAssets, *_imageByLibrary, *_prediction;
     NSData *(^_preview)(NSString *);
     NSUInteger _sequence, _requests;
+    NSString *_shelfOutcome; // the last follow-up shelf reply: status and the service's short detail, no text of the chat
     BOOL _transitioning;
 }
 - (BOOL)current:(CGXChatFeatureCall *)call;
@@ -45,6 +46,7 @@
 - (void)catalog:(CGXChatFeatureCall *)call;
 - (void)autocomplete:(CGXChatFeatureCall *)call;
 - (void)prediction:(CGXChatFeatureCall *)call;
+- (void)followupShelf:(CGXChatFeatureCall *)call;
 @end
 
 @interface CGXChatFeatureProvider (Skills)

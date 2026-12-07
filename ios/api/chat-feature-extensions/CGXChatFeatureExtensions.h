@@ -5,6 +5,8 @@
 // Additions that share the chat session and compose over its base operation registry.
 NSDictionary *CGXChatFeatureRegistry(NSDictionary *base, NSDictionary *suggestions, NSDictionary *autocomplete, NSError **error);
 NSDictionary *CGXChatFeatureTiers(void);
+// A followup_suggestions reply for one answer → {messageId, items:[{id,label,prompt,tier,sourceId}]}; nil when it is not one.
+NSDictionary *CGXFollowupShelfDecode(id raw, NSString *messageId);
 @interface CGXChatFeatureCore : CGXAccountFeatureCore
 @end
 @interface CGXChatFeatureProvider : NSObject <CGXAPIProvider>

@@ -1242,6 +1242,20 @@ static void SuggestedFollowUps(void) {
     UCheck([CGXContentResolveCitations(m[@"text"], nil) isEqual:@"Open daily. "]); // copy and speech without markers: no prompt, no marker
 }
 
+static void FollowUpShelfEligible(void) {
+    NSString *root = @"77777777-7777-4777-8777-777777777781";
+    NSDictionary *user = @{@"id": UID, @"author": @{@"role": @"user"}, @"content": @{@"content_type": @"text", @"parts": @[@"q"]}, @"status": @"finished_successfully"};
+    NSDictionary *(^conv)(id, NSString *) = ^NSDictionary *(id flag, NSString *status) {
+        NSDictionary *a = @{@"id": AID, @"author": @{@"role": @"assistant"}, @"content": @{@"content_type": @"text", @"parts": @[@"answer"]}, @"status": status, @"end_turn": @YES, @"recipient": @"all", @"metadata": flag ? @{@"conversation_followup_suggestions_eligible": flag} : @{}};
+        return CGXAPIWireConversation(J(@{@"conversation_id": CID, @"title": @"S", @"current_node": AID, @"mapping": @{
+            root: @{@"id": root, @"parent": [NSNull null], @"children": @[UID], @"message": [NSNull null]},
+            UID: @{@"id": UID, @"parent": root, @"children": @[AID], @"message": user},
+            AID: @{@"id": AID, @"parent": UID, @"children": @[], @"message": a}}}), CID, NULL); };
+    UCheck([CGXChatMessageExtras([conv(@YES, @"finished_successfully")[@"messages"] lastObject][@"parts"])[@"followupShelf"] isEqual:@YES]);
+    UCheck(!CGXChatMessageExtras([conv(@NO, @"finished_successfully")[@"messages"] lastObject][@"parts"])[@"followupShelf"]);
+    UCheck(!CGXChatMessageExtras([conv(@"true", @"finished_successfully")[@"messages"] lastObject][@"parts"])[@"followupShelf"]);
+    UCheck(!CGXChatMessageExtras([conv(nil, @"finished_successfully")[@"messages"] lastObject][@"parts"])[@"followupShelf"]);
+}
 int main(int argc, char **argv) {
     @autoreleasepool {
         if (argc != 3) return 2;
@@ -1257,6 +1271,7 @@ int main(int argc, char **argv) {
         SuggestedFollowUps();
         MetadataPatchAbsorbed();
     LiveRuns();
+    FollowUpShelfEligible();
         InterleavedDeltaContexts();
         LargeVisualAnswer(registry);
         LongVisualConversation(registry);

@@ -538,6 +538,8 @@ NSDictionary *CGXAPIWireConversationAt(NSData *data,NSString *expectedID,NSStrin
         NSNumber *index=indexes[key];if(!index||![ordered[index.unsignedIntegerValue][@"role"]isEqual:@"assistant"])continue;
         BOOL report=WResearchReport(m);
         if(report&&WPublicImageMessage(m)&&[m[@"status"]isEqual:@"finished_successfully"]&&[m[@"end_turn"]isEqual:@YES]&&!WPendingQuestions(m))WAddMenuContext(ordered,index.unsignedIntegerValue,@{@"researchReport":@YES});
+        // The answer may have a follow-up shelf (a request of its own, chat.followupShelf.get).
+        if(WDict(m[@"metadata"])&&[m[@"metadata"][@"conversation_followup_suggestions_eligible"]isEqual:@YES]&&[m[@"status"]isEqual:@"finished_successfully"]&&WUUID(m[@"id"]))WAddMenuContext(ordered,index.unsignedIntegerValue,@{@"followupShelf":@YES});
     }
     BOOL questions=WPendingQuestions(active),approval=WPendingApproval(active);
     if((questions||approval)&&WUUID(active[@"id"])){
