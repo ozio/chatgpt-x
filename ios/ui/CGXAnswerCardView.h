@@ -66,6 +66,9 @@ typedef enum {
 @property (nonatomic, copy) NSArray *reasoningSteps;    // NSString list, shown when expanded
 @property (nonatomic, assign) BOOL reasoningExpanded;
 @property (nonatomic, copy) NSArray *partViews;         // views with -heightForWidth: or sizeThatFits:
+// Parts that come before the body (work the answer did first, such as a code run), under the
+// header and above the text; shown and hidden like partViews. Not also in partViews.
+@property (nonatomic, copy) NSArray *leadingPartViews;
 // YES: partViews show while the answer is thinking or streaming too (an image being made);
 // by default they appear only when it is done.
 @property (nonatomic, assign) BOOL partsWhileRunning;

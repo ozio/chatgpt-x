@@ -29,7 +29,7 @@
     NSTimer *_blink;
     BOOL _cursorOn, _held;
     NSString *_text, *_assistantName, *_reasoningTitle, *_cutNoteText;
-    NSArray *_reasoningSteps, *_partViews;
+    NSArray *_reasoningSteps, *_partViews, *_leadingPartViews;
     BOOL _shimmering;
     id _stepsKey;                          // what the step labels were built from
     NSString *_plainSource, *_plainShown;  // plain mode: the text and its display form
@@ -119,7 +119,7 @@ static UILabel *CGXLabel(UIFont *font, UIColor *color) {
     [_thinkRow release]; [_twisty release]; [_steps release];
     [_continue release]; [_cutAction release]; [_cutActionTitle release]; _bar.delegate = nil; [_bar release];
     [_text release]; [_assistantName release]; [_reasoningTitle release]; [_cutNoteText release]; [_ink release];
-    [_reasoningSteps release]; [_partViews release];
+    [_reasoningSteps release]; [_partViews release]; [_leadingPartViews release];
     [_stepsKey release]; [_plainSource release]; [_plainShown release]; [_bodyMeasured release];
     [super dealloc];
 }
@@ -147,6 +147,19 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
 - (void)setFollowUpsEnabled:(BOOL)e { _followUps.enabled = e; }
 - (void)followUpList:(CGXFollowUpListView *)list didSelectItemAtIndex:(NSUInteger)index {
     (void)list; if ([_delegate respondsToSelector:@selector(answerCard:didSelectFollowUpAtIndex:)]) [_delegate answerCard:self didSelectFollowUpAtIndex:index];
+}
+- (NSArray *)leadingPartViews { return _leadingPartViews; }
+- (void)setLeadingPartViews:(NSArray *)views {
+    if (!views.count && !_leadingPartViews.count) return;
+    if (views.count == _leadingPartViews.count) {
+        BOOL same = YES; for (NSUInteger i = 0; i < views.count && same; i++) same = [views objectAtIndex:i] == [_leadingPartViews objectAtIndex:i];
+        if (same) return;
+    }
+    for (UIView *v in _leadingPartViews) [v removeFromSuperview];
+    [_leadingPartViews release];
+    _leadingPartViews = [views copy];
+    for (UIView *v in _leadingPartViews) [self addSubview:v];
+    [self refresh];
 }
 - (NSArray *)partViews { return _partViews; }
 - (void)setPartViews:(NSArray *)views {
@@ -425,8 +438,16 @@ static CGFloat CGXViewHeight(UIView *v, CGFloat width) {
             _steps.frame = CGRectMake(0, rowH, w, stepsH);
         }
         // While thinking there is nothing under the row yet.
-        y += rowH + stepsH + ([self showsBody] || _partViews.count ? 6 : 0);
+        y += rowH + stepsH + ([self showsBody] || _partViews.count || _leadingPartViews.count ? 6 : 0);
     }
+    BOOL partsShown = _partsWhileRunning || (_state != CGXAnswerThinking && _state != CGXAnswerStreaming);
+    if (partsShown) {
+        for (UIView *v in _leadingPartViews) {
+            CGFloat ph = CGXViewHeight(v, w);
+            if (apply) { v.hidden = NO; v.frame = CGRectMake(x, y, w, ph); }
+            y += ph + 10;
+        }
+    } else if (apply) for (UIView *v in _leadingPartViews) v.hidden = YES;
     BOOL visual = [self showsVisual];
     if (visual) {
         CGFloat vh = [_visualView heightForWidth:w];

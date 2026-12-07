@@ -93,6 +93,7 @@ P1 work done so far, each committed with offline checks:
 | Widget state across streaming (part): a visual answer keeps its state when its card is reused or remeasured | `219fd9b` |
 | Reference placement: a visual answer's Cite pill opens the source panel for its sources | `ee0606c` |
 | Widget invocation in a message: a chart's "Show larger" page | `ef6b07a` |
+| Structural message parts (part): a slot before the body, used by code run cards | (this change) |
 
 | P0 feature | Built in |
 |---|---|
@@ -130,7 +131,7 @@ P1 work done so far, each committed with offline checks:
 
 | Feature | | Gap today | Size |
 |---|:---:|---|:---:|
-| Structural message parts | ⬜ | No slot before the body, no insertion points, parts hidden while streaming | L |
+| Structural message parts | ⬜ | Done: a slot before the body (`leadingPartViews`), where a code run's card now sits above the answer's text, checked on the phone. Left: insertion points between blocks for parts other than pictures, and parts shown while the answer streams | L |
 | Widget state across streaming | ⬜ | Done: what the person set in a visual answer (checkboxes, switches, fields) survives scrolling away and back and remeasuring: the last 24 answers' scripts are kept by their code and shared by the cards that show or measure them. Left, the larger half: widgets still appear only after the answer ends (no provisional tree while streaming, no deferred actions) | M |
 | Stable identity during updates | ⬜ | No part or reference identity; expansion keyed by message | M |
 | Reference placement | 🟡 | Each reference has a compact form in the answer's flow and an expanded one: a source pill opens the source panel with just its sources, in Markdown and now in visual answers too (site, date and excerpt where the answer has them); a picture opens the viewer; a link list or summary sits in place of its marker. Checked on the phone (the STScI pill of the James Webb answer). Left: VoiceOver focus is not put back on the pill when the panel closes | M |

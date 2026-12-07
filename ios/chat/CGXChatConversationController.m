@@ -39,6 +39,7 @@
 #import <objc/runtime.h>
 #import "CGXTaskPartView.h"
 #import "CGXChartViewController.h"
+static const NSInteger CGXChatRunCardTag=7410; // a code run's card: above the answer's text
 #import "CGXImagePartView.h"
 #import "CGXTheme.h"
 #import "CGXRevealController.h"
@@ -361,7 +362,9 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
   CGXButton*b=[CGXButton buttonWithStyle:CGXButtonStyleLargeGreen title:([r[@"pendingQuestions"]isEqual:@YES]?CGXL(@"Answer the questions"):CGXL(@"Review the action"))];
   if(c!=_measureCard){b.accessibilityIdentifier=@"chat.pending.open";[b addTarget:self action:@selector(pendingTapped:)forControlEvents:UIControlEventTouchUpInside];}
   [parts addObject:b];}
- c.partViews=parts;c.inlinePartViews=inlineViews;
+ // Code runs happened before the answer was written: their cards go above its text.
+ NSMutableArray*leading=[NSMutableArray array];for(UIView*v in parts)if(v.tag==CGXChatRunCardTag)[leading addObject:v];[parts removeObjectsInArray:leading];
+ c.leadingPartViews=leading;c.partViews=parts;c.inlinePartViews=inlineViews;
  NSUInteger actions=0;BOOL lastAnswer=[r[@"index"]isKindOfClass:NSNumber.class]&&[r[@"index"]unsignedIntegerValue]+1==_state.messages.count;if(hasText&&[self actionBarAvailable]&&[self copyAvailable])actions|=CGXAnswerActionCopy;if([[_conversationInteractions moreTitlesForRow:r isLast:lastAnswer]count]||[[_accountFeatureActions moreTitlesForRow:r isLast:lastAnswer]count])actions|=CGXAnswerActionMore;c.actionBar.speaking=[_extensionActions isSpeakingRow:r];if([_extensionActions canReadRow:r])actions|=CGXAnswerActionSpeak;if((hasText&&[self shareAvailable])||[_conversationInteractions canExportImagesForRow:r])actions|=CGXAnswerActionShare;actions|=CGXAnswerActionMore;
  c.actionBar.actions=actions;c.actionBar.sourcesCount=[self sourcesAvailable]?[r[@"sources"]count]:0;c.actionBar.memoryShown=CGXContentUsesMemory(r[@"text"])&&[[_accountFeatureActions moreTitlesForRow:r isLast:lastAnswer]containsObject:CGXL(@"Memory used")]; // the answer drew on memory: "Memory" opens the same list as «⋯» → Memory used
  c.actionBar.sourceIcons=CGXChatSourceIcons(r[@"sources"],c!=_measureCard);c.actionBar.pagerCount=0;
@@ -1068,7 +1071,7 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
  t.rows=lines;
  CGXButton*open=[CGXButton buttonWithStyle:CGXButtonStylePill title:CGXL(@"Code and output")];
  if(live){objc_setAssociatedObject(open,@selector(runTapped:),run,OBJC_ASSOCIATION_RETAIN_NONATOMIC);[open addTarget:self action:@selector(runTapped:)forControlEvents:UIControlEventTouchUpInside];open.accessibilityIdentifier=@"chat.run.open";}
- t.footerButtons=@[open];
+ t.footerButtons=@[open];t.tag=CGXChatRunCardTag;
  return t;
 }
 - (void)runTapped:(UIButton*)b{
