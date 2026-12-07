@@ -227,6 +227,10 @@ static CGXDILScript *CGXAnswerScript(NSDictionary *visual) {
     [self refresh];
 }
 - (BOOL)showsVisual { return _visualView != nil && [self usesMarkdown] && (_state == CGXAnswerDone || _state == CGXAnswerCut); }
+- (void)visualAnswerView:(CGXVisualAnswerView *)view didSelectSources:(NSArray *)sources {
+    if ([_delegate respondsToSelector:@selector(answerCard:didSelectSources:)]) [_delegate answerCard:self didSelectSources:sources];
+    else if (sources.count == 1 && [_delegate respondsToSelector:@selector(answerCard:didSelectLinkURL:title:)]) [_delegate answerCard:self didSelectLinkURL:sources[0][@"url"] title:sources[0][@"title"]];
+}
 - (void)visualAnswerView:(CGXVisualAnswerView *)view didSelectLinkURL:(NSURL *)url title:(NSString *)title {
     if ([_delegate respondsToSelector:@selector(answerCard:didSelectLinkURL:title:)]) [_delegate answerCard:self didSelectLinkURL:url title:title];
 }

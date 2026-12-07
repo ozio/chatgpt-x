@@ -995,6 +995,17 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
  if(card.reasoningExpanded)[_reasoningOpen addObject:r[@"id"]];else[_reasoningOpen removeObject:r[@"id"]];
  [self render:NO];
 }
+// A visual answer's Cite pill: the same source panel as a Markdown pill, with the answer's own
+// rows (site, date, excerpt) where the URL matches one, else what the pill carries.
+- (void)answerCard:(CGXAnswerCardView*)c didSelectSources:(NSArray*)sources{
+ NSDictionary*r=[self rowForView:c];NSMutableArray*rows=[NSMutableArray array];
+ for(NSDictionary*s in sources){NSString*url=[s[@"url"]isKindOfClass:NSURL.class]?[s[@"url"]absoluteString]:nil;if(!url||rows.count>=20)continue;NSDictionary*row=nil;
+  for(NSDictionary*k in r[@"sources"])if([k[@"url"]isEqual:url]){row=k;break;}
+  if(!row){NSMutableDictionary*m=[NSMutableDictionary dictionaryWithDictionary:@{@"url":url,@"title":[s[@"title"]isKindOfClass:NSString.class]?s[@"title"]:url,@"host":[[NSURL URLWithString:url]host]?:@""}];for(NSString*k in @[@"site",@"snippet"])if([s[k]isKindOfClass:NSString.class])m[k]=s[k];row=m;}
+  if(![rows containsObject:row])[rows addObject:row];}
+ if(rows.count&&[self sourcesAvailable]&&r[@"id"])[self showSources:rows messageId:r[@"id"]];
+ else if(sources.count)[self openLink:sources[0][@"url"]title:sources[0][@"title"]];
+}
 - (void)answerCard:(CGXAnswerCardView*)c didSelectLinkURL:(NSURL*)url title:(NSString*)title{
  if([[url.scheme lowercaseString]isEqual:@"cgxfollowup"]){ // a suggested follow-up in the text
   NSDictionary*r=[self rowForView:c];NSArray*all=r[@"followups"];NSInteger n=[url.resourceSpecifier integerValue];

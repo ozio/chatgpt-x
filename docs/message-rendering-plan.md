@@ -90,7 +90,8 @@ P1 work done so far, each committed with offline checks:
 | Surface-specific layout: the shared view resolves pictures and link lists and lists its sources | `1aac0a8` |
 | Forms and clarifications: a button under the last answer that waits for questions or an action | `657fe3c` |
 | Code execution results: a card per visible Python run under its answer, opening its code and output | `4dd5389` |
-| Widget state across streaming (part): a visual answer keeps its state when its card is reused or remeasured | (this change) |
+| Widget state across streaming (part): a visual answer keeps its state when its card is reused or remeasured | `219fd9b` |
+| Reference placement: a visual answer's Cite pill opens the source panel for its sources | (this change) |
 
 | P0 feature | Built in |
 |---|---|
@@ -131,7 +132,7 @@ P1 work done so far, each committed with offline checks:
 | Structural message parts | ⬜ | No slot before the body, no insertion points, parts hidden while streaming | L |
 | Widget state across streaming | ⬜ | Done: what the person set in a visual answer (checkboxes, switches, fields) survives scrolling away and back and remeasuring: the last 24 answers' scripts are kept by their code and shared by the cards that show or measure them. Left, the larger half: widgets still appear only after the answer ends (no provisional tree while streaming, no deferred actions) | M |
 | Stable identity during updates | ⬜ | No part or reference identity; expansion keyed by message | M |
-| Reference placement | ⬜ | No compact and expanded modes per reference | M |
+| Reference placement | 🟡 | Each reference has a compact form in the answer's flow and an expanded one: a source pill opens the source panel with just its sources, in Markdown and now in visual answers too (site, date and excerpt where the answer has them); a picture opens the viewer; a link list or summary sits in place of its marker. Checked on the phone (the STScI pill of the James Webb answer). Left: VoiceOver focus is not put back on the pill when the panel closes | M |
 | Image viewer | ✅ | Paging through a group, attribution, loading and failed states | M |
 | Image zoom and accessibility | ✅ | VoiceOver zoom and paging, escape to close, focus returns | S |
 | Inline image actions | ✅ | Answer pictures and generated images: a long press acknowledges the touch and offers Open, Save to Photos and Share… (generated images keep their own Save and Send) | S |
@@ -150,7 +151,7 @@ P1 work done so far, each committed with offline checks:
 | Data Analysis result row | ⬜ | The inline row now exists for code runs (see above). Left: the run's charts and pictures in the row and on its page (they stay in the account; no download path for tool files), retry and export | M |
 | Static chart fallback | 🟡 | A chart kept as an account file is named but not downloaded: Core has no download path for tool files | S |
 | Declarative templates | 🟡 | Bound expressions beyond the script's own state are not compiled | S |
-| Host-defined cards | ⬜ | Official cards render as nothing | M |
+| Host-defined cards | 🟡 | A card the kit has a factory for (charts) is drawn natively; any other host card shows the fallback its node carries, else its data as a table under its title, else a quiet line, so none renders as nothing (`ec7f4ad`, `2d104a5`). Left: native factories for further families (weather, stocks and the like are P2) and mediated actions from such cards | M |
 | Layout primitives | ✅ | `carousel` (also `hscroll` and a horizontal `scroll`): cards side by side in a sideways scroll, the next one peeking in, page dots under them (`itemWidth` in points or %, `dots: false`); `flow` (or `wrap: true` on a row) wraps its items onto new lines. Checked in the gallery on the phone; the swipe itself was not driven there (the touch tool drives only the app) | M |
 | Input controls | ✅ | Besides checkbox and button: `switch` (`toggle`), `select` (`segmented`, `radio-group`; options or `option` children: a segmented control for up to four short ones, else a button that opens a sheet), `slider` (`range`; min, max, step, reported on release) and `input` (`textfield`, `textarea`; placeholder, number keyboard, reported when editing ends), each calling the answer's own handler with the new value; light and dark, VoiceOver labels. Checked in the gallery on the phone in both themes; the controls were not operated there (the touch tool works only in the app) | L |
 | Text and media primitives | 🟡 | Done: math is typeset, a `markdown` component is drawn by the Markdown view, code widgets and pictures as before. Left: audio and provider video components | M |

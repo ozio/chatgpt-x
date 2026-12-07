@@ -20,6 +20,9 @@
 @optional
 // A link or a source was tapped. Validate before opening; only http(s) is passed.
 - (void)visualAnswerView:(CGXVisualAnswerView *)view didSelectLinkURL:(NSURL *)url title:(NSString *)title;
+// A Cite pill was tapped: the sources it stands for, each {url (NSURL), title, site?,
+// snippet?, published?}. Without this the pill opens its link (a chooser for several).
+- (void)visualAnswerView:(CGXVisualAnswerView *)view didSelectSources:(NSArray *)sources;
 // A checkbox or button changed the answer; its height may differ now: relayout.
 - (void)visualAnswerViewDidChangeHeight:(CGXVisualAnswerView *)view;
 // A button copied text (GenUI.copy). Without this the view copies to the

@@ -1070,7 +1070,10 @@ static NSURL *CGXVWebURL(NSString *s) {
         for (NSDictionary *item in CGXVArray(state[@"items"])) {
             NSURL *u = CGXVWebURL(CGXVStr(CGXVDict(item)[@"url"])); if (!u || links.count >= 20) continue;
             [items addObject:item];
-            [links addObject:@{@"url": u, @"title": CGXVStr(item[@"title"]) ?: CGXVStr(item[@"source_name"]) ?: u.host}];
+            NSMutableDictionary *link = [NSMutableDictionary dictionaryWithDictionary:@{@"url": u, @"title": CGXVStr(item[@"title"]) ?: CGXVStr(item[@"source_name"]) ?: u.host, @"cite": @YES}];
+            NSString *site = CGXVStr(item[@"source_name"]) ?: CGXVStr(item[@"attribution"]); if (site.length) link[@"site"] = site;
+            NSString *snippet = CGXVStr(item[@"snippet"]); if (snippet.length) link[@"snippet"] = snippet.length > 400 ? [snippet substringToIndex:400] : snippet;
+            [links addObject:link];
         }
         if (!links.count) return; // unresolved: nothing to point at
         // The same source pill as in Markdown answers: the first site and "+N" in an address token.
@@ -1965,6 +1968,9 @@ static NSArray *CGXVOptions(NSDictionary *p, NSArray *kids, CGXVisualAnswerView 
     UILabel *l = [self linkLabelAt:g];
     if (l) {
         NSArray *links = [self linksIn:l.attributedText];
+        // Only citations here: the conversation shows their sources (site, date, excerpt).
+        BOOL cites = links.count > 0; for (NSDictionary *x in links) if (![x[@"cite"] isEqual:@YES]) cites = NO;
+        if (cites && [_delegate respondsToSelector:@selector(visualAnswerView:didSelectSources:)]) { [_delegate visualAnswerView:self didSelectSources:links]; return; }
         if (links.count == 1) { [self selectLink:links[0]]; return; }
         [_choice release]; _choice = [links copy];
         UIActionSheet *sheet = [[[UIActionSheet alloc] initWithTitle:CGXKitL(@"Links") delegate:self cancelButtonTitle:nil destructiveButtonTitle:nil otherButtonTitles:nil] autorelease];
