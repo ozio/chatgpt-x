@@ -56,6 +56,18 @@ NSDictionary *CGXSourceTokenStyle(UIFont *body, UIFont *font);
 extern "C"
 #endif
 void CGXDrawSourceTokens(NSAttributedString *text, CGRect rect, CGFloat width, CGFloat height);
+// The text laid out and painted by Core Text alone (fonts, colours, underlines, kerning,
+// line heights), from the top of `rect`, with its source tokens and, when `attribute` and
+// `icon` are given, its inline icons: the tokens then sit exactly on the words UIKit would
+// otherwise wrap differently. CGXCoreTextHeight is the height of that layout at `width`.
+#ifdef __cplusplus
+extern "C"
+#endif
+void CGXDrawCoreText(NSAttributedString *text, CGRect rect, NSString *attribute, CGFloat side, CGFloat inset, UIImage *(^icon)(id value));
+#ifdef __cplusplus
+extern "C"
+#endif
+CGFloat CGXCoreTextHeight(NSAttributedString *text, CGFloat width);
 // A picture as a photo print on the desk: square corners, a white border and a soft shadow,
 // all inside `bounds`. Returns the rectangle left for the picture itself.
 #ifdef __cplusplus

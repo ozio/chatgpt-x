@@ -2,6 +2,7 @@
   {"tex": "x^2 + y^2 = r^2", "parses": true},
   {"tex": "\\frac{a}{b}", "parses": true},
   {"tex": "\\sqrt{2} \\approx 1.414", "parses": true},
+  {"tex": "x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}", "parses": true},
   {"tex": "\\sum_{i=1}^{n} i = \\frac{n(n+1)}{2}", "parses": true},
   {"tex": "\\int_0^1 x\\,dx", "parses": true},
   {"tex": "\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1", "parses": true},

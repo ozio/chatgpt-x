@@ -4,7 +4,7 @@
 #import "CGXCodeHighlight.h"
 #import <QuartzCore/QuartzCore.h> // headers only (layer messages), no QuartzCore link
 
-@interface CGXCodeBlockView () { NSString *_code; UILabel *_lang; CGXTextStackView *_text; UIImageView *_head, *_box; UIButton *_copy; UIScrollView *_scroll; CGSize _textSize; BOOL _dying; }
+@interface CGXCodeBlockView () { NSString *_code; UILabel *_lang; CGXTextStackView *_text; UIImageView *_head, *_box; UIButton *_copy, *_switch; UIScrollView *_scroll; CGSize _textSize; BOOL _dying; }
 @end
 
 @implementation CGXCodeBlockView
@@ -64,6 +64,14 @@ static NSAttributedString *CGXHighlight(NSString *code, NSString *language) {
         [_copy addTarget:self action:@selector(copyCode) forControlEvents:UIControlEventTouchUpInside];
         _copy.hidden = YES;
         [self addSubview:_copy];
+        _switch = [[UIButton buttonWithType:UIButtonTypeCustom] retain]; // header action left of Copy (setSwitchTitle:)
+        _switch.titleLabel.font = [UIFont boldSystemFontOfSize:11];
+        [_switch setTitleColor:CGXHex(0xe6f4ec) forState:UIControlStateNormal];
+        [_switch setTitleColor:CGXHex(0x7fdcab) forState:UIControlStateHighlighted];
+        _switch.titleLabel.shadowOffset = CGSizeMake(0, -1);
+        [_switch setTitleShadowColor:[UIColor blackColor] forState:UIControlStateNormal];
+        _switch.hidden = YES;
+        [self addSubview:_switch];
         _scroll = [[UIScrollView alloc] initWithFrame:CGRectZero];
         _scroll.showsVerticalScrollIndicator = NO;
         _scroll.indicatorStyle = UIScrollViewIndicatorStyleWhite;
@@ -99,9 +107,18 @@ static NSAttributedString *CGXHighlight(NSString *code, NSString *language) {
     return self;
 }
 
-- (void)dealloc { _dying = YES; [_code release]; [_lang release]; [_text release]; [_head release]; [_box release]; [_copy release]; [_scroll release]; [super dealloc]; }
+- (void)dealloc { _dying = YES; [_code release]; [_lang release]; [_text release]; [_head release]; [_box release]; [_copy release]; [_switch release]; [_scroll release]; [super dealloc]; }
 
-- (void)setCopyEnabled:(BOOL)v { _copyEnabled = v; _copy.hidden = !v; }
+- (void)setCopyEnabled:(BOOL)v { _copyEnabled = v; _copy.hidden = !v; [self setNeedsLayout]; }
+- (void)setSwitchTitle:(NSString *)title accessibilityLabel:(NSString *)label target:(id)target action:(SEL)action {
+    [_switch removeTarget:nil action:NULL forControlEvents:UIControlEventAllEvents];
+    if (target && action) [_switch addTarget:target action:action forControlEvents:UIControlEventTouchUpInside];
+    [_switch setTitle:title forState:UIControlStateNormal];
+    _switch.accessibilityLabel = label ?: title;
+    _switch.hidden = !title.length;
+    [self setNeedsLayout];
+}
+
 - (CGFloat)heightForWidth:(CGFloat)width { return 26 + 8 + _textSize.height + 8 + 1; } // the font was chosen at init: a new text size builds a new view
 - (CGSize)sizeThatFits:(CGSize)size { return CGSizeMake(size.width, [self heightForWidth:size.width]); }
 
@@ -111,8 +128,11 @@ static NSAttributedString *CGXHighlight(NSString *code, NSString *language) {
     CGFloat w = self.bounds.size.width;
     _box.frame = self.bounds;
     _head.frame = CGRectMake(0, 0, w, 27);
-    _lang.frame = CGRectMake(8, 0, w - 100, 26);
+    CGFloat right = _copy.hidden ? w : w - 84;
     _copy.frame = CGRectMake(w - 84, 0, 84, 26);
+    CGFloat sw = _switch.hidden ? 0 : ceil([_switch sizeThatFits:CGSizeMake(200, 26)].width) + 24;
+    _switch.frame = CGRectMake(right - sw + (_copy.hidden ? -4 : 8), 0, sw, 26);
+    _lang.frame = CGRectMake(8, 0, MAX(0, CGRectGetMinX(_switch.hidden ? _copy.frame : _switch.frame) - 16), 26);
     _scroll.frame = CGRectMake(1, 27, MAX(0, w - 2), MAX(0, self.bounds.size.height - 28)); // inside the 1-pt border
     _text.frame = CGRectMake(9, 8, _textSize.width, _textSize.height);
     _scroll.contentSize = CGSizeMake(_textSize.width + 18, _scroll.bounds.size.height);

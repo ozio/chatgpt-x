@@ -14,6 +14,9 @@
 
 @interface CGXScrollToBottomButton : UIControl
 + (CGSize)preferredSize; // 44 × 44
+// This button's glass disc (`diameter` pt, soft drop, jade `glyph`) in a
+// (diameter + 4) × (diameter + 5) image, for other small round controls over content.
++ (UIImage *)glassDiscWithGlyph:(NSString *)glyph diameter:(CGFloat)diameter pressed:(BOOL)pressed;
 @property (nonatomic, assign) BOOL hasNewContent;
 @property (nonatomic, readonly, getter=isShown) BOOL shown;
 - (void)setShown:(BOOL)shown animated:(BOOL)animated;

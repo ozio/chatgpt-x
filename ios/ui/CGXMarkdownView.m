@@ -9,7 +9,7 @@
 #import "CGXMathFormula.h"
 #ifdef CGX_MERMAN
 #import "CGXFlowchart.h"
-#import "CGXSegmentedControl.h"
+#import "CGXScrollToBottomButton.h"
 #endif
 #import <CoreText/CoreText.h>
 #import <QuartzCore/QuartzCore.h> // headers only (layer messages), no QuartzCore link
@@ -87,20 +87,22 @@ NSString *CGXMathReadableText(NSString *tex) {
     if (depth != 0) return tex;
     NSMutableString *s = [[tex mutableCopy] autorelease];
     NSRegularExpression *frac = CGXCachedRegex(@"\\\\[dt]?frac\\{([^{}]*)\\}\\{([^{}]*)\\}", 0);
+    NSRegularExpression *sqrt = CGXCachedRegex(@"\\\\sqrt\\{([^{}]*)\\}", 0);
+    NSRegularExpression *wrap = CGXCachedRegex(@"\\\\(?:text|mathrm|mathbf|operatorname|textbf|mathit)\\{([^{}]*)\\}", 0);
     NSCharacterSet *plain = [[NSCharacterSet alphanumericCharacterSet] invertedSet];
-    for (int pass = 0; pass < 4; pass++) {
+    // Innermost first, until nothing changes: \sqrt and \text inside a fraction
+    // (the quadratic formula) leave plain braces the fraction can then match.
+    for (int pass = 0; pass < 8; pass++) {
+        NSUInteger changes = [sqrt replaceMatchesInString:s options:0 range:NSMakeRange(0, s.length) withTemplate:@"√($1)"];
+        changes += [wrap replaceMatchesInString:s options:0 range:NSMakeRange(0, s.length) withTemplate:@"$1"];
         NSArray *ms = [frac matchesInString:s options:0 range:NSMakeRange(0, s.length)];
-        if (!ms.count) break;
         for (NSTextCheckingResult *m in [ms reverseObjectEnumerator]) {
             NSMutableArray *parts = [NSMutableArray array];
             for (NSUInteger k = 1; k <= 2; k++) { NSString *x = [s substringWithRange:[m rangeAtIndex:k]]; [parts addObject:[x rangeOfCharacterFromSet:plain].location == NSNotFound ? x : [NSString stringWithFormat:@"(%@)", x]]; }
             [s replaceCharactersInRange:m.range withString:[parts componentsJoinedByString:@"/"]];
         }
+        if (!changes && !ms.count) break;
     }
-    NSRegularExpression *sqrt = CGXCachedRegex(@"\\\\sqrt\\{([^{}]*)\\}", 0);
-    [sqrt replaceMatchesInString:s options:0 range:NSMakeRange(0, s.length) withTemplate:@"√($1)"];
-    NSRegularExpression *wrap = CGXCachedRegex(@"\\\\(?:text|mathrm|mathbf|operatorname|textbf|mathit)\\{([^{}]*)\\}", 0);
-    [wrap replaceMatchesInString:s options:0 range:NSMakeRange(0, s.length) withTemplate:@"$1"];
     NSDictionary *map = @{@"\\times": @"×", @"\\cdot": @"·", @"\\div": @"÷", @"\\pm": @"±", @"\\approx": @"≈", @"\\neq": @"≠", @"\\ne": @"≠",
                           @"\\leq": @"≤", @"\\le": @"≤", @"\\geq": @"≥", @"\\ge": @"≥", @"\\infty": @"∞", @"\\to": @"→", @"\\rightarrow": @"→",
                           @"\\Rightarrow": @"⇒", @"\\leftarrow": @"←", @"\\sum": @"∑", @"\\prod": @"∏", @"\\int": @"∫", @"\\partial": @"∂",
@@ -296,6 +298,10 @@ static CTFrameRef CGXMDCreateFrame(NSAttributedString *s, CGFloat width, CGFloat
         }
         NSNumber *kern = [a objectForKey:NSKernAttributeName];
         if (kern) [ct addAttribute:(id)kCTKernAttributeName value:kern range:r];
+        UIColor *ink = [a objectForKey:NSForegroundColorAttributeName]; // for CGXDrawCoreText; no effect on places
+        if (ink) [ct addAttribute:(id)kCTForegroundColorAttributeName value:(id)ink.CGColor range:r];
+        NSNumber *under = [a objectForKey:NSUnderlineStyleAttributeName];
+        if (under.intValue) [ct addAttribute:(id)kCTUnderlineStyleAttributeName value:@(kCTUnderlineStyleSingle) range:r];
     }];
     CTFramesetterRef fs = CTFramesetterCreateWithAttributedString((CFAttributedStringRef)ct);
     CGPathRef path = CGPathCreateWithRect(CGRectMake(0, 0, width, tall), NULL);
@@ -336,12 +342,14 @@ static NSDictionary *CGXMDLinkAtPoint(UILabel *label, CGPoint p) {
     return nil;
 }
 
+// Set while CGXDrawCoreText paints: the text starts at the top of `rect` (a UILabel centres it).
+static BOOL CGXMDTopAligned = NO;
 void CGXDrawInlineIcons(NSAttributedString *s, CGRect rect, CGFloat w, NSString *attribute, CGFloat side, CGFloat inset, UIImage *(^icon)(id value)) {
     if (!s.length || !attribute || !icon) return;
     NSMutableArray *at = [NSMutableArray array];
     [s enumerateAttribute:attribute inRange:NSMakeRange(0, s.length) options:0 usingBlock:^(id v, NSRange r, BOOL *stop) { if (v) [at addObject:[NSValue valueWithRange:r]]; }];
     if (!at.count) return;
-    CGFloat tall = 100000, top = rect.origin.y + MAX(0, floor((rect.size.height - CGXMDTextHeight(s, w)) / 2)); // UILabel centres its text
+    CGFloat tall = 100000, top = CGXMDTopAligned ? rect.origin.y : rect.origin.y + MAX(0, floor((rect.size.height - CGXMDTextHeight(s, w)) / 2)); // UILabel centres its text
     CTFrameRef frame = CGXMDCreateFrame(s, w, tall);
     CFArrayRef lines = CTFrameGetLines(frame); CFIndex n = CFArrayGetCount(lines);
     CGPoint *origins = n ? malloc(sizeof(CGPoint) * n) : NULL;
@@ -377,7 +385,7 @@ void CGXDrawSourceTokens(NSAttributedString *s, CGRect rect, CGFloat w, CGFloat 
     if (s.length) [s enumerateAttribute:CGXSourceTokenAttribute inRange:NSMakeRange(0, s.length) options:0 usingBlock:^(id v, NSRange r, BOOL *stop) { if (v) [at addObject:[NSValue valueWithRange:r]]; }];
     if (!at.count) return;
     BOOL dark = [CGXTheme isDark];
-    CGFloat tall = 100000, top = rect.origin.y + MAX(0, floor((rect.size.height - CGXMDTextHeight(s, w)) / 2));
+    CGFloat tall = 100000, top = CGXMDTopAligned ? rect.origin.y : rect.origin.y + MAX(0, floor((rect.size.height - CGXMDTextHeight(s, w)) / 2));
     CTFrameRef frame = CGXMDCreateFrame(s, w, tall); CFArrayRef lines = CTFrameGetLines(frame); CFIndex n = CFArrayGetCount(lines);
     CGPoint *origins = n ? malloc(sizeof(CGPoint) * n) : NULL; if (n) CTFrameGetLineOrigins(frame, CFRangeMake(0, 0), origins);
     CGContextRef ctx = UIGraphicsGetCurrentContext();
@@ -423,6 +431,33 @@ void CGXDrawSourceTokens(NSAttributedString *s, CGRect rect, CGFloat w, CGFloat 
         }
     }
     free(origins); CFRelease(frame);
+}
+CGFloat CGXCoreTextHeight(NSAttributedString *s, CGFloat w) {
+    if (!s.length || w < 1) return 0;
+    CGFloat tall = 100000;
+    CTFrameRef frame = CGXMDCreateFrame(s, w, tall); CFArrayRef lines = CTFrameGetLines(frame); CFIndex n = CFArrayGetCount(lines);
+    CGFloat h = 0;
+    if (n) {
+        CGPoint last; CTFrameGetLineOrigins(frame, CFRangeMake(n - 1, 1), &last);
+        CGFloat ascent, descent, leading; CTLineGetTypographicBounds(CFArrayGetValueAtIndex(lines, n - 1), &ascent, &descent, &leading);
+        h = ceil(tall - last.y + descent);
+    }
+    CFRelease(frame);
+    return h;
+}
+void CGXDrawCoreText(NSAttributedString *s, CGRect rect, NSString *attribute, CGFloat side, CGFloat inset, UIImage *(^icon)(id value)) {
+    if (!s.length || rect.size.width < 1) return;
+    CGFloat tall = 100000, w = rect.size.width;
+    CGXMDTopAligned = YES;
+    CGXDrawSourceTokens(s, rect, w, rect.size.height);
+    CTFrameRef frame = CGXMDCreateFrame(s, w, tall);
+    CGContextRef ctx = UIGraphicsGetCurrentContext(); CGContextSaveGState(ctx);
+    CGContextSetTextMatrix(ctx, CGAffineTransformIdentity);
+    CGContextTranslateCTM(ctx, rect.origin.x, rect.origin.y + tall); CGContextScaleCTM(ctx, 1, -1);
+    CTFrameDraw(frame, ctx);
+    CGContextRestoreGState(ctx); CFRelease(frame);
+    if (attribute && icon) CGXDrawInlineIcons(s, rect, w, attribute, side, inset, icon);
+    CGXMDTopAligned = NO;
 }
 CGRect CGXDrawPhotoPrint(CGRect b) {
     BOOL dark = [CGXTheme isDark];
@@ -698,21 +733,25 @@ static UILabel *CGXMDLabel(NSAttributedString *s) {
         UIView *v = [_labels objectAtIndex:0]; UIButton *t = _labels.count > 1 ? [_labels objectAtIndex:1] : nil;
 #ifdef CGX_MERMAN
         if (_mermaidPicture) {
-            BOOL preview = v == _mermaidPicture;
-            CGFloat header = 44, gap = 6, width = w, height;
-            if (preview) {
-                CGSize size = _mermaidPicture.currentImage.size;
-                CGFloat fit = MIN(1, MIN(w / size.width, 300 / size.height));
-                width = floor(size.width * fit);
-                height = ceil(size.height * fit);
-            } else {
-                height = [_mermaidCode heightForWidth:w];
+            // The diagram alone, its 28-pt "code" disc never over it: beside its lower right
+            // corner when the margin holds the disc, else on a strip below it. The code has
+            // "Diagram" in its own header.
+            if (v != _mermaidPicture) {
+                CGFloat height = [_mermaidCode heightForWidth:w];
+                if (apply) v.frame = CGRectMake(0, 0, w, height);
+                return height;
             }
+            CGSize size = _mermaidPicture.currentImage.size;
+            CGFloat fit = MIN(1, MIN(w / size.width, 300 / size.height));
+            CGFloat width = floor(size.width * fit), drawn = ceil(size.height * fit), left = floor((w - width) / 2);
+            BOOL beside = w - (left + width) >= 34;
+            CGFloat height = beside ? MAX(32, drawn) : drawn + 34;
             if (apply) {
-                t.frame = CGRectMake(0, 0, MIN(w, 164), header);
-                v.frame = CGRectMake(floor((w - width) / 2), header + gap, width, height);
+                v.frame = CGRectMake(left, 0, width, drawn);
+                CGFloat cx = beside ? left + width + 18 : w - 14, cy = height - 16; // the disc's centre
+                t.frame = CGRectMake(cx - 22, cy - 22, 44, 44);
             }
-            return header + gap + height;
+            return height;
         }
 #endif
         BOOL drawn = [v isKindOfClass:[CGXSVGView class]];
@@ -1142,20 +1181,28 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
         [block->_labels replaceObjectAtIndex:0 withObject:next];
         [block addSubview:next];
     }
-    CGXSegmentedControl *toggle = [block->_labels objectAtIndex:1];
-    toggle.selectedSegmentIndex = source ? 1 : 0;
+    UIButton *codeSwitch = [block->_labels objectAtIndex:1];
+    codeSwitch.hidden = source;
+    [block bringSubviewToFront:codeSwitch];
     [block invalidateHeight];
 }
 
-- (void)mermaidSourceToggled:(CGXSegmentedControl *)sender {
-    CGXMDBlock *block = (CGXMDBlock *)sender.superview;
-    BOOL source = sender.selectedSegmentIndex == 1;
+// The disc over the diagram shows its code; "Diagram" in the code's header goes back.
+// The choice is kept per source while the view lives (re-renders keep it).
+- (void)setMermaidSource:(BOOL)source inBlock:(CGXMDBlock *)block {
+    if (!block->_mermaidPicture) return;
     if (!_shownSources) _shownSources = [[NSMutableSet alloc] init];
     if (source) [_shownSources addObject:block->_mermaidCode.code];
     else [_shownSources removeObject:block->_mermaidCode.code];
     [self showMermaidSource:source inBlock:block];
     [self mermaidHeightChanged];
-    UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, sender);
+    UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, source ? (id)block->_mermaidCode : (id)block->_mermaidPicture);
+}
+- (void)mermaidShowCode:(UIButton *)sender {
+    if ([sender.superview isKindOfClass:[CGXMDBlock class]]) [self setMermaidSource:YES inBlock:(CGXMDBlock *)sender.superview];
+}
+- (void)mermaidShowDiagram:(UIButton *)sender {
+    for (CGXMDBlock *b in _blocks) if (b->_mermaidCode && sender.superview == b->_mermaidCode) { [self setMermaidSource:NO inBlock:b]; return; }
 }
 
 - (void)openMermaidPicture:(UIButton *)sender {
@@ -1171,14 +1218,17 @@ static CGFloat CGXMDTablePad = 12; // 6 pt either side of a cell's text
     [picture setImage:image forState:UIControlStateNormal];
     [picture addTarget:self action:@selector(openMermaidPicture:) forControlEvents:UIControlEventTouchUpInside];
     block->_mermaidPicture = [picture retain];
-    CGXSegmentedStyle style = [CGXTheme isDark] ? CGXSegmentedJade : CGXSegmentedLight;
-    CGXSegmentedControl *toggle = [[[CGXSegmentedControl alloc] initWithItems:@[CGXKitL(@"Diagram"), CGXKitL(@"Code")]
-                                                                        style:style] autorelease];
-    toggle.accessibilityIdentifier = @"chat.mermaid.mode";
-    [toggle addTarget:self action:@selector(mermaidSourceToggled:) forControlEvents:UIControlEventValueChanged];
+    UIButton *codeSwitch = [UIButton buttonWithType:UIButtonTypeCustom];
+    [codeSwitch setImage:[CGXScrollToBottomButton glassDiscWithGlyph:@"terminal" diameter:28 pressed:NO] forState:UIControlStateNormal];
+    [codeSwitch setImage:[CGXScrollToBottomButton glassDiscWithGlyph:@"terminal" diameter:28 pressed:YES] forState:UIControlStateHighlighted];
+    codeSwitch.adjustsImageWhenHighlighted = NO;
+    codeSwitch.accessibilityLabel = CGXKitL(@"Show code");
+    codeSwitch.accessibilityIdentifier = @"chat.mermaid.code";
+    [codeSwitch addTarget:self action:@selector(mermaidShowCode:) forControlEvents:UIControlEventTouchUpInside];
+    [block->_mermaidCode setSwitchTitle:CGXKitL(@"Diagram") accessibilityLabel:CGXKitL(@"Show diagram") target:self action:@selector(mermaidShowDiagram:)];
     block->_kind = CGXMDFigure;
-    [block->_labels addObject:toggle];
-    [block addSubview:toggle];
+    [block->_labels addObject:codeSwitch];
+    [block addSubview:codeSwitch];
     [self showMermaidSource:[_shownSources containsObject:block->_mermaidCode.code] inBlock:block];
 }
 

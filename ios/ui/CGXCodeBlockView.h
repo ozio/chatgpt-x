@@ -20,6 +20,10 @@
 // (set by CGXMarkdownView); -1 for an empty block or a block made outside Markdown.
 @property (nonatomic, assign) NSInteger blockIndex;
 @property (nonatomic, assign) id<CGXCodeBlockViewDelegate> delegate;
+// A second header action, left of "Copy", in the same light bold type: another view
+// of this code (a Mermaid fence's "Diagram"). The button is the action's sender; the
+// target is not retained. A nil title removes it.
+- (void)setSwitchTitle:(NSString *)title accessibilityLabel:(NSString *)label target:(id)target action:(SEL)action;
 - (CGFloat)heightForWidth:(CGFloat)width;
 + (UIFont *)codeFont; // Menlo when present, Courier on iOS 6; scaled with the text size
 @end

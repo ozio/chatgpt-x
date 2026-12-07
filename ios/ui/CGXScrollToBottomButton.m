@@ -10,13 +10,15 @@
 
 + (CGSize)preferredSize { return CGSizeMake(44, 44); }
 
-// Disc 36 pt with a soft drop (0 1px 3px rgba(0,0,0,.38)) inside a 40 × 41 image.
-+ (UIImage *)discImagePressed:(BOOL)pressed {
+// A glass disc of `d` pt with a soft drop (0 1px 3px rgba(0,0,0,.38)) and a jade glyph,
+// turned by `angle`, in a (d + 4) × (d + 5) image: this button's look, shared with
+// other small round controls over content (the Mermaid code switch).
+static UIImage *CGXGlassDisc(NSString *glyph, CGFloat d, CGFloat angle, BOOL pressed) {
     BOOL dark = [CGXTheme isDark];
-    NSString *key = [NSString stringWithFormat:@"scroll-bottom-%d-%d", dark, pressed];
-    return [CGXTheme imageForKey:key size:CGSizeMake(40, 41) capInsets:UIEdgeInsetsZero drawing:^(CGContextRef ctx, CGRect r) {
+    NSString *key = [NSString stringWithFormat:@"glass-disc-%@-%.0f-%.2f-%d-%d", glyph, d, angle, dark, pressed];
+    return [CGXTheme imageForKey:key size:CGSizeMake(d + 4, d + 5) capInsets:UIEdgeInsetsZero drawing:^(CGContextRef ctx, CGRect r) {
         (void)r;
-        CGRect disc = CGRectMake(2, 1.5, 36, 36);
+        CGRect disc = CGRectMake(2, 1.5, d, d);
         CGContextSaveGState(ctx);
         CGContextSetShadowWithColor(ctx, CGSizeMake(0, 1), 3, CGXHexA(0, dark ? .6 : .38).CGColor);
         CGContextSetFillColorWithColor(ctx, CGXHex(dark ? 0x22302a : 0xf2f6f4).CGColor);
@@ -34,14 +36,17 @@
         CGContextSetStrokeColorWithColor(ctx, CGXHex(dark ? 0x101a15 : 0x9fb1a7).CGColor);
         CGContextSetLineWidth(ctx, 1);
         CGContextStrokeEllipseInRect(ctx, CGRectInset(disc, .5, .5));
-        // The prototype's "up" arrow (shaft and head), turned to point down.
+        CGFloat g = round(d / 2);
         CGContextSaveGState(ctx);
         CGContextTranslateCTM(ctx, CGRectGetMidX(disc), CGRectGetMidY(disc) + .5);
-        CGContextRotateCTM(ctx, M_PI);
-        [CGXGlyph drawGlyph:@"up" inRect:CGRectMake(-9, -9, 18, 18) color:(dark ? CGXHex(0x7fdcab) : [CGXTheme jadeColor])];
+        CGContextRotateCTM(ctx, angle);
+        [CGXGlyph drawGlyph:glyph inRect:CGRectMake(-g / 2, -g / 2, g, g) color:(dark ? CGXHex(0x7fdcab) : [CGXTheme jadeColor])];
         CGContextRestoreGState(ctx);
     }];
 }
++ (UIImage *)glassDiscWithGlyph:(NSString *)glyph diameter:(CGFloat)diameter pressed:(BOOL)pressed { return CGXGlassDisc(glyph, diameter, 0, pressed); }
+// Disc 36 pt with the prototype's "up" arrow (shaft and head), turned to point down.
++ (UIImage *)discImagePressed:(BOOL)pressed { return CGXGlassDisc(@"up", 36, M_PI, pressed); }
 
 // "New below": a 10-pt jade lamp with a light ring, at the disc's top right.
 + (UIImage *)dotImage {
