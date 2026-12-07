@@ -4,7 +4,7 @@
 #import "../device-integrations/CGXDeviceIntegration.h"
 #import "../content-tools/CGXContentTools.h"
 #import "../passkeys/CGXPasskeyManagement.h"
-#import "../group-conversations/CGXGroupConversationPolicy.h"
+#import "../chat-interactions/CGXChatInteractionPolicy.h"
 #import "../shared-library/CGXSharedLibraryPolicy.h"
 #import "../study-tools/CGXStudyAndLearningPolicy.h"
 #import "../account-governance/CGXAccountGovernancePolicy.h"
@@ -23,11 +23,11 @@
 #import "../conversation-content-actions/CGXConversationContent.h"
 NSDictionary *CGXNativeCapabilityRegistry(NSDictionary *base,NSError **error){NSDictionary*r=CGXDeviceIntegrationRegistry(base,error);if(r)r=CGXContentToolsRegistry(r,error);if(r)r=CGXPasskeyManagementRegistry(r,error);if(r)r=CGXOfflineTranscriptionRegistry(r,error);return r;}
 NSDictionary *CGXNativeCapabilityTiers(void){NSMutableDictionary*r=[NSMutableDictionary dictionaryWithDictionary:CGXDeviceIntegrationTiers()];[r addEntriesFromDictionary:CGXContentToolsTiers()];[r addEntriesFromDictionary:CGXPasskeyManagementTiers()];[r addEntriesFromDictionary:CGXOfflineTranscriptionTiers()];return[[r copy]autorelease];}
-static BOOL ExtendedFeatureMutation(NSString *op){return CGXGroupConversationMutation(op)||CGXSharedLibraryMutation(op)||CGXStudyAndLearningMutation(op)||CGXAccountGovernanceMutation(op)||CGXFamilySafetyMutation(op);}
+static BOOL ExtendedFeatureMutation(NSString *op){return CGXChatInteractionMutation(op)||CGXSharedLibraryMutation(op)||CGXStudyAndLearningMutation(op)||CGXAccountGovernanceMutation(op)||CGXFamilySafetyMutation(op);}
 NSDictionary *CGXExtendedFeatureCapabilities(NSDictionary *extensions){
  if(![extensions isKindOfClass:NSDictionary.class])return nil;
  NSMutableDictionary *caps=[NSMutableDictionary dictionary];
- for(NSString *module in @[@"group-conversations",@"shared-library",@"study-tools",@"account-governance",@"family-safety"]){
+ for(NSString *module in @[@"chat-interactions",@"shared-library",@"study-tools",@"account-governance",@"family-safety"]){
   NSDictionary *extension=extensions[module];if(![extension isKindOfClass:NSDictionary.class])return nil;NSArray *ops=extension[@"operations"];if(![ops isKindOfClass:NSArray.class])return nil;NSMutableSet *values=[NSMutableSet set];
   for(id entry in ops){if(![entry isKindOfClass:NSDictionary.class])return nil;NSDictionary *op=entry;NSString *value=[@[@"study-tools",@"family-safety"]containsObject:module]?op[@"capability"]:op[@"id"];if(![value isKindOfClass:NSString.class]||!value.length)return nil;[values addObject:value];}
   caps[module]=[NSSet setWithSet:values];
@@ -38,7 +38,7 @@ NSDictionary *CGXExtendedFeatureTiers(NSDictionary *extensions){
  if(!CGXExtendedFeatureCapabilities(extensions))return nil;
  NSSet *local=[NSSet setWithArray:@[@"chat.copyMarkdown",@"compose.suggestions.select",@"study.deck.grid",@"study.card.draft",@"study.card.draft.get",@"study.session.start",@"study.session.get",@"study.session.undo",@"study.session.shuffle",@"study.session.orientation",@"study.session.flip",@"study.session.rate",@"study.session.restart",@"preferences.start_screen.get",@"preferences.start_screen.set",@"preferences.spelling.get",@"preferences.spelling.set",@"safety.study_hours.new_chat"]];
  NSSet *handoff=[NSSet setWithArray:@[@"security.sms.open",@"security.advanced.open"]];NSMutableDictionary *tiers=[NSMutableDictionary dictionary];
- for(NSString *module in @[@"group-conversations",@"shared-library",@"study-tools",@"account-governance",@"family-safety"])for(NSDictionary *op in extensions[module][@"operations"]){NSString *name=op[@"id"];tiers[name]=[local containsObject:name]?@"local":[handoff containsObject:name]?@"handoff":ExtendedFeatureMutation(name)||[name isEqual:@"language.block.translate"]?@"user_action":@"candidate_read";}
+ for(NSString *module in @[@"chat-interactions",@"shared-library",@"study-tools",@"account-governance",@"family-safety"])for(NSDictionary *op in extensions[module][@"operations"]){NSString *name=op[@"id"];tiers[name]=[local containsObject:name]?@"local":[handoff containsObject:name]?@"handoff":ExtendedFeatureMutation(name)||[name isEqual:@"language.block.translate"]?@"user_action":@"candidate_read";}
  return[[tiers copy]autorelease];
 }
 static BOOL InheritedMutation(NSString*op,NSDictionary*p){

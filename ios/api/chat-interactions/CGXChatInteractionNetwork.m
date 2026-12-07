@@ -1,19 +1,19 @@
-#import "CGXGroupConversationNetwork.h"
-#import "CGXGroupConversationPolicy.h"
+#import "CGXChatInteractionNetwork.h"
+#import "CGXChatInteractionPolicy.h"
 #import "../CGXAPIWebAdapter.h"
 #import "../CGXAPIHTTP.h"
 #import <dispatch/dispatch.h>
 #import "../../core/CGXContent.h"
 
-@interface CGXGroupConversationNetworkTask : NSObject <CGXAPITask> { BOOL _cancelled; }
+@interface CGXChatInteractionNetworkTask : NSObject <CGXAPITask> { BOOL _cancelled; }
 - (BOOL)cancelled;
 @end
-@implementation CGXGroupConversationNetworkTask
+@implementation CGXChatInteractionNetworkTask
 - (void)cancel { @synchronized(self) { _cancelled=YES; } }
 - (BOOL)cancelled { @synchronized(self) { return _cancelled; } }
 @end
 
-@implementation CGXGroupConversationNetwork
+@implementation CGXChatInteractionNetwork
 - (id)initWithAdapter:(CGXAPIWebAdapter *)adapter roots:(NSString *)roots {
     if ((self=[super init])) {
         if (!adapter || !roots.length) { [self release]; return nil; }
@@ -22,10 +22,10 @@
     return self;
 }
 - (id<CGXAPITask>)request:(NSURLRequest *)request context:(NSDictionary *)ctx completion:(CGXAPIReply)reply {
-    CGXGroupConversationNetworkTask *task=[[[CGXGroupConversationNetworkTask alloc] init] autorelease];
+    CGXChatInteractionNetworkTask *task=[[[CGXChatInteractionNetworkTask alloc] init] autorelease];
     if(!NSThread.isMainThread){if(reply)dispatch_async(dispatch_get_main_queue(),^{reply(nil,CGXAPIError(@"invalid_request",@"none"));});return task;}
     [[self retain]autorelease];ctx=CGXAPIJSONSnapshot(ctx,4096);
-    if (!NSThread.isMainThread || !CGXGroupConversationAllowedRequest(request) || ![ctx[@"key"]isKindOfClass:NSString.class] || ![ctx[@"key"]length] || [ctx[@"key"]length]>256 || !CGXAPISchemaCheck(ctx[@"generation"],@{@"type":@"integer",@"minimum":@1},@{})) { reply(nil,CGXAPIError(@"invalid_request",@"none")); return task; }
+    if (!NSThread.isMainThread || !CGXChatInteractionAllowedRequest(request) || ![ctx[@"key"]isKindOfClass:NSString.class] || ![ctx[@"key"]length] || [ctx[@"key"]length]>256 || !CGXAPISchemaCheck(ctx[@"generation"],@{@"type":@"integer",@"minimum":@1},@{})) { reply(nil,CGXAPIError(@"invalid_request",@"none")); return task; }
     NSMutableURLRequest *r=[[request mutableCopy] autorelease];
     [r setValue:@"application/json" forHTTPHeaderField:@"Accept"];
     [r setValue:@"https://chatgpt.com" forHTTPHeaderField:@"Origin"];

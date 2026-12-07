@@ -1,0 +1,376 @@
+{
+  "schemaVersion": 1,
+  "featureSourceSHA256": "c8670096b8c364dc75ac802a8dac36aef208a3d7f196b8b53c2043502f578a6b",
+  "types": {
+    "ChatInteractionReceipt": {
+      "type": "object",
+      "properties": {
+        "operationId": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36
+        },
+        "serverAcknowledged": {
+          "type": "boolean"
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "completed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "operationId",
+        "serverAcknowledged",
+        "verified",
+        "completed"
+      ],
+      "additionalProperties": false
+    },
+    "ChatInteractionMarkdown": {
+      "type": "object",
+      "properties": {
+        "markdown": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 65536
+        }
+      },
+      "required": [
+        "markdown"
+      ],
+      "additionalProperties": false
+    },
+    "ChatInteractionSuggestion": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "title": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 1024
+        },
+        "description": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 4000
+        },
+        "prompt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 16384
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "autoSend": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "prompt",
+        "destination",
+        "autoSend"
+      ],
+      "additionalProperties": false
+    },
+    "ChatInteractionSuggestions": {
+      "type": "object",
+      "properties": {
+        "catalogId": {
+          "type": "string",
+          "minLength": 36,
+          "maxLength": 36
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/types/ChatInteractionSuggestion"
+          },
+          "maxItems": 100
+        },
+        "uiStyle": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "catalogId",
+        "items",
+        "uiStyle"
+      ],
+      "additionalProperties": false
+    },
+    "ChatInteractionSelection": {
+      "type": "object",
+      "properties": {
+        "suggestionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "prompt": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "maxLength": 16384
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 128
+        },
+        "requiresUserAction": {
+          "enum": [
+            true
+          ]
+        },
+        "sent": {
+          "enum": [
+            false
+          ]
+        }
+      },
+      "required": [
+        "suggestionId",
+        "prompt",
+        "destination",
+        "requiresUserAction",
+        "sent"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "operations": [
+    {
+      "id": "chat.copyMarkdown",
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "markdown": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 65536
+          }
+        },
+        "required": [
+          "markdown"
+        ],
+        "additionalProperties": false
+      },
+      "responseSchema": {
+        "$ref": "#/types/ChatInteractionMarkdown"
+      },
+      "events": [],
+      "wire": {
+        "status": "source_candidate",
+        "method": "LOCAL",
+        "pathTemplate": null
+      },
+      "notes": "Return the exact already-loaded Markdown without rendering or clipboard side effects."
+    },
+    {
+      "id": "chat.feedback.set",
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "minLength": 36,
+            "maxLength": 36
+          },
+          "conversationId": {
+            "type": "string",
+            "minLength": 36,
+            "maxLength": 36
+          },
+          "messageId": {
+            "type": "string",
+            "minLength": 36,
+            "maxLength": 36
+          },
+          "rating": {
+            "enum": [
+              "thumbsUp",
+              "thumbsDown"
+            ]
+          },
+          "text": {
+            "type": "string",
+            "minLength": 0,
+            "maxLength": 4000
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 32
+          },
+          "consentToSendFeedback": {
+            "enum": [
+              true
+            ]
+          }
+        },
+        "required": [
+          "operationId",
+          "conversationId",
+          "messageId",
+          "rating",
+          "text",
+          "tags",
+          "consentToSendFeedback"
+        ],
+        "additionalProperties": false
+      },
+      "responseSchema": {
+        "$ref": "#/types/ChatInteractionReceipt"
+      },
+      "events": [],
+      "wire": {
+        "status": "source_candidate",
+        "method": "POST",
+        "pathTemplate": "/backend-api/conversation/message_feedback"
+      },
+      "notes": "Source SInZ legacy feedback contract; one rating plus detailed text/tags, explicit user consent."
+    },
+    {
+      "id": "chat.feedback.clear",
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "minLength": 36,
+            "maxLength": 36
+          },
+          "conversationId": {
+            "type": "string",
+            "minLength": 36,
+            "maxLength": 36
+          },
+          "messageId": {
+            "type": "string",
+            "minLength": 36,
+            "maxLength": 36
+          }
+        },
+        "required": [
+          "operationId",
+          "conversationId",
+          "messageId"
+        ],
+        "additionalProperties": false
+      },
+      "responseSchema": {
+        "$ref": "#/types/ChatInteractionReceipt"
+      },
+      "events": [],
+      "wire": {
+        "status": "source_candidate",
+        "method": "DELETE",
+        "pathTemplate": "/backend-api/conversation/message_feedback"
+      },
+      "notes": ""
+    },
+    {
+      "id": "compose.suggestions",
+      "requestSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "responseSchema": {
+        "$ref": "#/types/ChatInteractionSuggestions"
+      },
+      "events": [],
+      "wire": {
+        "status": "source_candidate",
+        "method": "GET",
+        "pathTemplate": "/backend-api/prompt_library/"
+      },
+      "notes": "Original native PromptLibraryResponse; catalog is privately bound to current account/context."
+    },
+    {
+      "id": "compose.suggestions.select",
+      "requestSchema": {
+        "type": "object",
+        "properties": {
+          "catalogId": {
+            "type": "string",
+            "minLength": 36,
+            "maxLength": 36
+          },
+          "suggestionId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "catalogId",
+          "suggestionId"
+        ],
+        "additionalProperties": false
+      },
+      "responseSchema": {
+        "$ref": "#/types/ChatInteractionSelection"
+      },
+      "events": [],
+      "wire": {
+        "status": "source_candidate",
+        "method": "LOCAL",
+        "pathTemplate": null
+      },
+      "notes": "Select an exact current server item and return its unsent prefill or inherent destination; no automatic send, connector install, or navigation."
+    }
+  ],
+  "featureMap": [
+    {
+      "featureId": "chat.copy_markdown",
+      "title": "Copy Markdown",
+      "usefulness": 5,
+      "operations": [
+        "chat.copyMarkdown"
+      ]
+    },
+    {
+      "featureId": "chat.feedback",
+      "title": "Rate a response",
+      "usefulness": 5,
+      "operations": [
+        "chat.feedback.set",
+        "chat.feedback.clear"
+      ]
+    },
+    {
+      "featureId": "compose.suggestions",
+      "title": "Conversation starters",
+      "usefulness": 5,
+      "operations": [
+        "compose.suggestions",
+        "compose.suggestions.select"
+      ]
+    }
+  ]
+}

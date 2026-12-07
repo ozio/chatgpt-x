@@ -85,14 +85,14 @@ SUITES = {
         [],
         'PASSKEYS_REPLAY_OK',
     ),
-    'group-conversations': (
+    'chat-interactions': (
         SCOPED + [
-            API / 'group-conversations/CGXGroupConversationPolicy.m',
-            API / 'group-conversations/CGXGroupConversationProvider.m',
-            API / 'group-conversations/CGXGroupConversationCore.m',
+            API / 'chat-interactions/CGXChatInteractionPolicy.m',
+            API / 'chat-interactions/CGXChatInteractionProvider.m',
+            API / 'chat-interactions/CGXChatInteractionCore.m',
         ],
-        [CONTRACTS / 'group-conversations/contracts.json'],
-        'GROUP_CONVERSATIONS_REPLAY_OK',
+        [CONTRACTS / 'chat-interactions/contracts.json'],
+        'CHAT_INTERACTIONS_REPLAY_OK',
     ),
     'shared-library': (
         SCOPED + [
@@ -184,7 +184,7 @@ SUITES = {
 
     'chat-feature-extensions': (
         SCOPED + [
-            API / 'group-conversations/CGXGroupConversationPolicy.m',
+            API / 'chat-interactions/CGXChatInteractionPolicy.m',
             API / 'skill-autocomplete/CGXSkillAutocompletePolicy.m',
             API / 'chat-feature-extensions/CGXChatFeatureRegistry.m',
             API / 'chat-feature-extensions/CGXChatFeatureProvider.m',

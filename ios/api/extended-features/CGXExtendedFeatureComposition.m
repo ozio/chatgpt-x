@@ -1,6 +1,6 @@
 #import "CGXExtendedFeatureComposition.h"
-#import "../group-conversations/CGXGroupConversationProvider.h"
-#import "../group-conversations/CGXGroupConversationNetwork.h"
+#import "../chat-interactions/CGXChatInteractionProvider.h"
+#import "../chat-interactions/CGXChatInteractionNetwork.h"
 #import "../shared-library/CGXSharedLibraryProvider.h"
 #import "../shared-library/CGXSharedLibraryNetwork.h"
 #import "../study-tools/CGXStudyAndLearningProvider.h"
@@ -14,7 +14,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <errno.h>
-static NSArray *Modules(void){return @[@"group-conversations",@"shared-library",@"study-tools",@"account-governance",@"family-safety"];}
+static NSArray *Modules(void){return @[@"chat-interactions",@"shared-library",@"study-tools",@"account-governance",@"family-safety"];}
 static BOOL PrivateDirectory(NSString *path){
  if(!path.isAbsolutePath)return NO;
  if(mkdir(path.fileSystemRepresentation,0700)&&errno!=EEXIST)return NO;
@@ -42,13 +42,13 @@ static BOOL PrivateDirectory(NSString *path){
   if(!PrivateDirectory(path)){if(error)*error=CGXAPIError(@"storage_failure",@"none");[self release];return nil;}
   dirs[key]=path;caps[key]=capabilities[key]?:[NSSet set];
  }
- CGXGroupConversationProvider *groups=[[[CGXGroupConversationProvider alloc]initWithNext:next HTTP:(transport?:[[[CGXGroupConversationNetwork alloc]initWithAdapter:adapter roots:roots]autorelease])extension:x[@"group-conversations"]journalDirectory:dirs[@"group-conversations"]capabilities:caps[@"group-conversations"]error:error]autorelease];
+ CGXChatInteractionProvider *chat=[[[CGXChatInteractionProvider alloc]initWithNext:next HTTP:(transport?:[[[CGXChatInteractionNetwork alloc]initWithAdapter:adapter roots:roots]autorelease])extension:x[@"chat-interactions"]journalDirectory:dirs[@"chat-interactions"]capabilities:caps[@"chat-interactions"]error:error]autorelease];
  CGXSharedLibraryProvider *library=groups?[[[CGXSharedLibraryProvider alloc]initWithNext:groups HTTP:(transport?:[[[CGXSharedLibraryNetwork alloc]initWithAdapter:adapter roots:roots contentHosts:(contentHosts?:[NSSet set])]autorelease])extension:x[@"shared-library"]journalDirectory:dirs[@"shared-library"]capabilities:caps[@"shared-library"]error:error]autorelease]:nil;
  CGXStudyAndLearningProvider *study=library?[[[CGXStudyAndLearningProvider alloc]initWithNext:library HTTP:(transport?:[[[CGXStudyAndLearningNetwork alloc]initWithAdapter:adapter roots:roots]autorelease])extension:x[@"study-tools"]journalDirectory:dirs[@"study-tools"]capabilities:caps[@"study-tools"]error:error]autorelease]:nil;
  CGXAccountGovernanceProvider *governance=study?[[[CGXAccountGovernanceProvider alloc]initWithNext:study HTTP:(workspaceTransport?:transport?:[[[CGXAccountGovernanceNetwork alloc]initWithAdapter:adapter roots:roots]autorelease])extension:x[@"account-governance"]journalDirectory:dirs[@"account-governance"]capabilities:caps[@"account-governance"]error:error]autorelease]:nil;
  CGXFamilySafetyProvider *family=governance?[[[CGXFamilySafetyProvider alloc]initWithNext:governance HTTP:(transport?:[[[CGXFamilySafetyNetwork alloc]initWithAdapter:adapter roots:roots]autorelease])extension:x[@"family-safety"]journalDirectory:dirs[@"family-safety"]capabilities:caps[@"family-safety"]error:error]autorelease]:nil;
  if(!family){[governance deactivate];[study deactivate];[library deactivate];[groups deactivate];if(error&&!*error)*error=CGXAPIError(@"invalid_request",@"none");[self release];return nil;}
- _providers=[@{@"group-conversations":groups,@"shared-library":library,@"study-tools":study,@"account-governance":governance,@"family-safety":family}copy];_registry=[registry copy];return self;
+ _providers=[@{@"chat-interactions":chat,@"shared-library":library,@"study-tools":study,@"account-governance":governance,@"family-safety":family}copy];_registry=[registry copy];return self;
 }
 - (void)deactivate{
  NSDictionary *providers=[[_providers copy]autorelease];

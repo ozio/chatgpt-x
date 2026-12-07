@@ -1,7 +1,7 @@
 #import "CGXChatFeatureHTTPClient.h"
 #import "../CGXAPIWebAdapter.h"
 #import "../CGXAPIHTTP.h"
-#import "../group-conversations/CGXGroupConversationPolicy.h"
+#import "../chat-interactions/CGXChatInteractionPolicy.h"
 #import "../skill-autocomplete/CGXSkillAutocompletePolicy.h"
 #import <dispatch/dispatch.h>
 #import "../CGXAPISchema.h"
@@ -9,7 +9,7 @@ static BOOL SafeID(NSString *s){return CGXIsFeatureServiceIdentifier(s);}
 BOOL CGXChatFeatureRequestAllowed(NSURLRequest *r){
  for(NSString*header in r.allHTTPHeaderFields){NSString*key=header.lowercaseString;if(![@[@"chatgpt-account-id",@"content-type"]containsObject:key])return NO;if([key isEqual:@"content-type"]&&![[r valueForHTTPHeaderField:header]isEqual:@"application/json"])return NO;}
  NSURL *candidate=r.URL;NSMutableURLRequest *bare=[[r mutableCopy]autorelease];[bare setValue:nil forHTTPHeaderField:@"ChatGPT-Account-Id"];
- if(([candidate.path isEqual:@"/backend-api/prompt_library/"]||[candidate.path isEqual:@"/backend-api/prompt_library"])&&CGXGroupConversationAllowedRequest(bare))return YES;
+ if(([candidate.path isEqual:@"/backend-api/prompt_library/"]||[candidate.path isEqual:@"/backend-api/prompt_library"])&&CGXChatInteractionAllowedRequest(bare))return YES;
  if(([candidate.path isEqual:@"/backend-api/conversation/experimental/generate_autocompletions"]||[candidate.path hasPrefix:@"/backend-api/hazelnuts"])&&CGXSkillAutocompleteRequestAllowed(r))return YES;
  if([candidate.path isEqual:@"/backend-api/codex-app-server/prediction"]){if(![candidate.scheme isEqual:@"https"]||![candidate.host isEqual:@"chatgpt.com"]||candidate.port||candidate.user||candidate.password||candidate.fragment||candidate.query||r.HTTPBodyStream||r.HTTPBody.length>8192||![r.HTTPMethod isEqual:@"POST"])return NO;id body=r.HTTPBody?[NSJSONSerialization JSONObjectWithData:r.HTTPBody options:0 error:NULL]:nil;if(![body isKindOfClass:NSDictionary.class]||([body count]!=2&&[body count]!=3)||!CGXIsUUIDString(body[@"conversationId"])||![@[@"live",@"catch_up"]containsObject:body[@"generationTrigger"]])return NO;for(NSString*k in body)if(![@[@"conversationId",@"expectedMessageId",@"generationTrigger"]containsObject:k])return NO;return !body[@"expectedMessageId"]||CGXIsUUIDString(body[@"expectedMessageId"]);}
 

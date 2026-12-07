@@ -29,7 +29,7 @@ ChatGPTX_FILES += $(wildcard ../api/codex/*.m) $(wildcard ../api/codex/pair/*.m)
 # Preserve the pinned upstream C source; suppress only its existing warnings.
 ../chat/codex/qr/identify.c_CFLAGS := -Wno-unused-parameter -Wno-sign-compare
 ChatGPTX_FILES += $(foreach module,conversation-capabilities device-conversation-media conversation-content-actions account-subscription mail writing app-blocks,$(wildcard ../api/$(module)/*.m))
-ChatGPTX_FILES += $(foreach m,group-conversations shared-library study-tools account-governance family-safety extended-features native-capabilities workspace-context device-integrations video content-tools passkeys offline-transcription,$(wildcard ../api/$(m)/*.m))
+ChatGPTX_FILES += $(foreach m,chat-interactions shared-library study-tools account-governance family-safety extended-features native-capabilities workspace-context device-integrations video content-tools passkeys offline-transcription,$(wildcard ../api/$(m)/*.m))
 ChatGPTX_FRAMEWORKS := EventKit AssetsLibrary CoreLocation MessageUI UIKit Foundation CoreFoundation CoreGraphics CoreText Security CFNetwork AVFoundation AudioToolbox ImageIO MediaPlayer CoreVideo CoreMedia
 ChatGPTX_LIBRARIES := z
 ChatGPTX_USE_MODULES := 0

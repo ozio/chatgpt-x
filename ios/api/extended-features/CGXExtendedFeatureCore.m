@@ -1,5 +1,5 @@
 #import "CGXExtendedFeatureCore.h"
-#import "../group-conversations/CGXGroupConversationPolicy.h"
+#import "../chat-interactions/CGXChatInteractionPolicy.h"
 #import "../shared-library/CGXSharedLibraryPolicy.h"
 #import "../study-tools/CGXStudyAndLearningPolicy.h"
 #import "../account-governance/CGXAccountGovernancePolicy.h"
@@ -18,8 +18,8 @@
 #import <dispatch/dispatch.h>
 NSDictionary *CGXExtendedFeatureRegistry(NSDictionary *base,NSDictionary *x,NSError **error){
  if(![x isKindOfClass:NSDictionary.class]||x.count!=5){if(error)*error=CGXAPIError(@"invalid_request",@"none");return nil;}
- for(NSString *k in @[@"group-conversations",@"shared-library",@"study-tools",@"account-governance",@"family-safety"])if(![x[k]isKindOfClass:NSDictionary.class]){if(error)*error=CGXAPIError(@"invalid_request",@"none");return nil;}
- NSDictionary *r=CGXGroupConversationRegistry(base,x[@"group-conversations"],error);
+ for(NSString *k in @[@"chat-interactions",@"shared-library",@"study-tools",@"account-governance",@"family-safety"])if(![x[k]isKindOfClass:NSDictionary.class]){if(error)*error=CGXAPIError(@"invalid_request",@"none");return nil;}
+ NSDictionary *r=CGXChatInteractionRegistry(base,x[@"chat-interactions"],error);
  if(r)r=CGXSharedLibraryRegistry(r,x[@"shared-library"],error);
  if(r)r=CGXStudyAndLearningRegistry(r,x[@"study-tools"],error);
  if(r)r=CGXAccountGovernanceRegistry(r,x[@"account-governance"],error);
@@ -35,7 +35,7 @@ static BOOL EarlierMutation(NSString*op,NSDictionary*p){
  if(![op isKindOfClass:NSString.class]||![p isKindOfClass:NSDictionary.class]){if(reply)reply(nil,CGXAPIError(@"invalid_request",@"none"));return nil;}
  [[self retain]autorelease];NSUInteger generation=_generation;
  NSString *command=[[op copy]autorelease];NSDictionary *request=CGXAPIJSONSnapshot(p,512*1024);
- BOOL mutation=CGXGroupConversationMutation(command)||CGXSharedLibraryMutation(command)||CGXStudyAndLearningMutation(command)||CGXAccountGovernanceMutation(command)||CGXFamilySafetyMutation(command);
+ BOOL mutation=CGXChatInteractionMutation(command)||CGXSharedLibraryMutation(command)||CGXStudyAndLearningMutation(command)||CGXAccountGovernanceMutation(command)||CGXFamilySafetyMutation(command);
  BOOL finalMutation=mutation||EarlierMutation(command,request);
  return [super perform:command parameters:request event:event completion:^(NSDictionary *r,NSError *e){
   if(generation!=_generation){r=nil;e=CGXAPIError(@"stale_context",finalMutation||[e.userInfo[@"dispatch"]isEqual:@"possible"]?@"possible":@"none");}

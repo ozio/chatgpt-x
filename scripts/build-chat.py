@@ -37,8 +37,8 @@ sources += [*sorted((R/'ios/webport').glob('*.[chm]')),R/'scripts/webport-bundle
 sources += [*sorted(p for module in ('conversation-capabilities','device-conversation-media','conversation-content-actions','account-subscription','mail','writing','app-blocks') for p in (R/'ios/api'/module).iterdir() if p.suffix in ('.h','.m','.inc')),
             R/'contracts/conversation-content-actions/build-contracts.py']
 sources += [R/'ios/api/codex/CGXCodexWorkspaceHost.inc',*[R/'contracts/codex'/name for name in ('workspace-host.py','workspace-operations.json','workspace-operation-coverage.json','collaboration-operations.json','project-and-automation-operations.json')],R/'contracts/codex/build-contracts.py']
-sources += [p for k in ['group-conversations','shared-library','study-tools','account-governance','family-safety','extended-features','native-capabilities','workspace-context','device-integrations','video','content-tools','passkeys','offline-transcription'] for p in (R/'ios/api'/k).glob('*') if p.suffix in ['.h','.m','.inc']]
-extended_feature_modules = ('group-conversations','shared-library','study-tools','account-governance','family-safety')
+sources += [p for k in ['chat-interactions','shared-library','study-tools','account-governance','family-safety','extended-features','native-capabilities','workspace-context','device-integrations','video','content-tools','passkeys','offline-transcription'] for p in (R/'ios/api'/k).glob('*') if p.suffix in ['.h','.m','.inc']]
+extended_feature_modules = ('chat-interactions','shared-library','study-tools','account-governance','family-safety')
 sources += [R/'contracts'/module/'contracts.json' for module in extended_feature_modules]
 # Pinned offline recognizer: package only verified local build inputs, never fetch during app build.
 asrBuild=deps.ASR_BUILD

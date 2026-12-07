@@ -12,7 +12,7 @@
 #import "../api/passkeys/CGXPasskeyManagement.h"
 #import "../api/native-capabilities/CGXNativeCapabilities.h"
 #import "../api/workspace-context/CGXWorkspaceContextHost.h"
-#import "../api/group-conversations/CGXGroupConversationProvider.h"
+#import "../api/chat-interactions/CGXChatInteractionProvider.h"
 #import "../api/shared-library/CGXSharedLibraryProvider.h"
 #import "../api/account-governance/CGXAccountGovernanceProvider.h"
 #import "../api/family-safety/CGXFamilySafetyProvider.h"
@@ -144,7 +144,7 @@ static CGXAssetDataReader PreviewReaderWithFallback(CGXAssetDataReader first, CG
  // Account features extend conversation services with their bundled admission rules.
  if(_accountFeatures){
   NSDictionary*(^extension)(NSString*)=^NSDictionary*(NSString*name){NSString*p=[NSBundle.mainBundle pathForResource:name ofType:@"json"];NSData*d=p?[NSData dataWithContentsOfFile:p]:nil;return d?[NSJSONSerialization JSONObjectWithData:d options:0 error:NULL]:nil;};
-  NSError*extendedFeatureError=nil;NSMutableDictionary*extendedFeatureContracts=[NSMutableDictionary dictionary];for(NSString*k in @[@"group-conversations",@"shared-library",@"study-tools",@"account-governance",@"family-safety"]){NSDictionary*x=extension([@"contracts-"stringByAppendingString:k]);if(x)extendedFeatureContracts[k]=x;}
+  NSError*extendedFeatureError=nil;NSMutableDictionary*extendedFeatureContracts=[NSMutableDictionary dictionary];for(NSString*k in @[@"chat-interactions",@"shared-library",@"study-tools",@"account-governance",@"family-safety"]){NSDictionary*x=extension([@"contracts-"stringByAppendingString:k]);if(x)extendedFeatureContracts[k]=x;}
   _workspaceContext=[[CGXWorkspaceContextHost alloc]initWithAdapter:_reads session:_session directory:[library stringByAppendingPathComponent:CGXWorkspaceHostDirectory]error:&extendedFeatureError];
   if(_workspaceContext)_workspaceAwareAdapter=[[CGXWorkspaceAwareWebAdapter alloc]initWithBase:_reads session:_session roots:roots];
   CGXWorkspaceGovernanceClient*workspace=_workspaceContext?[[[CGXWorkspaceGovernanceClient alloc]initWithAdapter:_reads roots:roots host:_workspaceContext]autorelease]:nil;
@@ -152,7 +152,7 @@ static CGXAssetDataReader PreviewReaderWithFallback(CGXAssetDataReader first, CG
   if(_workspaceAwareAdapter&&extendedFeatureContracts.count==5)_extendedFeatures=[[CGXExtendedFeatureComposition alloc]initWithBase:_accountFeatures.registry extensions:extendedFeatureContracts adapter:_workspaceAwareAdapter roots:roots next:_accountFeatures.provider directory:[library stringByAppendingPathComponent:CGXGroupAndFamilyDirectory]capabilities:CGXExtendedFeatureCapabilities(extendedFeatureContracts)transport:nil contentHosts:[NSSet set]workspaceTransport:workspace error:&extendedFeatureError];
   if(_extendedFeatures)_extendedFeatureTiers=[CGXExtendedFeatureTiers(extendedFeatureContracts)copy];
   NSDictionary*extendedFeatureBase=_extendedFeatures?_extendedFeatures.registry:_accountFeatures.registry;
-  NSError*featureError=nil;NSDictionary*featureRegistry=CGXChatFeatureRegistry(extendedFeatureBase,extension(@"contracts-group-conversations"),extension(@"contracts-skill-autocomplete"),&featureError);
+  NSError*featureError=nil;NSDictionary*featureRegistry=CGXChatFeatureRegistry(extendedFeatureBase,extension(@"contracts-chat-interactions"),extension(@"contracts-skill-autocomplete"),&featureError);
   if(featureRegistry){CGXChatFeatureHTTPClient*n=[[[CGXChatFeatureHTTPClient alloc]initWithAdapter:_reads roots:roots]autorelease];id<CGXLocalMediaPlatform>d=_playbackDevice;_chatFeatureExtensions=[[CGXChatFeatureProvider alloc]initWithNext:(_extendedFeatures?_extendedFeatures.provider:_accountFeatures.provider) HTTP:n registry:featureRegistry vault:vault inboxDirectory:inbox journalDirectory:[library stringByAppendingPathComponent:CGXChatFeatureJournalDirectory] platform:d];
    if(_chatFeatureExtensions){
     NSError*capabilityError=nil;NSDictionary*capabilityRegistry=CGXConversationCapabilitiesRegistry(featureRegistry,&capabilityError);
@@ -244,7 +244,7 @@ static CGXAssetDataReader PreviewReaderWithFallback(CGXAssetDataReader first, CG
  CGXWorkspaceCollectionProvider*c=(id)[_accountFeatures providerForModule:@"workspace-collections"];CGXAccountControlsProvider*d=(id)[_accountFeatures providerForModule:@"account-controls"];
  [a bindIdentity:ident context:ctx];[e bindIdentity:ident context:ctx];
  [_chatFeatureExtensions bindIdentity:ident context:ctx];[_deviceConversationMedia bindIdentity:ident context:ctx];[_conversationContent bindIdentity:ident context:ctx];[_accountSubscription bindIdentity:ident context:ctx];[_personalPreferencesPolicy bindIdentity:ident context:ctx];[_familyAccessPolicy bindIdentity:ident context:ctx];[_deviceIntegrations bindIdentity:ident context:ctx];[_contentTools bindIdentity:ident context:ctx];[_passkeyManagement bindIdentity:ident context:ctx];[_offlineTranscription bindIdentity:ident context:ctx];
- [(CGXGroupConversationProvider*)[_extendedFeatures providerForModule:@"group-conversations"]bindIdentity:ident context:ctx];[(CGXAccountGovernanceProvider*)[_extendedFeatures providerForModule:@"account-governance"]bindIdentity:ident context:ctx];
+ [(CGXChatInteractionProvider*)[_extendedFeatures providerForModule:@"chat-interactions"]bindIdentity:ident context:ctx];[(CGXAccountGovernanceProvider*)[_extendedFeatures providerForModule:@"account-governance"]bindIdentity:ident context:ctx];
  [(CGXSharedLibraryProvider*)[_extendedFeatures providerForModule:@"shared-library"]bindIdentity:@{@"userId":ident[@"userId"],@"accountId":ident[@"accountId"],@"workspaceId":NSNull.null}context:ctx];
  NSDictionary*ws=@{@"userId":ident[@"userId"],@"workspaceId":NSNull.null};
  [_conversationServices bindProjectIdentity:ws context:ctx];[c bindIdentity:ws context:ctx];[d bindIdentity:ws context:ctx];
