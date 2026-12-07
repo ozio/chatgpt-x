@@ -663,6 +663,12 @@ static NSString *const kVisualMarkdownScript =
     @"DIL.render(__dil.jsx(()=>{const c=DIL.useConstants();\n"
     @"return __dil.jsx(\"card\",{\"gap\":2},__dil.jsx(\"title\",{\"size\":\"md\"},c[\"t\"]),\n"
     @"__dil.jsx(\"markdown\",{\"content\":c[\"md\"]}));},{\"key\":\"body:0\"}));\n";
+static NSString *const kVisualCarouselScript =
+    @"DIL.render(__dil.jsx(()=>{const c=DIL.useConstants();\n"
+    @"const tile=(t,d,col)=>__dil.jsx(\"card\",{\"gap\":1,\"padding\":\"md\",\"background\":\"surface\",\"border\":true,\"radius\":\"lg\"},__dil.jsx(\"icon\",{\"name\":\"star\",\"color\":col}),__dil.jsx(\"title\",{\"size\":\"sm\"},t),__dil.jsx(\"text\",{\"color\":\"secondary\"},d));\n"
+    @"return __dil.jsx(\"column\",{\"gap\":3},__dil.jsx(\"title\",{\"size\":\"md\"},c[\"t\"]),\n"
+    @"__dil.jsx(\"carousel\",null,tile(c[\"a\"],c[\"ad\"],\"success\"),tile(c[\"b\"],c[\"bd\"],\"info\"),tile(c[\"c\"],c[\"cd\"],\"warning\")),\n"
+    @"__dil.jsx(\"flow\",{\"gap\":2},[\"f1\",\"f2\",\"f3\",\"f4\",\"f5\"].map(k=>__dil.jsx(\"row\",{\"paddingX\":\"md\",\"paddingY\":\"xs\",\"background\":\"subtle\",\"radius\":\"full\"},__dil.jsx(\"text\",{\"size\":\"sm\"},c[k])))));},{\"key\":\"body:0\"}));\n";
 static NSString *const kVisualFallbackScript =
     @"DIL.render(__dil.jsx(()=>{const c=DIL.useConstants();\n"
     @"return __dil.jsx(\"column\",{\"gap\":2},__dil.jsx(\"title\",{\"size\":\"md\"},c[\"t\"]),\n"
@@ -750,6 +756,15 @@ static NSDictionary *CGXGalleryPicturesVisual(void) {
     mdc.state = CGXAnswerDone;
     [self addView:mdc];
     [self addNote:CGXKitL(@"A Markdown component is drawn like an ordinary answer: lists, emphasis and code spans inside the layout.")];
+    [self addCaption:CGXKitL(@"Carousel and flow")];
+    CGXAnswerCardView *car = CGXCard(CGXKitL(@"Three walks in Kazan."));
+    car.visual = @{@"code": kVisualCarouselScript, @"constants": @{@"t": CGXKitL(@"Three walks in Kazan"),
+        @"a": CGXKitL(@"Kremlin"), @"ad": CGXKitL(@"Two hours, the towers and the embankment."), @"b": CGXKitL(@"Old Tatar Quarter"), @"bd": CGXKitL(@"Wooden houses and tea rooms."),
+        @"c": CGXKitL(@"Bauman Street"), @"cd": CGXKitL(@"Shops, music and the bell tower."),
+        @"f1": CGXKitL(@"History"), @"f2": CGXKitL(@"Food"), @"f3": CGXKitL(@"Architecture"), @"f4": CGXKitL(@"With children"), @"f5": CGXKitL(@"Evening")}};
+    car.state = CGXAnswerDone;
+    [self addView:car];
+    [self addNote:CGXKitL(@"A carousel scrolls sideways, with the next card showing at the edge and dots under it; a flow puts its items side by side and wraps them onto new lines.")];
     [self addCaption:CGXKitL(@"Rows on a narrow screen")];
     CGXAnswerCardView *legend = CGXCard(CGXKitL(@"Active members by year."));
     legend.visual = @{@"code": kVisualLegendScript, @"constants": @{@"t": CGXKitL(@"Active members by year"), @"a": CGXKitL(@"Founders"), @"b": CGXKitL(@"2018 recruits"),

@@ -81,7 +81,8 @@ P1 work done so far, each committed with offline checks:
 | Answer variants: skipped for now; switching a branch needs the service's current node changed and history rebuilt | — |
 | Text and media primitives: a `markdown` component in visual answers | `e29ddf4` |
 | Inline image actions: the long-press sheet on generated images | `e159947` |
-| Source panel and rich links: each source shows its publisher, publication date and an excerpt | (this change) |
+| Source panel and rich links: each source shows its publisher, publication date and an excerpt | `a7a84c9` |
+| Layout primitives: carousel and flow in visual answers | (this change) |
 
 | P0 feature | Built in |
 |---|---|
@@ -142,7 +143,7 @@ P1 work done so far, each committed with offline checks:
 | Static chart fallback | 🟡 | A chart kept as an account file is named but not downloaded: Core has no download path for tool files | S |
 | Declarative templates | 🟡 | Bound expressions beyond the script's own state are not compiled | S |
 | Host-defined cards | ⬜ | Official cards render as nothing | M |
-| Layout primitives | ⬜ | No carousel or flow | M |
+| Layout primitives | ✅ | `carousel` (also `hscroll` and a horizontal `scroll`): cards side by side in a sideways scroll, the next one peeking in, page dots under them (`itemWidth` in points or %, `dots: false`); `flow` (or `wrap: true` on a row) wraps its items onto new lines. Checked in the gallery on the phone; the swipe itself was not driven there (the touch tool drives only the app) | M |
 | Input controls | ⬜ | Checkbox and button only | L |
 | Text and media primitives | 🟡 | Done: math is typeset, a `markdown` component is drawn by the Markdown view, code widgets and pictures as before. Left: audio and provider video components | M |
 | Loading and error states | ⬜ | No widget placeholder or retry | M |

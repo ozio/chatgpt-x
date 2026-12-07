@@ -3036,5 +3036,31 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>Размер рамы важнее марки: встаньте над велосипедом, проверьте вынос руля и перед покупкой проедьте немного в горку.</string>
 	<key>Hubs need little care and shift at a standstill, but weigh more than a derailleur.</key>
 	<string>Планетарные втулки почти не требуют ухода и переключаются на месте, но весят больше переключателя.</string>
+	<key>Carousel and flow</key>
+	<string>Карусель и поток</string>
+	<key>Three walks in Kazan.</key>
+	<string>Три прогулки по Казани.</string>
+	<key>Three walks in Kazan</key>
+	<string>Три прогулки по Казани</string>
+	<key>Two hours, the towers and the embankment.</key>
+	<string>Два часа: башни и набережная.</string>
+	<key>Wooden houses and tea rooms.</key>
+	<string>Деревянные дома и чайные.</string>
+	<key>Bauman Street</key>
+	<string>Улица Баумана</string>
+	<key>Shops, music and the bell tower.</key>
+	<string>Магазины, музыка и колокольня.</string>
+	<key>History</key>
+	<string>История</string>
+	<key>Food</key>
+	<string>Еда</string>
+	<key>Architecture</key>
+	<string>Архитектура</string>
+	<key>With children</key>
+	<string>С детьми</string>
+	<key>Evening</key>
+	<string>Вечер</string>
+	<key>A carousel scrolls sideways, with the next card showing at the edge and dots under it; a flow puts its items side by side and wraps them onto new lines.</key>
+	<string>Карусель листается вбок: у края видна следующая карточка, под ней точки. Поток ставит элементы в ряд и переносит их на новые строки.</string>
 </dict>
 </plist>

@@ -13,7 +13,7 @@
 static NSString *const CGXVLinkAttribute = @"CGXVLink";
 static const NSUInteger CGXVMaxItems = 3000;
 
-typedef enum { CGXVStack = 0, CGXVRow, CGXVGrid, CGXVText, CGXVRule, CGXVSpace, CGXVIcon, CGXVLeaf, CGXVCheck, CGXVPress } CGXVKind;
+typedef enum { CGXVStack = 0, CGXVRow, CGXVGrid, CGXVText, CGXVRule, CGXVSpace, CGXVIcon, CGXVLeaf, CGXVCheck, CGXVPress, CGXVCarousel } CGXVKind;
 
 typedef struct { CGFloat size; BOOL bold, italic, mono; __unsafe_unretained UIColor *color; NSTextAlignment align; } CGXVStyle;
 
@@ -22,6 +22,7 @@ typedef struct { CGFloat size; BOOL bold, italic, mono; __unsafe_unretained UICo
 static NSDictionary *CGXVDict(id v) { return [v isKindOfClass:[NSDictionary class]] ? v : nil; }
 static NSArray *CGXVArray(id v) { return [v isKindOfClass:[NSArray class]] ? v : nil; }
 static NSString *CGXVStr(id v) { return [v isKindOfClass:[NSString class]] ? v : nil; }
+static BOOL CGXVFalse(id v) { return [v isKindOfClass:[NSNumber class]] ? ![v boolValue] : [v isKindOfClass:[NSString class]] && [v isEqual:@"false"]; }
 static BOOL CGXVTrue(id v) { return [v isKindOfClass:[NSNumber class]] ? [v boolValue] : [v isKindOfClass:[NSString class]] ? [v isEqual:@"true"] : NO; }
 static NSString *CGXVType(id node) { return CGXVStr(CGXVDict(node)[@"type"]); }
 static NSDictionary *CGXVProps(id node) { return CGXVDict(CGXVDict(node)[@"props"]) ?: @{}; }
@@ -186,6 +187,20 @@ static UIImage *CGXVIconImage(NSString *name, CGFloat size, UIColor *color) {
 
 #pragma mark - Items
 
+// A carousel: a horizontal scroll view whose page dots stay put and follow the card in view.
+@interface CGXVCarouselView : UIScrollView
+@end
+@implementation CGXVCarouselView
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    UIPageControl *dots = (UIPageControl *)[self viewWithTag:7301];
+    if (!dots || dots.numberOfPages < 2) return;
+    CGRect f = dots.frame; f.origin.x = self.contentOffset.x; dots.frame = f;
+    CGFloat step = (self.contentSize.width - self.bounds.size.width) / (dots.numberOfPages - 1);
+    dots.currentPage = step > 0 ? (NSInteger)MIN(dots.numberOfPages - 1, MAX(0, floor(self.contentOffset.x / step + .5))) : 0;
+}
+@end
+
 @interface CGXVItem : NSObject {
 @public
     CGXVKind kind;
@@ -270,10 +285,24 @@ static CGFloat CGXVMinContentMeasure(CGXVItem *it) {
         case CGXVCheck: return 34 + CGXVLongestWord(it->text);
         case CGXVPress: return CGXVNatural(it, 100000);
         case CGXVStack: for (CGXVItem *k in it->kids) if (k->pctW < 0) w = MAX(w, CGXVMinContent(k)); return w + padH;
-        case CGXVRow: for (CGXVItem *k in it->kids) if (k->pctW < 0) w += CGXVMinContent(k); if (it->kids.count) w += it->gap * (it->kids.count - 1); return w + padH;
+        case CGXVRow:
+            if (CGXVTrue(it->props[@"wrap"])) { for (CGXVItem *k in it->kids) if (k->pctW < 0) w = MAX(w, CGXVMinContent(k)); return w + padH; } // a flow: one child a line at worst
+            for (CGXVItem *k in it->kids) if (k->pctW < 0) w += CGXVMinContent(k); if (it->kids.count) w += it->gap * (it->kids.count - 1); return w + padH;
         default: return 0;
     }
 }
+
+// A carousel's card width: its itemWidth (points or a percentage), else most of the width so
+// the next card shows; on a pad about half. Never wider than the carousel.
+enum { CGXVCarouselDotsTag = 7301 };
+static CGFloat CGXVCarouselItemWidth(CGXVItem *it, CGFloat inner) {
+    id v = it->props[@"itemWidth"] ?: it->props[@"item_width"];
+    if ([v isKindOfClass:[NSNumber class]] && [v floatValue] > 40) return MIN(inner, [v floatValue]);
+    if ([v isKindOfClass:[NSString class]] && [v hasSuffix:@"%"] && [v floatValue] > 10) return floor(inner * MIN(100, [v floatValue]) / 100);
+    if (it->kids.count < 2) return inner;
+    return floor(MAX(120, inner * (CGXIsPad() ? .46f : .82f)));
+}
+static BOOL CGXVCarouselDots(CGXVItem *it) { return it->kids.count > 1 && it->kids.count <= 12 && !CGXVFalse(it->props[@"dots"]) && !CGXVFalse(it->props[@"indicators"]); }
 
 // A row whose children cannot all fit side by side even at their narrowest wraps onto more
 // lines instead of breaking words (a legend of three entries on a phone): only rows without
@@ -282,6 +311,7 @@ static BOOL CGXVRowWraps(CGXVItem *row, CGFloat inner) {
     NSUInteger n = row->kids.count; if (n < 2) return NO;
     CGFloat need = row->gap * (n - 1);
     for (CGXVItem *k in row->kids) { if (k->flex > 0 || k->kind == CGXVSpace || k->pctW >= 0) return NO; need += CGXVMinContent(k); }
+    if (CGXVTrue(row->props[@"wrap"])) return YES; // a flow (or wrap: true) breaks lines by natural widths
     return need > inner + .5f;
 }
 // Wrapped row: each child at its natural width (at most the line), packed into lines.
@@ -399,6 +429,7 @@ static CGFloat CGXVHeightMeasure(CGXVItem *it, CGFloat w) {
             for (NSUInteger i = 0; i < n; i++) { CGXVItem *k = it->kids[i]; if (k->pctH < 0) h = MAX(h, CGXVHeight(k, ws[i])); }
             free(ws); break;
         }
+        case CGXVCarousel: { CGFloat cw = CGXVCarouselItemWidth(it, inner); for (CGXVItem *k in it->kids) h = MAX(h, CGXVHeight(k, cw)); h += CGXVCarouselDots(it) ? 14 : 0; break; }
         case CGXVGrid: {
             NSUInteger cols = MAX((NSUInteger)1, it->columns), n = it->kids.count;
             CGFloat cw = floor((inner - it->gap * (cols - 1)) / cols);
@@ -479,6 +510,16 @@ static void CGXVLayoutInside(CGXVItem *it, CGFloat w, CGFloat h) {
                 for (NSUInteger c = 0; c < cols && r * cols + c < n; c++) CGXVPlace(it->kids[r * cols + c], CGRectMake(it->pad.left + c * (cw + it->gap), y, cw, rh));
                 y += rh + it->gap;
             }
+            break;
+        }
+        case CGXVCarousel: {
+            // Cards side by side in a horizontal scroll view; the next one peeks in from the edge.
+            UIScrollView *sv = (UIScrollView *)it->view; CGFloat cw = CGXVCarouselItemWidth(it, inner), ch = 0, x = it->pad.left;
+            for (CGXVItem *k in it->kids) ch = MAX(ch, CGXVHeight(k, cw));
+            for (CGXVItem *k in it->kids) { CGXVPlace(k, CGRectMake(x, it->pad.top, cw, ch)); x += cw + it->gap; }
+            sv.contentSize = CGSizeMake(MAX(w, x - it->gap + it->pad.right), h);
+            UIPageControl *dots = (UIPageControl *)[sv viewWithTag:CGXVCarouselDotsTag];
+            if (dots) { dots.numberOfPages = (NSInteger)it->kids.count; dots.frame = CGRectMake(sv.contentOffset.x, it->pad.top + ch, w, 14); }
             break;
         }
         case CGXVCheck: {
@@ -1107,6 +1148,29 @@ static NSURL *CGXVWebURL(NSString *s) {
         [self applyBoxProps:p to:it];
         it->view = [[self boxViewFor:p card:NO] retain];
         [self addChildren:kids to:it style:st depth:depth];
+    } else if ([t isEqual:@"flow"] || [t isEqual:@"wrap"]) { // a row that breaks onto more lines
+        it = [[[CGXVItem alloc] init] autorelease];
+        it->kind = CGXVRow; it->gap = 8;
+        NSMutableDictionary *q = [NSMutableDictionary dictionaryWithDictionary:p]; q[@"wrap"] = @YES; it->props = [q retain];
+        [self applyBoxProps:p to:it];
+        it->view = [[self boxViewFor:p card:NO] retain];
+        [self addChildren:kids to:it style:st depth:depth];
+    } else if ([t isEqual:@"carousel"] || [t isEqual:@"hscroll"] || ([t isEqual:@"scroll"] && ![[CGXVStr(p[@"direction"]) ?: @"horizontal" lowercaseString] isEqual:@"vertical"])) {
+        it = [[[CGXVItem alloc] init] autorelease];
+        it->kind = CGXVCarousel; it->gap = 10; it->props = [p retain];
+        [self applyBoxProps:p to:it];
+        CGXVCarouselView *sv = [[CGXVCarouselView alloc] initWithFrame:CGRectZero];
+        sv.showsHorizontalScrollIndicator = NO; sv.showsVerticalScrollIndicator = NO; sv.alwaysBounceHorizontal = YES; sv.scrollsToTop = NO;
+        sv.decelerationRate = UIScrollViewDecelerationRateFast; sv.clipsToBounds = YES; sv.backgroundColor = [UIColor clearColor];
+        it->view = sv;
+        [self addChildren:kids to:it style:st depth:depth];
+        if (CGXVCarouselDots(it)) {
+            UIPageControl *dots = [[[UIPageControl alloc] initWithFrame:CGRectZero] autorelease];
+            dots.tag = CGXVCarouselDotsTag; dots.userInteractionEnabled = NO; dots.hidesForSinglePage = YES; dots.isAccessibilityElement = NO;
+            dots.pageIndicatorTintColor = [[CGXTheme answerSecondaryColor] colorWithAlphaComponent:.35f];
+            dots.currentPageIndicatorTintColor = [CGXTheme answerSecondaryColor];
+            [sv addSubview:dots];
+        }
     } else if ([t isEqual:@"grid"]) {
         it = [[[CGXVItem alloc] init] autorelease];
         it->kind = CGXVGrid; it->gap = 12;
