@@ -7,6 +7,7 @@
 #import "CGXSegmentedControl.h"
 #import "CGXSVGView.h"
 #import "CGXChartView.h"
+#import "CGXChartViewController.h"
 #import "CGXMarkdownView.h"
 #import "dil/CGXDILScript.h"
 #import <QuartzCore/QuartzCore.h> // headers only (layer messages), no QuartzCore link
@@ -208,11 +209,11 @@ static UIImage *CGXVIconImage(NSString *name, CGFloat size, UIColor *color) {
 // A chart with "Show larger" under it: the expanded presentation opens on its own page.
 @interface CGXVChartBox : UIView {
 @public
-    CGXChartView *chart; UIButton *expand;
+    CGXChartView *chart; UIButton *expand; NSString *token; // token: names this chart to its page
 }
 @end
 @implementation CGXVChartBox
-- (void)dealloc { [chart release]; [expand release]; [super dealloc]; }
+- (void)dealloc { [chart release]; [expand release]; [token release]; [super dealloc]; }
 - (CGFloat)heightForWidth:(CGFloat)w { return [chart heightForWidth:w] + (expand ? 6 + 30 : 0); }
 - (void)layoutSubviews {
     [super layoutSubviews];
@@ -920,6 +921,15 @@ static const CGFloat CGXVPillIconSide = 12, CGXVPillIconInset = 3;
 }
 @end
 
+// Chart states the reader left on a chart's own page, by token, kept with the answer's script
+// (which the cards showing that answer share).
+static NSMutableDictionary *CGXVChartStates(id script, BOOL create) {
+    static char key;
+    if (!script) return nil;
+    NSMutableDictionary *d = objc_getAssociatedObject(script, &key);
+    if (!d && create) { d = [NSMutableDictionary dictionary]; objc_setAssociatedObject(script, &key, d, OBJC_ASSOCIATION_RETAIN_NONATOMIC); }
+    return d;
+}
 @implementation CGXVisualAnswerView
 @synthesize script = _script, nodes = _nodes, components = _components, widgets = _widgets, delegate = _delegate, provisional = _provisional;
 
@@ -932,6 +942,7 @@ static const CGFloat CGXVPillIconSide = 12, CGXVPillIconInset = 3;
         [self addGestureRecognizer:_tap];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(reload) name:CGXThemeAppearanceDidChangeNotification object:nil];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(reload) name:CGXThemeTextSizeDidChangeNotification object:nil];
+        [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(chartPageClosed:) name:CGXChartViewStateDidChangeNotification object:nil];
     }
     return self;
 }
@@ -1366,6 +1377,9 @@ static NSURL *CGXVWebURL(NSString *s) {
             chart.chart = content;
             CGXVChartBox *box = [[CGXVChartBox alloc] initWithFrame:CGRectZero];
             box->chart = [chart retain]; [box addSubview:chart];
+            box->token = [[NSString alloc] initWithFormat:@"%p|%@", _script, CGXVStr(p[@"invocationId"]) ?: @""];
+            NSDictionary *left = [CGXVChartStates(_script, NO) objectForKey:box->token]; // what the reader left on its page
+            if (left) chart.viewState = left;
             if ([_delegate respondsToSelector:@selector(visualAnswerView:didExpandChart:title:)]) {
                 CGXButton *b = [CGXButton buttonWithStyle:CGXButtonStylePill title:CGXKitL(@"Show larger")];
                 b.accessibilityHint = CGXKitL(@"Opens the chart on its own page");
@@ -1996,8 +2010,27 @@ static void CGXVSetExpandEnabled(UIView *v, BOOL enabled, id target) {
     // The page opens as the reader left the inline chart: hidden series, chosen point.
     CGXVChartBox *box = [b.superview isKindOfClass:[CGXVChartBox class]] ? (CGXVChartBox *)b.superview : nil;
     NSDictionary *state = [box->chart viewState];
-    if (state.count) { NSMutableDictionary *m = [[content mutableCopy] autorelease]; m[@"cgxViewState"] = state; content = m; }
-    [_delegate visualAnswerView:self didExpandChart:content title:title];
+    NSMutableDictionary *m = [[content mutableCopy] autorelease];
+    if (state.count) m[@"cgxViewState"] = state;
+    if (box && box->token) m[CGXChartTokenKey] = box->token; // the page hands back what the reader changed there
+    [_delegate visualAnswerView:self didExpandChart:m title:title];
+}
+// The chart's own page closed: the inline chart it came from takes the page's hidden series
+// and chosen point, so the answer shows what the reader left there.
+static CGXVChartBox *CGXVChartBoxWithToken(UIView *v, NSString *token) {
+    for (UIView *s in v.subviews) {
+        if ([s isKindOfClass:[CGXVChartBox class]] && [((CGXVChartBox *)s)->token isEqual:token]) return (CGXVChartBox *)s;
+        CGXVChartBox *b = CGXVChartBoxWithToken(s, token); if (b) return b;
+    }
+    return nil;
+}
+- (void)chartPageClosed:(NSNotification *)n {
+    NSString *token = [n.userInfo[CGXChartTokenKey] isKindOfClass:[NSString class]] ? n.userInfo[CGXChartTokenKey] : nil;
+    NSDictionary *state = n.userInfo[@"viewState"];
+    if (!_script || !token || ![state isKindOfClass:[NSDictionary class]] || ![token hasPrefix:[NSString stringWithFormat:@"%p|", _script]]) return;
+    [CGXVChartStates(_script, YES) setObject:state forKey:token]; // kept with the script, so a rebuilt tree or a card scrolled back shows it too
+    CGXVChartBox *box = CGXVChartBoxWithToken(self, token);
+    if (box) box->chart.viewState = state;
 }
 - (void)selectLink:(NSDictionary *)l { if ([_delegate respondsToSelector:@selector(visualAnswerView:didSelectLinkURL:title:)]) [_delegate visualAnswerView:self didSelectLinkURL:l[@"url"] title:l[@"title"]]; }
 

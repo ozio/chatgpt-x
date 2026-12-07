@@ -864,6 +864,9 @@ static NSDictionary *CGXGalleryPicturesVisual(void) {
         UIView *box = CGXGalleryFindView(card, NSClassFromString(@"CGXVChartBox")); UIView *sv = box.superview; while (sv && ![sv isKindOfClass:[UIScrollView class]]) sv = sv.superview;
         if (box && sv) [(UIScrollView *)sv scrollRectToVisible:CGRectInset([box convertRect:box.bounds toView:sv], 0, -20) animated:NO];
         return; }
+    // open=6: the page opens, the reader there hides the first series and picks the second
+    // point, closes it: the inline chart shows the same (changes flow back).
+    if ([n intValue] == 6) { [self openVariant:@3]; [self performSelector:@selector(changeChartPage) withObject:nil afterDelay:1.2]; return; }
     if ([n intValue] != 3 && [n intValue] != 4) return;
     UIView *box = CGXGalleryFindView(self.view, NSClassFromString(@"CGXVChartBox"));
     CGXButton *b = (CGXButton *)CGXGalleryFindView(box, [CGXButton class]);
@@ -871,6 +874,17 @@ static NSDictionary *CGXGalleryPicturesVisual(void) {
     CGXChartView *chart = (CGXChartView *)CGXGalleryFindView(box, [CGXChartView class]);
     if ([n intValue] == 4) chart.viewState = @{@"hidden": @[[chart.chart[@"series"] lastObject][@"dataKey"] ?: @""], @"selected": @3};
     [b sendActionsForControlEvents:UIControlEventTouchUpInside];
+}
+- (void)changeChartPage {
+    CGXChartView *page = (CGXChartView *)CGXGalleryFindView(self.presentedViewController.view, [CGXChartView class]);
+    page.viewState = @{@"hidden": @[[page.chart[@"series"] firstObject][@"dataKey"] ?: @""], @"selected": @1};
+    [self performSelector:@selector(closeChartPage) withObject:nil afterDelay:1.0];
+}
+- (void)closeChartPage {
+    [self dismissViewControllerAnimated:YES completion:^{
+        UIView *box = CGXGalleryFindView(self.view, NSClassFromString(@"CGXVChartBox")); UIView *sv = box.superview; while (sv && ![sv isKindOfClass:[UIScrollView class]]) sv = sv.superview;
+        if (box && sv) [(UIScrollView *)sv scrollRectToVisible:CGRectInset([box convertRect:box.bounds toView:sv], 0, -20) animated:NO];
+    }];
 }
 - (void)answerCard:(CGXAnswerCardView *)card didExpandChart:(NSDictionary *)chart title:(NSString *)title {
     [CGXTheme presentFormSheet:[CGXChartViewController navigationControllerWithChart:chart title:title] fromViewController:self animated:YES completion:nil];

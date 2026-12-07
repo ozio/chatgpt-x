@@ -3,6 +3,9 @@
 #import <QuartzCore/QuartzCore.h>
 #import "CGXTheme.h"
 
+NSString *const CGXChartViewStateDidChangeNotification = @"CGXChartViewStateDidChangeNotification";
+NSString *const CGXChartTokenKey = @"cgxChartToken";
+
 @implementation CGXChartViewController {
     NSDictionary *_chart;
     UIScrollView *_scroll;
@@ -46,6 +49,11 @@
     self.navigationItem.rightBarButtonItem = [[[UIBarButtonItem alloc] initWithTitle:CGXKitL(@"Done") style:UIBarButtonItemStyleDone target:self action:@selector(done)] autorelease];
 }
 - (void)done { [self dismissViewControllerAnimated:YES completion:nil]; }
+- (void)viewWillDisappear:(BOOL)animated {
+    [super viewWillDisappear:animated];
+    NSString *token = [_chart[CGXChartTokenKey] isKindOfClass:[NSString class]] ? _chart[CGXChartTokenKey] : nil;
+    if (token) [[NSNotificationCenter defaultCenter] postNotificationName:CGXChartViewStateDidChangeNotification object:self userInfo:@{CGXChartTokenKey: token, @"viewState": _view.viewState ?: @{}}];
+}
 - (void)themeChanged {
     _scroll.backgroundColor = [CGXTheme contentBackgroundColor];
     _card.backgroundColor = [CGXTheme cardColor]; _card.layer.borderColor = [CGXTheme cardStrokeColor].CGColor;

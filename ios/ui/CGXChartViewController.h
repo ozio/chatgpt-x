@@ -4,6 +4,12 @@
 // work as there. A Done button closes it. Light and dark; VoiceOver reads the chart.
 #import <UIKit/UIKit.h>
 
+// Posted when the page goes away (closes), if its chart carried a CGXChartTokenKey: userInfo holds that
+// token and "viewState" (as CGXChartView's), so the inline chart it came from can take
+// the hidden series and chosen point the reader left on the page.
+extern NSString *const CGXChartViewStateDidChangeNotification;
+extern NSString *const CGXChartTokenKey;
+
 @interface CGXChartViewController : UIViewController
 - (id)initWithChart:(NSDictionary *)chart title:(NSString *)title;
 @property (nonatomic, readonly) NSDictionary *chart;
