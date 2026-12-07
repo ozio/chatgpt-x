@@ -1340,7 +1340,8 @@
             "unsupported",
             "reasoning",
             "context",
-            "visual"
+            "visual",
+            "execution"
           ]
         },
         "text": {

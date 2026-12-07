@@ -415,6 +415,41 @@ static NSDictionary *WToolImage(NSDictionary *mapping,NSString *key,NSError **er
         @"status":m[@"status"],@"endTurn":WOptional(m[@"end_turn"]),@"finished":@YES,
         @"createdAt":WOptional(m[@"create_time"]),@"model":WNull()};
 }
+// A code run the answer made with the Python tool and shows: its source and what it printed,
+// the same shape as tools.dataAnalysis.result's executions. Private (chain-of-thought) runs and
+// hidden messages never count. nil: not a visible run.
+static BOOL WPythonName(id s){if(!WString(s,128)||![s length])return NO;NSString*base=[[s componentsSeparatedByString:@"."]objectAtIndex:0];return[@[@"python",@"python_user_visible",@"python_caas",@"python_caas_user_visible"]containsObject:base];}
+static BOOL WHiddenRun(NSDictionary *m){NSDictionary*meta=WDict(m[@"metadata"])?m[@"metadata"]:nil;for(NSString*k in @[@"is_visually_hidden_from_conversation",@"is_visually_hidden_reasoning_group",@"is_visually_hidden_reasoning"])if([meta[k]isEqual:@YES])return YES;return NO;}
+static NSString *WRunText(id v,NSUInteger max){if(!WString(v,WTEXT))return nil;NSString*s=v;return s.length>max?[[s substringToIndex:max]stringByAppendingString:@"…"]:s;}
+static NSMutableDictionary *WRunCall(NSDictionary *m){
+    if(!WDict(m)||![m[@"author"][@"role"]isEqual:@"assistant"]||!WPythonName(m[@"recipient"])||WHiddenRun(m))return nil;
+    NSDictionary*c=WDict(m[@"content"])?m[@"content"]:@{};NSString*code=nil;
+    if([c[@"content_type"]isEqual:@"code"])code=WRunText(c[@"text"],16000);
+    else if([c[@"content_type"]isEqual:@"text"]&&WArray(c[@"parts"])&&[c[@"parts"]count]==1)code=WRunText(c[@"parts"][0],16000);
+    if(![[code stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]length])return nil;
+    return [NSMutableDictionary dictionaryWithDictionary:@{@"id":WUUID(m[@"id"])?m[@"id"]:@"",@"code":code,@"status":@"running",@"output":@[],@"visualizations":@[]}];
+}
+static void WRunResult(NSMutableDictionary *run,NSDictionary *m){
+    NSDictionary*meta=WDict(m[@"metadata"])?m[@"metadata"]:@{},*a=WDict(meta[@"aggregate_result"])?meta[@"aggregate_result"]:nil,*c=WDict(m[@"content"])?m[@"content"]:@{};
+    NSMutableArray*out=[NSMutableArray array];BOOL failed=NO;NSUInteger pictures=0;
+    void(^add)(NSString*,id)=^(NSString*kind,id v){NSString*t=WRunText(v,16000);if(t.length&&out.count<32)[out addObject:@{@"kind":kind,@"text":t}];};
+    if(a){
+        if(WArray(a[@"messages"]))for(id x in a[@"messages"]){if(!WDict(x))continue;
+            if([x[@"message_type"]isEqual:@"stream"]&&[@[@"stdout",@"stderr"]containsObject:x[@"stream_name"]?:@""])add(x[@"stream_name"],x[@"text"]);
+            else if([x[@"message_type"]isEqual:@"image"]||x[@"image_url"])pictures++;}
+        add(@"result",a[@"final_expression_output"]);
+        for(NSString*k in @[@"in_kernel_exception",@"system_exception"]){NSDictionary*e=WDict(a[k])?a[k]:nil;if(!e)continue;failed=YES;NSMutableString*t=[NSMutableString string];if(WArray(e[@"traceback"]))for(id line in e[@"traceback"])if(WString(line,16000)&&t.length<16000)[t appendString:line];add(@"error",t.length?t:e[@"name"]);}
+        NSString*st=WString(a[@"status"],64)?a[@"status"]:@"";if([st hasPrefix:@"failed"])failed=YES;
+        run[@"status"]=failed?@"error":[st isEqual:@"running"]?@"running":[st isEqual:@"cancelled"]?@"paused":@"completed";
+    }else{
+        BOOL err=[@[@"error",@"system_error"]containsObject:c[@"content_type"]?:@""]||[meta[@"is_error"]isEqual:@YES];
+        if(err)add(@"error",c[@"traceback"]?:c[@"text"]?:c[@"name"]);else if([c[@"content_type"]isEqual:@"execution_output"])add(@"result",c[@"text"]);
+        run[@"status"]=err?@"error":[m[@"status"]isEqual:@"in_progress"]?@"running":@"completed";
+    }
+    if(WArray(meta[@"ada_visualizations"]))for(id v in meta[@"ada_visualizations"])if(WDict(v)&&[v[@"type"]isEqual:@"chart"]&&[run[@"visualizations"]count]<16)
+        run[@"visualizations"]=[run[@"visualizations"]arrayByAddingObject:@{@"type":@"chart",@"title":WString(v[@"title"],240)?v[@"title"]:WNull(),@"artifactId":WNull(),@"data":WNull(),@"available":@NO}];
+    run[@"output"]=out;if(pictures)run[@"pictures"]=@(pictures);
+}
 NSDictionary *CGXAPIWireConversation(NSData *data,NSString *expectedID,NSError **error) {
     if(error)*error=nil;if(!WUUID(expectedID))return WFail(error,1);
     id root=WJSONRead(data,WJSON,error);if(!root)return nil;
@@ -454,6 +489,17 @@ NSDictionary *CGXAPIWireConversation(NSData *data,NSString *expectedID,NSError *
     for(NSString*key in path){NSDictionary*m=mapping[key][@"message"];if(!WDict(m))continue;if([m[@"author"][@"role"]isEqual:@"user"])[summaries removeAllObjects];NSString*summary=WReasoningSummary(m);if(summary.length&&summaries.count<32)[summaries addObject:@{@"kind":@"reasoning",@"text":summary}];
         if(summaries.count&&indexes[key]){NSUInteger n=[indexes[key]unsignedIntegerValue];if([ordered[n][@"role"]isEqual:@"assistant"]){NSMutableDictionary*row=[[ordered[n]mutableCopy]autorelease];row[@"parts"]=[row[@"parts"]arrayByAddingObjectsFromArray:summaries];ordered[n]=row;}}
     }
+    // Code runs go with the next answer of the same turn: an inline card under it.
+    {NSMutableArray*runs=[NSMutableArray array];NSMutableDictionary*open=nil;
+     for(NSString*key in path){NSDictionary*m=mapping[key][@"message"];if(!WDict(m))continue;NSString*role=m[@"author"][@"role"];
+        if([role isEqual:@"user"]){[runs removeAllObjects];open=nil;continue;}
+        NSMutableDictionary*call=WRunCall(m);if(call){if(runs.count<16){[runs addObject:call];open=call;}continue;}
+        if([role isEqual:@"tool"]&&WPythonName(m[@"author"][@"name"])){if(open&&!WHiddenRun(m))WRunResult(open,m);open=nil;continue;}
+        NSNumber*at=indexes[key];if(runs.count&&at&&[ordered[at.unsignedIntegerValue][@"role"]isEqual:@"assistant"]){
+            NSMutableDictionary*row=[[ordered[at.unsignedIntegerValue]mutableCopy]autorelease];NSMutableArray*parts=[NSMutableArray arrayWithArray:row[@"parts"]];
+            for(NSDictionary*r in runs)if(parts.count<1000)[parts addObject:@{@"kind":@"execution",@"data":[[r copy]autorelease]}];
+            row[@"parts"]=parts;ordered[at.unsignedIntegerValue]=row;[runs removeAllObjects];open=nil;}
+     }}
     NSDictionary*active=mapping[root[@"current_node"]][@"message"];
     if(WDict(active)&&[active[@"author"][@"role"]isEqual:@"assistant"]&&[active[@"status"]isEqual:@"in_progress"]&&![active[@"end_turn"]isEqual:@YES]&&
        ([active[@"channel"]isEqual:@"analysis"]||[@[@"reasoning_recap",@"thoughts"]containsObject:active[@"content"][@"content_type"]])&&(!ordered.count||![ordered.lastObject[@"role"]isEqual:@"assistant"])) {

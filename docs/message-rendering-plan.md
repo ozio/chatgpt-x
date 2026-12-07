@@ -88,7 +88,8 @@ P1 work done so far, each committed with offline checks:
 | Loading and error states: picture retry, readable fallback for undrawable or missing widgets | `ec7f4ad` |
 | Input controls: switch, select, slider and text field in visual answers | `6796a29` |
 | Surface-specific layout: the shared view resolves pictures and link lists and lists its sources | `1aac0a8` |
-| Forms and clarifications: a button under the last answer that waits for questions or an action | (this change) |
+| Forms and clarifications: a button under the last answer that waits for questions or an action | `657fe3c` |
+| Code execution results: a card per visible Python run under its answer, opening its code and output | (this change) |
 
 | P0 feature | Built in |
 |---|---|
@@ -144,8 +145,8 @@ P1 work done so far, each committed with offline checks:
 | Generation progress card | ✅ | An instant photo develops in the answer from the tool call until the picture arrives (no percentage from the service: estimate and barber pole); one picture per turn, no per-item progress for several | M |
 | Files from tools and chats | 🟡 | Done: a downloaded answer file opens in Quick Look (its own Open in… and Print) from a private temporary copy, removed when it closes; built and checked offline, not yet opened on the phone (no answer with a file part that day). Left: Code Interpreter `sandbox:/mnt/data/…` links, which need the interpreter download request and its file host admitted | M |
 | File actions | 🟡 | Done on this device: download, then Quick Look with its Open in…, Share and Print. Left: favourite, move, delete and version history, which the client API does not reach (it has only the asset reads) | M |
-| Code execution results | ⬜ | Only on a separate page, only for this session's runs | M |
-| Data Analysis result row | ⬜ | Same as above | M |
+| Code execution results | 🟡 | Every visible Python run of any chat (read from its history) is a card under the answer it belongs to: its state, the first line of its code and the last lines it printed or its error, with Code and output opening the Analysis results page for that run (code with Copy, every output, chart titles). Runs inside a thinking model's hidden reasoning stay hidden. Checked on the phone on the test day's run (first ten primes). Left: the card appears after the answer finishes and is reread, not while it streams; pictures a run made are counted, not drawn on the card | M |
+| Data Analysis result row | ⬜ | The inline row now exists for code runs (see above). Left: the run's charts and pictures in the row and on its page (they stay in the account; no download path for tool files), retry and export | M |
 | Static chart fallback | 🟡 | A chart kept as an account file is named but not downloaded: Core has no download path for tool files | S |
 | Declarative templates | 🟡 | Bound expressions beyond the script's own state are not compiled | S |
 | Host-defined cards | ⬜ | Official cards render as nothing | M |

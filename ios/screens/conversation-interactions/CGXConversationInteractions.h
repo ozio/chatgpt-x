@@ -58,6 +58,8 @@
 - (BOOL)continueRow:(NSDictionary *)row;    // CGXAnswerCut "Continue answer"
 - (NSArray *)moreTitlesForRow:(NSDictionary *)row isLast:(BOOL)last;
 - (BOOL)performMore:(NSString *)title row:(NSDictionary *)row;
+// The Analysis results page for {observed, state, executions} (tools.dataAnalysis.result's shape).
+- (void)showAnalysis:(NSDictionary *)result;
 - (BOOL)shouldKitCopyCode:(CGXCodeBlockView *)view row:(NSDictionary *)row; // NO: copied through content.copyCode
 - (BOOL)handleLink:(NSURL *)url;            // routes.resolve / shared link; NO: not handled
 - (BOOL)openEditorFromText:(NSString *)text; // composer.editor.* around the full-screen editor

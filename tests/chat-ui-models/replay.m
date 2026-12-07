@@ -992,6 +992,34 @@ static void VisualFallback(void) {
     }
 }
 
+// Code runs in history: a visible Python call and its output become an execution part of the
+// next answer in the turn (code, printed lines, an error); a private run never shows.
+static void HistoryCodeRuns(void) {
+    NSString *root = @"55555555-5555-4555-8555-555555555555", *call = @"66666666-6666-4666-8666-666666666666", *tool = @"77777777-7777-4777-8777-777777777777", *secret = @"88888888-8888-4888-8888-888888888888", *secretOut = @"99999999-9999-4999-8999-999999999999";
+    NSDictionary *user = @{@"id": UID, @"author": @{@"role": @"user"}, @"content": @{@"content_type": @"text", @"parts": @[@"q"]}, @"status": @"finished_successfully"};
+    NSDictionary *c = @{@"id": call, @"author": @{@"role": @"assistant"}, @"recipient": @"python", @"channel": @"commentary", @"content": @{@"content_type": @"code", @"language": @"unknown", @"text": @"# sum\nprint(sum(range(5)))\n1/0"}, @"status": @"finished_successfully"};
+    NSDictionary *t = @{@"id": tool, @"author": @{@"role": @"tool", @"name": @"python"}, @"content": @{@"content_type": @"execution_output", @"text": @"10"}, @"status": @"finished_successfully",
+        @"metadata": @{@"aggregate_result": @{@"status": @"failed_with_in_kernel_exception", @"messages": @[@{@"message_type": @"stream", @"stream_name": @"stdout", @"text": @"10\n"}], @"in_kernel_exception": @{@"name": @"ZeroDivisionError", @"traceback": @[@"Traceback\n", @"ZeroDivisionError: division by zero\n"]}}, @"ada_visualizations": @[@{@"type": @"chart", @"title": @"Sales"}]}};
+    NSDictionary *pc = @{@"id": secret, @"author": @{@"role": @"assistant"}, @"recipient": @"python_caas_cot", @"content": @{@"content_type": @"code", @"text": @"print('hidden')"}, @"status": @"finished_successfully"};
+    NSDictionary *po = @{@"id": secretOut, @"author": @{@"role": @"tool", @"name": @"python_caas_cot"}, @"content": @{@"content_type": @"execution_output", @"text": @"hidden"}, @"status": @"finished_successfully"};
+    NSDictionary *assistant = @{@"id": AID, @"author": @{@"role": @"assistant"}, @"content": @{@"content_type": @"text", @"parts": @[@"The sum is 10."]}, @"status": @"finished_successfully", @"end_turn": @YES, @"recipient": @"all"};
+    NSDictionary *conv = CGXAPIWireConversation(J(@{@"conversation_id": CID, @"title": @"R", @"current_node": AID, @"mapping": @{
+        root: @{@"id": root, @"parent": [NSNull null], @"children": @[UID], @"message": [NSNull null]},
+        UID: @{@"id": UID, @"parent": root, @"children": @[call], @"message": user},
+        call: @{@"id": call, @"parent": UID, @"children": @[tool], @"message": c},
+        tool: @{@"id": tool, @"parent": call, @"children": @[secret], @"message": t},
+        secret: @{@"id": secret, @"parent": tool, @"children": @[secretOut], @"message": pc},
+        secretOut: @{@"id": secretOut, @"parent": secret, @"children": @[AID], @"message": po},
+        AID: @{@"id": AID, @"parent": secretOut, @"children": @[], @"message": assistant}}}), CID, NULL);
+    NSDictionary *answer = nil; NSUInteger assistants = 0; for (NSDictionary *m in conv[@"messages"]) if ([m[@"role"] isEqual:@"assistant"]) { answer = m; assistants++; }
+    UCheck(assistants == 1 && [answer[@"text"] isEqual:@"The sum is 10."]);
+    NSArray *runs = CGXChatMessageExtras(answer[@"parts"])[@"runs"];
+    UCheck(runs.count == 1);
+    NSDictionary *run = runs.count ? runs[0] : nil;
+    UCheck([run[@"code"] hasPrefix:@"# sum"] && [run[@"status"] isEqual:@"error"] && [run[@"visualizations"] count] == 1);
+    UCheck([run[@"output"] count] == 2 && [run[@"output"][0][@"text"] isEqual:@"10\n"] && [run[@"output"][1][@"kind"] isEqual:@"error"] && [run[@"output"][1][@"text"] rangeOfString:@"division by zero"].location != NSNotFound);
+    UCheck([[run description] rangeOfString:@"hidden"].location == NSNotFound);
+}
 // Typed content in order: a picture between two paragraphs of an answer keeps its place
 // (a cgx-part marker the card fills with the picture's view), an unknown part stays a
 // placeholder, and code, a public error or a quoted page read as text.
@@ -1141,6 +1169,7 @@ int main(int argc, char **argv) {
         MemoryCitations();
         VisualFallback();
         TypedContentOrder();
+        HistoryCodeRuns();
         SuggestedFollowUps();
         MetadataPatchAbsorbed();
         InterleavedDeltaContexts();

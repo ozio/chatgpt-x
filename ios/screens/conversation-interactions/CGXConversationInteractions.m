@@ -592,10 +592,18 @@ static NSData *DecodeEncodedImage(NSString *s) {
 
 #pragma mark Analysis results (visible executions only; no hidden reasoning)
 
+static NSString *CGXRunStateText(id state) {
+    if ([state isEqual:@"completed"]) return CGXL(@"Done");
+    if ([state isEqual:@"error"]) return CGXL(@"Ended with an error");
+    if ([state isEqual:@"running"]) return CGXL(@"The code is running");
+    if ([state isEqual:@"paused"]) return CGXL(@"The run was stopped");
+    return [state isKindOfClass:NSString.class] ? state : @"";
+}
+
 - (void)showAnalysis:(NSDictionary *)r {
     NSMutableArray *views = [NSMutableArray array];
     CGXTaskPartView *head = [[[CGXTaskPartView alloc] initWithGlyph:@"chart" tile:CGXTileGreen] autorelease]; head.title = CGXL(@"Analysis results"); head.progress = -1;
-    head.subtitle = ![r[@"observed"] boolValue] ? CGXL(@"No calculation was observed in this answer. The answer text is all there is.") : [NSString stringWithFormat:CGXL(@"%lu runs · %@"), (unsigned long)[r[@"executions"] count], r[@"state"]];
+    head.subtitle = ![r[@"observed"] boolValue] ? CGXL(@"No calculation was observed in this answer. The answer text is all there is.") : [NSString stringWithFormat:CGXL(@"%lu runs · %@"), (unsigned long)[r[@"executions"] count], CGXRunStateText(r[@"state"])];
     [views addObject:head];
     NSUInteger n = 0;
     for (NSDictionary *x in r[@"executions"]) {
@@ -603,7 +611,7 @@ static NSData *DecodeEncodedImage(NSString *s) {
         NSMutableArray *rows = [NSMutableArray array];
         for (NSDictionary *o in x[@"output"]) [rows addObject:[CGXTaskRow paramWithKey:o[@"kind"] value:o[@"text"]]];
         CGXTaskPartView *out = [[[CGXTaskPartView alloc] initWithGlyph:@"text" tile:([x[@"status"] isEqual:@"error"] ? CGXTileRed : CGXTileGray)] autorelease];
-        out.title = [NSString stringWithFormat:CGXL(@"Run %lu"), (unsigned long)n]; out.subtitle = x[@"status"]; out.rows = rows; out.progress = -1; [views addObject:out];
+        out.title = [NSString stringWithFormat:CGXL(@"Run %lu"), (unsigned long)n]; out.subtitle = CGXRunStateText(x[@"status"]); out.rows = rows; out.progress = -1; [views addObject:out];
         // Static chart fallback: the validated PNG, whole and titled, opens in the viewer; without a
         // readable picture the title and the reason stay as text (the run's output is above it).
         for (NSDictionary *v in x[@"visualizations"]) {

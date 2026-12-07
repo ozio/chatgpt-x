@@ -3218,5 +3218,19 @@
 	<string>Ответить на вопросы</string>
 	<key>Review the action</key>
 	<string>Проверить действие</string>
+	<key>Code run</key>
+	<string>Запуск кода</string>
+	<key>Code run %lu</key>
+	<string>Запуск кода %lu</string>
+	<key>Ended with an error</key>
+	<string>Завершился ошибкой</string>
+	<key>Pictures made: %lu</key>
+	<string>Создано изображений: %lu</string>
+	<key>Code and output</key>
+	<string>Код и вывод</string>
+	<key>The code is running</key>
+	<string>Выполняется</string>
+	<key>The run was stopped</key>
+	<string>Запуск остановлен</string>
 </dict>
 </plist>

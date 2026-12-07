@@ -3218,5 +3218,19 @@
 	<string>Answer the questions</string>
 	<key>Review the action</key>
 	<string>Review the action</string>
+	<key>Code run</key>
+	<string>Code run</string>
+	<key>Code run %lu</key>
+	<string>Code run %lu</string>
+	<key>Ended with an error</key>
+	<string>Ended with an error</string>
+	<key>Pictures made: %lu</key>
+	<string>Pictures made: %lu</string>
+	<key>Code and output</key>
+	<string>Code and output</string>
+	<key>The code is running</key>
+	<string>The code is running</string>
+	<key>The run was stopped</key>
+	<string>The run was stopped</string>
 </dict>
 </plist>

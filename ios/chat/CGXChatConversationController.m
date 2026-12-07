@@ -37,6 +37,7 @@
 #import "../screens/conversation-interactions/CGXConversationFeatureActions.h"
 #import "../core/CGXContent.h"
 #import <objc/runtime.h>
+#import "CGXTaskPartView.h"
 #import "CGXImagePartView.h"
 #import "CGXTheme.h"
 #import "CGXRevealController.h"
@@ -320,7 +321,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  // The placeholders and file cards built here are kept per message while their inputs stay the same: a
  // cell scrolling back in, a stream tick or a download step no longer rebuilds them (the height card
  // always gets its own, as it must not take views off a card on screen).
- BOOL download=[self downloadAvailable]&&![r[@"id"]hasPrefix:@"local-"];NSString*partsKey=[NSString stringWithFormat:@"%@|%lu|%@|%@|%d|%@",r[@"unsupported"],(unsigned long)[r[@"images"]count],r[@"files"],r[@"downloads"],download,r[@"detached"]];
+ BOOL download=[self downloadAvailable]&&![r[@"id"]hasPrefix:@"local-"];NSString*partsKey=[NSString stringWithFormat:@"%@|%lu|%@|%@|%d|%@|%lu",r[@"unsupported"],(unsigned long)[r[@"images"]count],r[@"files"],r[@"downloads"],download,r[@"detached"],(unsigned long)[r[@"runs"]hash]];
  NSArray*cachedParts=nil;if(c!=_measureCard&&r[@"id"]){NSArray*hit=_partCache[r[@"id"]];if([hit[0]isEqual:partsKey])cachedParts=hit[1];}
  NSMutableArray*parts=cachedParts?[NSMutableArray arrayWithArray:cachedParts]:[NSMutableArray array];
  if(!cachedParts){
@@ -332,6 +333,9 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
   if(!download){[parts addObject:[[[CGXPartPlaceholderView alloc]initWithGlyph:@"file"tile:CGXTileGray title:([f[@"name"]length]?f[@"name"]:CGXL(@"File"))text:[CGXPartPlaceholderView defaultText]]autorelease]];continue;}
   NSDictionary*state=k<[r[@"downloads"]count]?r[@"downloads"][k]:@{};CGXFilePartView*part=CGXAttachmentFileView(f,state);
   objc_setAssociatedObject(part.actionButton,@selector(downloadTapped:),@{@"fileId":f[@"fileId"],@"messageId":r[@"id"],@"assetId":state[@"assetId"]?:@"",@"name":part.fileName?:@""},OBJC_ASSOCIATION_RETAIN_NONATOMIC);[part.actionButton addTarget:self action:([state[@"state"]isEqual:@"saved"]?@selector(openFileTapped:):@selector(downloadTapped:))forControlEvents:UIControlEventTouchUpInside];[parts addObject:part];}
+ // Code the answer ran (Python tool): a card per run with its last lines of output; the
+ // whole run (code, output, charts) opens on the Analysis results page.
+ NSUInteger runNumber=0;for(NSDictionary*run in r[@"runs"]){runNumber++;[parts addObject:[self runCard:run number:runNumber of:[r[@"runs"]count] live:c!=_measureCard]];}
  if([r[@"detached"]boolValue])[parts addObject:[[[CGXPartPlaceholderView alloc]initWithGlyph:@"globe"tile:CGXTileBlue title:CGXL(@"Web search")text:CGXL(@"A separate web search, not part of this conversation. The service may keep it as its own chat.")]autorelease]];
   if(c!=_measureCard&&r[@"id"]){if(_partCache.count>=100)[_partCache removeAllObjects];_partCache[r[@"id"]]=@[partsKey,[[parts copy]autorelease]];}
  }
@@ -1031,6 +1035,29 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
 - (void)selectRow:(NSDictionary*)r{
  NSUInteger i=[r[@"index"]unsignedIntegerValue];NSArray*messages=_state.messages;if(!r||i>=messages.count)return;[_composer resignFirstResponder];
  UIViewController*select=CGXChatCreateSelectController(_core,messages[i],[self readableTextForRow:r]);if(select)[self.navigationController pushViewController:select animated:YES];
+}
+- (CGXTaskPartView*)runCard:(NSDictionary*)run number:(NSUInteger)n of:(NSUInteger)count live:(BOOL)live{
+ BOOL failed=[run[@"status"]isEqual:@"error"],running=[run[@"status"]isEqual:@"running"];
+ CGXTaskPartView*t=[[[CGXTaskPartView alloc]initWithGlyph:@"terminal" tile:(failed?CGXTileRed:CGXTileGreen)]autorelease];t.progress=-1;
+ t.title=count>1?[NSString stringWithFormat:CGXL(@"Code run %lu"),(unsigned long)n]:CGXL(@"Code run");
+ NSString*state=failed?CGXL(@"Ended with an error"):running?CGXL(@"The code is running"):CGXL(@"Done");
+ NSString*first=nil;for(NSString*line in [run[@"code"]componentsSeparatedByString:@"\n"]){NSString*l=[line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];if(l.length&&![l hasPrefix:@"#"]){first=l;break;}}
+ t.subtitle=first.length?[NSString stringWithFormat:@"%@ · %@",state,first.length>60?[[first substringToIndex:60]stringByAppendingString:@"…"]:first]:state;
+ // The last lines it printed (an error first), as short rows; the page has the rest.
+ NSMutableArray*lines=[NSMutableArray array];NSDictionary*shown=nil;for(NSDictionary*o in run[@"output"])if([o[@"kind"]isEqual:@"error"])shown=o;if(!shown)shown=[run[@"output"]lastObject];
+ if(shown){NSArray*all=[[shown[@"text"]stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]componentsSeparatedByString:@"\n"];NSUInteger from=all.count>3?all.count-3:0;
+  for(NSUInteger k=from;k<all.count;k++){NSString*l=all[k];if(l.length>90)l=[[l substringToIndex:90]stringByAppendingString:@"…"];[lines addObject:[CGXTaskRow stepWithText:l lamp:CGXLampOff]];}}
+ NSUInteger charts=[run[@"visualizations"]count]+[run[@"pictures"]unsignedIntegerValue];
+ if(charts)[lines addObject:[CGXTaskRow stepWithText:[NSString stringWithFormat:CGXL(@"Pictures made: %lu"),(unsigned long)charts] lamp:CGXLampOff]];
+ t.rows=lines;
+ CGXButton*open=[CGXButton buttonWithStyle:CGXButtonStylePill title:CGXL(@"Code and output")];
+ if(live){objc_setAssociatedObject(open,@selector(runTapped:),run,OBJC_ASSOCIATION_RETAIN_NONATOMIC);[open addTarget:self action:@selector(runTapped:)forControlEvents:UIControlEventTouchUpInside];open.accessibilityIdentifier=@"chat.run.open";}
+ t.footerButtons=@[open];
+ return t;
+}
+- (void)runTapped:(UIButton*)b{
+ NSDictionary*run=objc_getAssociatedObject(b,@selector(runTapped:));if(!run)return;
+ [_conversationInteractions showAnalysis:@{@"observed":@YES,@"state":run[@"status"]?:@"completed",@"executions":@[run]}];
 }
 - (void)pendingTapped:(UIView*)b{
  UIView*v=b;while(v&&![v isKindOfClass:CGXAnswerCardView.class])v=v.superview;
