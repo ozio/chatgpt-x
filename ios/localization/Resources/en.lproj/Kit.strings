@@ -3100,5 +3100,43 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>This part of the answer did not arrive. Reload the conversation to try again.</string>
 	<key>%lu more rows not shown.</key>
 	<string>%lu more rows not shown.</string>
+	<key>Inputs</key>
+	<string>Inputs</string>
+	<key>Trip cost calculator.</key>
+	<string>Trip cost calculator.</string>
+	<key>Trip cost</key>
+	<string>Trip cost</string>
+	<key>Class</key>
+	<string>Class</string>
+	<key>Economy</key>
+	<string>Economy</string>
+	<key>Business</key>
+	<string>Business</string>
+	<key>City</key>
+	<string>City</string>
+	<key>Saint Petersburg</key>
+	<string>Saint Petersburg</string>
+	<key>Nizhny Novgorod</key>
+	<string>Nizhny Novgorod</string>
+	<key>Yekaterinburg</key>
+	<string>Yekaterinburg</string>
+	<key>Sochi</key>
+	<string>Sochi</string>
+	<key>Days</key>
+	<string>Days</string>
+	<key>Checked baggage</key>
+	<string>Checked baggage</string>
+	<key>Note</key>
+	<string>Note</string>
+	<key>For example, with a child</key>
+	<string>For example, with a child</string>
+	<key>Total:</key>
+	<string>Total:</string>
+	<key>Choose…</key>
+	<string>Choose…</string>
+	<key>Inputs run the answer's own handlers: a select of a few short options is a segmented control, a longer one opens a sheet; a slider reports when released; a switch; a text field reports when editing ends.</key>
+	<string>Inputs run the answer's own handlers: a select of a few short options is a segmented control, a longer one opens a sheet; a slider reports when released; a switch; a text field reports when editing ends.</string>
+	<key>Kazan (the city)</key>
+	<string>Kazan</string>
 </dict>
 </plist>

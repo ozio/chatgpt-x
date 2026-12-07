@@ -674,6 +674,18 @@ static NSString *const kVisualWidgetFallbackScript =
     @"return __dil.jsx(\"column\",{\"gap\":3},__dil.jsx(\"title\",{\"size\":\"md\"},c[\"t\"]),\n"
     @"__dil.jsx(\"__chatgptClientDefinedWidget\",{\"key\":\"cdw:0\",\"invocationId\":\"pie1\"}),\n"
     @"__dil.jsx(\"__chatgptClientDefinedWidget\",{\"key\":\"cdw:1\",\"invocationId\":\"gone\"}));},{\"key\":\"body:0\"}));\n";
+static NSString *const kVisualInputsScript =
+    @"DIL.render(__dil.jsx(()=>{const c=DIL.useConstants();\n"
+    @"const [bags,setBags]=DIL.useState(false,{key:\"bags\"});const [cls,setCls]=DIL.useState(\"eco\",{key:\"cls\"});\n"
+    @"const [days,setDays]=DIL.useState(3,{key:\"days\"});const [city,setCity]=DIL.useState(\"kzn\",{key:\"city\"});const [note,setNote]=DIL.useState(\"\",{key:\"note\"});\n"
+    @"const total=(cls===\"eco\"?4000:9000)+days*3500+(bags?1500:0);\n"
+    @"return __dil.jsx(\"card\",{\"gap\":3},__dil.jsx(\"title\",{\"size\":\"md\"},c[\"t\"]),\n"
+    @"__dil.jsx(\"select\",{\"label\":c[\"cl\"],\"value\":cls,\"options\":[{\"label\":c[\"eco\"],\"value\":\"eco\"},{\"label\":c[\"biz\"],\"value\":\"biz\"}],\"onChange\":v=>setCls(v)}),\n"
+    @"__dil.jsx(\"select\",{\"label\":c[\"ci\"],\"value\":city,\"options\":[{\"label\":c[\"kzn\"],\"value\":\"kzn\"},{\"label\":c[\"spb\"],\"value\":\"spb\"},{\"label\":c[\"nn\"],\"value\":\"nn\"},{\"label\":c[\"ekb\"],\"value\":\"ekb\"},{\"label\":c[\"sochi\"],\"value\":\"sochi\"}],\"onChange\":v=>setCity(v)}),\n"
+    @"__dil.jsx(\"slider\",{\"label\":c[\"d\"]+\": \"+days,\"min\":1,\"max\":10,\"step\":1,\"value\":days,\"onChange\":v=>setDays(v)}),\n"
+    @"__dil.jsx(\"switch\",{\"label\":c[\"b\"],\"checked\":bags,\"onChange\":v=>setBags(v)}),\n"
+    @"__dil.jsx(\"input\",{\"label\":c[\"n\"],\"placeholder\":c[\"np\"],\"value\":note,\"onChange\":v=>setNote(v)}),\n"
+    @"__dil.jsx(\"divider\",null),__dil.jsx(\"text\",{\"weight\":\"bold\"},c[\"tot\"]+\" \"+total.toLocaleString(c[\"locale\"])+\" ₽\"+(note?\" · \"+note:\"\")));},{\"key\":\"body:0\"}));\n";
 static NSString *const kVisualFallbackScript =
     @"DIL.render(__dil.jsx(()=>{const c=DIL.useConstants();\n"
     @"return __dil.jsx(\"column\",{\"gap\":2},__dil.jsx(\"title\",{\"size\":\"md\"},c[\"t\"]),\n"
@@ -763,6 +775,14 @@ static NSDictionary *CGXGalleryPicturesVisual(void) {
     wf.state = CGXAnswerDone;
     [self addView:wf];
     [self addNote:CGXKitL(@"A chart of a kind this client cannot draw shows its data as a table under its title; a part whose data never arrived says so. A picture that failed to load tries again when touched.")];
+    [self addCaption:CGXKitL(@"Inputs")];
+    CGXAnswerCardView *inp = CGXCard(CGXKitL(@"Trip cost calculator."));
+    inp.visual = @{@"code": kVisualInputsScript, @"constants": @{@"t": CGXKitL(@"Trip cost"), @"cl": CGXKitL(@"Class"), @"eco": CGXKitL(@"Economy"), @"biz": CGXKitL(@"Business"),
+        @"ci": CGXKitL(@"City"), @"kzn": CGXKitL(@"Kazan (the city)"), @"spb": CGXKitL(@"Saint Petersburg"), @"nn": CGXKitL(@"Nizhny Novgorod"), @"ekb": CGXKitL(@"Yekaterinburg"), @"sochi": CGXKitL(@"Sochi"),
+        @"d": CGXKitL(@"Days"), @"b": CGXKitL(@"Checked baggage"), @"n": CGXKitL(@"Note"), @"np": CGXKitL(@"For example, with a child"), @"tot": CGXKitL(@"Total:"), @"locale": CGXKitL(@"en-US")}};
+    inp.state = CGXAnswerDone; inp.delegate = self;
+    [self addView:inp];
+    [self addNote:CGXKitL(@"Inputs run the answer's own handlers: a select of a few short options is a segmented control, a longer one opens a sheet; a slider reports when released; a switch; a text field reports when editing ends.")];
     [self addCaption:CGXKitL(@"Markdown in a layout")];
     CGXAnswerCardView *mdc = CGXCard(CGXKitL(@"Packing list."));
     mdc.visual = @{@"code": kVisualMarkdownScript, @"constants": @{@"t": CGXKitL(@"Packing list"), @"md": CGXKitL(@"- **Documents**: passport, tickets\n- *Clothes* for rain\n- Charger, see `power bank`")}};

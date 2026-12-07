@@ -3100,5 +3100,43 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>Эта часть ответа не пришла. Перезагрузите разговор, чтобы попробовать снова.</string>
 	<key>%lu more rows not shown.</key>
 	<string>Ещё строк не показано: %lu.</string>
+	<key>Inputs</key>
+	<string>Элементы ввода</string>
+	<key>Trip cost calculator.</key>
+	<string>Расчёт стоимости поездки.</string>
+	<key>Trip cost</key>
+	<string>Стоимость поездки</string>
+	<key>Class</key>
+	<string>Класс</string>
+	<key>Economy</key>
+	<string>Эконом</string>
+	<key>Business</key>
+	<string>Бизнес</string>
+	<key>City</key>
+	<string>Город</string>
+	<key>Saint Petersburg</key>
+	<string>Санкт-Петербург</string>
+	<key>Nizhny Novgorod</key>
+	<string>Нижний Новгород</string>
+	<key>Yekaterinburg</key>
+	<string>Екатеринбург</string>
+	<key>Sochi</key>
+	<string>Сочи</string>
+	<key>Days</key>
+	<string>Дней</string>
+	<key>Checked baggage</key>
+	<string>Багаж</string>
+	<key>Note</key>
+	<string>Заметка</string>
+	<key>For example, with a child</key>
+	<string>Например, с ребёнком</string>
+	<key>Total:</key>
+	<string>Итого:</string>
+	<key>Choose…</key>
+	<string>Выбрать…</string>
+	<key>Inputs run the answer's own handlers: a select of a few short options is a segmented control, a longer one opens a sheet; a slider reports when released; a switch; a text field reports when editing ends.</key>
+	<string>Элементы ввода вызывают обработчики самого ответа: выбор из нескольких коротких вариантов — сегменты, из длинного списка — лист; ползунок сообщает значение, когда его отпустили; переключатель; текстовое поле сообщает, когда ввод закончен.</string>
+	<key>Kazan (the city)</key>
+	<string>Казань</string>
 </dict>
 </plist>

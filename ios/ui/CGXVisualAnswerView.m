@@ -3,6 +3,7 @@
 #import "CGXGlyph.h"
 #import "CGXHUD.h"
 #import "CGXButton.h"
+#import "CGXSegmentedControl.h"
 #import "CGXSVGView.h"
 #import "CGXChartView.h"
 #import "CGXMarkdownView.h"
@@ -198,6 +199,43 @@ static UIImage *CGXVIconImage(NSString *name, CGFloat size, UIColor *color) {
     CGRect f = dots.frame; f.origin.x = self.contentOffset.x; dots.frame = f;
     CGFloat step = (self.contentSize.width - self.bounds.size.width) / (dots.numberOfPages - 1);
     dots.currentPage = step > 0 ? (NSInteger)MIN(dots.numberOfPages - 1, MAX(0, floor(self.contentOffset.x / step + .5))) : 0;
+}
+@end
+
+// An input in a visual answer: an optional label and its control. A switch sits at the
+// end of its label's line; the others go under the label at the full width.
+@interface CGXVInputView : UIView {
+@public
+    UILabel *label; UIView *control; BOOL inline_; NSArray *options; // options: {label, value}
+}
+@end
+@implementation CGXVInputView
+- (void)dealloc { [label release]; [control release]; [options release]; [super dealloc]; }
+- (CGFloat)controlHeight {
+    if ([control isKindOfClass:[UISwitch class]]) return 27;
+    if ([control isKindOfClass:[UISlider class]]) return 30;
+    if ([control isKindOfClass:[UITextField class]]) return 34;
+    return 30;
+}
+- (CGFloat)labelHeightForWidth:(CGFloat)w { return label.text.length ? ceil([label.text sizeWithFont:label.font constrainedToSize:CGSizeMake(MAX(1, w), 1000)].height) : 0; }
+- (CGFloat)heightForWidth:(CGFloat)w {
+    CGFloat ch = [self controlHeight];
+    if (inline_) return MAX(ch + 4, [self labelHeightForWidth:w - 62] + 8);
+    CGFloat lh = [self labelHeightForWidth:w];
+    return (lh ? lh + 6 : 0) + ch + 2;
+}
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CGFloat w = self.bounds.size.width, ch = [self controlHeight];
+    if (inline_) {
+        CGSize ss = [control sizeThatFits:CGSizeZero]; CGFloat h = self.bounds.size.height;
+        control.frame = CGRectMake(w - ss.width, floor((h - ss.height) / 2), ss.width, ss.height);
+        label.frame = CGRectMake(0, 0, MAX(0, w - ss.width - 12), h);
+        return;
+    }
+    CGFloat lh = [self labelHeightForWidth:w];
+    label.frame = CGRectMake(0, 0, w, lh);
+    control.frame = CGRectMake(0, lh ? lh + 6 : 0, w, ch);
 }
 @end
 
@@ -843,6 +881,7 @@ static NSString *CGXVWidgetMarkdown(NSDictionary *c) {
     NSSet *_trusted;                  // asset URLs the answer may load, nil until asked
     NSMutableDictionary *_parsedKeys; // componentResults / componentData key → [name, props]
     BOOL _failed, _dying;
+    CGXVInputView *_picking; // the select whose choices are open
 }
 @end
 
@@ -885,6 +924,7 @@ static const CGFloat CGXVPillIconSide = 12, CGXVPillIconInset = 3;
     for (CGXMarkdownView *m in _markdowns) m.linkDelegate = nil;
     _script.copyHandler = nil;
     _tap.delegate = nil; [_tap removeTarget:self action:NULL]; [self removeGestureRecognizer:_tap]; [_tap release];
+    [_picking release];
     [_script release]; [_nodes release]; [_components release]; [_widgets release]; [_root release]; [_rendered release];
     [_labels release]; [_markdowns release]; [_readable release]; [_choice release];
     [_genui release]; [_trusted release]; [_parsedKeys release];
@@ -1321,6 +1361,14 @@ static NSURL *CGXVWebURL(NSString *s) {
                 it = [self textItem:@[w ? CGXKitL(@"This part of the answer cannot be shown here.") : CGXKitL(@"This part of the answer did not arrive. Reload the conversation to try again.")] style:s];
             }
         }
+    } else if ([t isEqual:@"switch"] || [t isEqual:@"toggle"] || [t isEqual:@"Switch"]) {
+        it = [self inputItem:@"switch" props:p kids:kids style:st];
+    } else if ([t isEqual:@"select"] || [t isEqual:@"segmented"] || [t isEqual:@"radio-group"] || [t isEqual:@"radiogroup"] || [t isEqual:@"Select"]) {
+        it = [self inputItem:@"select" props:p kids:kids style:st];
+    } else if ([t isEqual:@"slider"] || [t isEqual:@"range"] || [t isEqual:@"Slider"]) {
+        it = [self inputItem:@"slider" props:p kids:kids style:st];
+    } else if ([t isEqual:@"input"] || [t isEqual:@"textfield"] || [t isEqual:@"text-input"] || [t isEqual:@"TextField"] || [t isEqual:@"textarea"]) {
+        it = [self inputItem:@"text" props:p kids:kids style:st];
     } else if ([t isEqual:@"checkbox"]) {
         it = [[[CGXVItem alloc] init] autorelease]; it->kind = CGXVCheck;
         it->checked = CGXVTrue(p[@"checked"]); it->handler = [p[@"onChange"] retain];
@@ -1769,6 +1817,109 @@ static NSArray *CGXVGalleryFrames(UIView *box) {
         [self setNeedsLayout];
     }
 }
+// Options of a select: strings, numbers or {label, value}; option children (option / radio)
+// count too. At most 24.
+static NSArray *CGXVOptions(NSDictionary *p, NSArray *kids, CGXVisualAnswerView *view) {
+    NSMutableArray *out = [NSMutableArray array];
+    NSArray *raw = CGXVArray(p[@"options"]) ?: CGXVArray(p[@"items"]);
+    for (id o in raw) {
+        if (out.count >= 24) break;
+        if ([o isKindOfClass:[NSString class]] || [o isKindOfClass:[NSNumber class]]) [out addObject:@{@"label": [o description], @"value": o}];
+        else if (CGXVDict(o)) { id v = o[@"value"] ?: o[@"id"] ?: o[@"label"]; NSString *l = CGXVStr(o[@"label"]) ?: CGXVStr(o[@"title"]) ?: [v description]; if (v && l.length) [out addObject:@{@"label": l, @"value": v}]; }
+    }
+    for (id k in kids) {
+        if (out.count >= 24 || ![@[@"option", @"radio", @"Option"] containsObject:CGXVType(k) ?: @""]) continue;
+        NSDictionary *kp = CGXVProps(k); NSString *l = [[view plainOf:k] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+        if (!l.length) l = CGXVStr(kp[@"label"]) ?: @"";
+        id v = kp[@"value"] ?: l; if (l.length) [out addObject:@{@"label": l, @"value": v}];
+    }
+    return out;
+}
+- (CGXVItem *)inputItem:(NSString *)kind props:(NSDictionary *)p kids:(NSArray *)kids style:(CGXVStyle)st {
+    CGXVInputView *v = [[[CGXVInputView alloc] initWithFrame:CGRectZero] autorelease];
+    v.backgroundColor = [UIColor clearColor];
+    NSString *labelText = CGXVStr(p[@"label"]) ?: CGXVStr(p[@"title"]);
+    if (!labelText.length && ![kind isEqual:@"select"]) { NSString *plain = [[self plainOf:@{@"type": @"span", @"children": kids ?: @[]}] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]; if (plain.length) labelText = plain; }
+    v->label = [[UILabel alloc] initWithFrame:CGRectZero];
+    v->label.backgroundColor = [UIColor clearColor]; v->label.numberOfLines = 0;
+    v->label.font = [UIFont systemFontOfSize:MAX(13, [CGXTheme bodyFont].pointSize - ([kind isEqual:@"switch"] ? 0 : 2))];
+    v->label.textColor = [kind isEqual:@"switch"] ? [CGXTheme answerTextColor] : [CGXTheme answerSecondaryColor];
+    v->label.text = labelText; v->label.isAccessibilityElement = NO;
+    [v addSubview:v->label];
+    CGXVItem *it = [[[CGXVItem alloc] init] autorelease]; it->kind = CGXVLeaf; it->view = [v retain]; it->props = [p retain];
+    it->handler = [(p[@"onChange"] ?: p[@"onValueChange"] ?: p[@"onSubmit"] ?: p[@"onInput"]) retain];
+    BOOL live = it->handler != nil && _script != nil && !CGXVTrue(p[@"disabled"]);
+    if ([kind isEqual:@"switch"]) {
+        UISwitch *sw = [[[UISwitch alloc] initWithFrame:CGRectZero] autorelease];
+        sw.on = CGXVTrue(p[@"checked"]) || CGXVTrue(p[@"value"]) || CGXVTrue(p[@"on"]); sw.onTintColor = [CGXTheme jadeColor]; sw.enabled = live;
+        sw.accessibilityLabel = labelText;
+        [sw addTarget:self action:@selector(switchChanged:) forControlEvents:UIControlEventValueChanged];
+        v->control = [sw retain]; v->inline_ = YES;
+    } else if ([kind isEqual:@"select"]) {
+        NSArray *opts = CGXVOptions(p, kids, self); v->options = [opts retain];
+        id value = p[@"value"] ?: p[@"selected"]; NSInteger sel = -1;
+        for (NSUInteger i = 0; i < opts.count; i++) if ([[opts[i][@"value"] description] isEqual:[value description]]) sel = (NSInteger)i;
+        NSUInteger chars = 0; for (NSDictionary *o in opts) chars += [o[@"label"] length];
+        if (opts.count >= 2 && opts.count <= 4 && chars <= 32) {
+            NSMutableArray *titles = [NSMutableArray array]; for (NSDictionary *o in opts) [titles addObject:o[@"label"]];
+            CGXSegmentedControl *seg = [[[CGXSegmentedControl alloc] initWithItems:titles style:CGXSegmentedLight] autorelease];
+            seg.selectedSegmentIndex = sel; seg.enabled = live; seg.accessibilityLabel = labelText;
+            [seg addTarget:self action:@selector(segmentChanged:) forControlEvents:UIControlEventValueChanged];
+            v->control = [seg retain];
+        } else { // many or long options: a button with the current one, choices in a sheet
+            CGXButton *b = [CGXButton buttonWithStyle:CGXButtonStyleLarge title:[NSString stringWithFormat:@"%@  \u25BE", sel >= 0 ? opts[(NSUInteger)sel][@"label"] : (CGXVStr(p[@"placeholder"]) ?: CGXKitL(@"Choose…"))]];
+            b.titleLabel.font = [UIFont boldSystemFontOfSize:16];
+            b.enabled = live && opts.count; b.accessibilityLabel = labelText.length ? labelText : CGXKitL(@"Choose…");
+            b.accessibilityValue = sel >= 0 ? opts[(NSUInteger)sel][@"label"] : nil;
+            [b addTarget:self action:@selector(chooseTapped:) forControlEvents:UIControlEventTouchUpInside];
+            v->control = [b retain];
+        }
+        if (!opts.count) { [_readable addObject:labelText ?: @""]; }
+    } else if ([kind isEqual:@"slider"]) {
+        double lo = [p[@"min"] isKindOfClass:[NSNumber class]] ? [p[@"min"] doubleValue] : 0, hi = [p[@"max"] isKindOfClass:[NSNumber class]] ? [p[@"max"] doubleValue] : 100;
+        if (!(hi > lo)) hi = lo + 1;
+        UISlider *sl = [[[UISlider alloc] initWithFrame:CGRectZero] autorelease];
+        sl.minimumValue = lo; sl.maximumValue = hi; sl.value = [p[@"value"] isKindOfClass:[NSNumber class]] ? [p[@"value"] floatValue] : lo;
+        sl.minimumTrackTintColor = [CGXTheme jadeColor]; sl.continuous = NO; sl.enabled = live;
+        sl.accessibilityLabel = labelText;
+        [sl addTarget:self action:@selector(sliderChanged:) forControlEvents:UIControlEventValueChanged];
+        v->control = [sl retain];
+    } else {
+        UITextField *tf = [[[UITextField alloc] initWithFrame:CGRectZero] autorelease];
+        tf.borderStyle = UITextBorderStyleRoundedRect; tf.font = [UIFont systemFontOfSize:15]; tf.clearButtonMode = UITextFieldViewModeWhileEditing;
+        tf.placeholder = CGXVStr(p[@"placeholder"]); tf.text = CGXVStr(p[@"value"]) ?: CGXVStr(p[@"defaultValue"]);
+        tf.returnKeyType = UIReturnKeyDone; tf.enabled = live; tf.accessibilityLabel = labelText ?: tf.placeholder;
+        if ([CGXVStr(p[@"inputType"]) ?: CGXVStr(p[@"type"]) isEqual:@"number"]) tf.keyboardType = UIKeyboardTypeDecimalPad;
+        tf.delegate = (id<UITextFieldDelegate>)self;
+        v->control = [tf retain];
+    }
+    [v addSubview:v->control];
+    if (labelText.length) [_readable addObject:labelText];
+    return it;
+}
+- (CGXVItem *)inputItemFor:(UIView *)control { return _root && control.superview ? [self itemForView:control.superview in:_root] : nil; }
+- (void)switchChanged:(UISwitch *)sw { CGXVItem *it = [self inputItemFor:sw]; if (it) [self invoke:it->handler arguments:@[@(sw.on)]]; }
+- (void)segmentChanged:(CGXSegmentedControl *)seg {
+    CGXVItem *it = [self inputItemFor:seg]; CGXVInputView *v = (CGXVInputView *)seg.superview;
+    if (it && seg.selectedSegmentIndex >= 0 && (NSUInteger)seg.selectedSegmentIndex < v->options.count) [self invoke:it->handler arguments:@[v->options[(NSUInteger)seg.selectedSegmentIndex][@"value"]]];
+}
+- (void)sliderChanged:(UISlider *)sl {
+    CGXVItem *it = [self inputItemFor:sl]; if (!it) return;
+    double v = sl.value, step = [it->props[@"step"] isKindOfClass:[NSNumber class]] ? [it->props[@"step"] doubleValue] : 0;
+    if (step > 0) v = sl.minimumValue + round((v - sl.minimumValue) / step) * step;
+    [self invoke:it->handler arguments:@[@(v)]];
+}
+- (BOOL)textFieldShouldReturn:(UITextField *)tf { [tf resignFirstResponder]; return NO; }
+- (void)textFieldDidEndEditing:(UITextField *)tf { CGXVItem *it = [self inputItemFor:tf]; if (it && ![tf.text isEqual:CGXVStr(it->props[@"value"]) ?: @""]) [self invoke:it->handler arguments:@[tf.text ?: @""]]; }
+- (void)chooseTapped:(UIButton *)b {
+    CGXVInputView *v = (CGXVInputView *)b.superview; if (![v isKindOfClass:[CGXVInputView class]] || !v->options.count) return;
+    [_picking release]; _picking = [v retain];
+    UIActionSheet *sheet = [[[UIActionSheet alloc] initWithTitle:v->label.text delegate:self cancelButtonTitle:nil destructiveButtonTitle:nil otherButtonTitles:nil] autorelease];
+    sheet.tag = 7302;
+    for (NSDictionary *o in v->options) [sheet addButtonWithTitle:o[@"label"]];
+    sheet.cancelButtonIndex = [sheet addButtonWithTitle:CGXKitL(@"Cancel")];
+    [sheet showFromRect:[self convertRect:b.bounds fromView:b] inView:self animated:YES];
+}
 - (void)checkTapped:(UIControl *)c {
     CGXVItem *it = _root ? [self itemForView:c in:_root] : nil;
     if (it) [self invoke:it->handler arguments:@[@(!it->checked)]];
@@ -1821,6 +1972,12 @@ static NSArray *CGXVGalleryFrames(UIView *box) {
     }
 }
 - (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {
+    if (sheet.tag == 7302) { // a select's choices
+        CGXVInputView *v = [[_picking retain] autorelease]; [_picking release]; _picking = nil;
+        CGXVItem *it = _root && v ? [self itemForView:v in:_root] : nil;
+        if (it && index != sheet.cancelButtonIndex && index >= 0 && (NSUInteger)index < v->options.count) [self invoke:it->handler arguments:@[v->options[(NSUInteger)index][@"value"]]];
+        return;
+    }
     if (index != sheet.cancelButtonIndex && index >= 0 && (NSUInteger)index < _choice.count) [self selectLink:_choice[(NSUInteger)index]];
 }
 // A Mermaid diagram inside a markdown element switched to its code (or back): measure again.
