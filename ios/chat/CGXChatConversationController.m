@@ -650,7 +650,9 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
    [self render:YES];[_host conversationDidChange:self];[NSNotificationCenter.defaultCenter postNotificationName:@"CGXChatUIChanged"object:self];
    // Check confirmed the send: the answer that did not arrive is read from history (a restored send hydrates once).
    if([operation isEqual:@"messages.reconcile"]&&[_state.phase isEqual:@"completed"]){if(_recoveryHydrate)[self hydrateRecoveredHistory];else if(!_state.temporary&&_state.conversationId)[self loadConversation];}
-   if(branch&&!_state.temporary)[self loadConversation];}]; // the service's new branch replaces the local rows
+   if(branch&&!_state.temporary)[self loadConversation]; // the service's new branch replaces the local rows
+   // A finished answer is read back once: code runs, their pictures and sandbox files exist only in history.
+   else if(completed&&![operation isEqual:@"messages.reconcile"]&&!_state.temporary&&_state.conversationId)[self loadConversation];}];
  if(!finished&&epoch==_epoch)_request=[task retain];
 }
 // Stream chunks arrive faster than a long Markdown answer can be laid out on an
