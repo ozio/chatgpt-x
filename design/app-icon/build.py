@@ -15,10 +15,12 @@ knot = (here / "knot.d").read_text().strip()
 WIDEN = 8
 
 # The relief: a deep carve, a bright lip and a dark inner shadow, contrasty
-# enough to stay legible down to 29 px.
+# enough to stay legible down to 29 px. The gloss is tinted mint: a white gloss
+# turned the dark green in the top corners grey.
 VARIANTS = {
     "ChatGPTX-icon.svg": dict(lip_color="#d9fff0", lip_opacity=0.85, lip_dy=5, carve0="#083a28", carve1="#0f6748",
-                              shadow_blur=6, shadow_dy=10, shadow_color="#000a06", shadow_opacity=0.95),
+                              shadow_blur=6, shadow_dy=10, shadow_color="#000a06", shadow_opacity=0.95,
+                              gloss_color="#d4ffec", gloss_top=0.5, gloss_bottom=0.08),
 }
 
 
@@ -27,7 +29,8 @@ def mark(id, fill, extra=""):
             f'stroke-width="{WIDEN}" stroke-linejoin="round" {extra}/>')
 
 
-def render(lip_color, lip_opacity, lip_dy, carve0, carve1, shadow_blur, shadow_dy, shadow_color, shadow_opacity):
+def render(lip_color, lip_opacity, lip_dy, carve0, carve1, shadow_blur, shadow_dy, shadow_color, shadow_opacity,
+           gloss_color, gloss_top, gloss_bottom):
     return f'''<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
 <defs>
@@ -53,7 +56,7 @@ def render(lip_color, lip_opacity, lip_dy, carve0, carve1, shadow_blur, shadow_d
     <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="sh"/></feMerge>
   </filter>
   <linearGradient id="g-gloss" x1="0" y1="0" x2="0" y2="470" gradientUnits="userSpaceOnUse">
-    <stop offset="0" stop-color="#ffffff" stop-opacity="0.58"/><stop offset="1" stop-color="#ffffff" stop-opacity="0.12"/>
+    <stop offset="0" stop-color="{gloss_color}" stop-opacity="{gloss_top}"/><stop offset="1" stop-color="{gloss_color}" stop-opacity="{gloss_bottom}"/>
   </linearGradient>
 </defs>
 <title>ChatGPT X iOS 6 icon</title>

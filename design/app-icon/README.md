@@ -3,7 +3,8 @@
 The Home Screen icon is an emerald lacquer tile in the iOS 6 style, with the
 six-loop mark engraved into it: a dark carved channel, an inner shadow along its
 upper wall, a light lip along its lower edge, fine grain, a vignette and the
-classic curved gloss over the top half. The relief is deep and contrasty enough
+classic curved gloss over the top half, tinted mint so that the
+dark green in the top corners does not turn grey. The relief is deep and contrasty enough
 to stay legible down to 29 px. It is a new drawing in the iOS 6 style of the
 OpenAI logo. OpenAI's name and mark remain OpenAI's property, and this
 unofficial project is not affiliated with OpenAI.

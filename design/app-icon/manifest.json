@@ -1,7 +1,7 @@
 {
-  "name": "ChatGPT X iOS 6 \u2014 mark engraved into emerald lacquer glass",
-  "revision": 7,
-  "selectedVariant": "07-engraved-deep",
+  "name": "ChatGPT X iOS 6 \u2014 mark engraved into emerald lacquer glass, mint gloss",
+  "revision": 8,
+  "selectedVariant": "08-engraved-mint-gloss",
   "master": "ChatGPTX-icon.vectorcraft",
   "bareMaster": "marks/Bare-marks.vectorcraft",
   "renderer": "VectorCraft MCP",
@@ -12,7 +12,7 @@
         29,
         29
       ],
-      "sha256": "ae489db76c4168882782068057c70cf1c448d4b893550e1ab652bd3e6815d411",
+      "sha256": "ea20a68acbc6e6bd8940d072c82ae742d1f9d62094db0a7ef842850aa2d05e67",
       "opaque": true
     },
     {
@@ -21,7 +21,7 @@
         57,
         57
       ],
-      "sha256": "17b62476ae30fcd3b4128e55e0dfc2592d93f70305ea944d3ffbd157fac0b726",
+      "sha256": "02eb793357ab305b0a20fa33a2d9fd87436f08bb9418c2f9ad5e5581016b130a",
       "opaque": true
     },
     {
@@ -30,7 +30,7 @@
         58,
         58
       ],
-      "sha256": "01a46232a646455abac1189330b4b39a23d809daa8cc4b73a7dc300fb123ace2",
+      "sha256": "60a0e0935c6d24890fb3429b47c76c1588debdbc38b9979ed35c66ccccc6bdb4",
       "opaque": true
     },
     {
@@ -39,7 +39,7 @@
         80,
         80
       ],
-      "sha256": "f8aca81469f23b76e9a49dfd1ff29140742ba6a4b967085ae41d806b7537ea6a",
+      "sha256": "bfb1b193ddb1bebc6da27e6057f43ecc987cba2922f47f40f609e9c2b4e9870b",
       "opaque": true
     },
     {
@@ -48,7 +48,7 @@
         114,
         114
       ],
-      "sha256": "b4644b6426d79360ecaa73816fb3f7b6e55fc1af0c1512436ad1f6ff40bf4db2",
+      "sha256": "c1f3e05f21acda37c50dff5781b8262372ed54d48e47681399d9f70be58ba5ed",
       "opaque": true
     },
     {
@@ -57,7 +57,7 @@
         120,
         120
       ],
-      "sha256": "9de1f2a6b5f7a96240b629849738ba5408b7a1a25dce95b11f53d6b2ea15204d",
+      "sha256": "68dea223ff823290254e09eb8b6a5d11ba90ab7a8f17122b1baa017d37211629",
       "opaque": true
     },
     {
@@ -66,7 +66,7 @@
         144,
         144
       ],
-      "sha256": "4b7d58bbe3a1dec003ef94f6b762c31441386ecb8084a89b1d5acd1e0b856b7c",
+      "sha256": "5ad25ff3916f92ec24fe89e33228c674593d9639449002730a67e7f92238b03d",
       "opaque": true
     },
     {
@@ -75,7 +75,7 @@
         192,
         192
       ],
-      "sha256": "221471cf66670029585a4a318f9c74b4b438835a98581a997f2fb13610b9761b",
+      "sha256": "d7d523ce5d261a2e8b2d82b31b3b680c6398e72dfa9a701878c6c1e499ba3ddb",
       "opaque": true
     },
     {
@@ -84,7 +84,7 @@
         256,
         256
       ],
-      "sha256": "a7b4d2a77c75f4a0a88d900390f96a4430a187fed68fea119a9a33d543ef4e62",
+      "sha256": "7983426cadaeee109f3ada0f5506e8ada49a41b74ecab1e2753095035ac9a061",
       "opaque": true
     },
     {
@@ -93,7 +93,7 @@
         512,
         512
       ],
-      "sha256": "e7c103df1650f86f96e8f962969d48ebba82a6ed09b036ffe574a143d0c9fa05",
+      "sha256": "14ae3df9f1cbc969defda24920929cd43107a5c64fa0f0595c5f927f0e9ea803",
       "opaque": true
     },
     {
@@ -102,7 +102,7 @@
         1024,
         1024
       ],
-      "sha256": "8bfcd5f5ff1dc9f864833e8c336f4ce641dd51af378f0b939caa2c56476cc7e6",
+      "sha256": "7db258428b147c631a89eee831804dfa60387ec94752189bf6966e50d92a8e11",
       "opaque": true
     }
   ],
