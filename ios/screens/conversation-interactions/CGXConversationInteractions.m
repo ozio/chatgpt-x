@@ -625,7 +625,7 @@ static NSString *CGXRunStateText(id state) {
                 [views addObject:img]; continue;
             }
             CGXTaskPartView *note = [[[CGXTaskPartView alloc] initWithGlyph:@"chart" tile:CGXTileGray] autorelease]; note.title = title; note.progress = -1;
-            note.subtitle = inline_ ? CGXL(@"The chart's picture could not be read.") : [v[@"artifactId"] isKindOfClass:NSString.class] ? CGXL(@"The chart's picture stays in the account; it is not downloaded here.") : CGXL(@"Only the chart's description is available; the picture is not shown here.");
+            note.subtitle = inline_ ? CGXL(@"The chart's picture could not be read.") : [x[@"images"] count] ? CGXL(@"Its picture is shown in the answer.") : [v[@"artifactId"] isKindOfClass:NSString.class] ? CGXL(@"The chart's picture stays in the account; it is not downloaded here.") : CGXL(@"Only the chart's description is available; the picture is not shown here.");
             [views addObject:note];
         }
     }

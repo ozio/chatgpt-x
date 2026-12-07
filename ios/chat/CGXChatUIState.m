@@ -125,7 +125,8 @@ NSDictionary*CGXChatMessageExtras(id parts){
    else if(!pointer&&CGXChatFileID(d[@"id"])){if(![fileIDs containsObject:d[@"id"]]&&files.count<16){[fileIDs addObject:d[@"id"]];[files addObject:@{@"fileId":d[@"id"],@"name":CGXChatPartString(d,@"name",240)?:@"",@"mediaType":CGXChatPartString(d,@"mime_type",128)?:@"application/octet-stream",@"bytes":[d[@"size"]isKindOfClass:NSNumber.class]?d[@"size"]:@0}];}}
    else if(unsupported.count<16)[unsupported addObject:@"image_asset_pointer"];
   }
-  else if([kind isEqual:@"execution"]){if([d[@"code"]isKindOfClass:NSString.class]&&[d[@"output"]isKindOfClass:NSArray.class]&&runs.count<16)[runs addObject:d];} // a code run the answer shows: a card under it
+  else if([kind isEqual:@"execution"]){if([d[@"code"]isKindOfClass:NSString.class]&&[d[@"output"]isKindOfClass:NSArray.class]&&runs.count<16)[runs addObject:d];
+   if([d[@"images"]isKindOfClass:NSArray.class])for(NSString*file in d[@"images"])if(CGXChatFileID(file)&&![imageIDs containsObject:file]&&images.count<16){[imageIDs addObject:file];[images addObject:@{@"fileId":file}];}} // a code run the answer shows: a card under it
   else if([kind isEqual:@"visual"]){if([d[@"code"]isKindOfClass:NSString.class]&&[d[@"code"]length])context[@"visual"]=d;} // a visual answer's script: the card runs it (fallback Markdown otherwise)
   else if([kind isEqual:@"unsupported"]){NSString*type=CGXChatPartString(p,@"type",100000)?:CGXChatPartString(d,@"type",100000)?:@"unknown";if(unsupported.count<16)[unsupported addObject:[type substringToIndex:MIN(type.length,(NSUInteger)64)]];}
  }

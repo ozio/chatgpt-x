@@ -431,12 +431,16 @@ static NSMutableDictionary *WRunCall(NSDictionary *m){
 }
 static void WRunResult(NSMutableDictionary *run,NSDictionary *m){
     NSDictionary*meta=WDict(m[@"metadata"])?m[@"metadata"]:@{},*a=WDict(meta[@"aggregate_result"])?meta[@"aggregate_result"]:nil,*c=WDict(m[@"content"])?m[@"content"]:@{};
-    NSMutableArray*out=[NSMutableArray array];BOOL failed=NO;NSUInteger pictures=0;
+    NSMutableArray*out=[NSMutableArray array],*images=[NSMutableArray array];BOOL failed=NO;NSUInteger pictures=0;
     void(^add)(NSString*,id)=^(NSString*kind,id v){NSString*t=WRunText(v,16000);if(t.length&&out.count<32)[out addObject:@{@"kind":kind,@"text":t}];};
     if(a){
         if(WArray(a[@"messages"]))for(id x in a[@"messages"]){if(!WDict(x))continue;
             if([x[@"message_type"]isEqual:@"stream"]&&[@[@"stdout",@"stderr"]containsObject:x[@"stream_name"]?:@""])add(x[@"stream_name"],x[@"text"]);
-            else if([x[@"message_type"]isEqual:@"image"]||x[@"image_url"])pictures++;}
+            else if([x[@"message_type"]isEqual:@"image"]||x[@"image_url"]){pictures++;
+                // The picture a run drew: a file of the account, downloaded like an answer's image.
+                NSString*u=WString(x[@"image_url"],512)?x[@"image_url"]:nil;NSString*fid=nil;
+                for(NSString*scheme in @[@"file-service://",@"sediment://"])if([u hasPrefix:scheme])fid=[u substringFromIndex:scheme.length];
+                if(fid.length&&fid.length<=128&&[fid rangeOfCharacterFromSet:[[NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_"]invertedSet]].location==NSNotFound&&![images containsObject:fid]&&images.count<16)[images addObject:fid];}}
         add(@"result",a[@"final_expression_output"]);
         for(NSString*k in @[@"in_kernel_exception",@"system_exception"]){NSDictionary*e=WDict(a[k])?a[k]:nil;if(!e)continue;failed=YES;NSMutableString*t=[NSMutableString string];if(WArray(e[@"traceback"]))for(id line in e[@"traceback"])if(WString(line,16000)&&t.length<16000)[t appendString:line];add(@"error",t.length?t:e[@"name"]);}
         NSString*st=WString(a[@"status"],64)?a[@"status"]:@"";if([st hasPrefix:@"failed"])failed=YES;
@@ -448,7 +452,7 @@ static void WRunResult(NSMutableDictionary *run,NSDictionary *m){
     }
     if(WArray(meta[@"ada_visualizations"]))for(id v in meta[@"ada_visualizations"])if(WDict(v)&&[v[@"type"]isEqual:@"chart"]&&[run[@"visualizations"]count]<16)
         run[@"visualizations"]=[run[@"visualizations"]arrayByAddingObject:@{@"type":@"chart",@"title":WString(v[@"title"],240)?v[@"title"]:WNull(),@"artifactId":WNull(),@"data":WNull(),@"available":@NO}];
-    run[@"output"]=out;if(pictures)run[@"pictures"]=@(pictures);
+    run[@"output"]=out;if(pictures)run[@"pictures"]=@(pictures);if(images.count)run[@"images"]=images;
 }
 // The children of parent (of one role, when given) as variants {index,count,nodes}:
 // nil below two. Each variant opens at its newest leaf (the last child each step).

@@ -3232,5 +3232,7 @@
 	<string>Выполняется</string>
 	<key>The run was stopped</key>
 	<string>Запуск остановлен</string>
+	<key>Its picture is shown in the answer.</key>
+	<string>Его изображение показано в ответе.</string>
 </dict>
 </plist>

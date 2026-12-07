@@ -1027,7 +1027,7 @@ static void HistoryCodeRuns(void) {
     NSDictionary *user = @{@"id": UID, @"author": @{@"role": @"user"}, @"content": @{@"content_type": @"text", @"parts": @[@"q"]}, @"status": @"finished_successfully"};
     NSDictionary *c = @{@"id": call, @"author": @{@"role": @"assistant"}, @"recipient": @"python", @"channel": @"commentary", @"content": @{@"content_type": @"code", @"language": @"unknown", @"text": @"# sum\nprint(sum(range(5)))\n1/0"}, @"status": @"finished_successfully"};
     NSDictionary *t = @{@"id": tool, @"author": @{@"role": @"tool", @"name": @"python"}, @"content": @{@"content_type": @"execution_output", @"text": @"10"}, @"status": @"finished_successfully",
-        @"metadata": @{@"aggregate_result": @{@"status": @"failed_with_in_kernel_exception", @"messages": @[@{@"message_type": @"stream", @"stream_name": @"stdout", @"text": @"10\n"}], @"in_kernel_exception": @{@"name": @"ZeroDivisionError", @"traceback": @[@"Traceback\n", @"ZeroDivisionError: division by zero\n"]}}, @"ada_visualizations": @[@{@"type": @"chart", @"title": @"Sales"}]}};
+        @"metadata": @{@"aggregate_result": @{@"status": @"failed_with_in_kernel_exception", @"messages": @[@{@"message_type": @"stream", @"stream_name": @"stdout", @"text": @"10\n"}, @{@"message_type": @"image", @"image_url": @"file-service://file-RunPicture1"}, @{@"message_type": @"image", @"image_url": @"https://example.com/x.png"}], @"in_kernel_exception": @{@"name": @"ZeroDivisionError", @"traceback": @[@"Traceback\n", @"ZeroDivisionError: division by zero\n"]}}, @"ada_visualizations": @[@{@"type": @"chart", @"title": @"Sales"}]}};
     NSDictionary *pc = @{@"id": secret, @"author": @{@"role": @"assistant"}, @"recipient": @"python_caas_cot", @"content": @{@"content_type": @"code", @"text": @"print('hidden')"}, @"status": @"finished_successfully"};
     NSDictionary *po = @{@"id": secretOut, @"author": @{@"role": @"tool", @"name": @"python_caas_cot"}, @"content": @{@"content_type": @"execution_output", @"text": @"hidden"}, @"status": @"finished_successfully"};
     NSDictionary *assistant = @{@"id": AID, @"author": @{@"role": @"assistant"}, @"content": @{@"content_type": @"text", @"parts": @[@"The sum is 10."]}, @"status": @"finished_successfully", @"end_turn": @YES, @"recipient": @"all"};
@@ -1047,6 +1047,8 @@ static void HistoryCodeRuns(void) {
     UCheck([run[@"code"] hasPrefix:@"# sum"] && [run[@"status"] isEqual:@"error"] && [run[@"visualizations"] count] == 1);
     UCheck([run[@"output"] count] == 2 && [run[@"output"][0][@"text"] isEqual:@"10\n"] && [run[@"output"][1][@"kind"] isEqual:@"error"] && [run[@"output"][1][@"text"] rangeOfString:@"division by zero"].location != NSNotFound);
     UCheck([[run description] rangeOfString:@"hidden"].location == NSNotFound);
+    UCheck([run[@"pictures"] isEqual:@2] && [run[@"images"] isEqual:@[@"file-RunPicture1"]]);
+    UCheck([CGXChatMessageExtras(answer[@"parts"])[@"images"] isEqual:@[@{@"fileId": @"file-RunPicture1"}]]); // shown and downloaded like the answer's own pictures
 }
 // Typed content in order: a picture between two paragraphs of an answer keeps its place
 // (a cgx-part marker the card fills with the picture's view), an unknown part stays a

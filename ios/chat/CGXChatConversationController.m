@@ -1080,7 +1080,7 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
  NSMutableArray*lines=[NSMutableArray array];NSDictionary*shown=nil;for(NSDictionary*o in run[@"output"])if([o[@"kind"]isEqual:@"error"])shown=o;if(!shown)shown=[run[@"output"]lastObject];
  if(shown){NSArray*all=[[shown[@"text"]stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]componentsSeparatedByString:@"\n"];NSUInteger from=all.count>3?all.count-3:0;
   for(NSUInteger k=from;k<all.count;k++){NSString*l=all[k];if(l.length>90)l=[[l substringToIndex:90]stringByAppendingString:@"…"];[lines addObject:[CGXTaskRow stepWithText:l lamp:CGXLampOff]];}}
- NSUInteger charts=[run[@"visualizations"]count]+[run[@"pictures"]unsignedIntegerValue];
+ NSUInteger charts=MAX([run[@"visualizations"]count],[run[@"pictures"]unsignedIntegerValue]); // a chart is described and drawn: one picture
  if(charts)[lines addObject:[CGXTaskRow stepWithText:[NSString stringWithFormat:CGXL(@"Pictures made: %lu"),(unsigned long)charts] lamp:CGXLampOff]];
  t.rows=lines;
  CGXButton*open=[CGXButton buttonWithStyle:CGXButtonStylePill title:CGXL(@"Code and output")];

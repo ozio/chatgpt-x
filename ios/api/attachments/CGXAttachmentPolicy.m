@@ -35,7 +35,9 @@ NSDictionary *CGXAttachmentProcessingResult(NSData*bytes,NSString*file,BOOL fina
 
 BOOL CGXConversationMessageHasAttachment(NSDictionary*c,NSString*mid,NSString*fid) {
  if(!CGXIsRemoteFileID(fid))return NO;NSDictionary*m=CGXConversationMessageWithID(c,mid,nil);if(!m)return NO;
- for(NSDictionary*p in m[@"parts"]){NSDictionary*d=p[@"data"]?:p;if(([p[@"kind"]isEqual:@"asset"]&&[d[@"id"]isEqual:fid])||([d[@"asset_pointer"]isEqual:[@"sediment://"stringByAppendingString:fid]]||[d[@"asset_pointer"]isEqual:[@"file-service://"stringByAppendingString:fid]]))return YES;}return NO;
+ for(NSDictionary*p in m[@"parts"]){NSDictionary*d=p[@"data"]?:p;if(([p[@"kind"]isEqual:@"asset"]&&[d[@"id"]isEqual:fid])||([d[@"asset_pointer"]isEqual:[@"sediment://"stringByAppendingString:fid]]||[d[@"asset_pointer"]isEqual:[@"file-service://"stringByAppendingString:fid]]))return YES;
+  if([p[@"kind"]isEqual:@"execution"]&&[d[@"images"]isKindOfClass:NSArray.class]&&[d[@"images"]containsObject:fid])return YES;} // a picture one of its code runs drew
+ return NO;
 }
 
 NSDictionary *CGXAttachmentRegistry(NSDictionary*base) {
