@@ -23,7 +23,8 @@
     UIControl *_thinkRow;
     UIImageView *_twisty;
     UIView *_steps;
-    CGXButton *_continue;
+    CGXButton *_continue, *_cutAction;
+    NSString *_cutActionTitle;
     CGXActionBar *_bar;
     NSTimer *_blink;
     BOOL _cursorOn, _held;
@@ -83,6 +84,11 @@ static UILabel *CGXLabel(UIFont *font, UIColor *color) {
         _continue = [[CGXButton buttonWithStyle:CGXButtonStylePillGo title:CGXKitL(@"Continue answer")] retain];
         [_continue addTarget:self action:@selector(tapContinue) forControlEvents:UIControlEventTouchUpInside];
         [self addSubview:_continue];
+        _cutNote.numberOfLines = 0;
+        _cutAction = [[CGXButton buttonWithStyle:CGXButtonStylePill title:@""] retain];
+        [_cutAction addTarget:self action:@selector(tapCutAction) forControlEvents:UIControlEventTouchUpInside];
+        _cutAction.hidden = YES;
+        [self addSubview:_cutAction];
 
         _followUps = [[CGXFollowUpListView alloc] initWithFrame:CGRectZero];
         _followUps.delegate = self; _followUps.hidden = YES;
@@ -111,7 +117,7 @@ static UILabel *CGXLabel(UIFont *font, UIColor *color) {
     _visualView.delegate = nil; [_visualView release]; [_visual release];
     [_body release]; [_cardBg release]; _cardBg = nil; [_md release]; [_thinkLabel release]; [_cutNote release];
     [_thinkRow release]; [_twisty release]; [_steps release];
-    [_continue release]; _bar.delegate = nil; [_bar release];
+    [_continue release]; [_cutAction release]; [_cutActionTitle release]; _bar.delegate = nil; [_bar release];
     [_text release]; [_assistantName release]; [_reasoningTitle release]; [_cutNoteText release]; [_ink release];
     [_reasoningSteps release]; [_partViews release];
     [_stepsKey release]; [_plainSource release]; [_plainShown release]; [_bodyMeasured release];
@@ -129,6 +135,8 @@ CGX_COPY_SETTER(AssistantName, _assistantName)
 CGX_COPY_SETTER(ReasoningTitle, _reasoningTitle)
 - (NSString *)cutNoteText { return _cutNoteText; }
 CGX_COPY_SETTER(CutNoteText, _cutNoteText)
+- (NSString *)cutActionTitle { return _cutActionTitle; }
+CGX_COPY_SETTER(CutActionTitle, _cutActionTitle)
 - (NSArray *)reasoningSteps { return _reasoningSteps; }
 CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
 #undef CGX_COPY_SETTER
@@ -207,6 +215,9 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
 - (void)visualAnswerView:(CGXVisualAnswerView *)view didSelectLinkURL:(NSURL *)url title:(NSString *)title {
     if ([_delegate respondsToSelector:@selector(answerCard:didSelectLinkURL:title:)]) [_delegate answerCard:self didSelectLinkURL:url title:title];
 }
+- (void)visualAnswerView:(CGXVisualAnswerView *)view didSelectPictures:(NSArray *)items index:(NSUInteger)index {
+    if ([_delegate respondsToSelector:@selector(answerCard:didSelectPictures:index:)]) [_delegate answerCard:self didSelectPictures:items index:index];
+}
 - (void)visualAnswerView:(CGXVisualAnswerView *)view didSelectImage:(UIImage *)image fullURL:(NSURL *)fullURL title:(NSString *)title {
     if ([_delegate respondsToSelector:@selector(answerCard:didSelectImage:fullURL:title:)]) [_delegate answerCard:self didSelectImage:image fullURL:fullURL title:title];
 }
@@ -268,8 +279,11 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
     _thinkRow.accessibilityTraits = _reasoningSteps.count ? UIAccessibilityTraitButton : UIAccessibilityTraitStaticText;
     _thinkRow.hidden = ![self showsThinkRow];
     _cutNote.text = _cutNoteText;
-    _cutNote.hidden = !(_state == CGXAnswerCut && !_continueAvailable);
-    _continue.hidden = !(_state == CGXAnswerCut && _continueAvailable);
+    BOOL cutAction = _state == CGXAnswerCut && _cutActionTitle.length;
+    _cutNote.hidden = !(_state == CGXAnswerCut && (!_continueAvailable || cutAction));
+    _continue.hidden = !(_state == CGXAnswerCut && _continueAvailable && !cutAction);
+    _cutAction.hidden = !cutAction;
+    if (cutAction && ![[_cutAction titleForState:UIControlStateNormal] isEqual:_cutActionTitle]) { [_cutAction setTitle:_cutActionTitle forState:UIControlStateNormal]; [_cutAction sizeToFit]; }
     // Inset numbered steps, using the existing answer-card palette.
     _steps.backgroundColor=[CGXTheme cardHeldColor];_steps.layer.cornerRadius=6;
     _steps.layer.borderColor=[CGXTheme cardStrokeColor].CGColor;_steps.layer.borderWidth=.5;
@@ -424,8 +438,14 @@ static CGFloat CGXViewHeight(UIView *v, CGFloat width) {
         }
     } else if (apply) for (UIView *v in _partViews) v.hidden = YES;
     if (_state == CGXAnswerCut) {
-        if (_continueAvailable) { if (apply) { CGRect f = _continue.frame; f.origin = CGPointMake(x, y + 8); _continue.frame = f; } y += 8 + 26; }
-        else { if (apply) _cutNote.frame = CGRectMake(x, y + 6, w, 15); y += 6 + 15; }
+        BOOL cutAction = _cutActionTitle.length > 0;
+        if (_continueAvailable && !cutAction) { if (apply) { CGRect f = _continue.frame; f.origin = CGPointMake(x, y + 8); _continue.frame = f; } y += 8 + 26; }
+        else {
+            // The note wraps: an error about this answer can take two or three lines.
+            CGFloat nh = MAX(15, ceil([(_cutNoteText ?: @"") sizeWithFont:_cutNote.font constrainedToSize:CGSizeMake(w, 1000) lineBreakMode:NSLineBreakByWordWrapping].height));
+            if (apply) _cutNote.frame = CGRectMake(x, y + 6, w, nh); y += 6 + nh;
+            if (cutAction) { if (apply) { CGRect f = _cutAction.frame; f.origin = CGPointMake(x, y + 8); f.size.height = 26; _cutAction.frame = f; } y += 8 + 26; }
+        }
     }
     BOOL follow = _followUps.items.count && _state == CGXAnswerDone;
     _followUps.hidden = !follow;
@@ -487,6 +507,7 @@ static CGFloat CGXViewHeight(UIView *v, CGFloat width) {
     [self refresh];
     if ([_delegate respondsToSelector:@selector(answerCardDidToggleReasoning:)]) [_delegate answerCardDidToggleReasoning:self];
 }
+- (void)tapCutAction { if ([_delegate respondsToSelector:@selector(answerCardDidTapCutAction:)]) [_delegate answerCardDidTapCutAction:self]; }
 - (void)tapContinue { if ([_delegate respondsToSelector:@selector(answerCardDidTapContinue:)]) [_delegate answerCardDidTapContinue:self]; }
 - (void)actionBar:(CGXActionBar *)bar didSelectAction:(CGXAnswerAction)action {
     if ([_delegate respondsToSelector:@selector(answerCard:didSelectAction:)]) [_delegate answerCard:self didSelectAction:action];

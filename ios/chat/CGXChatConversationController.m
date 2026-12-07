@@ -1,3 +1,6 @@
+#import "../api/CGXAPISchema.h"
+#import "CGXChatRemoteImages.h"
+#import "../api/CGXAPIWire.h"
 #import "../screens/conversation-catalog/CGXConversationActions.h"
 #import "CGXImageViewerController.h"
 #import "CGXVisualAnswerView.h"
@@ -276,7 +279,9 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
   }else{
    CGXAnswerState s=CGXAnswerDone;NSString*note=nil;
    if(last&&(_state.sending||[m[@"pending"]boolValue]))s=[m[@"text"]length]?CGXAnswerStreaming:CGXAnswerThinking;
-   else if(last&&_state.uncertain){s=CGXAnswerCut;NSString*g=_state.generationPhase;note=[g isEqual:@"failed"]?CGXL(@"The service could not finish the answer"):[g isEqual:@"interrupted"]?CGXL(@"The service interrupted the answer"):CGXL(@"The answer was not received completely");}
+   else if(last&&_state.uncertain){s=CGXAnswerCut;NSString*g=_state.generationPhase;note=[g isEqual:@"failed"]?CGXL(@"The service could not finish the answer"):[g isEqual:@"interrupted"]?CGXL(@"The service interrupted the answer"):CGXL(@"The answer was not received completely");
+    // The problem belongs to this answer: its note says what happened and offers Check, instead of a banner over the chat.
+    if(!_state.sending){note=_notice?[_notice stringByAppendingString:CGXL(@" The send result is unknown.")]:[NSString stringWithFormat:@"%@.%@",note,CGXL(@" The send result is unknown.")];r[@"checkAction"]=@YES;}}
    else if(last&&_stopped){s=CGXAnswerCut;note=CGXL(@"Response stopped");}
    else if([m[@"interrupted"]boolValue]){s=CGXAnswerCut;note=CGXL(@"The web search result is unknown. It was not repeated.");}
    else if([m[@"partial"]boolValue]){s=CGXAnswerCut;note=CGXL(@"The answer stopped before the end");}
@@ -298,7 +303,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
 }
 
 - (void)configureUser:(CGXUserMessageView*)v row:(NSDictionary*)r index:(NSUInteger)index{
- v.tag=(NSInteger)index;v.delegate=self;v.text=r[@"text"];v.delivery=(CGXDeliveryState)[r[@"delivery"]intValue];v.metaText=r[@"meta"];v.copyMenuEnabled=[self copyAvailable];v.editMenuEnabled=[r[@"editable"]boolValue];v.tint=_state.temporary?CGXBubbleGraphite:CGXBubbleGreen;v.attachments=CGXMessageBubbleAttachments(r);
+ v.tag=(NSInteger)index;v.delegate=self;v.text=r[@"text"];v.delivery=(CGXDeliveryState)[r[@"delivery"]intValue];v.metaText=r[@"meta"];v.copyMenuEnabled=[self copyAvailable];v.editMenuEnabled=[r[@"editable"]boolValue];v.tint=_state.temporary?CGXBubbleGraphite:CGXBubbleGreen;UIView*live=v==_measureUser?nil:v;v.attachments=CGXMessageBubbleAttachmentsWithImages(r,^UIImage*(NSString*file){return[_conversationInteractions sentImageForFile:file row:r view:live];}); // measuring: a pure read
  v.isAccessibilityElement=YES;v.accessibilityIdentifier=@"chat.message.user";v.accessibilityLabel=[NSString stringWithFormat:@"%@. %@",CGXL(@"You"),r[@"text"]?:@""];v.accessibilityHint=r[@"meta"];
 }
 // Icons arrive one host at a time (from disk or the network): apply them all once per run-loop pass.
@@ -307,7 +312,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
 - (void)configureAnswer:(CGXAnswerCardView*)c row:(NSDictionary*)r index:(NSUInteger)index{
  c.tag=(NSInteger)index;c.delegate=self;c.codeDelegate=self;c.assistantName=@"ChatGPT";
  c.textMode=[self richText]?CGXAnswerTextMarkdown:CGXAnswerTextPlain;c.copyCodeEnabled=YES;BOOL hasText=[[r[@"text"]stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]length]>0;c.copyMenuEnabled=hasText&&[self copyAvailable];c.selectMenuEnabled=hasText&&[self copyAvailable];
- c.state=(CGXAnswerState)[r[@"state"]intValue];c.cutNoteText=r[@"note"]?:CGXL(@"The answer is incomplete");c.continueAvailable=NO;c.showsReasoning=r[@"reasoning"]!=nil;c.reasoningTitle=r[@"reasoning"];c.reasoningSteps=r[@"reasoningSteps"];c.reasoningExpanded=[r[@"reasoningExpanded"]boolValue];
+ c.state=(CGXAnswerState)[r[@"state"]intValue];c.cutNoteText=r[@"note"]?:CGXL(@"The answer is incomplete");c.cutActionTitle=[r[@"checkAction"]boolValue]?CGXL(@"Check"):nil;c.continueAvailable=NO;c.showsReasoning=r[@"reasoning"]!=nil;c.reasoningTitle=r[@"reasoning"];c.reasoningSteps=r[@"reasoningSteps"];c.reasoningExpanded=[r[@"reasoningExpanded"]boolValue];
  NSMutableSet *citationURLs=[NSMutableSet set];for(NSDictionary *source in r[@"sources"])if([source[@"url"]isKindOfClass:NSString.class])[citationURLs addObject:source[@"url"]];c.citationURLs=citationURLs;
  NSDictionary*answer=[self resolvedAnswerForRow:r];c.pillIcons=[answer[@"citations"]count]?CGXChatPillIcons(answer[@"citations"],c!=_measureCard):nil;c.text=answer[@"text"];c.pictures=answer[@"pictures"];c.visual=[self richText]?r[@"visual"]:nil; // a visual answer runs natively; the text is its fallback
  NSMutableArray*followUpLabels=[NSMutableArray array];for(NSDictionary*f in [self listedFollowUpsForRow:r resolved:answer])[followUpLabels addObject:f[@"label"]];c.followUps=followUpLabels;c.followUpsEnabled=[self followUpsActiveForRow:r];
@@ -370,7 +375,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  NSString*key=streaming?nil:[self heightKey:r];NSNumber*cached=key?_heights[key]:nil;if(cached)return cached.floatValue;CGFloat w=_table.bounds.size.width?:320,h;
  // A plain answer (text only, no image, file, player, tool or Work card) is measured with the card that
  // will show it: the Markdown views are built once instead of once for the height and again on screen.
- if([r[@"kind"]isEqual:@"user"]){[self configureUser:_measureUser row:r index:i];h=[_measureUser heightForWidth:w];}else{CGXAnswerCardView*c=([self plainAnswerRow:r]||r[@"visual"])?[self cardForRow:r]:_measureCard;
+ if([r[@"kind"]isEqual:@"user"]){[self configureUser:_measureUser row:r index:i];h=[_measureUser heightForWidth:w];}else{CGXAnswerCardView*c=([self plainAnswerRow:r]||r[@"visual"]||(r[@"id"]&&_cards[r[@"id"]]))?[self cardForRow:r]:_measureCard; // a shown card keeps per-view choices (a diagram switched to its code) the shared one lacks
   // render: just configured this very row on this card (the table asks for its height in endUpdates).
   if(!(c!=_measureCard&&_configuredRows&&CFSetContainsValue(_configuredRows,r)))[self configureAnswer:c row:r index:i];h=[c heightForWidth:w];}
  // Streaming text changes every chunk: do not grow the cache with intermediate keys.
@@ -416,9 +421,11 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
 }
 - (void)clockTick{[self renderTitle];if(_composer.dictating&&[_dictation.phase isEqual:@"recording"])_composer.dictationView.elapsed=_dictationStarted?-_dictationStarted.timeIntervalSinceNow:0;}
 
+- (BOOL)uncertainShownInAnswer{for(NSDictionary*r in _rows.reverseObjectEnumerator)if([r[@"kind"]isEqual:@"answer"])return [r[@"checkAction"]boolValue];return NO;}
 - (void)renderBanner{
  BOOL auth=[_summary[@"authenticated"]boolValue];NSString*text=nil,*action=nil;CGXBannerKind kind=CGXBannerError;SEL sel=NULL;
  if(_summary&&!auth&&![_summary[@"state"]isEqual:@"validating"]){kind=CGXBannerWarning;text=CGXL(@"The session has expired. Your draft and chats are safe.");action=CGXL(@"Log in");sel=@selector(signIn);}
+ else if(_state.uncertain&&!_state.sending&&[self uncertainShownInAnswer]){} // the last answer says it and offers Check
  else if(_state.uncertain&&!_state.sending){kind=CGXBannerWarning;text=_notice?[_notice stringByAppendingString:CGXL(@" The send result is unknown.")]:CGXL(@"The send result is unknown. Check it before sending again.");action=CGXL(@"Check");sel=@selector(reconcile);}
  else if([_conversationInteractions runUncertain]&&!_state.sending){kind=CGXBannerWarning;text=CGXL(@"The result is unknown. It is not sent again; check it before continuing.");action=CGXL(@"Check");sel=@selector(reconcileConversationInteraction);}
  else if(_notice&&_state.rejectedRequest&&!_state.sending){kind=CGXBannerError;text=_notice;action=CGXL(@"Try again");sel=@selector(repeatRejected);} // proven not dispatched: a new explicit operation
@@ -601,7 +608,8 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
    if(completed&&[_state.kind isEqual:@"send"]){_draftPrepared=NO;if(_files.items.count)[_files clearAfterSend];}if(error)[self setNotice:CGXChatErrorText(error)];
    if(![_composer.text isEqual:[self displayDraft]]&&(!_composer.textView.isFirstResponder||!_composer.text.length))_composer.text=[self displayDraft];
    [self render:YES];[_host conversationDidChange:self];[NSNotificationCenter.defaultCenter postNotificationName:@"CGXChatUIChanged"object:self];
-   if([operation isEqual:@"messages.reconcile"]&&[_state.phase isEqual:@"completed"])[self hydrateRecoveredHistory];
+   // Check confirmed the send: the answer that did not arrive is read from history (a restored send hydrates once).
+   if([operation isEqual:@"messages.reconcile"]&&[_state.phase isEqual:@"completed"]){if(_recoveryHydrate)[self hydrateRecoveredHistory];else if(!_state.temporary&&_state.conversationId)[self loadConversation];}
    if(branch&&!_state.temporary)[self loadConversation];}]; // the service's new branch replaces the local rows
  if(!finished&&epoch==_epoch)_request=[task retain];
 }
@@ -928,6 +936,7 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
  [self trackSheet:s];if(CGXIsPad()&&v.window)[s showFromRect:v.bounds inView:v animated:YES];else[s showInView:self.view.window?:self.view];
 }
 - (void)answerCardDidRequestCopy:(CGXAnswerCardView*)c{NSDictionary*r=[self rowForView:c];[self copyText:[c readableText]html:[self richText]&&r?[CGXMarkdownView tableHTMLFromMarkdown:[self resolvedAnswerForRow:r][@"text"]]:nil messageId:r[@"id"]announce:CGXL(@"Copied")];}
+- (void)answerCardDidTapCutAction:(CGXAnswerCardView*)c{(void)c;if(_state.uncertain&&!_state.sending)[self reconcile];}
 - (void)answerCardDidTapContinue:(CGXAnswerCardView*)c{NSDictionary*r=[self rowForView:c];if(r)[_conversationInteractions continueRow:r];}
 - (void)answerCardDidRequestSelect:(CGXAnswerCardView*)c{[self selectRow:[self rowForView:c]];}
 - (BOOL)codeBlockViewShouldCopy:(CGXCodeBlockView*)v{UIView*x=v;while(x&&![x isKindOfClass:CGXAnswerCardView.class])x=x.superview;NSDictionary*r=x?[self rowForView:x]:nil;return r?[_conversationInteractions shouldKitCopyCode:v row:r]:YES;} // content.copyCode
@@ -960,7 +969,10 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
 - (void)answerCard:(CGXAnswerCardView*)c didSelectImage:(UIImage*)image fullURL:(NSURL*)full title:(NSString*)title{[[self pictureActions]openImage:image fullURL:full title:title returnFocus:c];}
 - (void)answerCard:(CGXAnswerCardView*)c didSelectPictures:(NSArray*)items index:(NSUInteger)index{(void)c;[[self pictureActions]openPictures:items index:index];}
 - (void)answerCard:(CGXAnswerCardView*)c didLongPressPicture:(NSDictionary*)picture{(void)c;[[self pictureActions]showActionsForPicture:picture];}
-- (void)answerCardDidChangeHeight:(CGXAnswerCardView*)card{NSDictionary*r=[self rowForView:card];if(!r[@"id"])return;_visualRevisions[r[@"id"]]=@([_visualRevisions[r[@"id"]]integerValue]+1);[self render:NO];} // a checkbox or button in a visual answer, an SVG switched to its source
+- (void)answerCardDidChangeHeight:(CGXAnswerCardView*)card{NSDictionary*r=[self rowForView:card];if(!r[@"id"])return;_visualRevisions[r[@"id"]]=@([_visualRevisions[r[@"id"]]integerValue]+1);
+ // The row's data is unchanged, so render: would keep its carried-over height: forget it and re-measure.
+ NSUInteger i=(NSUInteger)card.tag;if(i<_rowHeights.count)_rowHeights[i]=NSNull.null;[self render:NO];
+ if(self.isViewLoaded&&_table.window){[UIView setAnimationsEnabled:NO];[_table beginUpdates];[_table endUpdates];[UIView setAnimationsEnabled:YES];}} // a checkbox or button in a visual answer, an SVG switched to its source
 - (void)answerCard:(CGXAnswerCardView*)c didSelectAction:(CGXAnswerAction)action{
  NSDictionary*r=[self rowForView:c];
  if(action==CGXAnswerActionCopy)[_extensionActions copyMarkdownRow:r];
@@ -1119,7 +1131,7 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
  _recoveryLatched=NO;_hydrateLatched=NO;[_pendingRecovery release];_pendingRecovery=nil; // next activation may check once more
  _epoch++;[_request cancel];[_request release];_request=nil;_busy=NO;[self render:NO];
 }
-- (NSDictionary*)diagnostics{NSMutableDictionary*d=[[[_state diagnostics]mutableCopy]autorelease];d[@"voiceConversation"]=_voiceConversation.diagnostics?:@{};d[@"generationActions"]=_actions.diagnostics;d[@"stopIssue"]=_stopIssue?:@"";d[@"dictation"]=_dictation.diagnostics;d[@"draftAttachments"]=_files.diagnostics;d[@"webSearchMode"]=@(_webSearch);d[@"selectedModel"]=_catalog.chosenModelId?:@"web-current";d[@"selectedThinkingEffort"]=_catalog.sendThinkingEffort?:@"";d[@"historyReads"]=@(_historyReads);d[@"manualRefreshes"]=@(_historyRefreshes);d[@"historyReadSuccesses"]=@(_historyReadSuccesses);d[@"refreshing"]=@(_refresh.refreshing);d[@"rows"]=@(_rows.count);d[@"cachedHeights"]=@(_heights.count);d[@"conversationInteractions"]=_conversationInteractions.diagnostics?:@{};d[@"accountFeatureActions"]=_accountFeatureActions.diagnostics?:@{};d[@"conversationId"]=_state.conversationId?:@"";return d;} // the open chat's ID (private receipt) for exact restore by a direct install; never the draft text
+- (NSDictionary*)diagnostics{NSMutableDictionary*d=[[[_state diagnostics]mutableCopy]autorelease];d[@"voiceConversation"]=_voiceConversation.diagnostics?:@{};d[@"generationActions"]=_actions.diagnostics;d[@"stopIssue"]=_stopIssue?:@"";d[@"wireFailureLine"]=@(CGXAPIWireLastFailureLine());d[@"visualsDropped"]=@(CGXAPIWireVisualsDropped());d[@"remoteImages"]=CGXChatRemoteImagesDiagnostics();d[@"visualImages"]=[CGXVisualAnswerView imageDiagnostics];NSUInteger visualRows=0;for(NSDictionary*row in _rows)if(row[@"visual"])visualRows++;d[@"visualRows"]=@(visualRows);d[@"schemaFailure"]=CGXAPISchemaLastFailure()?:@"";d[@"dictation"]=_dictation.diagnostics;d[@"draftAttachments"]=_files.diagnostics;d[@"webSearchMode"]=@(_webSearch);d[@"selectedModel"]=_catalog.chosenModelId?:@"web-current";d[@"selectedThinkingEffort"]=_catalog.sendThinkingEffort?:@"";d[@"historyReads"]=@(_historyReads);d[@"manualRefreshes"]=@(_historyRefreshes);d[@"historyReadSuccesses"]=@(_historyReadSuccesses);d[@"refreshing"]=@(_refresh.refreshing);d[@"rows"]=@(_rows.count);d[@"cachedHeights"]=@(_heights.count);d[@"conversationInteractions"]=_conversationInteractions.diagnostics?:@{};d[@"accountFeatureActions"]=_accountFeatureActions.diagnostics?:@{};d[@"conversationId"]=_state.conversationId?:@"";return d;} // the open chat's ID (private receipt) for exact restore by a direct install; never the draft text
 #ifdef CGX_PERF_PROBE
 // Performance probe hooks (CGXChatPerfProbe.h), only in CGX_PERF_PROBE builds.
 - (UIScrollView*)perfTable{return _table;}

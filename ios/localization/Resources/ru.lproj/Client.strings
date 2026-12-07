@@ -36,6 +36,14 @@
 	<string>%lu КБ</string>
 	<key>%lu bytes</key>
 	<string>%lu байт</string>
+	<key>%lu images (few)</key>
+	<string>%lu изображения</string>
+	<key>%lu images (many)</key>
+	<string>%lu изображений</string>
+	<key>%lu images (one)</key>
+	<string>%lu изображение</string>
+	<key>%lu images (other)</key>
+	<string>%lu изображений</string>
 	<key>%lu images — not shown in a locked chat; they stay in the chat.</key>
 	<string>Изображений: %lu — не показываются в закрытом чате; они сохранены в чате.</string>
 	<key>%lu of %lu</key>

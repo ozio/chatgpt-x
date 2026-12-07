@@ -36,6 +36,14 @@
 	<string>%lu KB</string>
 	<key>%lu bytes</key>
 	<string>%lu bytes</string>
+	<key>%lu images (few)</key>
+	<string>%lu images</string>
+	<key>%lu images (many)</key>
+	<string>%lu images</string>
+	<key>%lu images (one)</key>
+	<string>%lu image</string>
+	<key>%lu images (other)</key>
+	<string>%lu images</string>
 	<key>%lu images — not shown in a locked chat; they stay in the chat.</key>
 	<string>%lu images — not shown in a locked chat; they stay in the chat.</string>
 	<key>%lu of %lu</key>

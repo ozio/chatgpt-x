@@ -26,6 +26,8 @@ typedef enum {
 - (void)answerCard:(CGXAnswerCardView *)card didSelectAction:(CGXAnswerAction)action;
 - (void)answerCardDidToggleReasoning:(CGXAnswerCardView *)card; // height changed: relayout
 - (void)answerCardDidTapContinue:(CGXAnswerCardView *)card;
+// The cut note's own action (cutActionTitle) was tapped, for example "Check".
+- (void)answerCardDidTapCutAction:(CGXAnswerCardView *)card;
 - (void)answerCardDidRequestSelect:(CGXAnswerCardView *)card;
 // Long-press Copy. Implement to route the copy yourself (e.g. through the app's
 // content.copy); otherwise the card puts -readableText on the pasteboard.
@@ -62,6 +64,10 @@ typedef enum {
 @property (nonatomic, copy) NSArray *partViews;         // views with -heightForWidth: or sizeThatFits:
 @property (nonatomic, assign) BOOL continueAvailable;   // Cut: pill instead of the note
 @property (nonatomic, copy) NSString *cutNoteText;      // "The answer is incomplete"
+// Cut: a small pill under the note for what this answer's problem needs, for
+// example "Check" when its send result is unknown. The note stays (and wraps)
+// and "Continue answer" is not offered while it is set.
+@property (nonatomic, copy) NSString *cutActionTitle;
 @property (nonatomic, assign) BOOL copyMenuEnabled;     // long-press callout, default YES
 @property (nonatomic, assign) BOOL selectMenuEnabled;   // adds "Select Text"
 @property (nonatomic, copy) NSSet *citationURLs;
