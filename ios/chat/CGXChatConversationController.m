@@ -371,8 +371,13 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
   v.progressUnknown=NO;v.making=YES; /* a plain bar on the app's estimate */[parts addObject:v];}
  // Pictures the answer puts between its paragraphs (answer["parts"]) leave the bottom row for their place.
  NSMutableArray*inlineViews=nil;NSArray*placed=answer[@"parts"];
- if(placed.count&&[self richText]){NSMutableArray*imageViews=[NSMutableArray array];for(UIView*v in parts)if([v isKindOfClass:CGXImagePartView.class]||v.tag==CGXChatImagePlaceholderTag)[imageViews addObject:v];
+ NSMutableArray*imageViews=[NSMutableArray array];for(UIView*v in parts)if([v isKindOfClass:CGXImagePartView.class]||v.tag==CGXChatImagePlaceholderTag)[imageViews addObject:v];
+ if(placed.count&&[self richText]){
   if(imageViews.count==[r[@"images"]count]){inlineViews=[NSMutableArray array];for(NSUInteger k=0;k<imageViews.count;k++)[inlineViews addObject:[placed containsObject:@(k)]?imageViews[k]:(id)[NSNull null]];for(id v in inlineViews)if(v!=[NSNull null])[parts removeObjectIdenticalTo:v];}}
+ // A picture a code run drew goes on that run's card, under its output, instead of the bottom row.
+ if(imageViews.count==[r[@"images"]count])for(UIView*card in [[parts copy]autorelease]){if(card.tag!=CGXChatRunCardTag)continue;NSDictionary*run=objc_getAssociatedObject(card,@selector(runCard:number:of:live:));
+  NSMutableArray*media=[NSMutableArray array];for(NSUInteger k=0;k<imageViews.count;k++){id file=r[@"images"][k][@"fileId"];if([run[@"images"]containsObject:file]&&[parts containsObject:imageViews[k]])[media addObject:imageViews[k]];}
+  [parts removeObjectsInArray:media];((CGXTaskPartView*)card).mediaViews=media;}
  // Questions or an approval the answer waits for: a button under the last answer, not only in «⋯»
  // (the measuring card gets the same button, so heights match).
  BOOL lastRow=[r[@"index"]isKindOfClass:NSNumber.class]&&[r[@"index"]unsignedIntegerValue]+1==_state.messages.count;
@@ -1107,11 +1112,11 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
  if(shown){NSArray*all=[[shown[@"text"]stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]componentsSeparatedByString:@"\n"];NSUInteger from=all.count>3?all.count-3:0;
   for(NSUInteger k=from;k<all.count;k++){NSString*l=all[k];if(l.length>90)l=[[l substringToIndex:90]stringByAppendingString:@"…"];[lines addObject:[CGXTaskRow stepWithText:l lamp:CGXLampOff]];}}
  NSUInteger charts=MAX([run[@"visualizations"]count],[run[@"pictures"]unsignedIntegerValue]); // a chart is described and drawn: one picture
- if(charts)[lines addObject:[CGXTaskRow stepWithText:[NSString stringWithFormat:CGXL(@"Pictures made: %lu"),(unsigned long)charts] lamp:CGXLampOff]];
+ if(charts>[run[@"images"]count])[lines addObject:[CGXTaskRow stepWithText:[NSString stringWithFormat:CGXL(@"Pictures made: %lu"),(unsigned long)charts] lamp:CGXLampOff]];
  t.rows=lines;
  CGXButton*open=[CGXButton buttonWithStyle:CGXButtonStylePill title:CGXL(@"Code and output")];
  if(live){objc_setAssociatedObject(open,@selector(runTapped:),run,OBJC_ASSOCIATION_RETAIN_NONATOMIC);[open addTarget:self action:@selector(runTapped:)forControlEvents:UIControlEventTouchUpInside];open.accessibilityIdentifier=@"chat.run.open";}
- t.footerButtons=@[open];t.tag=CGXChatRunCardTag;
+ t.footerButtons=@[open];t.tag=CGXChatRunCardTag;objc_setAssociatedObject(t,@selector(runCard:number:of:live:),run,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
  return t;
 }
 - (void)runTapped:(UIButton*)b{

@@ -354,6 +354,15 @@ static UIImage *CGXGallerySunset(void) {
         still.previewState = CGXImagePreviewShown; still.viewerAvailable = CGXGalleryHas(CGXGalleryCapImageTools);
         [still.artButton addTarget:self action:@selector(openStaticChart:) forControlEvents:UIControlEventTouchUpInside];
         [self addPart:still caption:CGXKitL(@"Static chart: the whole picture, its title under it") text:nil];
+        // A code run's card carries the picture the run drew (mediaViews), under its last output.
+        CGXTaskPartView *run = [[[CGXTaskPartView alloc] initWithGlyph:@"terminal" tile:CGXTileGreen] autorelease];
+        run.title = CGXKitL(@"Code run"); run.subtitle = [NSString stringWithFormat:@"%@ · %@", CGXKitL(@"Done"), @"plt.bar(months, revenue)"];
+        CGXImagePartView *drawn = [[[CGXImagePartView alloc] init] autorelease];
+        drawn.fitsImage = YES; drawn.image = CGXGalleryStaticChart(); drawn.previewState = CGXImagePreviewShown; drawn.viewerAvailable = CGXGalleryHas(CGXGalleryCapImageTools);
+        [drawn.artButton addTarget:self action:@selector(openStaticChart:) forControlEvents:UIControlEventTouchUpInside];
+        run.mediaViews = [NSArray arrayWithObject:drawn];
+        run.footerButtons = [NSArray arrayWithObject:[CGXButton buttonWithStyle:CGXButtonStylePill title:CGXKitL(@"Code and output")]];
+        [self addPart:run caption:CGXKitL(@"Code run with the picture it drew") text:nil];
     } else [self addPart:[self placeholder:@"chart" tile:CGXTileTeal title:CGXKitL(@"Chart")] caption:[NSString stringWithFormat:CGXKitL(@"%@ → placeholder"), CGXKitL(@"Chart")] text:nil];
 
     // research; “Save PDF” comes with PDF export

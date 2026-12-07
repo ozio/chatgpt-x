@@ -9,7 +9,7 @@
 - (void)dealloc { [_text release]; [_key release]; [super dealloc]; }
 @end
 
-@interface CGXTaskPartView () { UIImageView *_tile; UILabel *_titleLabel, *_subLabel; CGXProgressView *_bar; NSMutableArray *_rowViews; NSArray *_rows, *_footer; CGFloat _rowsTop, _footerTop; }
+@interface CGXTaskPartView () { UIImageView *_tile; UILabel *_titleLabel, *_subLabel; CGXProgressView *_bar; NSMutableArray *_rowViews; NSArray *_rows, *_footer, *_media; CGFloat _rowsTop, _footerTop; }
 @end
 
 @implementation CGXTaskPartView
@@ -35,7 +35,7 @@
 }
 - (id)initWithFrame:(CGRect)frame { return [self initWithGlyph:@"research" tile:CGXTileOrange]; }
 
-- (void)dealloc { [_tile release]; [_titleLabel release]; [_subLabel release]; [_bar release]; [_rowViews release]; [_rows release]; [_footer release]; [super dealloc]; }
+- (void)dealloc { [_tile release]; [_titleLabel release]; [_subLabel release]; [_bar release]; [_rowViews release]; [_rows release]; [_footer release]; [_media release]; [super dealloc]; }
 
 - (NSString *)title { return _titleLabel.text; }
 - (void)setTitle:(NSString *)t { CGXLabelSetText(_titleLabel, CGXDisplayText(t)); [self setNeedsLayout]; }
@@ -63,6 +63,15 @@
 - (NSArray *)footerButtons { return _footer; }
 - (void)setFooterButtons:(NSArray *)b { for (UIView *v in _footer) [v removeFromSuperview]; [_footer release]; _footer = [b copy]; for (UIView *v in _footer) [self addSubview:v]; [self setNeedsLayout]; }
 
+- (NSArray *)mediaViews { return _media; }
+- (void)setMediaViews:(NSArray *)views {
+    if (views.count == _media.count) { BOOL same = YES; for (NSUInteger i = 0; i < views.count && same; i++) same = [views objectAtIndex:i] == [_media objectAtIndex:i]; if (same) return; }
+    for (UIView *v in _media) if (v.superview == self && ![views containsObject:v]) [v removeFromSuperview];
+    [_media release]; _media = [views copy];
+    for (UIView *v in _media) { v.hidden = NO; [self addSubview:v]; }
+    [self setNeedsLayout];
+}
+
 static CGFloat CGXTextH(UILabel *l, CGFloat w) { return CGXMeasureText(l.text, l.font, w).height; }
 
 - (CGFloat)layoutForWidth:(CGFloat)w apply:(BOOL)apply {
@@ -86,6 +95,13 @@ static CGFloat CGXTextH(UILabel *l, CGFloat w) { return CGXMeasureText(l.text, l
             y += h;
         }
         y += 8;
+    }
+    if (_media.count) {
+        for (UIView *v in _media) {
+            CGFloat mw = w - 20, mh = [v isKindOfClass:[CGXPartView class]] ? [(CGXPartView *)v heightForWidth:mw] : v.frame.size.height;
+            if (apply) v.frame = CGRectMake(10, y + 2, mw, mh);
+            y += 2 + mh + 8;
+        }
     }
     _footerTop = _footer.count ? y : -1;
     if (_footer.count) {

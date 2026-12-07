@@ -3148,5 +3148,11 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>Скрыт</string>
 	<key>Double-tap to show or hide this series.</key>
 	<string>Дважды коснитесь, чтобы показать или скрыть этот ряд.</string>
+	<key>Code run</key>
+	<string>Запуск кода</string>
+	<key>Code and output</key>
+	<string>Код и вывод</string>
+	<key>Code run with the picture it drew</key>
+	<string>Запуск кода с нарисованной картинкой</string>
 </dict>
 </plist>

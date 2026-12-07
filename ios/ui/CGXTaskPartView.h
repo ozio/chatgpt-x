@@ -19,4 +19,8 @@
 @property (nonatomic, assign) CGFloat progress;      // < 0 hides the bar
 @property (nonatomic, copy) NSArray *rows;           // CGXTaskRow
 @property (nonatomic, copy) NSArray *footerButtons;  // CGXButton pills, left to right
+// Views the work produced (a code run's pictures: CGXImagePartView), full width under the
+// rows, above the footer; a CGXPartView is sized by -heightForWidth:, any other view keeps
+// its height. The card adds them as subviews; another owner may move them back out.
+@property (nonatomic, copy) NSArray *mediaViews;
 @end
