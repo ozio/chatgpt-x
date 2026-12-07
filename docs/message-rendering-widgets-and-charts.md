@@ -100,7 +100,7 @@ DIL.render(__dil.jsx(() => {
 ### Widget state across streaming
 
 - **Input.** Store separate server revision, last acknowledged values, local draft values and in-flight action IDs under the message/reference/instance key. Use the host's final-message and read-only capabilities.
-- **UI and port.** Mount a lightweight provisional tree when sufficient validated content is available. Allow local toggles where declared and retain their values during remeasurement and final promotion. Defer a service action until its target binds to a finalized message. Reconcile acknowledgements by request ID and discard state when the account or parent message is replaced. Preserve local-only drafts in memory unless persistence is explicitly supported. The current [answer card](../ios/ui/CGXAnswerCardView.m#L174) starts its visual presentation after the answer reaches a terminal state.
+- **UI and port.** Mount a lightweight provisional tree when sufficient validated content is available. Allow local toggles where declared and retain their values during remeasurement and final promotion. Defer a service action until its target binds to a finalized message. Reconcile acknowledgements by request ID and discard state when the account or parent message is replaced. Preserve local-only drafts in memory unless persistence is explicitly supported. The [answer card](../ios/ui/CGXAnswerCardView.m#L243) shows a visual answer while it streams as a provisional tree; "Show larger" waits for the final answer.
 - **Fixture.** Toggle a local checkbox during the preview, replace the stream snapshot and finalize the answer. Its value survives. Reuse the view for a different account and verify the state is cleared.
 
 ### Layout primitives

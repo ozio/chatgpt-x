@@ -1241,8 +1241,11 @@ does, instead of their fallback Markdown.
 | `CGXSVGView` | an `svg` element or a ```` ```svg ```` block drawn natively | rect (rounded), circle, ellipse, line, polyline, polygon, path (all commands, arcs), text/tspan; fill, stroke, opacity, dashes, caps, joins, transforms; `currentColor` is the answer colour; nil for anything it cannot read (the block stays code); `+imageWithSVG:side:background:` draws it fitted on a square (image previews) |
 | `CGXFlowchart` | Mermaid painter for completed fences in `CGXMarkdownView` | off-thread Merman layout, Core Graphics primitives or bounded native raster output, kit palette and text size, the diagram alone with a 28-pt glass disc (terminal glyph, "Show code") beside its lower right corner, or on a strip below it when the margin is too narrow; the code shows "Diagram" in its header (`-[CGXCodeBlockView setSwitchTitle:accessibilityLabel:target:action:]`, "Show diagram") to go back; the choice is kept per source while the view lives; zoomable preview, code fallback while streaming or for unsupported syntax |
 
-`CGXAnswerCardView.visual` takes `{code, constants, appData, widgets}`; a finished answer in
-Markdown mode shows `CGXVisualAnswerView`, and when the script does not parse or fails the card
+`CGXAnswerCardView.visual` takes `{code, constants, appData, widgets}`; an answer in
+Markdown mode shows `CGXVisualAnswerView` as soon as its script renders, while it streams too.
+While it streams the tree is provisional (`provisional`): local controls work and keep their
+values into the final answer (the script is shared by its code), and "Show larger" waits,
+dimmed, until the answer ends (gallery `chatgptxkit://page/Visual?open=5`). When the script does not parse or fails the card
 keeps showing `text` (the fallback Markdown). Copy and Select always use `text`. A checkbox or
 button that changes the height calls `-answerCardDidChangeHeight:`.
 

@@ -885,6 +885,7 @@ static NSString *CGXVWidgetMarkdown(NSDictionary *c) {
 #pragma mark - View
 
 @interface CGXVisualAnswerView () <CGXMarkdownViewDelegate, UIActionSheetDelegate, UIGestureRecognizerDelegate> {
+    BOOL _provisional;
     UITapGestureRecognizer *_tap;
     CGXVItem *_root;
     NSArray *_rendered;
@@ -920,7 +921,7 @@ static const CGFloat CGXVPillIconSide = 12, CGXVPillIconInset = 3;
 @end
 
 @implementation CGXVisualAnswerView
-@synthesize script = _script, nodes = _nodes, components = _components, widgets = _widgets, delegate = _delegate;
+@synthesize script = _script, nodes = _nodes, components = _components, widgets = _widgets, delegate = _delegate, provisional = _provisional;
 
 - (id)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
@@ -1370,6 +1371,7 @@ static NSURL *CGXVWebURL(NSString *s) {
                 b.accessibilityHint = CGXKitL(@"Opens the chart on its own page");
                 objc_setAssociatedObject(b, @selector(expandChart:), content, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
                 [b addTarget:self action:@selector(expandChart:) forControlEvents:UIControlEventTouchUpInside];
+                b.enabled = !_provisional; // the page waits for the final answer
                 box->expand = [b retain]; [box addSubview:b];
             }
             it = [[[CGXVItem alloc] init] autorelease]; it->kind = CGXVLeaf; it->view = box;
@@ -1975,7 +1977,19 @@ static NSArray *CGXVOptions(NSDictionary *p, NSArray *kids, CGXVisualAnswerView 
     }];
     return out;
 }
+static void CGXVSetExpandEnabled(UIView *v, BOOL enabled, id target) {
+    for (UIView *s in v.subviews) {
+        if ([s isKindOfClass:[UIButton class]] && [[(UIButton *)s actionsForTarget:target forControlEvent:UIControlEventTouchUpInside] containsObject:NSStringFromSelector(@selector(expandChart:))]) [(UIButton *)s setEnabled:enabled];
+        else CGXVSetExpandEnabled(s, enabled, target);
+    }
+}
+- (void)setProvisional:(BOOL)provisional {
+    if (provisional == _provisional) return;
+    _provisional = provisional;
+    CGXVSetExpandEnabled(self, !provisional, self);
+}
 - (void)expandChart:(UIButton *)b {
+    if (_provisional) return;
     NSDictionary *content = objc_getAssociatedObject(b, @selector(expandChart:));
     if (!content || ![_delegate respondsToSelector:@selector(visualAnswerView:didExpandChart:title:)]) return;
     NSString *title = [content[@"title"] isKindOfClass:[NSString class]] ? content[@"title"] : nil;

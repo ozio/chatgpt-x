@@ -853,6 +853,11 @@ static NSDictionary *CGXGalleryPicturesVisual(void) {
 - (void)answerCard:(CGXAnswerCardView *)card didSelectLinkURL:(NSURL *)url title:(NSString *)title { CGXGalleryAlert(title, url.absoluteString); }
 // open=3: the first chart's "Show larger" page.
 - (void)openVariant:(NSNumber *)n {
+    // open=5: the first answer still streaming: its tree is shown (provisional), "Show larger" waits, dimmed.
+    if ([n intValue] == 5) { CGXAnswerCardView *card = (CGXAnswerCardView *)CGXGalleryFindView(self.view, [CGXAnswerCardView class]); card.state = CGXAnswerStreaming; [self relayout];
+        UIView *box = CGXGalleryFindView(card, NSClassFromString(@"CGXVChartBox")); UIView *sv = box.superview; while (sv && ![sv isKindOfClass:[UIScrollView class]]) sv = sv.superview;
+        if (box && sv) [(UIScrollView *)sv scrollRectToVisible:CGRectInset([box convertRect:box.bounds toView:sv], 0, -20) animated:NO];
+        return; }
     if ([n intValue] != 3 && [n intValue] != 4) return;
     UIView *box = CGXGalleryFindView(self.view, NSClassFromString(@"CGXVChartBox"));
     CGXButton *b = (CGXButton *)CGXGalleryFindView(box, [CGXButton class]);

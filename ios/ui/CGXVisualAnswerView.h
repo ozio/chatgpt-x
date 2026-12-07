@@ -64,6 +64,10 @@ typedef void (^CGXVisualImageLoader)(NSURL *url, CGFloat maxPixels, CGXVisualIma
 // invocationId → client-defined widget data ({widget_type, content}), e.g. a chart.
 @property (nonatomic, copy) NSDictionary *widgets;
 @property (nonatomic, readonly) BOOL rendered;
+// A provisional tree: the answer is still streaming. Local controls (checkboxes,
+// switches, fields) work and keep their values into the final answer; what leaves the
+// answer for a page of its own ("Show larger") waits, dimmed, until this is NO.
+@property (nonatomic, assign) BOOL provisional;
 @property (nonatomic, assign) id<CGXVisualAnswerViewDelegate> delegate;
 - (CGFloat)heightForWidth:(CGFloat)width;
 - (NSString *)readableText; // the visible text in reading order (VoiceOver, tests)

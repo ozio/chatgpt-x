@@ -177,7 +177,7 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
 - (void)setState:(CGXAnswerState)s {
     if (s == _state) return;
     BOOL finished = _state == CGXAnswerStreaming && (s == CGXAnswerDone || s == CGXAnswerCut);
-    _state = s; [self refresh];
+    _state = s; _visualView.provisional = _state == CGXAnswerStreaming; [self refresh];
     if (finished && self.window && [self showsBar]) [_bar reveal];
 }
 - (void)setShowsReasoning:(BOOL)v { if (v == _showsReasoning) return; _showsReasoning = v; [self refresh]; }
@@ -234,13 +234,16 @@ static CGXDILScript *CGXAnswerScript(NSDictionary *visual) {
         v.genui = [appData isKindOfClass:[NSDictionary class]] && [appData[@"opGenui"] isKindOfClass:[NSDictionary class]] ? appData[@"opGenui"] : nil;
         v.widgets = [_visual[@"widgets"] isKindOfClass:[NSDictionary class]] ? _visual[@"widgets"] : nil;
         v.delegate = self; // before the first render: what the tree offers (a chart's "Show larger") asks it
+        v.provisional = _state == CGXAnswerStreaming; // a tree that arrives mid-stream shows at once; its page waits
         v.script = script;
         if (v.rendered) { _visualView = v; v.hidden = YES; [self addSubview:v]; }
         else { v.delegate = nil; [v release]; }
     }
     [self refresh];
 }
-- (BOOL)showsVisual { return _visualView != nil && [self usesMarkdown] && (_state == CGXAnswerDone || _state == CGXAnswerCut); }
+// A visual answer shows as soon as its script renders, while it streams too (a provisional tree);
+// the shared script keeps what the person set into the final answer.
+- (BOOL)showsVisual { return _visualView != nil && [self usesMarkdown] && (_state == CGXAnswerStreaming || _state == CGXAnswerDone || _state == CGXAnswerCut); }
 - (void)visualAnswerView:(CGXVisualAnswerView *)view didExpandChart:(NSDictionary *)chart title:(NSString *)title {
     if ([_delegate respondsToSelector:@selector(answerCard:didExpandChart:title:)]) [_delegate answerCard:self didExpandChart:chart title:title];
 }
