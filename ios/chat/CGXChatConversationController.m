@@ -134,6 +134,9 @@ static NSString*CGXChatRecapTitle(id recap){
  if(worked)return min?[NSString stringWithFormat:CGXL(@"Worked for %ld min %ld s"),(long)min,(long)sec]:[NSString stringWithFormat:CGXL(@"Worked for %ld s"),(long)sec];
  return min?[NSString stringWithFormat:CGXL(@"Thought for %ld min %ld s"),(long)min,(long)sec]:[NSString stringWithFormat:CGXL(@"Thought for %ld s"),(long)sec];
 }
+// What a code run's card shows changes with its status, code and output: a run seen live
+// redraws as it moves on.
+static NSUInteger CGXChatRunsSignature(NSArray *runs){NSUInteger h=runs.count;for(NSDictionary*r in runs)if([r isKindOfClass:NSDictionary.class])h=h*31+[r[@"status"]hash]*7+[r[@"code"]length]*3+[r[@"output"]count]+[[r[@"output"]lastObject][@"text"]length]*13+[r[@"images"]count]*17;return h;}
 @implementation CGXChatConversationController
 @synthesize host=_host;
 
@@ -299,6 +302,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
   }else{
    CGXAnswerState s=CGXAnswerDone;NSString*note=nil;
    if(last&&(_state.sending||[m[@"pending"]boolValue]))s=[m[@"text"]length]?CGXAnswerStreaming:CGXAnswerThinking;
+   [r removeObjectForKey:@"liveRuns"];if(last&&s!=CGXAnswerDone&&![m[@"runs"]count]&&[m[@"liveRuns"]count]){r[@"runs"]=m[@"liveRuns"];r[@"runsLive"]=@YES;} // code runs as they happen, until the read-back brings them
    [r removeObjectForKey:@"makingImage"];if(last&&s==CGXAnswerThinking&&[m[@"makingImage"]boolValue])r[@"makingImage"]=@YES; // a tool turn making an image: it develops in the answer
    else if(last&&_state.uncertain){s=CGXAnswerCut;NSString*g=_state.generationPhase;note=[g isEqual:@"failed"]?CGXL(@"The service could not finish the answer"):[g isEqual:@"interrupted"]?CGXL(@"The service interrupted the answer"):CGXL(@"The answer was not received completely");
     // The problem belongs to this answer: its note says what happened and offers Check, instead of a banner over the chat.
@@ -341,7 +345,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  // The placeholders and file cards built here are kept per message while their inputs stay the same: a
  // cell scrolling back in, a stream tick or a download step no longer rebuilds them (the height card
  // always gets its own, as it must not take views off a card on screen).
- BOOL download=[self downloadAvailable]&&![r[@"id"]hasPrefix:@"local-"];NSString*partsKey=[NSString stringWithFormat:@"%@|%lu|%@|%@|%d|%@|%lu",r[@"unsupported"],(unsigned long)[r[@"images"]count],r[@"files"],r[@"downloads"],download,r[@"detached"],(unsigned long)[r[@"runs"]hash]];
+ BOOL download=[self downloadAvailable]&&![r[@"id"]hasPrefix:@"local-"];NSString*partsKey=[NSString stringWithFormat:@"%@|%lu|%@|%@|%d|%@|%lu",r[@"unsupported"],(unsigned long)[r[@"images"]count],r[@"files"],r[@"downloads"],download,r[@"detached"],(unsigned long)CGXChatRunsSignature(r[@"runs"])];
  NSArray*cachedParts=nil;if(c!=_measureCard&&r[@"id"]){NSArray*hit=_partCache[r[@"id"]];if([hit[0]isEqual:partsKey])cachedParts=hit[1];}
  NSMutableArray*parts=cachedParts?[NSMutableArray arrayWithArray:cachedParts]:[NSMutableArray array];
  if(!cachedParts){
@@ -365,7 +369,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  // An image being made: an instant photo that develops while the service works. It gives no
  // percentage, so the print follows an estimate (most images take under a minute) and the bar
  // is a barber pole. One view for the chat, so the develop runs on across renders.
- c.partsWhileRunning=[r[@"makingImage"]boolValue];
+ c.partsWhileRunning=[r[@"makingImage"]boolValue]||[r[@"runsLive"]boolValue];
  if(c.partsWhileRunning){CGXImagePartView*v=nil;
   if(c==_measureCard)v=[[[CGXImagePartView alloc]initWithFrame:CGRectMake(0,0,280,280)]autorelease];
   else{if(!_imageMaking){_imageMaking=[[CGXImagePartView alloc]initWithFrame:CGRectMake(0,0,280,280)];_imageMakingSince=CFAbsoluteTimeGetCurrent();_imageMaking.accessibilityIdentifier=@"chat.image.making";}v=_imageMaking;}
@@ -423,7 +427,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  if(draft.length>16000){[CGXHUD showText:CGXL(@"The message is too long to add this suggestion.")kind:CGXHUDTextOnly inView:self.view.window seconds:1.6];return;}
  [self interactionSetDraftText:draft];UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification,CGXL(@"Added to the message"));}
 - (void)answerCard:(CGXAnswerCardView*)c didSelectFollowUpAtIndex:(NSUInteger)index{NSDictionary*r=[self rowForView:c];NSArray*listed=r?[self listedFollowUpsForRow:r resolved:[self resolvedAnswerForRow:r]]:nil;if(index<listed.count)[self useFollowUp:listed[index]row:r];}
-- (NSString*)heightKey:(NSDictionary*)r{NSString*t=[r[@"kind"]isEqual:@"answer"]?[self resolvedAnswerForRow:r][@"text"]:r[@"text"]?:@"";return[NSString stringWithFormat:@"%@|%@|%lu|%lu|%@|%@|%@|%lu|%lu|%@|%lu|%lu|%lu|%@|%@",r[@"kind"],r[@"id"],(unsigned long)t.length,(unsigned long)t.hash,r[@"state"]?:@"",r[@"delivery"]?:@"",r[@"meta"]?:@"",(unsigned long)[r[@"unsupported"]count],(unsigned long)[r[@"sources"]count],[NSString stringWithFormat:@"%@%@%@",r[@"reasoning"]?:@"",r[@"reasoningExpanded"]?:@NO,r[@"reasoningSteps"]?:@[]],(unsigned long)[r[@"downloads"]description].hash,(unsigned long)([r[@"images"]count]+[r[@"files"]count]+([r[@"makingImage"]boolValue]?1000:0)),(unsigned long)[r[@"attachments"]count],r[@"note"]?:@"",[NSString stringWithFormat:@"%@%@%@",r[@"detached"]?:@"",r[@"toolOperation"]?:@"",[NSString stringWithFormat:@"%@%@%@",[NSString stringWithFormat:@"%@/%lu",r[@"handoffRevision"]?:@"",(unsigned long)[_conversationInteractions pendingRevisionForMessageId:r[@"id"]]],r[@"readAloudRevision"]?:@"",[NSString stringWithFormat:@"v%@f%lu%d",_visualRevisions[r[@"id"]]?:@0,(unsigned long)[r[@"followups"]count],[self followUpsActiveForRow:r]]]]];}
+- (NSString*)heightKey:(NSDictionary*)r{NSString*t=[r[@"kind"]isEqual:@"answer"]?[self resolvedAnswerForRow:r][@"text"]:r[@"text"]?:@"";return[NSString stringWithFormat:@"%@|%@|%lu|%lu|%@|%@|%@|%lu|%lu|%@|%lu|%lu|%lu|%@|%@",r[@"kind"],r[@"id"],(unsigned long)t.length,(unsigned long)t.hash,r[@"state"]?:@"",r[@"delivery"]?:@"",r[@"meta"]?:@"",(unsigned long)[r[@"unsupported"]count],(unsigned long)[r[@"sources"]count],[NSString stringWithFormat:@"%@%@%@",r[@"reasoning"]?:@"",r[@"reasoningExpanded"]?:@NO,r[@"reasoningSteps"]?:@[]],(unsigned long)[r[@"downloads"]description].hash,(unsigned long)([r[@"images"]count]+[r[@"files"]count]+([r[@"makingImage"]boolValue]?1000:0)),(unsigned long)[r[@"attachments"]count],r[@"note"]?:@"",[NSString stringWithFormat:@"%@%@%@",r[@"detached"]?:@"",r[@"toolOperation"]?:@"",[NSString stringWithFormat:@"%@%@%@",[NSString stringWithFormat:@"%@/%lu",r[@"handoffRevision"]?:@"",(unsigned long)[_conversationInteractions pendingRevisionForMessageId:r[@"id"]]],r[@"readAloudRevision"]?:@"",[NSString stringWithFormat:@"v%@f%lu%d r%lu%@",_visualRevisions[r[@"id"]]?:@0,(unsigned long)[r[@"followups"]count],[self followUpsActiveForRow:r],(unsigned long)CGXChatRunsSignature(r[@"runs"]),r[@"runsLive"]?:@""]]]];}
 - (CGFloat)heightForRow:(NSDictionary*)r index:(NSUInteger)i{
  if([r[@"kind"]isEqual:@"earlier"])return 52;
  // A streaming row's height is never cached (its text changes every tick): skip the key, which resolves

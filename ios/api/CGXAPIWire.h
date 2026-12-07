@@ -25,7 +25,7 @@ NSDictionary *CGXAPIWireSearch(NSData *data, NSString *previousCursor, NSError *
     BOOL _encodingSeen,_done,_complete,_failed,_visibleMessage;
     NSUInteger _bytes,_events;
     NSUInteger _deltaFrames,_analysisFrames,_hiddenAssistantFrames,_visibleAssistantFrames;
-    NSUInteger _toolFrames;NSDictionary *_toolShape,*_callShape;NSString *_imageToolMessage;
+    NSUInteger _toolFrames;NSDictionary *_toolShape,*_callShape;NSString *_imageToolMessage;NSMutableArray *_runs;NSMutableDictionary *_openRun;NSString *_runsSignature;
     NSUInteger _blocks;
     NSMutableDictionary *_frameInfo;
     NSDictionary *_failureInfo;

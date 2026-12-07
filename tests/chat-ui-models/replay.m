@@ -1145,6 +1145,34 @@ static void InterleavedDeltaContexts(void) {
     e = nil; events = DeltaEvents(@[frames[0], frames[1], @{@"p": @"/message/content/parts/0", @"o": @"append", @"v": @"x", @"c": @3}], &e);
     UCheck(!events && e);
 }
+// A visible Python run streams before the answer: a status carries it when it starts and when
+// its output arrives (not on each character of its code); a private run stays out. The UI state
+// keeps the runs on the pending answer while its text streams.
+static void LiveRuns(void) {
+    NSString *call = @"88888888-8888-4888-8888-888888888888", *out = @"99999999-9999-4999-8999-999999999999", *hidden = @"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    NSDictionary *code = @{@"id": call, @"author": @{@"role": @"assistant"}, @"recipient": @"python", @"content": @{@"content_type": @"code", @"text": @"print(sum("}, @"status": @"in_progress"};
+    NSDictionary *secret = @{@"id": hidden, @"author": @{@"role": @"assistant"}, @"recipient": @"python", @"content": @{@"content_type": @"code", @"text": @"print('private run')"}, @"status": @"finished_successfully", @"metadata": @{@"is_visually_hidden_from_conversation": @YES}};
+    NSDictionary *result = @{@"id": out, @"author": @{@"role": @"tool", @"name": @"python"}, @"content": @{@"content_type": @"execution_output", @"text": @"55"}, @"status": @"finished_successfully"};
+    NSDictionary *answer = @{@"id": AID, @"author": @{@"role": @"assistant"}, @"content": @{@"content_type": @"text", @"parts": @[@"The sum is 55."]}, @"status": @"in_progress"};
+    NSArray *frames = @[
+        @{@"p": @"", @"o": @"add", @"v": @{@"message": secret, @"conversation_id": CID}, @"c": @0},
+        @{@"p": @"", @"o": @"add", @"v": @{@"message": code, @"conversation_id": CID}, @"c": @1},
+        @{@"p": @"/message/content/text", @"o": @"append", @"v": @"range(11)))", @"c": @1},
+        @{@"v": @"\n"},
+        @{@"p": @"/message/status", @"o": @"replace", @"v": @"finished_successfully", @"c": @1},
+        @{@"p": @"", @"o": @"add", @"v": @{@"message": result, @"conversation_id": CID}, @"c": @2},
+        @{@"p": @"", @"o": @"add", @"v": @{@"message": answer, @"conversation_id": CID}, @"c": @3}];
+    NSError *e = nil; NSArray *events = DeltaEvents(frames, &e);
+    NSMutableArray *statuses = [NSMutableArray array];
+    for (NSDictionary *x in events) if (x[@"runs"]) [statuses addObject:x[@"runs"]];
+    UCheck(events && !e && statuses.count == 2);
+    NSDictionary *first = [statuses.firstObject firstObject], *done = [statuses.lastObject firstObject];
+    UCheck([statuses.firstObject count] == 1 && [first[@"status"] isEqual:@"running"] && [first[@"id"] isEqual:call]);
+    UCheck([statuses.lastObject count] == 1 && [done[@"status"] isEqual:@"completed"] && [done[@"code"] isEqual:@"print(sum(range(11)))\n"] && [[done[@"output"] firstObject][@"text"] isEqual:@"55"]);
+    CGXChatConversationState *st = [[[CGXChatConversationState alloc] initWithConversationId:nil] autorelease]; st.text = @"q"; NSDictionary *p = [st beginSend]; NSString *op = p[@"operationId"];
+    UCheck([st receiveEvent:@{@"name": @"status", @"payload": @{@"operationId": op, @"phase": @"thinking", @"label": @"", @"sequence": @1, @"runs": statuses.lastObject}}] && [st.messages.lastObject[@"liveRuns"] count] == 1);
+    UCheck([st receiveEvent:@{@"name": @"message", @"payload": @{@"operationId": op, @"sequence": @2, @"text": @"The sum", @"parts": @[]}}] && [st.messages.lastObject[@"liveRuns"] count] == 1);
+}
 // A visual answer streams its script as message metadata. A patch there that the
 // decoder cannot apply (here a replace inside an empty list) leaves that member
 // null and the text keeps streaming; a failed patch on the text itself stays fatal.
@@ -1228,6 +1256,7 @@ int main(int argc, char **argv) {
         ReasoningRecap();
         SuggestedFollowUps();
         MetadataPatchAbsorbed();
+    LiveRuns();
         InterleavedDeltaContexts();
         LargeVisualAnswer(registry);
         LongVisualConversation(registry);

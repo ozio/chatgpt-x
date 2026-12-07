@@ -293,6 +293,8 @@ static NSArray*CGXChatSourceRows(id dtos){NSMutableArray*out=[NSMutableArray arr
   NSString*phase=[p[@"phase"]isKindOfClass:NSString.class]?p[@"phase"]:nil;if(phase.length&&phase.length<=32)[self setGeneration:phase];
   NSString*label=p[@"label"];if([label isKindOfClass:NSString.class]&&label.length&&label.length<=240&&[phase isEqual:@"thinking"]){NSMutableDictionary*m=[[_messages.lastObject mutableCopy]autorelease];NSMutableArray*steps=[NSMutableArray arrayWithArray:m[@"reasoningSteps"]?:@[]];if(![steps.lastObject isEqual:label]){if(steps.count>=32)[steps removeObjectAtIndex:0];[steps addObject:label];}m[@"reasoningSteps"]=steps;_messages[_messages.count-1]=m;}
 
+  // The turn's code runs as they happen: cards on the pending answer until the read-back brings its own.
+  if([p[@"runs"]isKindOfClass:NSArray.class]&&[p[@"runs"]count]<=16&&[_messages.lastObject[@"role"]isEqual:@"assistant"]){NSMutableArray*runs=[NSMutableArray array];for(id r in p[@"runs"])if([r isKindOfClass:NSDictionary.class]&&[r[@"code"]isKindOfClass:NSString.class])[runs addObject:r];NSMutableDictionary*m=[[_messages.lastObject mutableCopy]autorelease];m[@"liveRuns"]=runs;_messages[_messages.count-1]=m;}
   // A tool turn is making an image: the pending answer shows it developing until history has it.
   if([phase isEqual:@"making_image"]&&[_messages.lastObject[@"role"]isEqual:@"assistant"]&&![_messages.lastObject[@"text"]length]){NSMutableDictionary*m=[[_messages.lastObject mutableCopy]autorelease];m[@"makingImage"]=@YES;_messages[_messages.count-1]=m;}
   if(![@[@"queued",@"preparing",@"complete",@"failed",@"interrupted",@"unknown"]containsObject:phase?:@""]&&!([phase isEqual:@"making_image"]&&[_phase isEqual:@"reconciling"]))[self setPhase:@"streaming"];return YES;}

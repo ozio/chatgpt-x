@@ -935,7 +935,22 @@ static NSDictionary *WDeltaShape(NSDictionary *payload){
         if([message[@"author"][@"role"]isEqual:@"tool"]||image){_toolFrames++;if(!_toolShape||image){[_toolShape release];_toolShape=[WToolShape(message)copy];}}
         /* Once per message: the answer shows an image being made while the tool works. */
         if(image&&WString(message[@"id"],128)&&![message[@"id"]isEqual:_imageToolMessage]){[_imageToolMessage release];_imageToolMessage=[message[@"id"]copy];
-            [events addObject:@{@"type":@"status",@"status":@"in_progress",@"phase":@"making_image",@"label":@""}];}}
+            [events addObject:@{@"type":@"status",@"status":@"in_progress",@"phase":@"making_image",@"label":@""}];}
+        /* A visible Python run of this turn: its card shows while it runs and the answer
+         * streams (the read-back after the answer replaces it). A status carries every run
+         * when one starts, ends or prints, not on each character of its code. */
+        NSMutableDictionary *call=WRunCall(message);BOOL tool=[message[@"author"][@"role"]isEqual:@"tool"]&&WPythonName(message[@"author"][@"name"]);
+        if(call||tool){
+            if(!_runs)_runs=[[NSMutableArray alloc]init];
+            if(call){NSMutableDictionary *run=nil;for(NSMutableDictionary *r in _runs)if([r[@"id"]length]&&[r[@"id"]isEqual:call[@"id"]])run=r;
+                if(run)run[@"code"]=call[@"code"];else if(_runs.count<16){[_runs addObject:call];run=call;}
+                _openRun=run;}
+            else if(_openRun&&!WHiddenRun(message))WRunResult(_openRun,message);
+            NSMutableString *sig=[NSMutableString string];for(NSDictionary *r in _runs){NSString *first=[[r[@"code"]componentsSeparatedByString:@"\n"]objectAtIndex:0];[sig appendFormat:@"%@|%@|%lu|%lu|%@;",r[@"id"],r[@"status"],(unsigned long)[r[@"output"]count],(unsigned long)[[r[@"output"]lastObject][@"text"]length],first.length>8?@"code":@""];}
+            if(![sig isEqual:_runsSignature]){[_runsSignature release];_runsSignature=[sig copy];
+                NSMutableArray *copies=[NSMutableArray array];for(NSDictionary *r in _runs)[copies addObject:[[r copy]autorelease]];
+                [events addObject:@{@"type":@"status",@"status":@"in_progress",@"runs":copies}];}
+        }}
     _deltaFrames++;
     if(WDict(message)&&[message[@"author"][@"role"]isEqual:@"assistant"]){
         if([message[@"channel"]isEqual:@"analysis"])_analysisFrames++;
@@ -977,5 +992,5 @@ static NSDictionary *WDeltaShape(NSDictionary *payload){
     if(final&&!_done){[_frameInfo release];_frameInfo=[@{@"event":@"eof",@"pendingBytes":@0}mutableCopy];[_failureEvents release];_failureEvents=[events copy];return [self fail:error code:7];}
     return events;
 }
-- (void)dealloc {[_toolShape release];[_callShape release];[_imageToolMessage release];[_firstDrop release];[_contexts release];[_deltaPayload release];[_frameInfo release];[_failureInfo release];[_failureEvents release];[_failureIssue release];[_pending release];[_state release];[_path release];[_operation release];[_context release];[super dealloc];}
+- (void)dealloc {[_runs release];[_runsSignature release];[_toolShape release];[_callShape release];[_imageToolMessage release];[_firstDrop release];[_contexts release];[_deltaPayload release];[_frameInfo release];[_failureInfo release];[_failureEvents release];[_failureIssue release];[_pending release];[_state release];[_path release];[_operation release];[_context release];[super dealloc];}
 @end
