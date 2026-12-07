@@ -89,7 +89,8 @@ P1 work done so far, each committed with offline checks:
 | Input controls: switch, select, slider and text field in visual answers | `6796a29` |
 | Surface-specific layout: the shared view resolves pictures and link lists and lists its sources | `1aac0a8` |
 | Forms and clarifications: a button under the last answer that waits for questions or an action | `657fe3c` |
-| Code execution results: a card per visible Python run under its answer, opening its code and output | (this change) |
+| Code execution results: a card per visible Python run under its answer, opening its code and output | `4dd5389` |
+| Widget state across streaming (part): a visual answer keeps its state when its card is reused or remeasured | (this change) |
 
 | P0 feature | Built in |
 |---|---|
@@ -128,7 +129,7 @@ P1 work done so far, each committed with offline checks:
 | Feature | | Gap today | Size |
 |---|:---:|---|:---:|
 | Structural message parts | ⬜ | No slot before the body, no insertion points, parts hidden while streaming | L |
-| Widget state across streaming | ⬜ | Widgets appear only after the answer ends; state lost on cache eviction | M |
+| Widget state across streaming | ⬜ | Done: what the person set in a visual answer (checkboxes, switches, fields) survives scrolling away and back and remeasuring: the last 24 answers' scripts are kept by their code and shared by the cards that show or measure them. Left, the larger half: widgets still appear only after the answer ends (no provisional tree while streaming, no deferred actions) | M |
 | Stable identity during updates | ⬜ | No part or reference identity; expansion keyed by message | M |
 | Reference placement | ⬜ | No compact and expanded modes per reference | M |
 | Image viewer | ✅ | Paging through a group, attribution, loading and failed states | M |

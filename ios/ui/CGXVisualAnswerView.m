@@ -937,9 +937,7 @@ static const CGFloat CGXVPillIconSide = 12, CGXVPillIconInset = 3;
     if (script == _script) return;
     _script.copyHandler = nil;
     [_script release]; _script = [script retain];
-    __block CGXVisualAnswerView *me = self; // the view owns the script; the handler never outlives it
-    _script.copyHandler = ^(NSString *text) { [me copyText:text]; };
-    [self run];
+    [self run]; // the copy handler is set only while this view runs a handler: a script may be shared
 }
 - (void)setNodes:(NSArray *)nodes {
     if (nodes == _nodes || [nodes isEqual:_nodes]) return;
@@ -1811,7 +1809,11 @@ static NSArray *CGXVGalleryFrames(UIView *box) {
 - (void)invoke:(id)handler arguments:(NSArray *)args {
     if (!handler || !_script) return;
     CGFloat before = _measuredHeight, width = _measuredWidth;
-    if ([_script invoke:handler arguments:args]) {
+    __block CGXVisualAnswerView *me = self; // set for this call only: the script may serve other views too
+    _script.copyHandler = ^(NSString *text) { [me copyText:text]; };
+    BOOL changed = [_script invoke:handler arguments:args];
+    _script.copyHandler = nil;
+    if (changed) {
         [self run];
         if (width > 0 && [self heightForWidth:width] != before && [_delegate respondsToSelector:@selector(visualAnswerViewDidChangeHeight:)]) [_delegate visualAnswerViewDidChangeHeight:self];
         [self setNeedsLayout];

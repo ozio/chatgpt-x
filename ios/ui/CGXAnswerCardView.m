@@ -194,12 +194,27 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
 - (void)setCopyCodeEnabled:(BOOL)v { if (v == _copyCodeEnabled) return; _copyCodeEnabled = v; _md.copyCodeEnabled = v; }
 - (void)setCodeDelegate:(id<CGXCodeBlockViewDelegate>)d { _codeDelegate = d; _md.codeDelegate = d; }
 - (NSDictionary *)visual { return _visual; }
+// A visual answer's script holds its state (checkboxes, switches, fields). Scripts are kept by
+// their code, the last 24, so an answer scrolled away and back, or measured by another card,
+// keeps what the person set instead of starting over.
+static CGXDILScript *CGXAnswerScript(NSDictionary *visual) {
+    static NSMutableDictionary *scripts; static NSMutableArray *order;
+    if (!scripts) { scripts = [NSMutableDictionary new]; order = [NSMutableArray new]; }
+    NSString *code = [visual[@"code"] isKindOfClass:[NSString class]] ? visual[@"code"] : nil;
+    if (!code.length) return nil;
+    CGXDILScript *script = scripts[code];
+    if (script) { [order removeObject:code]; [order addObject:code]; return script; }
+    script = [[[CGXDILScript alloc] initWithCode:code constants:visual[@"constants"] appData:visual[@"appData"]] autorelease];
+    if (!script) return nil;
+    scripts[code] = script; [order addObject:code];
+    while (order.count > 24) { [scripts removeObjectForKey:order[0]]; [order removeObjectAtIndex:0]; }
+    return script;
+}
 - (void)setVisual:(NSDictionary *)visual {
     if (visual == _visual || [visual isEqual:_visual]) return;
     [_visual release]; _visual = [visual copy];
     _visualView.delegate = nil; [_visualView removeFromSuperview]; [_visualView release]; _visualView = nil;
-    NSString *code = [_visual[@"code"] isKindOfClass:[NSString class]] ? _visual[@"code"] : nil;
-    CGXDILScript *script = code.length ? [[[CGXDILScript alloc] initWithCode:code constants:_visual[@"constants"] appData:_visual[@"appData"]] autorelease] : nil;
+    CGXDILScript *script = CGXAnswerScript(_visual);
     if (script) {
         CGXVisualAnswerView *v = [[CGXVisualAnswerView alloc] initWithFrame:CGRectZero];
         id appData = _visual[@"appData"];
