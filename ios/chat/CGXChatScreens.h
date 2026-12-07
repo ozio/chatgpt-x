@@ -9,6 +9,9 @@ extern "C" {
 #endif
 // ☰: open or close the reveal drawer that contains `controller`.
 void CGXChatToggleDrawer(UIViewController *controller);
+@class CGXSourceItem;
+// A message's source row (title, host, url, site, snippet, published) as a kit item.
+CGXSourceItem *CGXChatSourceItem(NSDictionary *row);
 // "Select Text": readable text with native selection; Copy goes through content.copy/content.select.
 UIViewController *CGXChatCreateSelectController(CGXAPICore *core, NSDictionary *message, NSString *readableText);
 // Saved look (text size, appearance): applied at launch, stored on change.

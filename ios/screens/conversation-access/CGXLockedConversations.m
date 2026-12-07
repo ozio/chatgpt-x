@@ -15,6 +15,7 @@
 #import "CGXPINViewController.h"
 #import "CGXReportViewController.h"
 #import "CGXSourcesSheet.h"
+#import "../../chat/CGXChatScreens.h"
 #import "CGXGlyph.h"
 #import "CGXHUD.h"
 
@@ -71,7 +72,7 @@ static NSString *ResetText(NSString *reset) {
     else { _report.reportTitle = CGXText(c[@"title"], _chatTitle); _report.markdown = md; }
     _report.savePDFAvailable = NO; _report.shareAvailable = NO; // protected content is never exported or shared from here
     NSMutableArray *sources = [NSMutableArray array];
-    for (NSDictionary *s in t[@"sources"]) { NSURL *u = [NSURL URLWithString:s[@"url"]]; if (u) [sources addObject:[CGXSourceItem sourceWithTitle:s[@"title"] host:s[@"host"] URL:u]]; }
+    for (NSDictionary *s in t[@"sources"]) { if ([NSURL URLWithString:s[@"url"]]) [sources addObject:CGXChatSourceItem(s)]; }
     _report.sources = sources;
     [self renderMeta:n];
     [self embed:_report];

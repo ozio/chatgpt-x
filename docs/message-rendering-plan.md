@@ -85,7 +85,8 @@ P1 work done so far, each committed with offline checks:
 | Layout primitives: carousel and flow in visual answers | `579a9ca` |
 | Structured chart widgets and chart interactions: formats, bands, reference lines, legend toggles, sideways scrolling | `1ce58cb` |
 | Loading and error states: picture retry, readable fallback for undrawable or missing widgets | `ec7f4ad` |
-| Input controls: switch, select, slider and text field in visual answers | (this change) |
+| Input controls: switch, select, slider and text field in visual answers | `6796a29` |
+| Surface-specific layout: the shared view resolves pictures and link lists and lists its sources | (this change) |
 
 | P0 feature | Built in |
 |---|---|
@@ -136,7 +137,7 @@ P1 work done so far, each committed with offline checks:
 | Code versus visual preview | ✅ | A drawn SVG switches to its source with Copy | S |
 | Answer variants | ⬜ | Pager fixed at zero; sibling branches not decoded | L |
 | Notices under an answer | ⬜ | One-line cut note only | M |
-| Surface-specific layout | ⬜ | The shared view is a text report with no images or sources | M |
+| Surface-specific layout | 🟡 | Done: the shared view resolves an answer's references as the chat does (search pictures, link lists, fallbacks in place of their markers) and lists every source of the chat once, with its site, date and excerpt, opening in Safari; the locked view's sources gain the same detail. Built and checked offline; not opened on the phone (no shared link at hand, and making one publishes the chat). Left: the account's own pictures stay out of the shared view (a private fetch) | M |
 | Streaming image generation | 🟡 | The picture arrives in the answer without a reload, after the developing print; the service's partial previews (progressive frames) are not shown yet | L |
 | Generation progress card | ✅ | An instant photo develops in the answer from the tool call until the picture arrives (no percentage from the service: estimate and barber pole); one picture per turn, no per-item progress for several | M |
 | Files from tools and chats | 🟡 | Done: a downloaded answer file opens in Quick Look (its own Open in… and Print) from a private temporary copy, removed when it closes; built and checked offline, not yet opened on the phone (no answer with a file part that day). Left: Code Interpreter `sandbox:/mnt/data/…` links, which need the interpreter download request and its file host admitted | M |

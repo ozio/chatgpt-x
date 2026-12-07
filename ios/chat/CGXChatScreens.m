@@ -75,7 +75,7 @@ UIViewController *CGXChatCreateSelectController(CGXAPICore *core, NSDictionary *
 
 // "Sources": the kit's sources sheet; a row goes to `open` after the sheet closes.
 // A source row of the message (title, host, address, site, excerpt, publication date) as a kit item.
-static CGXSourceItem *CGXChatSourceItem(NSDictionary *d) {
+CGXSourceItem *CGXChatSourceItem(NSDictionary *d) {
     CGXSourceItem *s = [CGXSourceItem sourceWithTitle:d[@"title"] host:d[@"host"] URL:[NSURL URLWithString:d[@"url"]]];
     s.site = d[@"site"]; s.snippet = d[@"snippet"];
     if ([d[@"published"] isKindOfClass:NSNumber.class]) s.date = [NSDate dateWithTimeIntervalSince1970:[d[@"published"] doubleValue]];

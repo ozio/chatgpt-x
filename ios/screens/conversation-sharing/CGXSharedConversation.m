@@ -15,6 +15,7 @@
 #import "CGXGlyph.h"
 #import "../../localization/CGXLocalization.h"
 #import "../../chat/CGXChatUIState.h"
+#import "../../chat/CGXChatScreens.h"
 #import "../../core/CGXContent.h"
 #import "CGXFormViewController.h"
 #import "CGXGridViewController.h"
@@ -34,6 +35,12 @@ NSString *CGXShareIDFromURL(NSURL *u) {
 }
 @interface CGXSharedConversationController : CGXCollectionFormController { @public NSString *_shareId; }
 @end
+// Opens a source of the shared chat in Safari (the report keeps no strong delegate: one lives here).
+@interface CGXSharedSourceLinks : NSObject <CGXReportViewControllerDelegate>
+@end
+@implementation CGXSharedSourceLinks
+- (void)report:(CGXReportViewController *)r didSelectSource:(CGXSourceItem *)s { (void)r; NSString *sch = s.URL.scheme.lowercaseString; if ([sch isEqual:@"https"] || [sch isEqual:@"http"]) [UIApplication.sharedApplication openURL:s.URL]; }
+@end
 @implementation CGXSharedConversationController
 - (void)load { [_read perform:@"shares.get" parameters:@{@"shareId": _shareId}]; }
 - (void)render {
@@ -48,11 +55,13 @@ NSString *CGXShareIDFromURL(NSURL *u) {
         NSMutableString *md = [NSMutableString string]; NSUInteger n = 0;
         // Whole messages (one heading for an answer however long), their references
         // resolved as in the chat: source pills, pictures, nothing raw.
-        NSString *role = nil;
+        NSString *role = nil; NSMutableArray *sources = [NSMutableArray array]; NSMutableSet *seen = [NSMutableSet set];
         for (NSDictionary *m in c[@"messages"]) {
             if (![m isKindOfClass:NSDictionary.class] || ![@[@"user", @"assistant"] containsObject:m[@"role"] ?: @""] || ![m[@"text"] isKindOfClass:NSString.class]) continue;
             NSDictionary *extras = CGXChatMessageExtras(m[@"parts"]);
-            NSString *t = [m[@"role"] isEqual:@"assistant"] ? CGXContentResolveAnswer(m[@"text"], extras[@"sources"], nil)[@"text"] : m[@"text"];
+            // As in the chat: pictures, link lists and fallbacks in place of their markers.
+            NSString *t = [m[@"role"] isEqual:@"assistant"] ? CGXContentResolveAnswer(m[@"text"], extras[@"sources"], extras[@"markers"])[@"text"] : m[@"text"];
+            for (NSDictionary *s in extras[@"sources"]) if (sources.count < 100 && [s[@"url"] isKindOfClass:NSString.class] && ![seen containsObject:s[@"url"]]) { [seen addObject:s[@"url"]]; [sources addObject:CGXChatSourceItem(s)]; }
             if (![[t stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet] length]) continue;
             n++;
             if (![m[@"role"] isEqual:role]) [md appendFormat:@"### %@\n\n", [m[@"role"] isEqual:@"user"] ? CGXL(@"Question") : @"ChatGPT"];
@@ -60,6 +69,8 @@ NSString *CGXShareIDFromURL(NSURL *u) {
         }
         CGXReportViewController *report = [[[CGXReportViewController alloc] initWithTitle:([c[@"title"] length] ? c[@"title"] : CGXL(@"Shared chat")) markdown:md] autorelease];
         report.meta = [NSString stringWithFormat:CGXL(@"Shared link · read only · %lu messages"), (unsigned long)n]; report.title = CGXL(@"Shared chat");
+        static CGXSharedSourceLinks *links; if (!links) links = [[CGXSharedSourceLinks alloc] init];
+        report.sources = sources; report.delegate = links; // every source of the chat, once, with its site, date and excerpt
         NSMutableArray *vcs = [[self.navigationController.viewControllers mutableCopy] autorelease]; NSUInteger i = [vcs indexOfObject:self];
         if (i != NSNotFound) { [vcs replaceObjectAtIndex:i withObject:report]; [self.navigationController setViewControllers:vcs animated:NO]; return; }
     }
