@@ -47,6 +47,7 @@ static const NSInteger CGXChatRunCardTag=7410; // a code run's card: above the a
 #import "CGXTitleView.h"
 #import "CGXBannerView.h"
 #import "CGXUserMessageView.h"
+#import "CGXMarkdownView.h"
 #import "CGXAnswerCardView.h"
 #import "CGXComposerView.h"
 #import "CGXEmptyChatView.h"
@@ -103,7 +104,7 @@ enum { CGXSheetRetry = 1, CGXSheetCheck, CGXSheetLink, CGXSheetMore, CGXSheetSou
  CGFloat _keyboardHeight;CGRect _keyboardFrame;NSUInteger _editorEpoch;BOOL _busy,_draftPrepared,_sendRequested,_sessionReady,_disposed,_stickToBottom,_stopped,_dictationDone,_dictationInserted;
  NSUInteger _windowStart;BOOL _windowSet;NSMutableDictionary*_cards,*_visualRevisions,*_partCache;CGXImagePartView*_imageMaking;double _imageMakingSince;UIDocumentInteractionController*_fileOpen;NSString*_fileOpenFolder;BOOL _fileOpenSending;NSMutableArray*_cardOrder;NSMutableArray*_rowHeights; // per-row heights of _rows (NSNull: not measured yet)
  NSDictionary*_pendingRecovery;NSString*_recoveryOperation;BOOL _recoveryLatched,_hydrateLatched,_recoveryHydrate,_hydrating,_recoveryOff;
- NSString*_branchNode;NSTimer*_historyPoll;NSUInteger _historyPolls,_historyReads,_historyRefreshes,_historyReadSuccesses;NSTimer*_streamTimer,*_clock;UIActionSheet*_openSheet;NSDate*_sendStarted,*_dictationStarted;NSDictionary*_sheetRow;NSURL*_sheetURL;NSArray*_sheetSources;
+ NSString*_branchNode;UIView*_sourcesFocus;NSTimer*_historyPoll;NSUInteger _historyPolls,_historyReads,_historyRefreshes,_historyReadSuccesses;NSTimer*_streamTimer,*_clock;UIActionSheet*_openSheet;NSDate*_sendStarted,*_dictationStarted;NSDictionary*_sheetRow;NSURL*_sheetURL;NSArray*_sheetSources;
  // Draft files, downloads, shared model catalog, explicit web search mode, search status polling.
  UIActivityIndicatorView*_historySpinner;
  CGXDraftAttachments*_files;CGXAttachmentDownloads*_downloads;CGXModelCatalog*_catalog;NSTimer*_statusPoll;NSArray*_plusActions;NSString*_traySignature;
@@ -1030,7 +1031,7 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
   for(NSDictionary*k in r[@"sources"])if([k[@"url"]isEqual:url]){row=k;break;}
   if(!row){NSMutableDictionary*m=[NSMutableDictionary dictionaryWithDictionary:@{@"url":url,@"title":[s[@"title"]isKindOfClass:NSString.class]?s[@"title"]:url,@"host":[[NSURL URLWithString:url]host]?:@""}];for(NSString*k in @[@"site",@"snippet"])if([s[k]isKindOfClass:NSString.class])m[k]=s[k];row=m;}
   if(![rows containsObject:row])[rows addObject:row];}
- if(rows.count&&[self sourcesAvailable]&&r[@"id"])[self showSources:rows messageId:r[@"id"]];
+ if(rows.count&&[self sourcesAvailable]&&r[@"id"]){[_sourcesFocus release];_sourcesFocus=[c retain];[self showSources:rows messageId:r[@"id"]];} // VoiceOver comes back to this answer
  else if(sources.count)[self openLink:sources[0][@"url"]title:sources[0][@"title"]];
 }
 - (void)answerCard:(CGXAnswerCardView*)c didSelectLinkURL:(NSURL*)url title:(NSString*)title{
@@ -1047,7 +1048,7 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
   return;}
  if([[url.scheme lowercaseString]isEqual:@"cgxcite"]){ // a source pill: the sources it stands for
   NSDictionary*r=[self rowForView:c];NSArray*groups=r?[self resolvedAnswerForRow:r][@"citations"]:nil;NSInteger n=[url.resourceSpecifier integerValue];
-  if(n>=0&&(NSUInteger)n<groups.count&&[groups[n]count]&&[self sourcesAvailable])[self showSources:groups[n] messageId:r[@"id"]];
+  if(n>=0&&(NSUInteger)n<groups.count&&[groups[n]count]&&[self sourcesAvailable]){[_sourcesFocus release];_sourcesFocus=[([CGXMarkdownView viewShowingLink:url inView:c]?:c)retain];[self showSources:groups[n] messageId:r[@"id"]];}
   return;}
  [self openLink:url title:title];}
 // Pictures of an answer (CGXChatPictureActions): the viewer shows what the frame shows at
@@ -1074,7 +1075,7 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
    else CGXShowActionSheet(self.view.window?:self.view,CGXL(@"Share"),@[CGXL(@"Share image"),CGXL(@"Share text")],nil,^(NSInteger index,NSString*title){(void)title;if(_disposed||epoch!=_epoch)return;if(index==0)[_conversationInteractions exportImagesForRow:row destination:@"share"];else if(index==1)[self shareText:text];});[text release];}
  }
  else if(action==CGXAnswerActionPager)[self showVariantOfRow:r];
- else if(action==CGXAnswerActionSources){NSArray*sources=r[@"sources"];if(sources.count)[self showSources:sources messageId:r[@"id"]];}
+ else if(action==CGXAnswerActionSources){NSArray*sources=r[@"sources"];if(sources.count){[_sourcesFocus release];_sourcesFocus=[c.actionBar retain];[self showSources:sources messageId:r[@"id"]];}}
  else if(action==CGXAnswerActionMore){[_sheetRow release];_sheetRow=[r retain];UIActionSheet*s=[[[UIActionSheet alloc]initWithTitle:nil delegate:self cancelButtonTitle:nil destructiveButtonTitle:nil otherButtonTitles:nil]autorelease];if([[r[@"text"]stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]length]&&[self translateAvailable])[s addButtonWithTitle:CGXL(@"Translate")];if([self shareAvailable]&&!(c.actionBar.actions&CGXAnswerActionShare))[s addButtonWithTitle:CGXL(@"Share")];BOOL last=[r[@"index"]isKindOfClass:NSNumber.class]&&[r[@"index"]unsignedIntegerValue]+1==_state.messages.count;for(NSString*t in [_conversationInteractions moreTitlesForRow:r isLast:last])[s addButtonWithTitle:t];for(NSString*t in [_accountFeatureActions moreTitlesForRow:r isLast:last]){NSInteger button=[s addButtonWithTitle:t];if([t isEqual:CGXL(@"Report…")])s.destructiveButtonIndex=button;}if(!CGXIsPad())s.cancelButtonIndex=[s addButtonWithTitle:CGXL(@"Cancel")];s.tag=CGXSheetMore;[self trackSheet:s];if(CGXIsPad()&&c.actionBar.window)[s showFromRect:c.actionBar.bounds inView:c.actionBar animated:YES];else[s showInView:self.view.window?:self.view];}
 }
 - (NSString*)readableTextForRow:(NSDictionary*)r{return[CGXMarkdownView readableTextFromMarkdown:[self resolvedAnswerForRow:r][@"text"]];}
@@ -1111,7 +1112,8 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
 }
 - (void)showSources:(NSArray*)sources{
  [_sheetSources release];_sheetSources=[sources copy];
- CGXChatPresentSources(self,sources,^(NSDictionary*source){[self openLink:[NSURL URLWithString:source[@"url"]]title:source[@"title"]];});
+ UIView*focus=[[_sourcesFocus retain]autorelease];[_sourcesFocus release];_sourcesFocus=nil;
+ CGXChatPresentSourcesReturning(self,sources,focus,^(NSDictionary*source){[self openLink:[NSURL URLWithString:source[@"url"]]title:source[@"title"]];});
 }
 // content.sources validates the Source DTOs (safe URLs) before the sheet shows them.
 - (void)showSources:(NSArray*)sources messageId:(NSString*)identifier{
@@ -1305,6 +1307,6 @@ static NSUInteger CGXResident(void){struct task_basic_info info;mach_msg_type_nu
  [NSNotificationCenter.defaultCenter removeObserver:self];[self prepareForBackground];_voiceConversation.host=nil;[_voiceConversation invalidate];[_voiceConversation release];_voiceConversation=nil;_disposed=YES;[_extensionActions detach];[_extensionActions release];_extensionActions=nil;[_accountFeatureActions detach];[_accountFeatureActions release];_accountFeatureActions=nil;[_conversationInteractions detach];[_conversationInteractions release];_conversationInteractions=nil;[_pictureActions detach];[_pictureActions release];_pictureActions=nil; // detached first: its pending blocks never reach this controller
 [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(closeFileOpenUnlessSending)object:nil];[self closeFileOpen];_openSheet.delegate=nil;[_openSheet dismissWithClickedButtonIndex:_openSheet.cancelButtonIndex animated:NO];[_openSheet release];_openSheet=nil;_dictation.delegate=nil;[_historyPoll invalidate];[_clock invalidate];[_streamTimer invalidate];_files.delegate=nil;_downloads.delegate=nil;if(_catalog.delegate==(id)self)_catalog.delegate=nil;
  _table.delegate=nil;_table.dataSource=nil;_composer.delegate=nil;_measureCard.delegate=nil;_measureUser.delegate=nil; [_actions release];[_dictation release];[_core release];[_state release];[_rows release];[_table release];[_bottomRefresh release];[_toBottom release];[_lastRowSignature release];[_composer release];[_titleView release];[_banner release];[_empty release];[_historySpinner release];[_measureCard release];[_measureUser release];for(CGXAnswerCardView*c in _cards.allValues){c.delegate=nil;c.codeDelegate=nil;}[_heights release];[_reasoningOpen release];[_cards release];[_partCache release];[_imageMaking release];[_visualRevisions release];[_cardOrder release];[_rowHeights release];
- [self dismissActivePopover];[_modelBarItem release];[_actionsBarItem release];[_padModelTitle release];[_notice release];[_branchNode release];[_stopIssue release];[_sendStarted release];[_dictationStarted release];[_sheetRow release];[_sheetURL release];[_sheetSources release];[_conversationTitle release];[_summary release];[_pendingRecovery release];[_recoveryOperation release];[_files release];[_downloads release];[_catalog release];[_plusActions release];[_traySignature release];[super dealloc];
+ [self dismissActivePopover];[_modelBarItem release];[_actionsBarItem release];[_padModelTitle release];[_notice release];[_branchNode release];[_sourcesFocus release];[_stopIssue release];[_sendStarted release];[_dictationStarted release];[_sheetRow release];[_sheetURL release];[_sheetSources release];[_conversationTitle release];[_summary release];[_pendingRecovery release];[_recoveryOperation release];[_files release];[_downloads release];[_catalog release];[_plusActions release];[_traySignature release];[super dealloc];
 }
 @end

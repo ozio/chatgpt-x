@@ -28,6 +28,8 @@ UIViewController *CGXChatCreateTextSizeControllerWithCore(CGXAPICore *core);
 void CGXChatSignIn(id<CGXChatUIHost> host, CGXAPICore *core, UIView *view);
 // "Sources": the answer's citations; `open` receives the chosen {title,url,host}.
 void CGXChatPresentSources(UIViewController *host, NSArray *sources, void (^open)(NSDictionary *source));
+// The same; when the sheet closes with Done, VoiceOver returns to focus (the pill's text) if it is still on screen.
+void CGXChatPresentSourcesReturning(UIViewController *host, NSArray *sources, UIView *focus, void (^open)(NSDictionary *source));
 #ifdef __cplusplus
 }
 #endif

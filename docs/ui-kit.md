@@ -62,7 +62,7 @@ System `UIAlertView`, `UIActionSheet`, `UIMenuController` and
 | `CGXHUD` | transient HUD | done (check, drawn left to right in one stroke, then settling), busy (spinner) → `finishWithText:`, text only; gallery `open=3` shows "Copied" |
 | `CGXProgressView` | jade progress bar | green / amber, animated, indeterminate barber pole; 9 pt and 6 pt |
 
-`CGXUserMessageView` also shows attachment thumbnails above the bubble (or alone) and the edited-version pager "‹ 1 / 2 ›". `CGXAnswerCardView.textMode` chooses raw text, plain text without markup or `CGXMarkdownView`; `copyCodeEnabled` and `codeDelegate` cover code blocks.
+`CGXUserMessageView` also shows attachment thumbnails above the bubble (or alone) and the edited-version pager "‹ 1 / 2 ›". `+[CGXMarkdownView viewShowingLink:inView:]` finds the text block that carries a link, for VoiceOver to return to after a panel the link opened closes. `CGXAnswerCardView.textMode` chooses raw text, plain text without markup or `CGXMarkdownView`; `copyCodeEnabled` and `codeDelegate` cover code blocks.
 
 Optional slots: a component exposes a capability flag (e.g. `showsPlus`,
 `stopAvailable`, `copyMenuEnabled`, `CGXActionBar.actions`). The app sets it from

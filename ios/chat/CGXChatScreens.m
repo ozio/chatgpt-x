@@ -82,7 +82,7 @@ CGXSourceItem *CGXChatSourceItem(NSDictionary *d) {
     return s;
 }
 
-@interface CGXChatSourcesActions : NSObject <CGXSourcesSheetDelegate> { @public void (^open)(NSDictionary *); NSArray *sources; CGXSourcesSheet *_sheet; }
+@interface CGXChatSourcesActions : NSObject <CGXSourcesSheetDelegate> { @public void (^open)(NSDictionary *); NSArray *sources; CGXSourcesSheet *_sheet; UIView *focus; }
 @end
 @implementation CGXChatSourcesActions
 - (void)sourcesSheet:(CGXSourcesSheet *)sheet didSelectSource:(CGXSourceItem *)source {
@@ -93,18 +93,24 @@ CGXSourceItem *CGXChatSourceItem(NSDictionary *d) {
     [open release]; open = nil; // the block retains the presenting conversation
     [sheet dismissViewControllerAnimated:YES completion:^{ if (o && chosen) o(chosen); }];
 }
-- (void)sourcesSheetDidFinish:(CGXSourcesSheet *)sender { [NSNotificationCenter.defaultCenter removeObserver:self]; [open release]; open = nil; [sender dismissViewControllerAnimated:YES completion:nil]; }
+- (void)sourcesSheetDidFinish:(CGXSourcesSheet *)sender {
+    [NSNotificationCenter.defaultCenter removeObserver:self]; [open release]; open = nil;
+    UIView *back = [[focus retain] autorelease]; [focus release]; focus = nil;
+    [sender dismissViewControllerAnimated:YES completion:^{ if (back.window && UIAccessibilityIsVoiceOverRunning()) UIAccessibilityPostNotification(UIAccessibilityLayoutChangedNotification, back); }];
+}
 - (void)iconsLoaded:(NSNotification *)note { NSMutableArray *items=[NSMutableArray array]; for(NSDictionary *d in sources){ CGXSourceItem *s=CGXChatSourceItem(d);s.icon=CGXChatFavicon(d[@"url"],NO);[items addObject:s]; } _sheet.sources=items; [_sheet.tableView reloadData]; }
-- (void)dealloc { [NSNotificationCenter.defaultCenter removeObserver:self]; [_sheet release]; [open release]; [sources release]; [super dealloc]; }
+- (void)dealloc { [NSNotificationCenter.defaultCenter removeObserver:self]; [_sheet release]; [open release]; [sources release]; [focus release]; [super dealloc]; }
 @end
 
-void CGXChatPresentSources(UIViewController *host, NSArray *sources, void (^open)(NSDictionary *source)) {
+void CGXChatPresentSources(UIViewController *host, NSArray *sources, void (^open)(NSDictionary *source)) { CGXChatPresentSourcesReturning(host, sources, nil, open); }
+void CGXChatPresentSourcesReturning(UIViewController *host, NSArray *sources, UIView *focus, void (^open)(NSDictionary *source)) {
     if (!sources.count) return;
     static CGXChatSourcesActions *current; // the sheet does not retain its delegate
     [current release];
     current = [[CGXChatSourcesActions alloc] init];
     current->open = [open copy];
     current->sources = [sources copy];
+    current->focus = [focus retain];
     NSMutableArray *items = [NSMutableArray array];
     for (NSDictionary *d in sources) { CGXSourceItem *s=CGXChatSourceItem(d);s.icon=CGXChatFavicon(d[@"url"],YES);[items addObject:s]; }
     UINavigationController *nav = [CGXSourcesSheet navigationControllerWithSources:items delegate:current];

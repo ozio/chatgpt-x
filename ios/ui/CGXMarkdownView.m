@@ -1314,6 +1314,13 @@ static void CGXMDRedrawLabels(UIView *v) { if ([v isKindOfClass:[CGXMDTextLabel 
 
 + (NSString *)plainTextFromMarkdown:(NSString *)md { return CGXMarkdownDocumentPlainText(CGXMarkdownParse(CGXDisplayText(md ? md : @""))); }
 + (NSString *)readableTextFromMarkdown:(NSString *)md { return CGXMarkdownDocumentReadableText(CGXMarkdownParse(CGXDisplayText(md ? md : @""))); }
++ (UIView *)viewShowingLink:(NSURL *)url inView:(UIView *)root {
+    if (!url || !root) return nil;
+    if ([root isKindOfClass:[UILabel class]] && [(UILabel *)root attributedText].length)
+        for (NSDictionary *l in CGXMDLinksIn([(UILabel *)root attributedText])) if ([[[l objectForKey:@"url"] absoluteString] isEqual:url.absoluteString]) return root;
+    for (UIView *v in root.subviews) { UIView *found = [self viewShowingLink:url inView:v]; if (found) return found; }
+    return nil;
+}
 + (NSString *)tableHTMLFromMarkdown:(NSString *)md {
     CGXMDNode *doc = CGXMarkdownParse(CGXDisplayText(md ? md : @""));
     return CGXMarkdownDocumentHasTable(doc) ? CGXMarkdownDocumentHTML(doc) : nil;

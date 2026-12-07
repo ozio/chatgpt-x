@@ -110,4 +110,7 @@ CGRect CGXDrawPhotoPrint(CGRect bounds);
 // The answer as HTML when it has a table (nil otherwise): copy puts it beside the readable
 // text, so a rich editor gets the table and a plain paste the tab-separated cells.
 + (NSString *)tableHTMLFromMarkdown:(NSString *)markdown;
+// The text block under root that carries url as a link (a source pill, a link), for
+// VoiceOver to return to after what the link opened closes; nil when none shows it.
++ (UIView *)viewShowingLink:(NSURL *)url inView:(UIView *)root;
 @end
