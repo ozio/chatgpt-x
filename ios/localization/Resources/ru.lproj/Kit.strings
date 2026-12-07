@@ -3062,5 +3062,23 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>Вечер</string>
 	<key>A carousel scrolls sideways, with the next card showing at the edge and dots under it; a flow puts its items side by side and wraps them onto new lines.</key>
 	<string>Карусель листается вбок: у края видна следующая карточка, под ней точки. Поток ставит элементы в ряд и переносит их на новые строки.</string>
+	<key>B (billions)</key>
+	<string> млрд</string>
+	<key>M (millions)</key>
+	<string> млн</string>
+	<key>K (thousands)</key>
+	<string> тыс.</string>
+	<key>Formats, bands and scrolling</key>
+	<string>Форматы, полосы и прокрутка</string>
+	<key>Shop</key>
+	<string>Магазин</string>
+	<key>Website</key>
+	<string>Сайт</string>
+	<key>Target</key>
+	<string>Цель</string>
+	<key>Sale</key>
+	<string>Распродажа</string>
+	<key>Values follow the answer's format (currency, percent, units). A band marks a target range, a dashed line an event. Tap a legend entry to hide its series. Long series scroll sideways and open at the latest day; a missing day leaves a gap.</key>
+	<string>Значения следуют формату из ответа (валюта, проценты, единицы). Полоса отмечает целевой диапазон, пунктир — событие. Нажатие на пункт легенды скрывает серию. Длинные ряды листаются вбок и открываются на последнем дне; пропущенный день оставляет разрыв.</string>
 </dict>
 </plist>

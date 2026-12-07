@@ -3062,5 +3062,23 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>Evening</string>
 	<key>A carousel scrolls sideways, with the next card showing at the edge and dots under it; a flow puts its items side by side and wraps them onto new lines.</key>
 	<string>A carousel scrolls sideways, with the next card showing at the edge and dots under it; a flow puts its items side by side and wraps them onto new lines.</string>
+	<key>B (billions)</key>
+	<string>B</string>
+	<key>M (millions)</key>
+	<string>M</string>
+	<key>K (thousands)</key>
+	<string>K</string>
+	<key>Formats, bands and scrolling</key>
+	<string>Formats, bands and scrolling</string>
+	<key>Shop</key>
+	<string>Shop</string>
+	<key>Website</key>
+	<string>Website</string>
+	<key>Target</key>
+	<string>Target</string>
+	<key>Sale</key>
+	<string>Sale</string>
+	<key>Values follow the answer's format (currency, percent, units). A band marks a target range, a dashed line an event. Tap a legend entry to hide its series. Long series scroll sideways and open at the latest day; a missing day leaves a gap.</key>
+	<string>Values follow the answer's format (currency, percent, units). A band marks a target range, a dashed line an event. Tap a legend entry to hide its series. Long series scroll sideways and open at the latest day; a missing day leaves a gap.</string>
 </dict>
 </plist>

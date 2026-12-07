@@ -82,7 +82,8 @@ P1 work done so far, each committed with offline checks:
 | Text and media primitives: a `markdown` component in visual answers | `e29ddf4` |
 | Inline image actions: the long-press sheet on generated images | `e159947` |
 | Source panel and rich links: each source shows its publisher, publication date and an excerpt | `a7a84c9` |
-| Layout primitives: carousel and flow in visual answers | (this change) |
+| Layout primitives: carousel and flow in visual answers | `579a9ca` |
+| Structured chart widgets and chart interactions: formats, bands, reference lines, legend toggles, sideways scrolling | (this change) |
 
 | P0 feature | Built in |
 |---|---|
@@ -147,8 +148,8 @@ P1 work done so far, each committed with offline checks:
 | Input controls | ⬜ | Checkbox and button only | L |
 | Text and media primitives | 🟡 | Done: math is typeset, a `markdown` component is drawn by the Markdown view, code widgets and pictures as before. Left: audio and provider video components | M |
 | Loading and error states | ⬜ | No widget placeholder or retry | M |
-| Structured chart widgets | ⬜ | Axes, formats and bands ignored | M |
-| Chart interactions | ⬜ | No legend toggles or horizontal scroll | M |
+| Structured chart widgets | 🟡 | Done: value formats (`valueFormat`, a series `format`, an axis `format`: currency, percent, units, compact, digits, prefix and suffix), bands on y or x (`bands` / `referenceAreas`) and reference lines (`referenceLines`), missing points as gaps. Checked in the gallery in both themes. Left: the field names follow recharts and are not yet confirmed on a real answer's chart (none came up that day) | M |
+| Chart interactions | 🟡 | Done: a tap on a legend entry hides or shows its series (one always stays); a long series scrolls sideways (`scrollable`, `visiblePoints`, over 24 bars or 60 points), opens once at `initialIndex` / `scrollTo` or the end, and keeps later scrolling; vertical drags still scroll the conversation; VoiceOver stepping keeps the point in view. Left: the toggles and the sideways drag were not driven on the device (the touch tool works only in the app); legend toggles have no VoiceOver action | M |
 | Link lists and summaries | ✅ | Done: a `nav_list` is its title and one row per page (the title as a link, its site), a `tldr` a link with its snippet, in place of the marker; pages stay in Sources. Thumbnails are not drawn; checked offline (the live news answer of the test day had no list) | M |
 | Suggested follow-ups | 🟡 | Done for content references; the separate follow-up shelf above the composer (a request of its own) is not decoded | M |
 | Forms and clarifications | ⬜ | Only from the ⋯ menu, last message only | M |

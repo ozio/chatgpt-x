@@ -784,6 +784,18 @@ static NSDictionary *CGXGalleryPicturesVisual(void) {
     bars.chart = @{@"chartType": @"bar", @"xKey": @"d", @"series": @[@{@"dataKey": @"v", @"label": CGXKitL(@"Visitors a day")}],
                    @"data": @[@{@"d": CGXKitL(@"Mon"), @"v": @320}, @{@"d": CGXKitL(@"Tue"), @"v": @280}, @{@"d": CGXKitL(@"Wed"), @"v": @410}, @{@"d": CGXKitL(@"Thu"), @"v": @390}, @{@"d": CGXKitL(@"Fri"), @"v": @620}, @{@"d": CGXKitL(@"Sat"), @"v": @910}, @{@"d": CGXKitL(@"Sun"), @"v": @870}]};
     [self addInsetView:bars height:[bars heightForWidth:self.view.bounds.size.width - 20]];
+    [self addCaption:CGXKitL(@"Formats, bands and scrolling")];
+    // Thirty days of two series: revenue in euros, a target band and a reference line; the
+    // plot shows ten days at a time and opens at the last one.
+    NSMutableArray *days = [NSMutableArray array];
+    for (int i = 0; i < 30; i++) [days addObject:@{@"d": [NSString stringWithFormat:@"%d", i + 1], @"shop": @(1800 + 900 * sin(i / 3.0) + i * 40), @"web": (i == 11 ? (id)[NSNull null] : @(1200 + 600 * cos(i / 4.0) + i * 55))}];
+    CGXChartView *rev = [[[CGXChartView alloc] initWithFrame:CGRectZero] autorelease];
+    rev.chart = @{@"chartType": @"line", @"xKey": @"d", @"valueFormat": @{@"style": @"currency", @"currency": @"EUR"}, @"visiblePoints": @10,
+                  @"series": @[@{@"dataKey": @"shop", @"label": CGXKitL(@"Shop")}, @{@"dataKey": @"web", @"label": CGXKitL(@"Website")}],
+                  @"bands": @[@{@"from": @2000, @"to": @2600, @"label": CGXKitL(@"Target"), @"color": @"success"}],
+                  @"referenceLines": @[@{@"x": @"15", @"label": CGXKitL(@"Sale")}], @"data": days};
+    [self addInsetView:rev height:[rev heightForWidth:self.view.bounds.size.width - 20]];
+    [self addNote:CGXKitL(@"Values follow the answer's format (currency, percent, units). A band marks a target range, a dashed line an event. Tap a legend entry to hide its series. Long series scroll sideways and open at the latest day; a missing day leaves a gap.")];
 }
 - (void)answerCardDidChangeHeight:(CGXAnswerCardView *)card { [self relayout]; }
 - (void)answerCard:(CGXAnswerCardView *)card didSelectImage:(UIImage *)image fullURL:(NSURL *)fullURL title:(NSString *)title {
