@@ -1,6 +1,7 @@
 #import "CGXSVGView.h"
 #import "CGXTheme.h"
 #import "CGXMarkdownText.h"
+#import <QuartzCore/QuartzCore.h> // headers only (layer messages)
 #include <math.h>
 
 #pragma mark - Reading
@@ -272,6 +273,24 @@ static CGPathRef CGXSVGPathData(NSString *d) {
     [v collectText:root into:words];
     v.accessibilityLabel = words.count ? [words componentsJoinedByString:@", "] : nil;
     return v;
+}
+
++ (UIImage *)imageWithSVG:(NSString *)source side:(CGFloat)side background:(UIColor *)background {
+    CGXSVGView *v = source.length && side >= 1 ? [self viewWithSVG:source] : nil;
+    if (!v) return nil;
+    CGFloat inner = side * .84, w = MIN(inner, [v preferredWidthForWidth:inner]), h = [v heightForWidth:w];
+    if (h > inner) { w = floor(w * inner / h); h = [v heightForWidth:w]; }
+    if (w < 1 || h < 1) return nil;
+    v.frame = CGRectMake(0, 0, w, h);
+    UIGraphicsBeginImageContextWithOptions(CGSizeMake(side, side), YES, 0);
+    CGContextRef ctx = UIGraphicsGetCurrentContext();
+    [(background ? background : [CGXTheme cardColor]) setFill];
+    CGContextFillRect(ctx, CGRectMake(0, 0, side, side));
+    CGContextTranslateCTM(ctx, round((side - w) / 2), round((side - h) / 2));
+    [v.layer renderInContext:ctx];
+    UIImage *image = UIGraphicsGetImageFromCurrentImageContext();
+    UIGraphicsEndImageContext();
+    return image;
 }
 
 + (CGXSVGView *)viewWithSVG:(NSString *)source {

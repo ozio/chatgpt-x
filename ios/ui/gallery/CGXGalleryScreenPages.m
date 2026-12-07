@@ -26,6 +26,7 @@
 #import "CGXSourcesSheet.h"
 #import "CGXShareLinkSheet.h"
 #import "CGXReportViewController.h"
+#import "CGXSVGView.h"
 #import <QuartzCore/QuartzCore.h> // headers only (layer messages)
 
 static UIImage *CGXDemoArt(unsigned top, unsigned bottom, CGSize size) {
@@ -568,6 +569,8 @@ static void CGXDemoDismiss(UIViewController *vc) {
     [self addCaption:CGXKitL(@"Drawer sections")];
     [self addNote:CGXKitL(@"Images and GPTs, the library, and its folders, favorites, and grid appear when the scenario includes them.")];
     if (CGXGalleryHas(CGXGalleryCapImagesAndGPTs)) [self addDemoButton:CGXKitL(@"Images") action:@selector(open)];
+    if (CGXGalleryHas(CGXGalleryCapImagesAndGPTs)) [self addDemoButton:CGXKitL(@"Images: first page") action:@selector(openRollLoading)];
+    if (CGXGalleryHas(CGXGalleryCapImagesAndGPTs)) [self addDemoButton:CGXKitL(@"Images: error") action:@selector(openRollError)];
     if (CGXGalleryHas(CGXGalleryCapImagesAndGPTs)) [self addDemoButton:@"GPT" action:@selector(openGPT)];
     if (CGXGalleryHas(CGXGalleryCapLibrary)) [self addDemoButton:CGXKitL(@"Library") action:@selector(openWithDrawer)];
     if (CGXGalleryHas(CGXGalleryCapLibraryOrganize)) [self addDemoButton:CGXKitL(@"Library grid") action:@selector(openLibraryGrid)];
@@ -575,13 +578,70 @@ static void CGXDemoDismiss(UIViewController *vc) {
 }
 - (void)refreshDemo:(CGXRefreshControl*)sender { [sender performSelector:@selector(endRefreshing) withObject:nil afterDelay:.8]; }
 - (void)push:(CGXGridViewController *)g { g.delegate = self;CGXRefreshControl*r=[[[CGXRefreshControl alloc]init]autorelease];[r addTarget:self action:@selector(refreshDemo:)forControlEvents:UIControlEventValueChanged];(void)g.view;[r attachToTableView:g.tableView inViewController:g];g.tableView.alwaysBounceVertical=YES; [self.navigationController pushViewController:g animated:YES]; }
-- (void)open {
-    CGXGridViewController *g = [[[CGXGridViewController alloc] initWithStyle:CGXGridStyleImages title:CGXKitL(@"Images")] autorelease];
+// The camera roll (Images). Demo photos; userInfo is the item's number, so a square
+// that gets its preview fades it in.
+- (NSMutableArray *)rollPhotos:(NSUInteger)count from:(NSUInteger)first {
     unsigned c[8][2] = {{0x7fd7c4, 0x1e6f8a}, {0xf5b46a, 0xd06a10}, {0xc6a1e6, 0x7a45b0}, {0x8fb8e6, 0x2d6fb8}, {0x7fdcab, 0x1e9656}, {0xffd36e, 0xe29a0e}, {0xef8378, 0xb81506}, {0xa9b6af, 0x5f6f67}};
     NSMutableArray *items = [NSMutableArray array];
-    for (int i = 0; i < 8; i++) [items addObject:[CGXGridItem itemWithImage:CGXDemoArt(c[i][0], c[i][1], CGSizeMake(200, 200)) title:[NSString stringWithFormat:CGXKitL(@"Image %d"), i + 1]]];
+    for (NSUInteger i = first; i < first + count; i++) {
+        NSUInteger k = i % 8, flip = (i / 8) % 2;
+        CGXGridItem *it = [CGXGridItem itemWithImage:CGXDemoArt(c[k][flip], c[k][1 - flip], CGSizeMake(150, 150)) title:[NSString stringWithFormat:CGXKitL(@"Image %d"), (int)i + 1]];
+        it.userInfo = [NSNumber numberWithUnsignedInteger:i];
+        [items addObject:it];
+    }
+    return items;
+}
+- (CGXGridViewController *)roll {
+    return [[[CGXGridViewController alloc] initWithStyle:CGXGridStyleImages title:CGXKitL(@"Images")] autorelease];
+}
+// Photos, an SVG drawn natively, the preview being fetched (spinner), previews still
+// coming (grey: tap one to watch it load and fade in), a picture with no preview (its
+// file icon), and the count under the grid.
+- (void)open {
+    CGXGridViewController *g = [self roll];
+    NSMutableArray *items = [self rollPhotos:12 from:0];
+    NSString *svg = @"<svg viewBox=\"0 0 120 90\"><rect x=\"8\" y=\"50\" width=\"18\" height=\"32\" rx=\"2\" fill=\"#2d6fb8\"/><rect x=\"34\" y=\"30\" width=\"18\" height=\"52\" rx=\"2\" fill=\"#1e9656\"/><rect x=\"60\" y=\"40\" width=\"18\" height=\"42\" rx=\"2\" fill=\"#e29a0e\"/><rect x=\"86\" y=\"14\" width=\"18\" height=\"68\" rx=\"2\" fill=\"#b81506\"/><line x1=\"4\" y1=\"84\" x2=\"116\" y2=\"84\" stroke=\"currentColor\" stroke-width=\"2\"/></svg>";
+    CGXGridItem *vector = [CGXGridItem itemWithImage:[CGXSVGView imageWithSVG:svg side:110 background:[CGXTheme cardColor]] title:@"chart.svg"];
+    vector.userInfo = @"chart.svg";
+    [items insertObject:vector atIndex:5];
+    for (NSUInteger i = 12; i < 19; i++) {
+        CGXGridItem *p = [CGXGridItem itemWithTitle:[NSString stringWithFormat:CGXKitL(@"Image %d"), (int)i + 1] subtitle:nil glyph:@"photo" tile:CGXTileBlue];
+        p.photoPlaceholder = YES; p.loading = i == 12; p.userInfo = [NSNumber numberWithUnsignedInteger:i];
+        [items addObject:p];
+    }
+    CGXGridItem *other = [CGXGridItem itemWithTitle:@"scan.heic" subtitle:nil glyph:@"file" tile:CGXTileBlue];
+    other.fileIcon = YES; other.userInfo = @"scan.heic";
+    [items addObject:other];
     g.sections = [NSArray arrayWithObject:[CGXGridSection sectionWithTitle:nil items:items]];
+    g.footerText = CGXKitCountL(@"%lu images", items.count);
     [self push:g];
+}
+// Before the first page: two rows of grey squares and the spinner.
+- (void)openRollLoading { CGXGridViewController *g = [self roll]; g.loadingMore = YES; g.sections = [NSArray array]; g.emptyGlyph = @"images"; [self push:g]; }
+// A later page failed: the error and "Try again" under the grid; trying loads the rest.
+- (void)openRollError {
+    CGXGridViewController *g = [self roll];
+    g.sections = [NSArray arrayWithObject:[CGXGridSection sectionWithTitle:nil items:[self rollPhotos:12 from:0]]];
+    g.footerText = CGXKitL(@"Couldn’t load more images. Check your connection.");
+    g.footerActionTitle = CGXKitL(@"Try again");
+    [self push:g];
+}
+- (void)gridDidTapFooterAction:(CGXGridViewController *)g {
+    g.footerText = nil; g.footerActionTitle = nil; g.loadingMore = YES;
+    [self performSelector:@selector(rollLoaded:) withObject:g afterDelay:1.5];
+}
+- (void)rollLoaded:(CGXGridViewController *)g {
+    NSMutableArray *items = [NSMutableArray arrayWithArray:[[g.sections objectAtIndex:0] items]];
+    [items addObjectsFromArray:[self rollPhotos:9 from:items.count]];
+    g.sections = [NSArray arrayWithObject:[CGXGridSection sectionWithTitle:nil items:items]];
+    g.loadingMore = NO; g.footerText = CGXKitCountL(@"%lu images", items.count);
+}
+// A grey square tapped: it loads for a moment, then its preview fades in.
+- (void)rollDevelop:(NSArray *)pair {
+    CGXGridViewController *g = [pair objectAtIndex:0]; CGXGridItem *it = [pair objectAtIndex:1];
+    NSUInteger i = [it.userInfo unsignedIntegerValue];
+    it.image = [[[self rollPhotos:1 from:i] objectAtIndex:0] image]; it.loading = NO; it.photoPlaceholder = NO;
+    [g reloadData];
 }
 - (void)openGPT {
     CGXGridViewController *g = [[[CGXGridViewController alloc] initWithStyle:CGXGridStyleGPT title:@"GPT"] autorelease];
@@ -626,9 +686,14 @@ static void CGXDemoDismiss(UIViewController *vc) {
     g.sections = [NSArray array];
     [self push:g];
 }
-- (void)openVariant:(NSNumber *)n { switch (n.intValue) { case 3: [self openGPT]; break; case 4: [self openLibraryGrid]; break; default: [self openEmpty]; } }
+- (void)openVariant:(NSNumber *)n { switch (n.intValue) { case 3: [self openGPT]; break; case 4: [self openLibraryGrid]; break; case 6: [self openRollLoading]; break; case 7: [self openRollError]; break; default: [self openEmpty]; } } // 5: empty library
 - (void)grid:(CGXGridViewController *)g didSelectItem:(CGXGridItem *)item {
-    if (g.style == CGXGridStyleImages) { [self presentViewController:[CGXImageViewerController navigationControllerWithImage:item.image caption:item.title delegate:nil] animated:YES completion:nil]; return; }
+    if (g.style == CGXGridStyleImages && item.photoPlaceholder && !item.loading && [item.userInfo isKindOfClass:[NSNumber class]]) {
+        item.loading = YES; [g reloadData];
+        [self performSelector:@selector(rollDevelop:) withObject:[NSArray arrayWithObjects:g, item, nil] afterDelay:1.2];
+        return;
+    }
+    if (g.style == CGXGridStyleImages) { if (!item.image) return; [self presentViewController:[CGXImageViewerController navigationControllerWithImage:item.image caption:item.title delegate:nil] animated:YES completion:nil]; return; }
     CGXGalleryHUD(g.view, item.title);
 }
 - (void)grid:(CGXGridViewController *)g didSelectSegment:(NSInteger)i { CGXGalleryHUD(g.view, [g.segmentTitles objectAtIndex:(NSUInteger)i]); }

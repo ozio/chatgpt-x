@@ -1,4 +1,5 @@
 #import "CGXTheme.h"
+#import "../localization/CGXLocalization.h"
 
 NSString *const CGXThemeTextSizeDidChangeNotification = @"CGXThemeTextSizeDidChangeNotification";
 NSString *const CGXThemeAppearanceDidChangeNotification = @"CGXThemeAppearanceDidChangeNotification";
@@ -38,6 +39,11 @@ static NSString *CGXKitDeviceText(NSString *text) {
 NSString *CGXKitL(NSString *english) {
     if (!english.length) return english;
     return CGXKitDeviceText([[NSBundle mainBundle] localizedStringForKey:english value:english table:@"Kit"]);
+}
+
+NSString *CGXKitCountL(NSString *key, NSUInteger n) {
+    NSString *format = CGXKitL([NSString stringWithFormat:@"%@ (%@)", key, CGXPluralCategory(n)]);
+    return [format stringByReplacingOccurrencesOfString:@"%lu" withString:[NSString stringWithFormat:@"%lu", (unsigned long)n]];
 }
 
 UIFont *CGXTextViewFont(UIFont *font) {

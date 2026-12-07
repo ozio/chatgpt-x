@@ -637,6 +637,12 @@ static NSString *kAnswerText(void) { return CGXKitL(@"Kazan in a weekend: on Sat
     CGXAnswerCardView *cut = [self card:CGXAnswerCut text:CGXKitL(@"Here are the first steps: install Python 3, then create a virtual environment and")];
     cut.continueAvailable = CGXGalleryHas(CGXGalleryCapContinueAnswer);
     [self addView:cut];
+    [self addCaption:CGXKitL(@"Answer with an error of its own")];
+    CGXAnswerCardView *unknown = [self card:CGXAnswerCut text:@""];
+    unknown.cutNoteText = CGXKitL(@"This answer's format is not supported yet. Whether the message was sent is unknown.");
+    unknown.cutActionTitle = CGXKitL(@"Check");
+    unknown.continueAvailable = YES; // not offered while the note has its own action
+    [self addView:unknown];
     [self addCaption:CGXKitL(@"Part not shown in this scenario")];
     CGXAnswerCardView *part = [self card:CGXAnswerDone text:CGXKitL(@"Here is the monthly sales chart:")];
     part.partViews = [NSArray arrayWithObject:[[[CGXPartPlaceholderView alloc] initWithGlyph:@"chart" tile:CGXTileTeal title:CGXKitL(@"Chart") text:nil] autorelease]];

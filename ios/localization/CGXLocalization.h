@@ -28,3 +28,21 @@ static inline NSString *CGXLocalizedStringInBundle(NSBundle *bundle, NSString *k
 static inline NSString *CGXL(NSString *key) {
     return CGXLocalizedStringInBundle([NSBundle mainBundle], key);
 }
+
+// A count in words ("1 image", "48 images"; «1 изображение», «3 изображения», «48
+// изображений»). iOS 6 has no .stringsdict, so the strings hold one key per form:
+// "<key> (one)", "(few)", "(many)" and "(other)", each a format with %lu. Russian
+// uses one/few/many, English one/other.
+static inline NSString *CGXPluralCategory(NSUInteger n) {
+    NSArray *langs = [[NSBundle mainBundle] preferredLocalizations];
+    BOOL ru = langs.count && [[langs objectAtIndex:0] hasPrefix:@"ru"];
+    if (!ru) return n == 1 ? @"one" : @"other";
+    NSUInteger d = n % 10, h = n % 100;
+    if (d == 1 && h != 11) return @"one";
+    if (d >= 2 && d <= 4 && (h < 12 || h > 14)) return @"few";
+    return @"many";
+}
+static inline NSString *CGXCountL(NSString *key, NSUInteger n) {
+    NSString *format = CGXL([NSString stringWithFormat:@"%@ (%@)", key, CGXPluralCategory(n)]);
+    return [format stringByReplacingOccurrencesOfString:@"%lu" withString:[NSString stringWithFormat:@"%lu", (unsigned long)n]];
+}

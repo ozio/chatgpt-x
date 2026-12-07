@@ -16,4 +16,8 @@
 + (CGXSVGView *)viewWithElement:(NSDictionary *)svg;
 - (CGFloat)heightForWidth:(CGFloat)width;
 - (CGFloat)preferredWidthForWidth:(CGFloat)width; // "112px" stays 112 pt (or less); "100%" fills
+// The picture on a square of `background`, fitted with a margin (a preview tile, an
+// image viewer). "currentColor" takes the current theme's answer ink, so draw it
+// again when the appearance changes. nil when the source cannot be read.
++ (UIImage *)imageWithSVG:(NSString *)source side:(CGFloat)side background:(UIColor *)background;
 @end

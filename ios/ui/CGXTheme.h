@@ -12,6 +12,9 @@ UIColor *CGXHex(unsigned rgb);
 // other languages in its "Kit" strings table, keyed by the English text; without
 // an entry the English text is shown.
 NSString *CGXKitL(NSString *english);
+// A count in words from Kit.strings: "<key> (one|few|many|other)", each with %lu
+// (see CGXCountL in CGXLocalization.h): CGXKitCountL(@"%lu images", 21) → «21 изображение».
+NSString *CGXKitCountL(NSString *key, NSUInteger n);
 UIColor *CGXHexA(unsigned rgb, CGFloat alpha);
 // Fills rect with a vertical gradient. colors: UIColor array; locations: NSNumber 0…1 (nil = evenly spaced).
 // Text prepared for iOS 6 system fonts: they have no ₽ (U+20BD, Unicode 7.0), shown as "RUB".

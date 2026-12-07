@@ -122,7 +122,8 @@ Other screens (not measured on the device yet; checked in the kit gallery):
 - Kit: photo thumbnails in sent bubbles decode in the background and are cached;
   image parts draw their own rounded corners instead of clipping (no offscreen
   pass) and big pictures are scaled down off the main thread; the terminal and
-  progress bar avoid clipping masks; the composer caches its text height; the send lamp pulses only while visible;
+  progress bar avoid clipping masks; the composer caches its text height; the grid
+  reloads once per batch of setters; the send lamp pulses only while visible;
   visual answers cache their measurements; glyph and favicon composites are cached.
 
 Not changed: send preparation still polls the sentinel page with a synchronous
