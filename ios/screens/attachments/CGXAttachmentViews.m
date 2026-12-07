@@ -71,20 +71,25 @@ NSArray *CGXMessageBubbleAttachmentsWithImages(NSDictionary *row, UIImage *(^ima
     return out;
 }
 
+static NSData *(^gFileResolver)(NSString *);
+void CGXAttachmentSetFileResolver(NSData *(^r)(NSString *)) { [gFileResolver release]; gFileResolver = [r copy]; }
+NSData *CGXAttachmentFileData(NSString *assetId) { return gFileResolver && [assetId isKindOfClass:NSString.class] ? gFileResolver(assetId) : nil; }
+
 CGXFilePartView *CGXAttachmentFileView(NSDictionary *file, NSDictionary *download) {
     CGXFilePartView *v = [[[CGXFilePartView alloc] initWithFrame:CGRectZero] autorelease];
     NSString *state = download[@"state"];v.thumbnail=CGXAttachmentLocalThumbnail(download[@"assetId"]?:file[@"fileId"]);
     unsigned long long bytes = [download[@"bytes"] unsignedLongLongValue] ?: [file[@"bytes"] unsignedLongLongValue];
     v.fileName = [download[@"name"] length] ? download[@"name"] : ([file[@"name"] length] ? file[@"name"] : CGXL(@"File"));
     if ([state isEqual:@"downloading"]) { v.state = CGXFileDownloading; v.progress = [download[@"progress"] floatValue]; v.detail = CGXL(@"Downloading…"); }
-    else if ([state isEqual:@"saved"]) { v.detail = [NSString stringWithFormat:CGXL(@"%@ · on this iPhone"), CGXFormatByteCount(bytes)]; v.state = CGXFileSaved; v.actionButton.hidden = YES; } // no file URL leaves the vault: nothing to "Open in…"
+    else if ([state isEqual:@"saved"]) { v.detail = [NSString stringWithFormat:CGXL(@"%@ · on this iPhone"), CGXFormatByteCount(bytes)]; v.state = CGXFileSaved; } // "Open in…": a copy of the verified bytes goes to the system preview, never a vault URL
     else if ([state isEqual:@"unavailable"]) { v.state = CGXFileUnavailable; }
     // Unknown outcome or a service stop signal: no second request, the reason is shown.
     else if ([state isEqual:@"uncertain"]) { v.state = CGXFileReady; v.detail = CGXL(@"The download result is unknown. It is not repeated."); v.actionButton.hidden = YES; }
     else if ([state isEqual:@"blocked"]) { v.state = CGXFileReady; v.detail = CGXChatErrorText(CGXAPIError(download[@"issue"] ?: @"service_challenge", @"none")); v.actionButton.hidden = YES; }
     else { v.state = CGXFileReady; v.detail = [state isEqual:@"failed"] ? [NSString stringWithFormat:CGXL(@"Not downloaded: %@"), CGXChatErrorText(CGXAPIError(download[@"issue"] ?: @"unknown", @"none"))] : (bytes ? CGXFormatByteCount(bytes) : nil); }
     v.isAccessibilityElement = NO;
-    v.actionButton.accessibilityLabel = [NSString stringWithFormat:CGXL(@"Download %@"), v.fileName];
-    v.actionButton.accessibilityIdentifier = @"chat.file.download";
+    BOOL saved = [state isEqual:@"saved"];
+    v.actionButton.accessibilityLabel = [NSString stringWithFormat:saved ? CGXL(@"Open %@") : CGXL(@"Download %@"), v.fileName];
+    v.actionButton.accessibilityIdentifier = saved ? @"chat.file.open" : @"chat.file.download";
     return v;
 }

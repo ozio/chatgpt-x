@@ -66,6 +66,12 @@ static NSData*ReadVerifiedAttachment(NSURL*url,NSDictionary*asset){
  if(![@[@"image/png",@"image/jpeg"]containsObject:a[@"mediaType"]]||!a[@"sha256"]||!a[@"bytes"])return nil;
  return [_vault verifiedDataReaderForAsset:identifier matching:@{@"mediaType":a[@"mediaType"],@"sha256":a[@"sha256"],@"bytes":a[@"bytes"]}];
 }
+- (CGXAssetDataReader)fileReaderForAsset:(NSString*)identifier context:(NSDictionary*)ctx {
+ if(!NSThread.isMainThread||![_scope isEqual:ctx[@"key"]]||_epoch!=[ctx[@"generation"]unsignedIntegerValue]||![identifier isKindOfClass:NSString.class])return nil;
+ NSDictionary*a=[self stored:identifier scope:ctx[@"key"] next:NULL error:NULL];
+ if(![a[@"mediaType"]isKindOfClass:NSString.class]||!a[@"sha256"]||!a[@"bytes"])return nil;
+ return [_vault verifiedDataReaderForAsset:identifier matching:@{@"mediaType":a[@"mediaType"],@"sha256":a[@"sha256"],@"bytes":a[@"bytes"]}];
+}
 - (NSData*)imagePreviewDataForAsset:(NSString*)identifier context:(NSDictionary*)ctx {
  CGXAssetDataReader read=[self imagePreviewReaderForAsset:identifier context:ctx];
  return read ? read() : nil;

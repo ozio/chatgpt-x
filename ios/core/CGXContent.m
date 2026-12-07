@@ -265,6 +265,33 @@ NSString *CGXContentResolveCitations(NSString *source, NSArray *sources) { retur
 // The pictures of an image reference, as the Markdown view shows them: a thumbnail to
 // draw, the full picture for the viewer, its title and the page it comes from. Only
 // https addresses of named hosts (CGXContentSafeURL for images) survive.
+// Markdown-safe words: brackets, emphasis and code marks are escaped, line breaks become spaces.
+static NSString *CGXContentLinkWords(id value) {
+    if (![value isKindOfClass:NSString.class]) return @"";
+    NSMutableString *out = [NSMutableString string]; NSString *v = [[value stringByReplacingOccurrencesOfString:@"\n" withString:@" "] stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+    for (NSUInteger k = 0; k < v.length; k++) { unichar ch = [v characterAtIndex:k]; if (ch == '[' || ch == ']' || ch == '\\' || ch == '*' || ch == '_' || ch == '`' || ch == '<') [out appendString:@"\\"]; [out appendFormat:@"%C", ch]; }
+    return out;
+}
+// A nav_list (its title, then one row per page: the page's title as a link, its site) or a
+// tldr preview (its title as a link, then its snippet). A page without a safe address keeps
+// its words with no link; a site name falls back to the address's host.
+static NSString *CGXContentLinkList(NSDictionary *ref) {
+    NSArray *links = ref[@"links"]; NSMutableString *out = [NSMutableString stringWithString:@"\n\n"]; BOOL preview = [ref[@"type"] isEqual:@"tldr"];
+    NSString *heading = CGXContentLinkWords(ref[@"title"]); if (!preview && heading.length) [out appendFormat:@"**%@**\n\n", heading];
+    for (NSDictionary *l in links) {
+        if (![l isKindOfClass:NSDictionary.class]) continue;
+        NSString *url = CGXContentSafeURL(l[@"url"], NO), *host = url ? [[[NSURL URLWithString:url] host] lowercaseString] : nil;
+        if (![[NSURL URLWithString:url ?: @""] host].length) url = nil;
+        if (url) url = [[url stringByReplacingOccurrencesOfString:@"(" withString:@"%28"] stringByReplacingOccurrencesOfString:@")" withString:@"%29"];
+        if ([host hasPrefix:@"www."]) host = [host substringFromIndex:4];
+        NSString *title = CGXContentLinkWords(l[@"title"]), *site = CGXContentLinkWords(l[@"attribution"]); if (!site.length) site = host ?: @"";
+        if (!title.length) title = site.length ? site : (url ?: @""); if (!title.length) continue;
+        NSString *link = url ? [NSString stringWithFormat:@"[%@](%@)", title, url] : title;
+        if (preview) { [out appendFormat:@"**%@**", link]; if (site.length && ![site isEqual:title]) [out appendFormat:@" · %@", site]; NSString *snippet = CGXContentLinkWords(l[@"snippet"]); if (snippet.length) [out appendFormat:@"\n\n%@", snippet]; [out appendString:@"\n\n"]; }
+        else { [out appendFormat:@"- %@", link]; if (site.length && ![site isEqual:title]) [out appendFormat:@" · %@", site]; [out appendString:@"\n"]; }
+    }
+    [out appendString:@"\n"]; return out;
+}
 static NSDictionary *CGXContentPicture(NSDictionary *marker) {
     NSMutableArray *images = [NSMutableArray array];
     for (NSDictionary *i in marker[@"images"]) {
@@ -350,6 +377,7 @@ static NSString *CGXContentResolveInto(NSString *source, NSArray *sources, NSArr
                 if (![followups containsObject:ref[@"followup"]]) [followups addObject:ref[@"followup"]];
             }
             else if ([ref[@"image"] isKindOfClass:NSNumber.class]) [out appendFormat:@"\n\n![](cgx-part:%lu)\n\n", [ref[@"image"] unsignedLongValue]];
+            else if ([ref[@"links"] isKindOfClass:NSArray.class] && [ref[@"links"] count]) [out appendString:CGXContentLinkList(ref)];
             else if (picture) {
                 BOOL block = ![body hasPrefix:@"i\uE202"]; // a group stands on its own; one search picture goes with its sentence
                 [out appendFormat:block ? @"\n\n![](cgx-picture:%lu)\n\n" : @" ![](cgx-picture:%lu) ", (unsigned long)pictures.count];

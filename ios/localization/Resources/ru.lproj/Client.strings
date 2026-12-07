@@ -826,6 +826,10 @@
 	<string>Документы</string>
 	<key>Done</key>
 	<string>Готово</string>
+	<key>Open %@</key>
+	<string>Открыть %@</string>
+	<key>The file could not be opened.</key>
+	<string>Не удалось открыть файл.</string>
 	<key>Download %@</key>
 	<string>Скачать %@</string>
 	<key>Downloading the image to this iPhone…</key>
@@ -2040,6 +2044,8 @@
 	<string>Поиск в интернете</string>
 	<key>Searching starts when you stop typing.</key>
 	<string>Поиск начнётся, когда вы перестанете печатать.</string>
+	<key>Creating image…</key>
+	<string>Создаю изображение…</string>
 	<key>Searching the web…</key>
 	<string>Ищу в интернете…</string>
 	<key>Searching…</key>

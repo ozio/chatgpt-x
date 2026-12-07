@@ -199,6 +199,16 @@ static NSDictionary *WReference(id raw,NSString *kind,NSError **error) {
         for(id item in raw[@"images"]){if(images.count>=24)break;NSDictionary *image=WImage(item);if(image)[images addObject:image];}
         if(images.count)result[@"images"]=images;
     }
+    // A list of links (nav_list: news and pages) or one link preview (tldr): their titles,
+    // addresses, sites and snippets, for a readable list in place of the marker.
+    if([raw[@"type"]isEqual:@"nav_list"]||[raw[@"type"]isEqual:@"tldr"]) {
+        NSArray *rows=[raw[@"type"]isEqual:@"tldr"]?@[raw]:(WArray(raw[@"items"])?raw[@"items"]:@[]);NSMutableArray *links=[NSMutableArray array];
+        for(id item in rows){if(links.count>=12)break;if(!WDict(item))continue;NSMutableDictionary *link=[NSMutableDictionary dictionary];
+            for(NSString *key in @[@"title",@"display_title",@"page_title",@"url",@"attribution",@"snippet",@"pub_date"]){id v=item[key];if(WString(v,[key isEqual:@"snippet"]?2000:4096)&&[v length])link[key]=v;}
+            if(!link[@"title"])link[@"title"]=link[@"display_title"]?:link[@"page_title"];[link removeObjectForKey:@"display_title"];[link removeObjectForKey:@"page_title"];
+            if(link[@"url"]||link[@"title"])[links addObject:link];}
+        if(links.count)result[@"links"]=links;
+    }
     id ref=raw[@"ref_id"];
     if(WString(ref,128))result[@"id"]=ref;
     else if(WDict(ref)&&WInteger(ref[@"turn_index"],1000000000)&&WInteger(ref[@"ref_index"],1000000000)&&[@[@"search",@"view",@"news"]containsObject:ref[@"ref_type"]])result[@"id"]=[NSString stringWithFormat:@"turn%@%@%@",ref[@"turn_index"],ref[@"ref_type"],ref[@"ref_index"]];
@@ -317,7 +327,7 @@ static NSDictionary *WMessage(id message,NSString *nodeID,NSError **error) {
             NSArray *items=WArray(raw[@"items"])?raw[@"items"]:[raw[@"type"] isEqual:@"sources_footnote"]&&WArray(raw[@"sources"])?raw[@"sources"]:nil;
             if([kind isEqual:@"citation"]&&items) {
                 for(id item in items){if(!WDict(item)||parts.count>=1024)continue;NSMutableDictionary *source=[[item mutableCopy]autorelease];source[@"matched_text"]=raw[@"matched_text"]?:@"";if(!WString(source[@"type"],64))source[@"type"]=raw[@"type"]?:@"webpage";NSDictionary *nested=WReference(source,kind,NULL);if(nested)[parts addObject:nested];}
-                if(part[@"alt"]||part[@"images"])[parts addObject:part]; // the group itself, for its fallback text
+                if(part[@"alt"]||part[@"images"]||part[@"data"][@"links"])[parts addObject:part]; // the group itself: a list of links goes in place of its marker
             }else [parts addObject:part];}
     }
     // "Visual" answers: their layout arrives as a compiled DIL script (metadata.model_dil_v2.code)
@@ -671,6 +681,36 @@ static NSString *WReasoningSummary(NSDictionary *m) {
 // The shape of a rejected delta frame, for diagnosis: protocol words only
 // (letters, digits, _ - / and bounded), never a value's contents.
 static NSString *WShapeWord(id v,NSUInteger limit){if(![v isKindOfClass:NSString.class]||[v length]>limit)return @"?";for(NSUInteger i=0;i<[v length];i++){unichar c=[v characterAtIndex:i];if(!((c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='_'||c=='-'||c=='/'))return @"?";}return v;}
+/* A hidden message of a tool turn that makes an image: the tool's own message (pictures in
+ * multimodal content, image-generation metadata) or the assistant's call to that tool. */
+static BOOL WImageToolName(id name){if(![name isKindOfClass:NSString.class])return NO;NSString *n=[name lowercaseString];
+    for(NSString *k in @[@"t2uay3k",@"image_gen",@"imagegen",@"dalle",@"text2im"])if([n rangeOfString:k].location!=NSNotFound)return YES;return NO;}
+static BOOL WImageTool(NSDictionary *m){
+    NSDictionary *author=WDict(m[@"author"])?m[@"author"]:nil,*content=WDict(m[@"content"])?m[@"content"]:nil,*meta=WDict(m[@"metadata"])?m[@"metadata"]:nil;
+    if([author[@"role"]isEqual:@"assistant"])return WImageToolName(m[@"recipient"]);
+    if(![author[@"role"]isEqual:@"tool"])return NO;
+    if(WImageToolName(author[@"name"]))return YES;
+    for(NSString *k in meta)if([k isKindOfClass:NSString.class]&&[k rangeOfString:@"image_gen"].location!=NSNotFound)return YES;
+    if(WArray(content[@"parts"]))for(id part in content[@"parts"])if(WDict(part)&&[part[@"content_type"]isEqual:@"image_asset_pointer"])return YES;
+    return NO;}
+static NSString *WShapeName(id v){if(![v isKindOfClass:NSString.class])return @"?";return WShapeWord([v stringByReplacingOccurrencesOfString:@"." withString:@"/"],64);}
+/* The keys of a tool call's JSON arguments (never their values), or its content type. */
+static NSDictionary *WCallShape(NSDictionary *m){NSDictionary *content=WDict(m[@"content"])?m[@"content"]:@{};NSMutableArray *keys=[NSMutableArray array];
+    NSString *raw=[content[@"text"]isKindOfClass:NSString.class]?content[@"text"]:([content[@"parts"]isKindOfClass:NSArray.class]&&[content[@"parts"]count]&&[content[@"parts"][0]isKindOfClass:NSString.class]?content[@"parts"][0]:nil);
+    id json=raw.length&&raw.length<65536?[NSJSONSerialization JSONObjectWithData:[raw dataUsingEncoding:NSUTF8StringEncoding] options:0 error:NULL]:nil;
+    if([json isKindOfClass:NSDictionary.class])for(id k in [[json allKeys]sortedArrayUsingSelector:@selector(compare:)]){if(keys.count>=24)break;[keys addObject:WShapeWord(k,64)];}
+    return @{@"recipient":WShapeName(m[@"recipient"]),@"channel":WShapeWord(m[@"channel"],32),@"status":WShapeWord(m[@"status"],32),@"contentType":WShapeWord(content[@"content_type"],64),@"argumentKeys":keys};}
+/* The shape of a hidden tool message for diagnostics: names and types, never values. */
+static NSDictionary *WToolShape(NSDictionary *m){
+    NSDictionary *content=WDict(m[@"content"])?m[@"content"]:@{},*meta=WDict(m[@"metadata"])?m[@"metadata"]:@{};
+    NSMutableArray *keys=[NSMutableArray array];for(id k in [[meta allKeys]sortedArrayUsingSelector:@selector(compare:)]){if(keys.count>=40)break;[keys addObject:WShapeWord(k,64)];}
+    NSMutableArray *parts=[NSMutableArray array];if(WArray(content[@"parts"]))for(id part in content[@"parts"]){if(parts.count>=8)break;
+        if(WDict(part)){NSMutableArray *pk=[NSMutableArray array];for(id k in [[part allKeys]sortedArrayUsingSelector:@selector(compare:)])[pk addObject:WShapeWord(k,64)];
+            NSDictionary *pm=WDict(part[@"metadata"])?part[@"metadata"]:@{};NSMutableArray *mk=[NSMutableArray array];for(id k in [[pm allKeys]sortedArrayUsingSelector:@selector(compare:)])[mk addObject:WShapeWord(k,64)];
+            [parts addObject:@{@"type":WShapeWord(part[@"content_type"],64),@"keys":pk,@"metadata":mk}];}
+        else [parts addObject:@{@"type":[part isKindOfClass:NSString.class]?@"string":@"other"}];}
+    return @{@"role":WShapeWord(m[@"author"][@"role"],32),@"name":WShapeName(m[@"author"][@"name"]),@"recipient":WShapeName(m[@"recipient"]),@"status":WShapeWord(m[@"status"],32),
+             @"channel":WShapeWord(m[@"channel"],32),@"contentType":WShapeWord(content[@"content_type"],64),@"metadata":keys,@"parts":parts};}
 static NSString *WShapeType(id v){if(!v)return @"absent";if(v==WNull())return @"null";if(WDict(v))return [NSString stringWithFormat:@"object:%lu",(unsigned long)[v count]];if(WArray(v))return [NSString stringWithFormat:@"array:%lu",(unsigned long)[v count]];if([v isKindOfClass:NSString.class])return [NSString stringWithFormat:@"string:%lu",(unsigned long)[v length]];if([v isKindOfClass:NSNumber.class])return @"number";return @"other";}
 static NSDictionary *WDeltaShape(NSDictionary *payload){
     NSMutableArray *keys=[NSMutableArray array];for(id key in [[payload allKeys]sortedArrayUsingSelector:@selector(compare:)]){if([keys count]==12)break;[keys addObject:WShapeWord(key,32)];}
@@ -805,6 +845,12 @@ static NSDictionary *WDeltaShape(NSDictionary *payload){
         NSString *summary=WReasoningSummary(message);
         [events addObject:@{@"type":@"status",@"status":@"in_progress",@"phase":@"thinking",@"label":summary?:@""}];
     }
+    if(!dto.count&&WDict(message)){BOOL image=WImageTool(message);
+        if([message[@"author"][@"role"]isEqual:@"assistant"]&&[message[@"recipient"]isKindOfClass:NSString.class]&&![message[@"recipient"]isEqual:@"all"]&&!_callShape)_callShape=[WCallShape(message)copy];
+        if([message[@"author"][@"role"]isEqual:@"tool"]||image){_toolFrames++;if(!_toolShape||image){[_toolShape release];_toolShape=[WToolShape(message)copy];}}
+        /* Once per message: the answer shows an image being made while the tool works. */
+        if(image&&WString(message[@"id"],128)&&![message[@"id"]isEqual:_imageToolMessage]){[_imageToolMessage release];_imageToolMessage=[message[@"id"]copy];
+            [events addObject:@{@"type":@"status",@"status":@"in_progress",@"phase":@"making_image",@"label":@""}];}}
     _deltaFrames++;
     if(WDict(message)&&[message[@"author"][@"role"]isEqual:@"assistant"]){
         if([message[@"channel"]isEqual:@"analysis"])_analysisFrames++;
@@ -813,7 +859,7 @@ static NSDictionary *WDeltaShape(NSDictionary *payload){
     NSString *nextPath=[path copy],*nextOperation=[operation copy];id nextContext=[context copy];
     [_state setDictionary:next];_visibleMessage=[dto count]>0;[_path release];_path=nextPath;[_operation release];_operation=nextOperation;[_context release];_context=nextContext;return YES;
 }
-- (NSDictionary *)diagnostics{return @{@"bytes":@(_bytes),@"frames":@(_events),@"deltaFrames":@(_deltaFrames),@"analysisFrames":@(_analysisFrames),@"hiddenAssistantFrames":@(_hiddenAssistantFrames),@"visibleAssistantFrames":@(_visibleAssistantFrames),@"pendingFrameBytes":@(_pending.length),@"metadataDrops":@(_metadataDrops),@"firstMetadataDrop":_firstDrop?:@{},@"failure":_failureInfo?:@{}};}
+- (NSDictionary *)diagnostics{return @{@"bytes":@(_bytes),@"frames":@(_events),@"deltaFrames":@(_deltaFrames),@"analysisFrames":@(_analysisFrames),@"hiddenAssistantFrames":@(_hiddenAssistantFrames),@"visibleAssistantFrames":@(_visibleAssistantFrames),@"pendingFrameBytes":@(_pending.length),@"metadataDrops":@(_metadataDrops),@"toolFrames":@(_toolFrames),@"toolShape":_toolShape?:@{},@"callShape":_callShape?:@{},@"firstMetadataDrop":_firstDrop?:@{},@"failure":_failureInfo?:@{}};}
 - (NSArray *)feed:(NSData *)bytes final:(BOOL)final error:(NSError **)error {
     if(error)*error=nil;if(_failed)return WFail(error,4);
     if(![bytes isKindOfClass:[NSData class]]||[bytes length]>WSTREAM-_bytes)return [self fail:error code:2];_bytes+=[bytes length];
@@ -846,5 +892,5 @@ static NSDictionary *WDeltaShape(NSDictionary *payload){
     if(final&&!_done){[_frameInfo release];_frameInfo=[@{@"event":@"eof",@"pendingBytes":@0}mutableCopy];[_failureEvents release];_failureEvents=[events copy];return [self fail:error code:7];}
     return events;
 }
-- (void)dealloc {[_firstDrop release];[_contexts release];[_deltaPayload release];[_frameInfo release];[_failureInfo release];[_failureEvents release];[_failureIssue release];[_pending release];[_state release];[_path release];[_operation release];[_context release];[super dealloc];}
+- (void)dealloc {[_toolShape release];[_callShape release];[_imageToolMessage release];[_firstDrop release];[_contexts release];[_deltaPayload release];[_frameInfo release];[_failureInfo release];[_failureEvents release];[_failureIssue release];[_pending release];[_state release];[_path release];[_operation release];[_context release];[super dealloc];}
 @end

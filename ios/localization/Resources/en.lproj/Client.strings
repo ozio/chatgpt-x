@@ -826,6 +826,10 @@
 	<string>Documents</string>
 	<key>Done</key>
 	<string>Done</string>
+	<key>Open %@</key>
+	<string>Open %@</string>
+	<key>The file could not be opened.</key>
+	<string>The file could not be opened.</string>
 	<key>Download %@</key>
 	<string>Download %@</string>
 	<key>Downloading the image to this iPhone…</key>
@@ -2040,6 +2044,8 @@
 	<string>Searched the web</string>
 	<key>Searching starts when you stop typing.</key>
 	<string>Searching starts when you stop typing.</string>
+	<key>Creating image…</key>
+	<string>Creating image…</string>
 	<key>Searching the web…</key>
 	<string>Searching the web…</string>
 	<key>Searching…</key>

@@ -292,6 +292,9 @@ static void Status(void) {
     UCheck([st receiveEvent:@{@"name": @"status", @"payload": @{@"operationId": op, @"phase": @"preparing", @"label": @"", @"sequence": @1}}] && [st.phase isEqual:@"dispatching"] && [st.generationPhase isEqual:@"preparing"]);
     UCheck([st receiveEvent:@{@"name": @"status", @"payload": @{@"operationId": op, @"phase": @"searching", @"label": @"", @"sequence": @2}}] && [st.phase isEqual:@"streaming"]);
     UCheck(![st receiveEvent:@{@"name": @"status", @"payload": @{@"operationId": @"other", @"phase": @"thinking", @"label": @"", @"sequence": @3}}] && [st.generationPhase isEqual:@"searching"]);
+    // An image tool call: the empty answer is marked as making an image (it develops in the card).
+    UCheck([st receiveEvent:@{@"name": @"status", @"payload": @{@"operationId": op, @"phase": @"making_image", @"label": @"", @"sequence": @4}}] && [st.messages.lastObject[@"makingImage"] boolValue]);
+    UCheck([st receiveEvent:@{@"name": @"message", @"payload": @{@"operationId": op, @"sequence": @5, @"text": @"", @"parts": @[@{@"type": @"image"}]}}] && ![st.messages.lastObject[@"makingImage"] boolValue]);
 }
 
 static void SourcesAndScale(U8Stack s) {
@@ -871,6 +874,13 @@ static void MemoryCitations(void) {
     UCheck([answer[@"pictures"] count] == 2 && [answer[@"pictures"][0][@"layout"] isEqual:@"bento"] && [answer[@"pictures"][0][@"images"] count] == 1);
     UCheck([answer[@"pictures"][0][@"images"][0][@"thumb"] isEqual:@"https://img.example/t1.jpg"] && [answer[@"pictures"][0][@"images"][0][@"width"] isEqual:@800]);
     UCheck([answer[@"pictures"][1][@"layout"] isEqual:@"single"] && [answer[@"pictures"][1][@"images"][0][@"page"] isEqual:@"https://pages.example/2"]);
+    // Link lists: a nav_list becomes its title and one row per page (a link and its site; an
+    // unsafe address keeps the words alone); a tldr preview is a link with its snippet.
+    NSString *nav = @"\uE200navlist\uE202News\uE201", *tldr = @"\uE200tldr\uE202x\uE201";
+    markers = @[@{@"matched_text": nav, @"type": @"nav_list", @"title": @"Latest [news]", @"links": @[@{@"title": @"Rates rise", @"url": @"https://www.bank.example/a(1)", @"attribution": @"Bank"}, @{@"title": @"Bad", @"url": @"javascript:alert(1)"}, @{@"title": @"Plain", @"url": @"https://plain.example/x"}]},
+                @{@"matched_text": tldr, @"type": @"tldr", @"links": @[@{@"title": @"Guide", @"url": @"https://guide.example/", @"snippet": @"How *to*\nstart"}]}];
+    answer = CGXContentResolveAnswer([NSString stringWithFormat:@"A%@B%@", nav, tldr], @[], markers);
+    UCheck([answer[@"text"] isEqual:@"A\n\n**Latest \\[news\\]**\n\n- [Rates rise](https://www.bank.example/a%281%29) · Bank\n- Bad\n- [Plain](https://plain.example/x) · plain.example\n\nB\n\n**[Guide](https://guide.example/)** · guide.example\n\nHow \\*to\\* start\n\n\n"]);
 }
 
 // Visual answers: the server's Markdown fallback replaces the raw layout markup (iOS 6 cannot run DIL).
@@ -955,6 +965,17 @@ static void VisualFallback(void) {
     UCheck(odd && !odd[@"title"] && !odd[@"start_idx"]);
     for (NSDictionary *part in parts) { NSDictionary *p = part[@"data"]; if ([p[@"url"] isEqual:@"https://example.org/b"]) UCheck([p[@"matched_text"] isEqual:cite] && [p[@"type"] isEqual:@"grouped_webpages"]); }
     UCheck([pictures[@"layout"] isEqual:@"bento"] && [pictures[@"images"] count] == 1 && [pictures[@"images"][0][@"width"] isEqual:@800] && [pictures[@"images"][0][@"thumbnail_url"] isEqual:@"https://img.example/t1.jpg"]);
+    // A nav_list keeps its pages as sources and, for its marker, the list itself; a tldr its preview.
+    NSString *nav = @"\uE200navlist\uE202News\uE201";
+    refs = convo(@{@"content_references": @[@{@"type": @"nav_list", @"matched_text": nav, @"title": @"News", @"items": @[@{@"title": @"One", @"url": @"https://news.example/1", @"attribution": @"News", @"thumbnail_url": @"https://img.example/1.jpg"}, @"odd", @{@"title": @7, @"url": @"https://news.example/2"}]},
+        @{@"type": @"tldr", @"matched_text": @"t", @"display_title": @"Guide", @"url": @"https://guide.example/", @"snippet": @"Short"}]});
+    parts = nil; for (NSDictionary *m in refs[@"messages"]) if ([m[@"role"] isEqual:@"assistant"]) parts = m[@"parts"];
+    NSDictionary *list = nil, *preview = nil; NSUInteger pages = 0;
+    for (NSDictionary *part in parts) { NSDictionary *p = part[@"data"]; if (p[@"links"] && [p[@"type"] isEqual:@"nav_list"]) list = p; else if (p[@"links"]) preview = p; else if ([p[@"url"] hasPrefix:@"https://news.example/"]) pages++; }
+    UCheck(pages == 2 && [list[@"matched_text"] isEqual:nav] && [list[@"links"] count] == 2 && [list[@"links"][0][@"attribution"] isEqual:@"News"] && !list[@"links"][1][@"title"]);
+    UCheck([preview[@"links"][0][@"title"] isEqual:@"Guide"] && [preview[@"links"][0][@"snippet"] isEqual:@"Short"]);
+    NSDictionary *extras = CGXChatMessageExtras(parts); BOOL marked = NO; for (NSDictionary *m in extras[@"markers"]) if ([m[@"matched_text"] isEqual:nav] && [m[@"links"] count] == 2 && [m[@"title"] isEqual:@"News"]) marked = YES;
+    UCheck(marked);
 }
 
 // Typed content in order: a picture between two paragraphs of an answer keeps its place

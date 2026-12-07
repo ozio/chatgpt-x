@@ -294,6 +294,7 @@ static NSData *DecodeEncodedImage(NSString *s) {
             [self showPreviewIn:v file:file message:r[@"id"] conversation:cid];
             v.saveButton.accessibilityIdentifier = @"chat.image.save"; v.sendButton.accessibilityIdentifier = @"chat.image.share"; v.artButton.accessibilityIdentifier = @"chat.image.preview";
             [v.artButton addTarget:self action:@selector(imagePreview:) forControlEvents:UIControlEventTouchUpInside];
+            [v.artButton addGestureRecognizer:[[[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(imageLongPress:)] autorelease]];
             v.artButton.tag = (NSInteger)[_imageAssets count] + 1000; _imageAssets[@(v.artButton.tag)] = info; [parts addObject:v];
         }
     }
@@ -436,6 +437,21 @@ static NSData *DecodeEncodedImage(NSString *s) {
     }
     NSString *why = _images.refusal;
     [self say:[why isEqual:@"busy"] ? CGXL(@"Wait until the image is ready.") : [why isEqual:@"unresolved"] ? ([dest isEqual:@"photos"] ? CGXL(@"The photo may already be saved. It is not saved again; check Photos.") : CGXL(@"The image download has an unknown result. It is not repeated.")) : CGXL(@"The image could not be prepared for sharing.")];
+}
+// A long press on a generated image: the same actions as a picture in an answer (Open, Save
+// to Photos, Share…), each through the image's validated asset; the press is acknowledged at once.
+- (void)imageLongPress:(UILongPressGestureRecognizer *)g {
+    if (g.state != UIGestureRecognizerStateBegan || ![g.view isKindOfClass:UIButton.class]) return;
+    UIButton *b = (UIButton *)g.view; NSDictionary *info = [self imageInfo:b]; if (!info) return;
+    [UIView animateWithDuration:.08 animations:^{ b.alpha = .6; } completion:^(BOOL done) { [UIView animateWithDuration:.15 animations:^{ b.alpha = 1; }]; }];
+    NSUInteger life = _life, generation = CGXOperationContextGeneration(_core); NSMutableArray *titles = [NSMutableArray array];
+    if (b.isEnabled && [b allTargets].count) [titles addObject:CGXL(@"Open")];
+    [titles addObjectsFromArray:@[CGXL(@"Save to Photos"), CGXL(@"Share…")]];
+    CGXShowActionSheet([self hud], nil, titles, nil, ^(NSInteger index, NSString *title) {
+        if (life != _life || generation != CGXOperationContextGeneration(_core) || index < 0) return;
+        if ([title isEqual:CGXL(@"Open")]) [self imagePreview:b];
+        else [self imageExportInfo:info destination:[title isEqual:CGXL(@"Save to Photos")] ? @"photos" : @"share"];
+    });
 }
 - (void)imageSave:(UIButton *)b { [self imageExport:b destination:@"photos"]; }
 - (void)imageShare:(UIButton *)b { [self imageExport:b destination:@"share"]; }

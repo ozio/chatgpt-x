@@ -9,6 +9,7 @@ NSString *CGXGenerationStatusTitle(NSString *phase) {
     if ([phase isEqual:@"preparing"]) return CGXL(@"Preparing the request…");
     if ([phase isEqual:@"thinking"]) return CGXL(@"Thinking…");
     if ([phase isEqual:@"searching"]) return CGXL(@"Searching the web…");
+    if ([phase isEqual:@"making_image"]) return CGXL(@"Creating image…");
     if ([phase isEqual:@"interrupted"]) return CGXL(@"Interrupted");
     if ([phase isEqual:@"unknown"]) return CGXL(@"Status unknown");
     return nil;

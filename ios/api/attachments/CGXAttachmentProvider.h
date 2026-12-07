@@ -23,6 +23,8 @@
 // Trusted host only: current-owner local PNG/JPEG bytes, with length/hash checks.
 - (NSData*)imagePreviewDataForAsset:(NSString*)identifier context:(NSDictionary*)context;
 - (CGXAssetDataReader)imagePreviewReaderForAsset:(NSString*)identifier context:(NSDictionary*)context;
+// Trusted host only: the verified bytes of a file this binding downloaded (any type, at most 8 MB), for "Open in…".
+- (CGXAssetDataReader)fileReaderForAsset:(NSString*)identifier context:(NSDictionary*)context;
 // Trusted native import only: validate the exact vault descriptor and bytes,
 // then register a local asset for this already-current owner/generation. This
 // does not upload or attach it. Public parameters cannot invoke this binding.

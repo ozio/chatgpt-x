@@ -4,6 +4,7 @@
 #import "../api/voice-realtime/CGXRealtimeVoiceProvider.h"
 #import "voice/CGXVoiceConversationController.h"
 #import "../screens/attachments/CGXInboxController.h"
+#import "../screens/attachments/CGXAttachmentViews.h"
 #import "CGXInstalledState.h"
 #import "../api/device-integrations/CGXDeviceIntegration.h"
 #import "../api/offline-transcription/CGXOfflineTranscription.h"
@@ -201,6 +202,7 @@ static CGXAssetDataReader PreviewReaderWithFallback(CGXAssetDataReader first, CG
   CGXAssetDataReader media=key?[previewMedia imagePreviewReaderForAsset:assetId context:@{@"key":key,@"generation":previewCore.diagnostics[@"generation"]}]:nil;
   return PreviewReaderWithFallback(bound,media);
  }:nil;
+ {CGXAttachmentProvider*files=_attachments;CGXAPIWebAdapter*fileReads=_reads;__block CGXAPICore*fileCore=_core;CGXAttachmentSetFileResolver(files?^NSData*(NSString*assetId){NSString*key=fileReads.contextKey;CGXAssetDataReader read=key?[files fileReaderForAsset:assetId context:@{@"key":key,@"generation":fileCore.diagnostics[@"generation"]}]:nil;return read?read():nil;}:nil);}
  NSData*(^priorPreview)(NSString*)=priorReader?^NSData*(NSString*assetId){CGXAssetDataReader read=priorReader(assetId);return read?read():nil;}:nil;
  [_chatFeatureExtensions setImagePreviewResolver:priorPreview];[_conversationContent setImagePreviewResolver:priorPreview];CGXChatFeatureProvider*featurePreview=_chatFeatureExtensions;
  CGXImagePreviewSetResolver(priorReader?^CGXAssetDataReader(NSString*assetId){

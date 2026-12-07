@@ -44,7 +44,7 @@ static BOOL EmitsGenerationEvents(NSString*op){return[op isEqual:@"messages.send
 - (void)releaseCompletedDraft:(NSString*)d context:(NSDictionary*)ctx{if([_next respondsToSelector:@selector(releaseCompletedDraft:context:)])[_next releaseCompletedDraft:d context:ctx];}
 - (void)receive:(NSDictionary*)e call:(CGXGenerationCall*)c {
  if(![self current:c])return;
- if([e[@"name"]isEqual:@"status"]){NSString*phase=e[@"payload"][@"phase"];if([@[@"thinking",@"searching",@"writing"]containsObject:phase])[self status:c phase:phase label:e[@"payload"][@"label"]];return;}
+ if([e[@"name"]isEqual:@"status"]){NSString*phase=e[@"payload"][@"phase"];if([@[@"thinking",@"searching",@"writing",@"making_image"]containsObject:phase])[self status:c phase:phase label:e[@"payload"][@"label"]];return;}
  if([e[@"name"]isEqual:@"message"]){c->dispatched=YES;if([e[@"payload"][@"text"]length])[self status:c phase:@"writing"];}
  else if([e[@"name"]isEqual:@"state"]){NSString*s=e[@"payload"][@"state"];if([@[@"dispatching",@"streaming",@"reconciling"]containsObject:s])c->dispatched=YES;}
  if(c->event&&EmitsGenerationEvents(c->op)){CGXAPIEvent cb=[[c->event copy]autorelease];cb(e);}

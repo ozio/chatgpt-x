@@ -13,3 +13,6 @@ NSArray *CGXMessageBubbleAttachments(NSDictionary *row);
 NSArray *CGXMessageBubbleAttachmentsWithImages(NSDictionary *row, UIImage *(^image)(NSString *fileId));
 // CGXFilePartView for an answer file and its download state.
 CGXFilePartView *CGXAttachmentFileView(NSDictionary *file, NSDictionary *download);
+// Trusted host only: the verified bytes of a downloaded answer file, by its vault asset ID.
+void CGXAttachmentSetFileResolver(NSData *(^resolver)(NSString *assetId));
+NSData *CGXAttachmentFileData(NSString *assetId);
