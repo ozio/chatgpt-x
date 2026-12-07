@@ -39,6 +39,7 @@
 #import <objc/runtime.h>
 #import "CGXTaskPartView.h"
 #import "CGXChartViewController.h"
+static char CGXChatFileKey; // an answer file's view → its file row ({fileId, name, sandboxPath?})
 static const NSInteger CGXChatRunCardTag=7410; // a code run's card: above the answer's text
 #import "CGXImagePartView.h"
 #import "CGXTheme.h"
@@ -349,10 +350,10 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  // Answer files: assets.download into the private vault; elsewhere an honest placeholder.
  NSArray*files=r[@"files"];
  for(NSUInteger k=0;k<files.count;k++){NSDictionary*f=files[k];
-  if(!download){[parts addObject:[[[CGXPartPlaceholderView alloc]initWithGlyph:@"file"tile:CGXTileGray title:([f[@"name"]length]?f[@"name"]:CGXL(@"File"))text:[CGXPartPlaceholderView defaultText]]autorelease]];continue;}
+  if(!download){UIView*ph=[[[CGXPartPlaceholderView alloc]initWithGlyph:@"file"tile:CGXTileGray title:([f[@"name"]length]?f[@"name"]:CGXL(@"File"))text:[CGXPartPlaceholderView defaultText]]autorelease];objc_setAssociatedObject(ph,&CGXChatFileKey,f,OBJC_ASSOCIATION_RETAIN_NONATOMIC);[parts addObject:ph];continue;}
   NSDictionary*state=k<[r[@"downloads"]count]?r[@"downloads"][k]:@{};CGXFilePartView*part=CGXAttachmentFileView(f,state);
   if(f[@"sandboxPath"]&&[state[@"state"]isEqual:@"unavailable"])part.detail=CGXL(@"The file stayed in the code sandbox. Open this chat on the web to download it.");
-  objc_setAssociatedObject(part.actionButton,@selector(downloadTapped:),@{@"fileId":f[@"fileId"],@"messageId":r[@"id"],@"assetId":state[@"assetId"]?:@"",@"name":part.fileName?:@""},OBJC_ASSOCIATION_RETAIN_NONATOMIC);[part.actionButton addTarget:self action:([state[@"state"]isEqual:@"saved"]?@selector(openFileTapped:):@selector(downloadTapped:))forControlEvents:UIControlEventTouchUpInside];[parts addObject:part];}
+  objc_setAssociatedObject(part.actionButton,@selector(downloadTapped:),@{@"fileId":f[@"fileId"],@"messageId":r[@"id"],@"assetId":state[@"assetId"]?:@"",@"name":part.fileName?:@""},OBJC_ASSOCIATION_RETAIN_NONATOMIC);[part.actionButton addTarget:self action:([state[@"state"]isEqual:@"saved"]?@selector(openFileTapped:):@selector(downloadTapped:))forControlEvents:UIControlEventTouchUpInside];objc_setAssociatedObject(part,&CGXChatFileKey,f,OBJC_ASSOCIATION_RETAIN_NONATOMIC);[parts addObject:part];}
  // Code the answer ran (Python tool): a card per run with its last lines of output; the
  // whole run (code, output, charts) opens on the Analysis results page.
  NSUInteger runNumber=0;for(NSDictionary*run in r[@"runs"]){runNumber++;[parts addObject:[self runCard:run number:runNumber of:[r[@"runs"]count] live:c!=_measureCard]];}
@@ -385,6 +386,13 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
   CGXButton*b=[CGXButton buttonWithStyle:CGXButtonStyleLargeGreen title:([r[@"pendingQuestions"]isEqual:@YES]?CGXL(@"Answer the questions"):CGXL(@"Review the action"))];
   if(c!=_measureCard){b.accessibilityIdentifier=@"chat.pending.open";[b addTarget:self action:@selector(pendingTapped:)forControlEvents:UIControlEventTouchUpInside];}
   [parts addObject:b];}
+ // A code-sandbox file's card goes under the paragraph that links it (![](cgx-part:N) after the
+ // pictures' numbers), not at the bottom; one the text does not link stays there. A visual answer
+ // shows its own tree, not this text, so its files stay at the bottom.
+ if([self richText]&&[c.text length]&&!r[@"visual"]){NSString*text=c.text;NSUInteger count=[r[@"images"]count];NSMutableArray*placedViews=inlineViews?[NSMutableArray arrayWithArray:inlineViews]:[NSMutableArray array];while(placedViews.count<count)[placedViews addObject:[NSNull null]];
+  for(UIView*v in [[parts copy]autorelease]){NSDictionary*f=objc_getAssociatedObject(v,&CGXChatFileKey);if(!f[@"sandboxPath"])continue;
+   NSString*moved=CGXChatPlacePartAfterLink(text,f[@"fileId"],placedViews.count);if(!moved)continue;text=moved;[placedViews addObject:v];[parts removeObjectIdenticalTo:v];}
+  if(placedViews.count>count){c.text=text;inlineViews=placedViews;}}
  // Code runs happened before the answer was written: their cards go above its text.
  NSMutableArray*leading=[NSMutableArray array];for(UIView*v in parts)if(v.tag==CGXChatRunCardTag)[leading addObject:v];[parts removeObjectsInArray:leading];
  c.leadingPartViews=leading;c.partViews=parts;c.inlinePartViews=inlineViews;

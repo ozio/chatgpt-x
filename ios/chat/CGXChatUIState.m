@@ -110,6 +110,16 @@ NSArray*CGXChatSandboxFiles(id text){
   [files addObject:@{@"fileId":[@"sandbox:"stringByAppendingString:path],@"name":name,@"sandboxPath":path}];}
  return files;
 }
+NSString*CGXChatPlacePartAfterLink(NSString*text,NSString*target,NSUInteger part){
+ if(![text isKindOfClass:NSString.class]||![target length])return nil;
+ NSRegularExpression*re=[NSRegularExpression regularExpressionWithPattern:[NSString stringWithFormat:@"\\]\\(\\s*<?%@>?\\s*\\)",[NSRegularExpression escapedPatternForString:target]]options:0 error:NULL];
+ for(NSTextCheckingResult*m in [re matchesInString:text options:0 range:NSMakeRange(0,text.length)]){
+  NSUInteger fences=0;for(NSString*line in [[text substringToIndex:m.range.location]componentsSeparatedByString:@"\n"])if([[line stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet]hasPrefix:@"```"])fences++;
+  if(fences%2)continue; // inside a code block: not a link
+  NSUInteger after=NSMaxRange(m.range);NSRange end=[text rangeOfString:@"\n\n" options:0 range:NSMakeRange(after,text.length-after)];NSUInteger at=end.location==NSNotFound?text.length:end.location;
+  NSMutableString*out=[NSMutableString stringWithString:text];[out insertString:[NSString stringWithFormat:@"\n\n![](cgx-part:%lu)",(unsigned long)part]atIndex:at];return out;}
+ return nil;
+}
 NSDictionary*CGXChatMessageExtras(id parts){
  NSMutableArray*followups=[NSMutableArray array];NSMutableArray*reasoning=[NSMutableArray array],*sources=[NSMutableArray array],*markers=[NSMutableArray array],*unsupported=[NSMutableArray array],*files=[NSMutableArray array],*images=[NSMutableArray array],*runs=[NSMutableArray array];NSMutableDictionary*context=[NSMutableDictionary dictionary];NSMutableSet*seen=[NSMutableSet set],*imageIDs=[NSMutableSet set],*fileIDs=[NSMutableSet set];
  if([parts isKindOfClass:NSArray.class])for(NSDictionary*p in parts){if(![p isKindOfClass:NSDictionary.class])continue;NSString*kind=p[@"kind"];NSDictionary*d=[p[@"data"]isKindOfClass:NSDictionary.class]?p[@"data"]:p;

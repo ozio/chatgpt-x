@@ -3154,5 +3154,13 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>Code and output</string>
 	<key>Code run with the picture it drew</key>
 	<string>Code run with the picture it drew</string>
+	<key>Saved the list of fruits.</key>
+	<string>Saved the list of fruits.</string>
+	<key>Download fruits.csv</key>
+	<string>Download fruits.csv</string>
+	<key>Code sandbox</key>
+	<string>Code sandbox</string>
+	<key>A file the answer links goes right under the paragraph with its link.</key>
+	<string>A file the answer links goes right under the paragraph with its link.</string>
 </dict>
 </plist>

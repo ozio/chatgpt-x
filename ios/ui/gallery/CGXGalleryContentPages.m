@@ -145,6 +145,12 @@ static CGXAnswerCardView *CGXCard(NSString *text) {
         placed.partViews = @[[[[CGXPartPlaceholderView alloc] initWithGlyph:@"file" tile:CGXTileGray title:CGXKitL(@"Answer element") text:nil] autorelease]];
         [self addView:placed];
         [self addNote:CGXKitL(@"A picture between two paragraphs of an answer stays between them; parts with no place in the text follow it.")];
+        CGXAnswerCardView *linked = CGXCard([NSString stringWithFormat:@"%@\n\n- Apple\n- Banana\n\n[%@](sandbox:/mnt/data/fruits.csv)\n\n![](cgx-part:0)", CGXKitL(@"Saved the list of fruits."), CGXKitL(@"Download fruits.csv")]);
+        linked.delegate = self;
+        CGXFilePartView *linkedFile = [[[CGXFilePartView alloc] init] autorelease]; linkedFile.fileName = @"fruits.csv"; linkedFile.detail = CGXKitL(@"Code sandbox");
+        linked.inlinePartViews = @[linkedFile];
+        [self addView:linked];
+        [self addNote:CGXKitL(@"A file the answer links goes right under the paragraph with its link.")];
         [self addCaption:CGXKitL(@"Suggested follow-ups")];
         CGXAnswerCardView *follow = CGXCard([NSString stringWithFormat:@"%@ [%@](cgxfollowup:0)", CGXKitL(@"The Kremlin is open every day from eight in the morning."), CGXKitL(@"What else is worth seeing nearby?")]);
         follow.followUps = @[CGXKitL(@"Plan a day in Kazan"), CGXKitL(@"Which dishes should I try there?"), CGXKitL(@"How do I get from the airport to the Kremlin by public transport, and how long does it take in the evening rush hour on a weekday?")];

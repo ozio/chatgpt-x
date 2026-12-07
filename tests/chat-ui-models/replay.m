@@ -1001,6 +1001,11 @@ static void SandboxLinks(void) {
     NSArray *f = CGXChatSandboxFiles(@"Here: [fruits.csv](sandbox:/mnt/data/fruits.csv) and [again](sandbox:/mnt/data/fruits.csv), [two words](sandbox:/mnt/data/my%20list.txt), [bad](sandbox:/mnt/data/../etc/x) [web](https://example.com/a.csv)");
     UCheck(f.count == 2 && [f[0][@"fileId"] isEqual:@"sandbox:/mnt/data/fruits.csv"] && [f[0][@"name"] isEqual:@"fruits.csv"] && [f[1][@"name"] isEqual:@"my list.txt"] && [f[1][@"sandboxPath"] isEqual:@"/mnt/data/my%20list.txt"]);
     UCheck(CGXChatSandboxFiles(@"no links").count == 0 && CGXChatSandboxFiles(nil).count == 0);
+    // A file card goes under the paragraph that links it; a link inside a code block does not count.
+    NSString *placed = CGXChatPlacePartAfterLink(@"Intro.\n\nGet [it](sandbox:/mnt/data/a.csv) now.\nSame paragraph.\n\nOutro.", @"sandbox:/mnt/data/a.csv", 3);
+    UCheck([placed isEqual:@"Intro.\n\nGet [it](sandbox:/mnt/data/a.csv) now.\nSame paragraph.\n\n![](cgx-part:3)\n\nOutro."]);
+    UCheck([CGXChatPlacePartAfterLink(@"Last [x](sandbox:/mnt/data/a.csv)", @"sandbox:/mnt/data/a.csv", 0) isEqual:@"Last [x](sandbox:/mnt/data/a.csv)\n\n![](cgx-part:0)"]);
+    UCheck(CGXChatPlacePartAfterLink(@"```\n[x](sandbox:/mnt/data/a.csv)\n```", @"sandbox:/mnt/data/a.csv", 0) == nil && CGXChatPlacePartAfterLink(@"[x](sandbox:/mnt/data/b.csv)", @"sandbox:/mnt/data/a.csv", 0) == nil);
 }
 static void ReasoningRecap(void) {
     NSString *root = @"77777777-7777-4777-8777-777777777771", *recap = @"77777777-7777-4777-8777-777777777772";

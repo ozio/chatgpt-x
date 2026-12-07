@@ -7,6 +7,10 @@ NSArray *CGXChatDisplayRows(NSArray *messages);
 NSDictionary *CGXChatMessageExtras(id parts);
 // [name](sandbox:/mnt/data/…) links of an answer → file rows {fileId "sandbox:<path>", name, sandboxPath}.
 NSArray *CGXChatSandboxFiles(id text);
+// The text with ![](cgx-part:<part>) after the paragraph whose link points at target
+// ("sandbox:/mnt/data/x.csv"), so its card sits under the sentence that names it; nil when
+// no link outside a code fence points there.
+NSString *CGXChatPlacePartAfterLink(NSString *text, NSString *target, NSUInteger part);
 // One-shot deployment draft handoff (developer install keeps an unsent draft).
 // Documents/ChatGPTXDeploymentDraft.json, a regular file (no symlink, one link) owned by
 // this user with no group/other permissions, 1…131072 bytes, exactly

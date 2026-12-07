@@ -1385,6 +1385,7 @@ static void CGXMDRedrawLabels(UIView *v) { if ([v isKindOfClass:[CGXMDTextLabel 
             if (![v isKindOfClass:[UIView class]] || [_placedParts containsIndex:k]) continue;
             [_placedParts addIndex:k];
             CGXMDBlock *b = [self addBlock:CGXMDEmbed top:2 bottom:10 indent:indent quotes:quotes marker:marker width:mw];
+            v.hidden = NO; // a view the card hid at the bottom earlier (the chat reuses part views)
             [b addSubview:v]; [b->_labels addObject:v];
             continue;
         }

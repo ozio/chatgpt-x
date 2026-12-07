@@ -3154,5 +3154,13 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>Код и вывод</string>
 	<key>Code run with the picture it drew</key>
 	<string>Запуск кода с нарисованной картинкой</string>
+	<key>Saved the list of fruits.</key>
+	<string>Сохранил список фруктов.</string>
+	<key>Download fruits.csv</key>
+	<string>Скачать fruits.csv</string>
+	<key>Code sandbox</key>
+	<string>Песочница кода</string>
+	<key>A file the answer links goes right under the paragraph with its link.</key>
+	<string>Файл, на который ссылается ответ, стоит сразу под абзацем со ссылкой.</string>
 </dict>
 </plist>
