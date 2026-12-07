@@ -25,8 +25,9 @@ static UIImage *BubbleThumbnail(NSString *identifier, BOOL *pending) {
  CGImageRef cg=CGXImagePreviewCachedLocalThumbnail(identifier,YES,pending);if(!cg)return nil;
  UIImage*image=[UIImage imageWithCGImage:cg];CGImageRelease(cg);return image;
 }
-static CGXComposerAttachment *BubbleImageAttachment(NSString *title, NSString *identifier) {
+static CGXComposerAttachment *BubbleImageAttachment(NSString *title, NSString *identifier, UIImage *(^remote)(NSString *fileId)) {
  BOOL pending=NO;UIImage*local=BubbleThumbnail(identifier,&pending);
+ if(!local&&!pending&&remote&&[identifier isKindOfClass:NSString.class])local=remote(identifier); // no local copy: the sent image from the service, as before
  CGXComposerAttachment*a=[CGXComposerAttachment attachmentWithTitle:title glyph:@"photo" image:local];
  if(pending)CGXAttachmentSetPendingThumbnail(a,identifier);
  return a;
@@ -60,11 +61,12 @@ NSString *CGXDraftAttachmentStatus(NSDictionary *i) {
     return size ? [NSString stringWithFormat:CGXL(@"Ready to send · %@"), size] : CGXL(@"Ready to send");
 }
 
-NSArray *CGXMessageBubbleAttachments(NSDictionary *row) {
+NSArray *CGXMessageBubbleAttachments(NSDictionary *row) { return CGXMessageBubbleAttachmentsWithImages(row, nil); }
+NSArray *CGXMessageBubbleAttachmentsWithImages(NSDictionary *row, UIImage *(^image)(NSString *fileId)) {
     NSMutableArray *out = [NSMutableArray array];
-    for (NSDictionary *a in row[@"attachments"]) [out addObject:[a[@"image"] boolValue] ? BubbleImageAttachment([a[@"name"] length] ? a[@"name"] : CGXL(@"Image"), a[@"assetId"]) : [CGXComposerAttachment attachmentWithTitle:([a[@"name"] length] ? a[@"name"] : CGXL(@"File")) glyph:@"file" image:nil]];
+    for (NSDictionary *a in row[@"attachments"]) [out addObject:[a[@"image"] boolValue] ? BubbleImageAttachment([a[@"name"] length] ? a[@"name"] : CGXL(@"Image"), a[@"assetId"], nil) : [CGXComposerAttachment attachmentWithTitle:([a[@"name"] length] ? a[@"name"] : CGXL(@"File")) glyph:@"file" image:nil]];
     if (out.count) return out;
-    for (NSDictionary *i in row[@"images"]) [out addObject:BubbleImageAttachment(CGXL(@"Image"), i[@"fileId"])];
+    for (NSDictionary *i in row[@"images"]) [out addObject:BubbleImageAttachment(CGXL(@"Image"), i[@"fileId"], image)];
     for (NSDictionary *f in row[@"files"]) [out addObject:[CGXComposerAttachment attachmentWithTitle:([f[@"name"] length] ? f[@"name"] : CGXL(@"File")) glyph:@"file" image:nil]];
     return out;
 }

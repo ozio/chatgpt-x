@@ -49,6 +49,10 @@
 // measuring: the off-screen height card. Throwaway part views only (persistent players are never
 // reparented into it); no image tag/asset entry, player cache or playback state changes.
 - (void)configureAnswerRow:(NSDictionary *)row card:(id)card parts:(NSMutableArray *)parts isLast:(BOOL)last measuring:(BOOL)measuring;
+// A picture the person sent in this conversation, through the same automatic preview as
+// answer images: the cached thumbnail, else nil and (with a view) the image is queued for
+// one download while that view is on screen. nil view: a pure read (measuring).
+- (UIImage *)sentImageForFile:(NSString *)fileId row:(NSDictionary *)row view:(UIView *)view;
 - (BOOL)canExportImagesForRow:(NSDictionary *)row;
 - (void)exportImagesForRow:(NSDictionary *)row destination:(NSString *)destination; // photos | share; choose when several images
 - (BOOL)continueRow:(NSDictionary *)row;    // CGXAnswerCut "Continue answer"

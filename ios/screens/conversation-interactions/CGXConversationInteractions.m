@@ -334,6 +334,17 @@ static NSData *DecodeEncodedImage(NSString *s) {
     }];
     v.previewState = [s isEqual:@"loading"] ? CGXImagePreviewLoading : [s isEqual:@"failed"] ? CGXImagePreviewFailed : [s isEqual:@"unknown"] ? CGXImagePreviewUnknown : [s isEqual:@"unavailable"] ? CGXImagePreviewUnavailable : [s isEqual:@"deleted"] ? CGXImagePreviewDeleted : [s isEqual:@"blocked"] ? CGXImagePreviewBlocked : CGXImagePreviewOffer;
 }
+- (UIImage *)sentImageForFile:(NSString *)file row:(NSDictionary *)r view:(UIView *)v {
+    if (![file isKindOfClass:NSString.class] || !file.length || ![self realId:r[@"id"]] || ![self imagesAvailable] || !CGXImagePreviewCanResolve()) return nil;
+    NSString *cid = [_host interactionConversationId];
+    CGImageRef cg = [_preview imageForFile:file message:r[@"id"] conversation:cid];
+    if (cg) return [UIImage imageWithCGImage:cg scale:2 orientation:UIImageOrientationUp];
+    if (v) [_preview autoShowFile:file message:r[@"id"] conversation:cid visibility:^NSInteger{
+        UIWindow *w = v.window; if (!w) return -1;
+        return !v.hidden && CGRectIntersectsRect([v convertRect:v.bounds toView:nil], w.bounds) ? 1 : 0;
+    }];
+    return nil;
+}
 // The host puts this into the row: a preview change (loading, shown, failed, evicted) changes exactly
 // the rows whose images it shows, so the host's row diff reconfigures only those (their height is
 // fixed). Pure reads like -showPreviewIn:: no request, no cache change; nil without live image parts.

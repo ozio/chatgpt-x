@@ -272,6 +272,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
    else if(last&&_state.uncertain){d=CGXDeliveryUncertain;meta=CGXL(@"Delivery not confirmed");} // with an answer card below, the card itself says what happened and offers Retry
    else if(lastPair&&_stopped&&!_state.sending){d=CGXDeliveryStopped;meta=CGXL(@"Response stopped");}
    r[@"kind"]=@"user";r[@"delivery"]=@(d);if(meta)r[@"meta"]=meta;if(editRows&&![m[@"id"]hasPrefix:@"local-"])r[@"editable"]=@YES;
+   if([m[@"images"]count]){NSString*p=[_conversationInteractions imagePreviewRevisionForRow:r];if(p)r[@"conversationServicePreview"]=p;} // a sent picture arriving redraws its bubble
   }else{
    CGXAnswerState s=CGXAnswerDone;NSString*note=nil;
    if(last&&(_state.sending||[m[@"pending"]boolValue]))s=[m[@"text"]length]?CGXAnswerStreaming:CGXAnswerThinking;
