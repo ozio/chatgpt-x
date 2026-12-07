@@ -994,6 +994,34 @@ static void VisualFallback(void) {
 
 // Code runs in history: a visible Python call and its output become an execution part of the
 // next answer in the turn (code, printed lines, an error); a private run never shows.
+// Variants: a regenerated answer and an edited prompt carry {index,count,nodes} (the
+// newest leaf of each child); a read at a chosen leaf shows that branch, and the
+// server's head wins again once it descends from the chosen node.
+static void HistoryVariants(void) {
+    NSString *root = @"66666666-6666-4666-8666-666666666661", *a2 = @"66666666-6666-4666-8666-666666666662", *u2 = @"66666666-6666-4666-8666-666666666663", *a3 = @"66666666-6666-4666-8666-666666666664", *a4 = @"66666666-6666-4666-8666-666666666665";
+    NSDictionary *(^msg)(NSString *, NSString *, NSString *) = ^NSDictionary *(NSString *i, NSString *role, NSString *text) {
+        return @{@"id": i, @"author": @{@"role": role}, @"content": @{@"content_type": @"text", @"parts": @[text]}, @"status": @"finished_successfully", @"end_turn": @YES, @"recipient": @"all"}; };
+    NSDictionary *mapping = @{
+        root: @{@"id": root, @"parent": [NSNull null], @"children": @[UID, u2], @"message": [NSNull null]},
+        UID: @{@"id": UID, @"parent": root, @"children": @[AID, a2], @"message": msg(UID, @"user", @"q")},
+        AID: @{@"id": AID, @"parent": UID, @"children": @[], @"message": msg(AID, @"assistant", @"first")},
+        a2: @{@"id": a2, @"parent": UID, @"children": @[], @"message": msg(a2, @"assistant", @"second")},
+        u2: @{@"id": u2, @"parent": root, @"children": @[a3], @"message": msg(u2, @"user", @"q edited")},
+        a3: @{@"id": a3, @"parent": u2, @"children": @[a4], @"message": msg(a3, @"assistant", @"third")},
+        a4: @{@"id": a4, @"parent": a3, @"children": @[], @"message": msg(a4, @"user", @"more")}};
+    NSData *(^raw)(NSString *) = ^NSData *(NSString *head) { return J(@{@"conversation_id": CID, @"title": @"V", @"current_node": head, @"mapping": mapping}); };
+    NSDictionary *c = CGXAPIWireConversation(raw(a2), CID, NULL);
+    NSDictionary *user = CGXChatMessageExtras([c[@"messages"] count] == 2 ? c[@"messages"][0][@"parts"] : nil), *answer = CGXChatMessageExtras([c[@"messages"] count] == 2 ? c[@"messages"][1][@"parts"] : nil);
+    UCheck([c[@"currentNode"] isEqual:a2] && [c[@"messages"][1][@"text"] isEqual:@"second"]);
+    UCheck([answer[@"variants"] isEqual:(@{@"index": @1, @"count": @2, @"nodes": @[AID, a2]})]);
+    UCheck([user[@"variants"] isEqual:(@{@"index": @0, @"count": @2, @"nodes": @[a2, a4]})]);
+    NSDictionary *chosen = CGXAPIWireConversationAt(raw(a2), CID, AID, NULL);
+    UCheck([chosen[@"currentNode"] isEqual:AID] && [chosen[@"messages"][1][@"text"] isEqual:@"first"] && [CGXChatMessageExtras(chosen[@"messages"][1][@"parts"])[@"variants"][@"index"] isEqual:@0]);
+    NSDictionary *edited = CGXAPIWireConversationAt(raw(a2), CID, a4, NULL);
+    UCheck([edited[@"currentNode"] isEqual:a4] && [edited[@"messages"][0][@"text"] isEqual:@"q edited"] && [CGXChatMessageExtras(edited[@"messages"][0][@"parts"])[@"variants"][@"index"] isEqual:@1] && !CGXChatMessageExtras(edited[@"messages"][1][@"parts"])[@"variants"]);
+    UCheck([CGXAPIWireConversationAt(raw(a4), CID, a3, NULL)[@"currentNode"] isEqual:a4]); // the server's head is newer: it descends from a3
+    UCheck([CGXAPIWireConversationAt(raw(a2), CID, @"not-in-mapping", NULL)[@"currentNode"] isEqual:a2]);
+}
 static void HistoryCodeRuns(void) {
     NSString *root = @"55555555-5555-4555-8555-555555555555", *call = @"66666666-6666-4666-8666-666666666666", *tool = @"77777777-7777-4777-8777-777777777777", *secret = @"88888888-8888-4888-8888-888888888888", *secretOut = @"99999999-9999-4999-8999-999999999999";
     NSDictionary *user = @{@"id": UID, @"author": @{@"role": @"user"}, @"content": @{@"content_type": @"text", @"parts": @[@"q"]}, @"status": @"finished_successfully"};
@@ -1170,6 +1198,7 @@ int main(int argc, char **argv) {
         VisualFallback();
         TypedContentOrder();
         HistoryCodeRuns();
+        HistoryVariants();
         SuggestedFollowUps();
         MetadataPatchAbsorbed();
         InterleavedDeltaContexts();

@@ -4,6 +4,8 @@ extern NSString *const CGXAPIWireErrorDomain;
 // Private account data stays in returned DTOs in process, never in NSError text.
 NSDictionary *CGXAPIWireHistory(NSData *data, NSUInteger offset, NSUInteger limit, NSError **error);
 NSDictionary *CGXAPIWireConversation(NSData *data, NSString *expectedID, NSError **error);
+// The same, shown at chosen (a node of the mapping) unless the server head descends from it.
+NSDictionary *CGXAPIWireConversationAt(NSData *data, NSString *expectedID, NSString *chosen, NSError **error);
 // The source line of the last check that rejected wire data (0: none yet), for diagnostics.
 int CGXAPIWireLastFailureLine(void);
 /* Visual answers kept as fallback text because a member was too large (diagnostics). */

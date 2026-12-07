@@ -79,7 +79,7 @@ P1 work done so far, each committed with offline checks:
 | Generation progress card: a developing instant photo from the image tool call; the picture follows in place | `e29ddf4`, `e159947` |
 | Link lists and summaries: `nav_list` and `tldr` references in place of their markers | `e159947` |
 | Files from tools and chats: a downloaded answer file opens in Quick Look | `e159947` |
-| Answer variants: skipped for now; switching a branch needs the service's current node changed and history rebuilt | — |
+| Answer variants: a read-only pager on regenerated answers and edited prompts | (this commit) |
 | Text and media primitives: a `markdown` component in visual answers | `e29ddf4` |
 | Inline image actions: the long-press sheet on generated images | `e159947` |
 | Source panel and rich links: each source shows its publisher, publication date and an excerpt | `a7a84c9` |
@@ -141,7 +141,7 @@ P1 work done so far, each committed with offline checks:
 | Source panel and rich links | ✅ | Each row shows the publisher (or host) with the publication date and an excerpt of up to three lines, read by VoiceOver too. Checked in the gallery in both themes and offline; the live answers of the test day carried plain links, not citations. Not done: separate kinds for file, app and memory sources | M |
 | Copy variants | ✅ | An answer with a table also copies as HTML | S |
 | Code versus visual preview | ✅ | A drawn SVG switches to its source with Copy | S |
-| Answer variants | ⬜ | Pager fixed at zero; sibling branches not decoded | L |
+| Answer variants | ✅ | An edited prompt and a regenerated answer show “‹ 1 / 2 ›”; a tap reads the conversation again at the next variant's newest leaf. The server's current node is left alone, the next message goes under the branch on screen, and the server's head wins again once it descends from the chosen node. Prompt pager checked on the phone; the answer pager offline only, since this client has no Regenerate button yet (`chat.regenerate` is API-only) | L |
 | Notices under an answer | ⛔ | The cut note stays. Blocked: the conversation and stream decoded here carry no other notice under an answer (no moderation, policy or model-change note in the message metadata of the test day), so there is nothing to show; revisit when a fixture with one turns up | M |
 | Surface-specific layout | 🟡 | Done: the shared view resolves an answer's references as the chat does (search pictures, link lists, fallbacks in place of their markers) and lists every source of the chat once, with its site, date and excerpt, opening in Safari; the locked view's sources gain the same detail. Built and checked offline; not opened on the phone (no shared link at hand, and making one publishes the chat). Left: the account's own pictures stay out of the shared view (a private fetch) | M |
 | Streaming image generation | ✅ | The picture arrives in the answer without a reload, after a progress bar. The service's partial frames are not used: none reached this client, and on December 7, 2026 a plain progress bar was chosen in their place | L |

@@ -450,7 +450,21 @@ static void WRunResult(NSMutableDictionary *run,NSDictionary *m){
         run[@"visualizations"]=[run[@"visualizations"]arrayByAddingObject:@{@"type":@"chart",@"title":WString(v[@"title"],240)?v[@"title"]:WNull(),@"artifactId":WNull(),@"data":WNull(),@"available":@NO}];
     run[@"output"]=out;if(pictures)run[@"pictures"]=@(pictures);
 }
-NSDictionary *CGXAPIWireConversation(NSData *data,NSString *expectedID,NSError **error) {
+// The children of parent (of one role, when given) as variants {index,count,nodes}:
+// nil below two. Each variant opens at its newest leaf (the last child each step).
+static NSDictionary *WVariants(NSDictionary *mapping,id parent,NSString *onPath,NSString *role) {
+    if(!WNodeID(parent)||!WDict(mapping[parent])||!WArray(mapping[parent][@"children"]))return nil;
+    NSMutableArray*nodes=[NSMutableArray array];NSUInteger index=NSNotFound;
+    for(NSString*child in mapping[parent][@"children"]){NSDictionary*m=mapping[child][@"message"];
+        if(role&&(!WDict(m)||![m[@"author"][@"role"]isEqual:role]))continue;if(nodes.count>=32)break;
+        if([child isEqual:onPath])index=nodes.count;
+        id leaf=child;NSUInteger g=0;while(WArray(mapping[leaf][@"children"])&&[mapping[leaf][@"children"]count]&&g++<WNODES)leaf=[mapping[leaf][@"children"]lastObject];
+        [nodes addObject:leaf];}
+    if(nodes.count<2||index==NSNotFound)return nil;
+    return @{@"index":@(index),@"count":@(nodes.count),@"nodes":nodes};
+}
+NSDictionary *CGXAPIWireConversation(NSData *data,NSString *expectedID,NSError **error) { return CGXAPIWireConversationAt(data,expectedID,nil,error); }
+NSDictionary *CGXAPIWireConversationAt(NSData *data,NSString *expectedID,NSString *chosen,NSError **error) {
     if(error)*error=nil;if(!WUUID(expectedID))return WFail(error,1);
     id root=WJSONRead(data,WJSON,error);if(!root)return nil;
     if(!WDict(root)||!WUUID(root[@"conversation_id"]))return WFail(error,1);
@@ -478,12 +492,19 @@ NSDictionary *CGXAPIWireConversation(NSData *data,NSString *expectedID,NSError *
         while(cursor!=WNull()&&![checked containsObject:cursor]) {if([walk containsObject:cursor]||[walk count]>=WNODES)return WFail(error,3);[walk addObject:cursor];cursor=mapping[cursor][@"parent"];}
         [checked unionSet:walk];
     }
-    NSMutableArray *branch=[NSMutableArray array];id current=root[@"current_node"];
+    /* The reader may show another answer variant: a node of this mapping they
+     * picked. The server's own head wins once it is newer, that is when the
+     * picked node is on its path (a message sent on the picked branch). */
+    id head=root[@"current_node"];
+    if(chosen&&WNodeID(chosen)&&WDict(mapping[chosen])&&![chosen isEqual:head]){BOOL newer=NO;id c=head;NSUInteger g=0;
+        while(c!=WNull()&&g++<WNODES){if([c isEqual:chosen]){newer=YES;break;}c=mapping[c][@"parent"];}
+        if(!newer)head=chosen;}
+    NSMutableArray *branch=[NSMutableArray array];id current=head;
     while(current!=WNull()) {
         NSDictionary *message=visible[current]?:WToolImage(mapping,current,error);if(!message)return nil;
         if(message.count)[branch addObject:message];current=mapping[current][@"parent"];
     }
-    NSMutableArray*ordered=[NSMutableArray arrayWithArray:[[branch reverseObjectEnumerator]allObjects]],*summaries=[NSMutableArray array],*path=[NSMutableArray array];current=root[@"current_node"];
+    NSMutableArray*ordered=[NSMutableArray arrayWithArray:[[branch reverseObjectEnumerator]allObjects]],*summaries=[NSMutableArray array],*path=[NSMutableArray array];current=head;
     while(current!=WNull()){[path insertObject:current atIndex:0];current=mapping[current][@"parent"];}
     NSMutableDictionary*indexes=[NSMutableDictionary dictionary];for(NSUInteger n=0;n<ordered.count;n++)indexes[ordered[n][@"nodeId"]]=@(n);
     for(NSString*key in path){NSDictionary*m=mapping[key][@"message"];if(!WDict(m))continue;if([m[@"author"][@"role"]isEqual:@"user"])[summaries removeAllObjects];NSString*summary=WReasoningSummary(m);if(summary.length&&summaries.count<32)[summaries addObject:@{@"kind":@"reasoning",@"text":summary}];
@@ -500,14 +521,14 @@ NSDictionary *CGXAPIWireConversation(NSData *data,NSString *expectedID,NSError *
             for(NSDictionary*r in runs)if(parts.count<1000)[parts addObject:@{@"kind":@"execution",@"data":[[r copy]autorelease]}];
             row[@"parts"]=parts;ordered[at.unsignedIntegerValue]=row;[runs removeAllObjects];open=nil;}
      }}
-    NSDictionary*active=mapping[root[@"current_node"]][@"message"];
+    NSDictionary*active=mapping[head][@"message"];
     if(WDict(active)&&[active[@"author"][@"role"]isEqual:@"assistant"]&&[active[@"status"]isEqual:@"in_progress"]&&![active[@"end_turn"]isEqual:@YES]&&
        ([active[@"channel"]isEqual:@"analysis"]||[@[@"reasoning_recap",@"thoughts"]containsObject:active[@"content"][@"content_type"]])&&(!ordered.count||![ordered.lastObject[@"role"]isEqual:@"assistant"])) {
-        [ordered addObject:@{@"id":[@"pending:"stringByAppendingString:root[@"conversation_id"]],@"nodeId":root[@"current_node"],@"role":@"assistant",@"type":@"generation_status",@"text":@"",@"parts":summaries,@"status":@"in_progress",@"endTurn":WNull(),@"finished":@NO,@"createdAt":WNull(),@"model":WNull()}];
+        [ordered addObject:@{@"id":[@"pending:"stringByAppendingString:root[@"conversation_id"]],@"nodeId":head,@"role":@"assistant",@"type":@"generation_status",@"text":@"",@"parts":summaries,@"status":@"in_progress",@"endTurn":WNull(),@"finished":@NO,@"createdAt":WNull(),@"model":WNull()}];
     }
     BOOL terminalAssistant=WDict(active)&&[active[@"author"][@"role"]isEqual:@"assistant"]&&[active[@"status"]isEqual:@"finished_successfully"]&&[active[@"end_turn"]isEqual:@YES];
     if([ordered.lastObject[@"role"]isEqual:@"user"]&&!terminalAssistant){
-        [ordered addObject:@{@"id":[@"pending:"stringByAppendingString:root[@"conversation_id"]],@"nodeId":root[@"current_node"],@"role":@"assistant",@"type":@"awaiting_response",@"text":@"",@"parts":@[],@"status":@"waiting",@"endTurn":WNull(),@"finished":@NO,@"createdAt":WNull(),@"model":WNull()}];
+        [ordered addObject:@{@"id":[@"pending:"stringByAppendingString:root[@"conversation_id"]],@"nodeId":head,@"role":@"assistant",@"type":@"awaiting_response",@"text":@"",@"parts":@[],@"status":@"waiting",@"endTurn":WNull(),@"finished":@NO,@"createdAt":WNull(),@"model":WNull()}];
     }
     for(NSString *key in path){NSDictionary *m=mapping[key][@"message"];if(!WDict(m))continue;
         NSNumber *index=indexes[key];if(!index||![ordered[index.unsignedIntegerValue][@"role"]isEqual:@"assistant"])continue;
@@ -516,7 +537,7 @@ NSDictionary *CGXAPIWireConversation(NSData *data,NSString *expectedID,NSError *
     }
     BOOL questions=WPendingQuestions(active),approval=WPendingApproval(active);
     if((questions||approval)&&WUUID(active[@"id"])){
-        for(NSUInteger n=0;n<ordered.count;n++)if([ordered[n][@"nodeId"]isEqual:root[@"current_node"]]&&[ordered[n][@"role"]isEqual:@"assistant"]){WAddMenuContext(ordered,n,@{@"pendingQuestions":@(questions),@"pendingAction":@(approval),@"pendingMessageId":active[@"id"]});break;}
+        for(NSUInteger n=0;n<ordered.count;n++)if([ordered[n][@"nodeId"]isEqual:head]&&[ordered[n][@"role"]isEqual:@"assistant"]){WAddMenuContext(ordered,n,@{@"pendingQuestions":@(questions),@"pendingAction":@(approval),@"pendingMessageId":active[@"id"]});break;}
     }
     // A finished empty final envelope often closes a generated-image turn. It
     // remains a real graph node/send parent, but is not a second answer card.
@@ -531,7 +552,16 @@ NSDictionary *CGXAPIWireConversation(NSData *data,NSString *expectedID,NSError *
             [[part[@"text"]stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]length]) { meaningful=YES;break; }
         if (!meaningful) [ordered removeObjectAtIndex:n-1];
     }
-    return @{@"id":root[@"conversation_id"],@"title":root[@"title"],@"archived":@([root[@"is_archived"] isEqual:@YES]),@"currentNode":root[@"current_node"],@"nodes":nodes,@"messages":ordered};
+    // Variants: the other children of a branching node, each shown by its newest leaf.
+    {NSMutableDictionary*at=[NSMutableDictionary dictionary];for(NSUInteger n=0;n<ordered.count;n++)if(ordered[n][@"nodeId"])at[ordered[n][@"nodeId"]]=@(n);
+     for(NSUInteger i=0;i<path.count;i++){NSString*key=path[i];NSDictionary*m=mapping[key][@"message"];if(!WDict(m)||![m[@"author"][@"role"]isEqual:@"user"]||!at[key])continue;
+        NSUInteger u=[at[key]unsignedIntegerValue];
+        NSDictionary*edits=WVariants(mapping,mapping[key][@"parent"],key,@"user");if(edits)WAddMenuContext(ordered,u,@{@"variants":edits});
+        if(i+1>=path.count)continue;NSDictionary*answers=WVariants(mapping,key,path[i+1],nil);if(!answers)continue;
+        NSUInteger last=NSNotFound;for(NSUInteger n=u+1;n<ordered.count&&![ordered[n][@"role"]isEqual:@"user"];n++)if([ordered[n][@"role"]isEqual:@"assistant"]&&![ordered[n][@"id"]hasPrefix:@"pending:"])last=n;
+        if(last!=NSNotFound)WAddMenuContext(ordered,last,@{@"variants":answers});
+     }}
+    return @{@"id":root[@"conversation_id"],@"title":root[@"title"],@"archived":@([root[@"is_archived"] isEqual:@YES]),@"currentNode":head,@"nodes":nodes,@"messages":ordered};
 }
 /* A technical model configuration is not a menu entry. Only enabled public
  * version presets, linked to ordinary-chat categories, admit a model/mode.
