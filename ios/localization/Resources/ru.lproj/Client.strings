@@ -3234,5 +3234,7 @@
 	<string>Запуск остановлен</string>
 	<key>Its picture is shown in the answer.</key>
 	<string>Его изображение показано в ответе.</string>
+	<key>The file stayed in the code sandbox. Open this chat on the web to download it.</key>
+	<string>Файл остался в песочнице кода. Чтобы скачать его, откройте этот чат в веб-версии.</string>
 </dict>
 </plist>

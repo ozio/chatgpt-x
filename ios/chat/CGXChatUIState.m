@@ -98,6 +98,18 @@ static NSDictionary*CGXChatFollowUp(NSDictionary*d){
  NSMutableDictionary*f=[NSMutableDictionary dictionaryWithDictionary:@{@"prompt":prompt,@"label":label,@"placement":[@[@"inline",@"coherent_paragraph"]containsObject:d[@"presentation_mode"]?:@""]?@"inline":@"list"}];
  NSString*marker=CGXChatPartString(d,@"matched_text",4096),*kind=CGXChatPartString(d,@"followup_kind",64);if(marker)f[@"marker"]=marker;if(kind)f[@"kind"]=kind;return f;
 }
+// Code Interpreter files an answer links as [name](sandbox:/mnt/data/<name>): a file row each,
+// keyed "sandbox:<path>" (the path as the text has it), downloaded on request.
+NSArray*CGXChatSandboxFiles(id text){
+ if(![text isKindOfClass:NSString.class]||[text rangeOfString:@"sandbox:"].location==NSNotFound)return @[];
+ static NSRegularExpression*re;if(!re)re=[[NSRegularExpression alloc]initWithPattern:@"\\]\\(\\s*<?sandbox:(/mnt/data/[^)>\\s]{1,500})>?\\s*\\)" options:0 error:NULL];
+ NSMutableArray*files=[NSMutableArray array];NSMutableSet*seen=[NSMutableSet set];
+ for(NSTextCheckingResult*m in [re matchesInString:text options:0 range:NSMakeRange(0,[text length])]){NSString*path=[text substringWithRange:[m rangeAtIndex:1]];
+  if([seen containsObject:path]||files.count>=8||[path rangeOfString:@"/../"].location!=NSNotFound||[path hasSuffix:@"/"])continue;[seen addObject:path];
+  NSString*name=[path.lastPathComponent stringByReplacingPercentEscapesUsingEncoding:NSUTF8StringEncoding]?:path.lastPathComponent;
+  [files addObject:@{@"fileId":[@"sandbox:"stringByAppendingString:path],@"name":name,@"sandboxPath":path}];}
+ return files;
+}
 NSDictionary*CGXChatMessageExtras(id parts){
  NSMutableArray*followups=[NSMutableArray array];NSMutableArray*reasoning=[NSMutableArray array],*sources=[NSMutableArray array],*markers=[NSMutableArray array],*unsupported=[NSMutableArray array],*files=[NSMutableArray array],*images=[NSMutableArray array],*runs=[NSMutableArray array];NSMutableDictionary*context=[NSMutableDictionary dictionary];NSMutableSet*seen=[NSMutableSet set],*imageIDs=[NSMutableSet set],*fileIDs=[NSMutableSet set];
  if([parts isKindOfClass:NSArray.class])for(NSDictionary*p in parts){if(![p isKindOfClass:NSDictionary.class])continue;NSString*kind=p[@"kind"];NSDictionary*d=[p[@"data"]isKindOfClass:NSDictionary.class]?p[@"data"]:p;
@@ -192,7 +204,7 @@ static NSArray*CGXChatSourceRows(id dtos){NSMutableArray*out=[NSMutableArray arr
 - (BOOL)awaitingRemoteResponse{return !_sending&&[_messages.lastObject[@"pending"]boolValue];}
 - (BOOL)acceptConversation:(NSDictionary*)conversation{
  if(_sending||_uncertain||!String(conversation[@"id"])||![_conversationId isEqual:conversation[@"id"]]||![conversation[@"messages"]isKindOfClass:NSArray.class]||!String(conversation[@"currentNode"])||[conversation[@"messages"]count]>2048)return NO;
- NSMutableArray*rows=[NSMutableArray array];for(NSDictionary*m in conversation[@"messages"]){if(![m isKindOfClass:NSDictionary.class]||!String(m[@"id"])||![m[@"text"]isKindOfClass:NSString.class]||![@[@"user",@"assistant"]containsObject:m[@"role"]])return NO;NSMutableDictionary*row=[NSMutableDictionary dictionaryWithDictionary:@{@"id":m[@"id"],@"role":m[@"role"],@"text":m[@"text"]}];[row addEntriesFromDictionary:CGXChatMessageExtras(m[@"parts"])];if(![row[@"pendingQuestions"]boolValue]&&![row[@"pendingAction"]boolValue]&&[m[@"role"]isEqual:@"assistant"]&&[m[@"status"]isEqual:@"in_progress"]&&![m[@"endTurn"]isEqual:@YES])row[@"pending"]=@YES;if([m[@"type"]isEqual:@"awaiting_response"]&&![row[@"pendingQuestions"]boolValue]&&![row[@"pendingAction"]boolValue]){row[@"pending"]=@YES;row[@"waiting"]=@YES;}if([m[@"role"]isEqual:@"assistant"]&&[m[@"status"]isEqual:@"finished_partial_completion"]&&!row[@"pending"])row[@"partial"]=@YES;[rows addObject:row];} // partial: the service ended the answer early (Continue may finish it)
+ NSMutableArray*rows=[NSMutableArray array];for(NSDictionary*m in conversation[@"messages"]){if(![m isKindOfClass:NSDictionary.class]||!String(m[@"id"])||![m[@"text"]isKindOfClass:NSString.class]||![@[@"user",@"assistant"]containsObject:m[@"role"]])return NO;NSMutableDictionary*row=[NSMutableDictionary dictionaryWithDictionary:@{@"id":m[@"id"],@"role":m[@"role"],@"text":m[@"text"]}];[row addEntriesFromDictionary:CGXChatMessageExtras(m[@"parts"])];if([m[@"role"]isEqual:@"assistant"]){NSArray*sb=CGXChatSandboxFiles(m[@"text"]);if(sb.count)row[@"files"]=[(row[@"files"]?:@[])arrayByAddingObjectsFromArray:sb];}if(![row[@"pendingQuestions"]boolValue]&&![row[@"pendingAction"]boolValue]&&[m[@"role"]isEqual:@"assistant"]&&[m[@"status"]isEqual:@"in_progress"]&&![m[@"endTurn"]isEqual:@YES])row[@"pending"]=@YES;if([m[@"type"]isEqual:@"awaiting_response"]&&![row[@"pendingQuestions"]boolValue]&&![row[@"pendingAction"]boolValue]){row[@"pending"]=@YES;row[@"waiting"]=@YES;}if([m[@"role"]isEqual:@"assistant"]&&[m[@"status"]isEqual:@"finished_partial_completion"]&&!row[@"pending"])row[@"partial"]=@YES;[rows addObject:row];} // partial: the service ended the answer early (Continue may finish it)
  [_messages setArray:rows];[_parentId release];_parentId=[conversation[@"currentNode"]copy];_loaded=YES;[self setPhase:@"ready"];return YES;
 }
 - (void)begin:(NSString*)kind text:(NSString*)submitted{

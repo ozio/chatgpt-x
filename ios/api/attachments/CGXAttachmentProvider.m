@@ -1,6 +1,7 @@
 #import "CGXAttachmentProvider.h"
 #import "CGXUploadHeaders.h"
 #import "CGXAttachmentPolicy.h"
+#import "../../core/CGXContent.h"
 #import "../CGXAPIOperations.h"
 #import "../../core/CGXFiles.h"
 #import "../../chat/CGXChatNativePolicy.h"
@@ -227,19 +228,34 @@ static NSData*ReadVerifiedAttachment(NSURL*url,NSDictionary*asset){
   NSString*kept=g[0];for(NSString*i in g){NSDictionary*r=[_journal record:[@"preview:"stringByAppendingString:remote[i]]scope:scope error:NULL];if([r[@"result"][@"assetId"]isEqual:i]){kept=i;break;}}
   for(NSString*i in g)if(![i isEqual:kept])[_vault removeAssetID:i error:NULL];}
 }
+// A Code Interpreter file the answer links as sandbox:/mnt/data/<name>: a plain path
+// under /mnt/data, no parent steps or control characters.
+BOOL CGXAttachmentSandboxPathValid(id p){
+ if(![p isKindOfClass:NSString.class]||[p length]<11||[p length]>512||![p hasPrefix:@"/mnt/data/"]||[p rangeOfString:@"/../"].location!=NSNotFound||[p hasSuffix:@"/.."]||[p hasSuffix:@"/"])return NO;
+ return [p rangeOfCharacterFromSet:NSCharacterSet.controlCharacterSet].location==NSNotFound;
+}
+static NSString*SandboxQuery(NSString*v){return [(NSString*)CFURLCreateStringByAddingPercentEscapes(NULL,(CFStringRef)v,NULL,CFSTR("!*'();:@&=+$,/?%#[] "),kCFStringEncodingUTF8)autorelease];}
 - (void)download:(CGXAttachmentCall*)c {
+ NSString*sandbox=c->p[@"sandboxPath"];
+ if((c->p[@"fileId"]==nil)==(sandbox==nil)||(sandbox&&!CGXAttachmentSandboxPathValid(sandbox))){[self finish:c result:nil error:CGXAPIError(@"invalid_request",@"none")];return;}
  id<CGXAPITask>task=[_next execute:@"history.get"parameters:@{@"conversationId":c->p[@"conversationId"]}context:c->ctx event:nil completion:^(NSDictionary*conversation,NSError*e){
   if(![self current:c])return;[c->child release];c->child=nil;if(e){[self finish:c result:nil error:e];return;}
-  NSString*fid=c->p[@"fileId"];if(!CGXConversationMessageHasAttachment(conversation,c->p[@"messageId"],fid)){[self finish:c result:nil error:CGXAPIError(@"not_found",@"none")];return;}
-  NSDictionary*copy=[self localCopy:fid scope:c->ctx[@"key"]];if(copy){c->asset=[copy copy];[self finish:c result:PublicAttachment(copy)error:nil];return;} // already on this iPhone: no second download
-  NSString*path=[NSString stringWithFormat:@"/backend-api/files/download/%@?download_intent=false",fid];
+  NSString*fid=c->p[@"fileId"];
+  if(sandbox){ // only a file this answer links: its text carries sandbox:<path>
+   NSDictionary*m=CGXConversationMessageWithID(conversation,c->p[@"messageId"],@"assistant");if(![m[@"text"]isKindOfClass:NSString.class]||[m[@"text"]rangeOfString:[@"sandbox:"stringByAppendingString:sandbox]].location==NSNotFound){[self finish:c result:nil error:CGXAPIError(@"not_found",@"none")];return;}}
+  else if(!CGXConversationMessageHasAttachment(conversation,c->p[@"messageId"],fid)){[self finish:c result:nil error:CGXAPIError(@"not_found",@"none")];return;}
+  NSDictionary*copy=fid?[self localCopy:fid scope:c->ctx[@"key"]]:nil;if(copy){c->asset=[copy copy];[self finish:c result:PublicAttachment(copy)error:nil];return;} // already on this iPhone: no second download
+  NSString*path=sandbox?[NSString stringWithFormat:@"/backend-api/conversation/%@/interpreter/download?message_id=%@&sandbox_path=%@",[c->p[@"conversationId"]lowercaseString],SandboxQuery(c->p[@"messageId"]),SandboxQuery([sandbox stringByReplacingPercentEscapesUsingEncoding:NSUTF8StringEncoding]?:sandbox)]:[NSString stringWithFormat:@"/backend-api/files/download/%@?download_intent=false",fid];
   [self request:[self json:path body:nil]kind:@"json"file:fid call:c completion:^(NSDictionary*v,NSError*unused){
    (void)unused;id raw=v[@"json"][@"download_url"];NSURL*u=[raw isKindOfClass:NSString.class]?[[NSURL URLWithString:raw relativeToURL:[NSURL URLWithString:@"https://chatgpt.com"]]absoluteURL]:nil;
-   if(![u.scheme isEqual:@"https"]||![u.host isEqual:@"chatgpt.com"]||![u.path isEqual:@"/backend-api/estuary/content"]||u.user||u.password||u.fragment||(u.port&&u.port.integerValue!=443)){[self finish:c result:nil error:CGXAPIError(@"capability_unavailable",@"possible")];return;}
-   [self request:[NSURLRequest requestWithURL:u]kind:@"content"file:fid call:c completion:^(NSDictionary*result,NSError*unused2){
+   // The account's own content route, or (interpreter files) a signed link on the file host.
+   BOOL signedLink=sandbox&&[u.scheme isEqual:@"https"]&&[u.host hasSuffix:@".oaiusercontent.com"];
+   if(!signedLink&&(![u.scheme isEqual:@"https"]||![u.host isEqual:@"chatgpt.com"]||![u.path isEqual:@"/backend-api/estuary/content"])){[self finish:c result:nil error:CGXAPIError(@"capability_unavailable",@"possible")];return;}
+   if(u.user||u.password||u.fragment||(u.port&&u.port.integerValue!=443)){[self finish:c result:nil error:CGXAPIError(@"capability_unavailable",@"possible")];return;}
+   [self request:[NSURLRequest requestWithURL:u]kind:signedLink?@"signed-content":@"content"file:fid call:c completion:^(NSDictionary*result,NSError*unused2){
     (void)unused2;NSData*bytes=result[@"bytes"];if(![bytes isKindOfClass:NSData.class]||!bytes.length||bytes.length>8*1024*1024){[self finish:c result:nil error:CGXAPIError(@"size_limit",@"possible")];return;}
     NSError*problem=nil;NSDictionary*d=[self importBytes:bytes error:&problem];if(!d){[self finish:c result:nil error:CGXAPIError(@"storage_failure",@"possible")];return;}
-    NSMutableDictionary*a=[[[self enrich:LocalAttachment(d)]mutableCopy]autorelease];if(!a){[self finish:c result:nil error:CGXAPIError(@"unsupported_media",@"possible")];return;}id display=v[@"json"][@"file_name"];if([display isKindOfClass:NSString.class]&&[display length]&&[display length]<=240&&[display rangeOfCharacterFromSet:NSCharacterSet.controlCharacterSet].location==NSNotFound)a[@"name"]=display;a[@"state"]=@"local";a[@"remoteId"]=fid;if(![self store:a scope:c->ctx[@"key"]error:NULL]){[self finish:c result:nil error:CGXAPIError(@"storage_failure",@"possible")];return;}c->asset=[a copy];[self progress:c phase:@"downloading"bytes:bytes.length];if([self current:c])[self finish:c result:PublicAttachment(a)error:nil];
+    NSMutableDictionary*a=[[[self enrich:LocalAttachment(d)]mutableCopy]autorelease];if(!a){[self finish:c result:nil error:CGXAPIError(@"unsupported_media",@"possible")];return;}id display=v[@"json"][@"file_name"];if([display isKindOfClass:NSString.class]&&[display length]&&[display length]<=240&&[display rangeOfCharacterFromSet:NSCharacterSet.controlCharacterSet].location==NSNotFound)a[@"name"]=display;if(sandbox)a[@"name"]=[sandbox.lastPathComponent stringByReplacingPercentEscapesUsingEncoding:NSUTF8StringEncoding]?:sandbox.lastPathComponent;a[@"state"]=@"local";a[@"remoteId"]=fid?:(id)NSNull.null;if(![self store:a scope:c->ctx[@"key"]error:NULL]){[self finish:c result:nil error:CGXAPIError(@"storage_failure",@"possible")];return;}c->asset=[a copy];[self progress:c phase:@"downloading"bytes:bytes.length];if([self current:c])[self finish:c result:PublicAttachment(a)error:nil];
    }];
   }];
  }];if(!c->terminal&&!c->child)[self adopt:task call:c];

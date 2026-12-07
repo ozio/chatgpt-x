@@ -3234,5 +3234,7 @@
 	<string>The run was stopped</string>
 	<key>Its picture is shown in the answer.</key>
 	<string>Its picture is shown in the answer.</string>
+	<key>The file stayed in the code sandbox. Open this chat on the web to download it.</key>
+	<string>The file stayed in the code sandbox. Open this chat on the web to download it.</string>
 </dict>
 </plist>

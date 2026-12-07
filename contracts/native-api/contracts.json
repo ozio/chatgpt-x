@@ -6564,8 +6564,7 @@
         "required": [
           "operationId",
           "conversationId",
-          "messageId",
-          "fileId"
+          "messageId"
         ],
         "properties": {
           "operationId": {
@@ -6579,6 +6578,11 @@
           },
           "fileId": {
             "$ref": "#/types/Identifier"
+          },
+          "sandboxPath": {
+            "type": "string",
+            "minLength": 11,
+            "maxLength": 512
           }
         },
         "additionalProperties": false

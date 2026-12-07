@@ -15,14 +15,15 @@
 - (NSDictionary *)stateForFile:(NSString *)fileId message:(NSString *)messageId { return _states[[self keyFor:fileId message:messageId]] ?: @{@"state": @"ready", @"progress": @0}; }
 - (BOOL)download:(NSString *)fileId message:(NSString *)messageId conversation:(NSString *)conversationId {
     NSString *key = [self keyFor:fileId message:messageId], *signature = CGXRequestSignature(@"download", @[conversationId ?: @"", key]);
-    if (!CGXIsMessageFileID(fileId) || !CGXModelStringWithinLimit(messageId, 128) || !CGXModelStringWithinLimit(conversationId, 128) || CGXToolRequestsHalted()) return NO;
+    NSString *sandbox = [fileId isKindOfClass:NSString.class] && [fileId hasPrefix:@"sandbox:/mnt/data/"] && [fileId length] <= 520 ? [fileId substringFromIndex:8] : nil; // a Code Interpreter file the answer links
+    if ((!sandbox && !CGXIsMessageFileID(fileId)) || !CGXModelStringWithinLimit(messageId, 128) || !CGXModelStringWithinLimit(conversationId, 128) || CGXToolRequestsHalted()) return NO;
     // Only ready or a proven no-dispatch failure may start; unknown outcomes and stop signals never repeat.
     NSString *state = _states[key][@"state"];
     if ((state && ![@[@"ready", @"failed"] containsObject:state]) || CGXRequestIsUnresolved(signature)) return NO;
     NSString *op = CGXChatUUID();
     _states[key] = @{@"state": @"downloading", @"progress": @0, @"operationId": op};
     NSUInteger epoch = _epoch; __block BOOL finished = NO;
-    id<CGXAPITask> t = [_core perform:@"assets.download" parameters:@{@"operationId": op, @"conversationId": conversationId, @"messageId": messageId, @"fileId": fileId} event:^(NSDictionary *event) {
+    id<CGXAPITask> t = [_core perform:@"assets.download" parameters:@{@"operationId": op, @"conversationId": conversationId, @"messageId": messageId, (sandbox ? @"sandboxPath" : @"fileId"): sandbox ?: fileId} event:^(NSDictionary *event) {
         NSDictionary *p = event[@"payload"];
         if (epoch != _epoch || finished || ![p[@"operationId"] isEqual:op]) return;
         // Each change re-renders the chat: report progress in 2 % steps, not on every chunk.

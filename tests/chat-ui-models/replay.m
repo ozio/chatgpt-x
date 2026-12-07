@@ -997,6 +997,11 @@ static void VisualFallback(void) {
 // Variants: a regenerated answer and an edited prompt carry {index,count,nodes} (the
 // newest leaf of each child); a read at a chosen leaf shows that branch, and the
 // server's head wins again once it descends from the chosen node.
+static void SandboxLinks(void) {
+    NSArray *f = CGXChatSandboxFiles(@"Here: [fruits.csv](sandbox:/mnt/data/fruits.csv) and [again](sandbox:/mnt/data/fruits.csv), [two words](sandbox:/mnt/data/my%20list.txt), [bad](sandbox:/mnt/data/../etc/x) [web](https://example.com/a.csv)");
+    UCheck(f.count == 2 && [f[0][@"fileId"] isEqual:@"sandbox:/mnt/data/fruits.csv"] && [f[0][@"name"] isEqual:@"fruits.csv"] && [f[1][@"name"] isEqual:@"my list.txt"] && [f[1][@"sandboxPath"] isEqual:@"/mnt/data/my%20list.txt"]);
+    UCheck(CGXChatSandboxFiles(@"no links").count == 0 && CGXChatSandboxFiles(nil).count == 0);
+}
 static void HistoryVariants(void) {
     NSString *root = @"66666666-6666-4666-8666-666666666661", *a2 = @"66666666-6666-4666-8666-666666666662", *u2 = @"66666666-6666-4666-8666-666666666663", *a3 = @"66666666-6666-4666-8666-666666666664", *a4 = @"66666666-6666-4666-8666-666666666665";
     NSDictionary *(^msg)(NSString *, NSString *, NSString *) = ^NSDictionary *(NSString *i, NSString *role, NSString *text) {
@@ -1201,6 +1206,7 @@ int main(int argc, char **argv) {
         TypedContentOrder();
         HistoryCodeRuns();
         HistoryVariants();
+        SandboxLinks();
         SuggestedFollowUps();
         MetadataPatchAbsorbed();
         InterleavedDeltaContexts();

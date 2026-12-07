@@ -338,6 +338,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  for(NSUInteger k=0;k<files.count;k++){NSDictionary*f=files[k];
   if(!download){[parts addObject:[[[CGXPartPlaceholderView alloc]initWithGlyph:@"file"tile:CGXTileGray title:([f[@"name"]length]?f[@"name"]:CGXL(@"File"))text:[CGXPartPlaceholderView defaultText]]autorelease]];continue;}
   NSDictionary*state=k<[r[@"downloads"]count]?r[@"downloads"][k]:@{};CGXFilePartView*part=CGXAttachmentFileView(f,state);
+  if(f[@"sandboxPath"]&&[state[@"state"]isEqual:@"unavailable"])part.detail=CGXL(@"The file stayed in the code sandbox. Open this chat on the web to download it.");
   objc_setAssociatedObject(part.actionButton,@selector(downloadTapped:),@{@"fileId":f[@"fileId"],@"messageId":r[@"id"],@"assetId":state[@"assetId"]?:@"",@"name":part.fileName?:@""},OBJC_ASSOCIATION_RETAIN_NONATOMIC);[part.actionButton addTarget:self action:([state[@"state"]isEqual:@"saved"]?@selector(openFileTapped:):@selector(downloadTapped:))forControlEvents:UIControlEventTouchUpInside];[parts addObject:part];}
  // Code the answer ran (Python tool): a card per run with its last lines of output; the
  // whole run (code, output, charts) opens on the Analysis results page.
@@ -831,8 +832,11 @@ static BOOL CGXRecoveryString(id v){return[v isKindOfClass:NSString.class]&&[(NS
 // private temporary folder, goes to the system preview (Quick Look, with its own Open in… and
 // Print); the folder is removed when the preview or menu closes.
 - (void)openFileTapped:(UIButton*)b{
- NSDictionary*t=objc_getAssociatedObject(b,@selector(downloadTapped:));if(!t||_fileOpen)return;
- NSData*data=CGXAttachmentFileData(t[@"assetId"]);NSString*name=[[t[@"name"]stringByReplacingOccurrencesOfString:@"/" withString:@"_"]stringByReplacingOccurrencesOfString:@":" withString:@"_"];
+ NSDictionary*t=objc_getAssociatedObject(b,@selector(downloadTapped:));if(t)[self openAsset:t[@"assetId"]name:t[@"name"]from:b];
+}
+- (void)openAsset:(NSString*)assetId name:(NSString*)fileName from:(UIView*)b{
+ if(!assetId.length||_fileOpen)return;
+ NSData*data=CGXAttachmentFileData(assetId);NSString*name=[[(fileName?:@"")stringByReplacingOccurrencesOfString:@"/" withString:@"_"]stringByReplacingOccurrencesOfString:@":" withString:@"_"];
  if([name hasPrefix:@"."]||!name.length)name=[@"file" stringByAppendingString:name];
  NSString*folder=[NSTemporaryDirectory()stringByAppendingPathComponent:[@"open-" stringByAppendingString:CGXChatUUID()]];NSString*path=[folder stringByAppendingPathComponent:name];
  if(!data.length||![NSFileManager.defaultManager createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions:@0700}error:NULL]||![data writeToFile:path options:NSDataWritingAtomic|NSDataWritingFileProtectionComplete error:NULL]){
@@ -1028,6 +1032,13 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
  else if(sources.count)[self openLink:sources[0][@"url"]title:sources[0][@"title"]];
 }
 - (void)answerCard:(CGXAnswerCardView*)c didSelectLinkURL:(NSURL*)url title:(NSString*)title{
+ if([[url.scheme lowercaseString]isEqual:@"sandbox"]){ // a Code Interpreter file: its card under the answer downloads it, then opens it
+  NSDictionary*r=[self rowForView:c];NSUInteger k=0;NSString*key=[@"sandbox:"stringByAppendingString:url.resourceSpecifier?:@""];
+  for(NSDictionary*f in r[@"files"]){if([f[@"fileId"]isEqual:key]){NSDictionary*state=k<[r[@"downloads"]count]?r[@"downloads"][k]:@{};
+    if([state[@"state"]isEqual:@"saved"])[self openAsset:state[@"assetId"]name:state[@"name"]?:f[@"name"]from:c];
+    else if(_sessionReady&&[self downloadAvailable]&&![_downloads download:key message:r[@"id"]conversation:_state.conversationId]&&[state[@"state"]isEqual:@"unavailable"])[CGXHUD showText:CGXL(@"The file stayed in the code sandbox. Open this chat on the web to download it.")kind:CGXHUDTextOnly inView:self.view.window seconds:2.5];
+    return;}k++;}
+  return;}
  if([[url.scheme lowercaseString]isEqual:@"cgxfollowup"]){ // a suggested follow-up in the text
   NSDictionary*r=[self rowForView:c];NSArray*all=r[@"followups"];NSInteger n=[url.resourceSpecifier integerValue];
   if(n>=0&&(NSUInteger)n<all.count)[self useFollowUp:all[n]row:r];
