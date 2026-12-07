@@ -3032,5 +3032,9 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 - Зарядка, см. `пауэрбанк`</string>
 	<key>A Markdown component is drawn like an ordinary answer: lists, emphasis and code spans inside the layout.</key>
 	<string>Компонент Markdown рисуется как обычный ответ: списки, выделение и код внутри макета.</string>
+	<key>Frame size matters more than the brand: stand over the bike, check the reach to the bars and take a short ride on a hill before you buy.</key>
+	<string>Размер рамы важнее марки: встаньте над велосипедом, проверьте вынос руля и перед покупкой проедьте немного в горку.</string>
+	<key>Hubs need little care and shift at a standstill, but weigh more than a derailleur.</key>
+	<string>Планетарные втулки почти не требуют ухода и переключаются на месте, но весят больше переключателя.</string>
 </dict>
 </plist>

@@ -74,6 +74,14 @@ UIViewController *CGXChatCreateSelectController(CGXAPICore *core, NSDictionary *
 }
 
 // "Sources": the kit's sources sheet; a row goes to `open` after the sheet closes.
+// A source row of the message (title, host, address, site, excerpt, publication date) as a kit item.
+static CGXSourceItem *CGXChatSourceItem(NSDictionary *d) {
+    CGXSourceItem *s = [CGXSourceItem sourceWithTitle:d[@"title"] host:d[@"host"] URL:[NSURL URLWithString:d[@"url"]]];
+    s.site = d[@"site"]; s.snippet = d[@"snippet"];
+    if ([d[@"published"] isKindOfClass:NSNumber.class]) s.date = [NSDate dateWithTimeIntervalSince1970:[d[@"published"] doubleValue]];
+    return s;
+}
+
 @interface CGXChatSourcesActions : NSObject <CGXSourcesSheetDelegate> { @public void (^open)(NSDictionary *); NSArray *sources; CGXSourcesSheet *_sheet; }
 @end
 @implementation CGXChatSourcesActions
@@ -86,7 +94,7 @@ UIViewController *CGXChatCreateSelectController(CGXAPICore *core, NSDictionary *
     [sheet dismissViewControllerAnimated:YES completion:^{ if (o && chosen) o(chosen); }];
 }
 - (void)sourcesSheetDidFinish:(CGXSourcesSheet *)sender { [NSNotificationCenter.defaultCenter removeObserver:self]; [open release]; open = nil; [sender dismissViewControllerAnimated:YES completion:nil]; }
-- (void)iconsLoaded:(NSNotification *)note { NSMutableArray *items=[NSMutableArray array]; for(NSDictionary *d in sources){ CGXSourceItem *s=[CGXSourceItem sourceWithTitle:d[@"title"] host:d[@"host"] URL:[NSURL URLWithString:d[@"url"]]];s.icon=CGXChatFavicon(d[@"url"],NO);[items addObject:s]; } _sheet.sources=items; [_sheet.tableView reloadData]; }
+- (void)iconsLoaded:(NSNotification *)note { NSMutableArray *items=[NSMutableArray array]; for(NSDictionary *d in sources){ CGXSourceItem *s=CGXChatSourceItem(d);s.icon=CGXChatFavicon(d[@"url"],NO);[items addObject:s]; } _sheet.sources=items; [_sheet.tableView reloadData]; }
 - (void)dealloc { [NSNotificationCenter.defaultCenter removeObserver:self]; [_sheet release]; [open release]; [sources release]; [super dealloc]; }
 @end
 
@@ -98,7 +106,7 @@ void CGXChatPresentSources(UIViewController *host, NSArray *sources, void (^open
     current->open = [open copy];
     current->sources = [sources copy];
     NSMutableArray *items = [NSMutableArray array];
-    for (NSDictionary *d in sources) { CGXSourceItem *s=[CGXSourceItem sourceWithTitle:d[@"title"] host:d[@"host"] URL:[NSURL URLWithString:d[@"url"]]];s.icon=CGXChatFavicon(d[@"url"],YES);[items addObject:s]; }
+    for (NSDictionary *d in sources) { CGXSourceItem *s=CGXChatSourceItem(d);s.icon=CGXChatFavicon(d[@"url"],YES);[items addObject:s]; }
     UINavigationController *nav = [CGXSourcesSheet navigationControllerWithSources:items delegate:current];
     current->_sheet=[(CGXSourcesSheet *)nav.topViewController retain];
     [NSNotificationCenter.defaultCenter addObserver:current selector:@selector(iconsLoaded:) name:CGXChatFaviconDidLoadNotification object:nil];

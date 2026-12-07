@@ -8,19 +8,35 @@ NSString *CGXSourcesCountTitle(NSUInteger n) {
 }
 
 @implementation CGXSourceItem
-@synthesize title = _title, host = _host, URL = _URL, icon = _icon;
+@synthesize title = _title, host = _host, URL = _URL, icon = _icon, site = _site, snippet = _snippet, date = _date;
 + (id)sourceWithTitle:(NSString *)title host:(NSString *)host URL:(NSURL *)url {
     CGXSourceItem *s = [[[self alloc] init] autorelease];
     s.title = title; s.URL = url; s.host = host.length ? host : url.host;
     return s;
 }
-- (void)dealloc { [_title release]; [_host release]; [_URL release]; [_icon release]; [super dealloc]; }
+- (void)dealloc { [_title release]; [_host release]; [_URL release]; [_icon release]; [_site release]; [_snippet release]; [_date release]; [super dealloc]; }
 @end
+
+// "site · 5 Dec 2026": the publisher (or the host) and the publication date, in the
+// device's locale. A date in the current year drops its year.
+static NSString *CGXSourceMetaLine(CGXSourceItem *s) {
+    NSString *site = s.site.length ? s.site : (s.host ? s.host : @"");
+    if (!s.date) return site;
+    static NSDateFormatter *full, *brief;
+    if (!full) {
+        full = [[NSDateFormatter alloc] init]; full.dateStyle = NSDateFormatterMediumStyle; full.timeStyle = NSDateFormatterNoStyle;
+        brief = [[NSDateFormatter alloc] init]; brief.dateFormat = [NSDateFormatter dateFormatFromTemplate:@"dMMM" options:0 locale:[NSLocale currentLocale]];
+    }
+    NSCalendar *cal = [NSCalendar currentCalendar];
+    BOOL thisYear = [cal components:NSYearCalendarUnit fromDate:s.date].year == [cal components:NSYearCalendarUnit fromDate:[NSDate date]].year;
+    NSString *d = [(thisYear ? brief : full) stringFromDate:s.date];
+    return site.length ? [NSString stringWithFormat:@"%@ \u00b7 %@", site, d] : d;
+}
 
 static const unsigned CGXSourceTileColors[6][2] = {{0x8fb8e6, 0x2d6fb8}, {0x7fdcab, 0x1e9656}, {0xf5b46a, 0xd06a10}, {0xc6a1e6, 0x7a45b0}, {0xa9b6af, 0x5f6f67}, {0x79d3d6, 0x15868a}};
 
 @implementation CGXSourceRowView {
-    UILabel *_num, *_title, *_host;
+    UILabel *_num, *_title, *_host, *_snippet;
     UIImageView *_tile;
 }
 @synthesize source = _source, number = _number, followsAppearance = _follows;
@@ -68,7 +84,9 @@ static UILabel *CGXSrcLabel(UIFont *f) { UILabel *l = [[UILabel alloc] initWithF
         _host = CGXSrcLabel([UIFont systemFontOfSize:13]);
         _num.textColor = CGXHex(0x6b7a72);
         _host.lineBreakMode = NSLineBreakByTruncatingMiddle;
-        for (UIView *v in [NSArray arrayWithObjects:_tile, _num, _title, _host, nil]) { v.userInteractionEnabled = NO; [self addSubview:v]; }
+        _snippet = CGXSrcLabel([UIFont systemFontOfSize:13]);
+        _snippet.numberOfLines = 3;
+        for (UIView *v in [NSArray arrayWithObjects:_tile, _num, _title, _host, _snippet, nil]) { v.userInteractionEnabled = NO; [self addSubview:v]; }
         self.isAccessibilityElement = YES;
         self.accessibilityTraits = UIAccessibilityTraitLink;
         _number = number;
@@ -78,7 +96,7 @@ static UILabel *CGXSrcLabel(UIFont *f) { UILabel *l = [[UILabel alloc] initWithF
     }
     return self;
 }
-- (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; [_tile release]; [_num release]; [_title release]; [_host release]; [_source release]; [super dealloc]; }
+- (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self]; [_tile release]; [_num release]; [_title release]; [_host release]; [_snippet release]; [_source release]; [super dealloc]; }
 
 - (void)refresh {
     _title.textColor = _follows ? [CGXTheme answerTextColor] : [CGXTheme inkColor];
@@ -86,8 +104,11 @@ static UILabel *CGXSrcLabel(UIFont *f) { UILabel *l = [[UILabel alloc] initWithF
     _tile.image = [CGXSourceRowView tileForSource:_source];
     _num.text = _number ? [NSString stringWithFormat:@"%d", (int)_number] : nil;
     CGXLabelSetText(_title, _source.title.length ? _source.title : _source.host);
-    _host.text = _source.host;
-    self.accessibilityLabel = [NSString stringWithFormat:@"%@%@, %@", _number ? [NSString stringWithFormat:@"%d. ", (int)_number] : @"", _title.text ? _title.text : @"", _source.host ? _source.host : @""];
+    _snippet.textColor = _host.textColor;
+    _host.text = CGXSourceMetaLine(_source);
+    NSString *excerpt = [_source.snippet stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    _snippet.text = excerpt.length ? excerpt : nil;
+    self.accessibilityLabel = [NSString stringWithFormat:@"%@%@, %@%@", _number ? [NSString stringWithFormat:@"%d. ", (int)_number] : @"", _title.text ? _title.text : @"", _host.text ? _host.text : @"", _snippet.text ? [@". " stringByAppendingString:_snippet.text] : @""];
     self.accessibilityHint = CGXKitL(@"Opens the link");
     [self setNeedsLayout];
 }
@@ -98,16 +119,25 @@ static UILabel *CGXSrcLabel(UIFont *f) { UILabel *l = [[UILabel alloc] initWithF
 - (CGFloat)textX { return _number ? 62 : 40; }
 - (CGFloat)heightForWidth:(CGFloat)width {
     CGFloat th = CGXMeasureText(_title.text, _title.font, width - [self textX]).height;
-    return MAX(44, 6 + MIN(th, 38) + 17 + 6);
+    return MAX(44, 6 + MIN(th, 38) + 17 + [self snippetHeightForWidth:width] + 6);
+}
+- (CGFloat)snippetHeightForWidth:(CGFloat)width {
+    if (!_snippet.text.length) return 0;
+    return 2 + MIN(CGXMeasureText(_snippet.text, _snippet.font, width - [self textX]).height, ceil(_snippet.font.lineHeight * 3));
 }
 - (void)layoutSubviews {
     [super layoutSubviews];
     CGFloat w = self.bounds.size.width, x = [self textX];
     _num.frame = CGRectMake(0, 6, 20, 19);
-    _tile.frame = CGRectMake(_number ? 22 : 0, round((self.bounds.size.height - 29) / 2), 29, 29);
     CGFloat th = MIN(CGXMeasureText(_title.text, _title.font, w - x).height, 38);
+    // The tile stays beside the title and site line; an excerpt runs on below it.
+    CGFloat head = _snippet.text.length ? MAX(44, 6 + th + 17 + 6) : self.bounds.size.height;
+    _tile.frame = CGRectMake(_number ? 22 : 0, round((head - 29) / 2), 29, 29);
     _title.frame = CGRectMake(x, 6, w - x, th);
     _host.frame = CGRectMake(x, 6 + th, w - x, 17);
+    CGFloat sh = [self snippetHeightForWidth:w];
+    _snippet.frame = CGRectMake(x, 6 + th + 17 + 2, w - x, MAX(0, sh - 2));
+    _snippet.hidden = !sh;
 }
 - (void)setHighlighted:(BOOL)h { [super setHighlighted:h]; self.alpha = h ? .6 : 1; }
 @end

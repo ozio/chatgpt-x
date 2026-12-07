@@ -193,6 +193,11 @@ static NSDictionary *WReference(id raw,NSString *kind,NSError **error) {
         if(WString(value,[key isEqual:@"matched_text"]||[key isEqual:@"alt"]?WTEXT:4096))result[key]=value;
     }
     for(NSString *key in @[@"start_idx",@"end_idx",@"size",@"width",@"height"]) {id v=raw[key];if(v&&v!=WNull()&&WInteger(v,1073741824))result[key]=v;}
+    // A page's excerpt and publication date (seconds since 1970 or an ISO date) for Sources.
+    if(WString(raw[@"snippet"],8192)&&[raw[@"snippet"] length])result[@"snippet"]=raw[@"snippet"];
+    id published=raw[@"pub_date"];
+    if([published isKindOfClass:NSNumber.class]&&CFGetTypeID((CFTypeRef)published)!=CFBooleanGetTypeID()&&[published doubleValue]>0&&[published doubleValue]<4102444800.0)result[@"pub_date"]=published;
+    else if(WString(published,64)&&[published length])result[@"pub_date"]=published;
     if(result[@"start_idx"]&&result[@"end_idx"]&&[result[@"end_idx"] unsignedIntegerValue]<[result[@"start_idx"] unsignedIntegerValue]){[result removeObjectForKey:@"start_idx"];[result removeObjectForKey:@"end_idx"];}
     if(WArray(raw[@"images"])) {
         NSMutableArray *images=[NSMutableArray array];

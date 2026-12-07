@@ -1033,7 +1033,10 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
 - (void)showSources:(NSArray*)sources messageId:(NSString*)identifier{
  if(![self supportsFeature:CGXChatFeatureSources]||!identifier.length||identifier.length>128){[self showSources:sources];return;}
  [_core perform:@"content.sources"parameters:@{@"messageId":identifier,@"sources":CGXConversationSourceDTOs(sources)}event:nil completion:^(NSDictionary*r,NSError*e){
-  NSArray*rows=e?nil:CGXConversationSourceRows(r[@"sources"]);if(rows.count&&self.view.window)[self showSources:rows];
+  NSArray*rows=e?nil:CGXConversationSourceRows(r[@"sources"]);
+  // The answer's own rows keep the publisher, excerpt and date; the checked list does not carry them.
+  NSMutableArray*rich=[NSMutableArray array];for(NSDictionary*row in rows){NSMutableDictionary*m=[[row mutableCopy]autorelease];for(NSDictionary*o in sources)if([o isKindOfClass:NSDictionary.class]&&[o[@"url"]isEqual:row[@"url"]]){for(NSString*k in @[@"site",@"snippet",@"published"])if(o[k])m[k]=o[k];break;}[rich addObject:m];}
+  rows=rich;if(rows.count&&self.view.window)[self showSources:rows];
   else if(e)[CGXHUD showText:CGXChatErrorText(e)kind:CGXHUDTextOnly inView:self.view.window seconds:1.6];}];
 }
 - (void)openTranslation:(NSString*)text{

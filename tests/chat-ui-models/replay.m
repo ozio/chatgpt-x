@@ -976,6 +976,20 @@ static void VisualFallback(void) {
     UCheck([preview[@"links"][0][@"title"] isEqual:@"Guide"] && [preview[@"links"][0][@"snippet"] isEqual:@"Short"]);
     NSDictionary *extras = CGXChatMessageExtras(parts); BOOL marked = NO; for (NSDictionary *m in extras[@"markers"]) if ([m[@"matched_text"] isEqual:nav] && [m[@"links"] count] == 2 && [m[@"title"] isEqual:@"News"]) marked = YES;
     UCheck(marked);
+    // Sources keep a page's publisher, excerpt (one paragraph, at most 400 characters) and
+    // publication date (a number or an ISO day); a boolean or nonsense date is dropped.
+    refs = convo(@{@"content_references": @[@{@"type": @"grouped_webpages", @"matched_text": @"g", @"items": @[
+        @{@"title": @"Dated", @"url": @"https://d.example/1", @"attribution": @" Daily ", @"snippet": @"Line one\n\n  line two", @"pub_date": @1733400000.5},
+        @{@"title": @"Iso", @"url": @"https://d.example/2", @"pub_date": @"2026-12-05T08:00:00Z", @"snippet": [@"" stringByPaddingToLength:900 withString:@"ab " startingAtIndex:0]},
+        @{@"title": @"Bad", @"url": @"https://d.example/3", @"pub_date": @YES}, @{@"title": @"Junk", @"url": @"https://d.example/4", @"pub_date": @"soon"}]}]});
+    parts = nil; for (NSDictionary *m in refs[@"messages"]) if ([m[@"role"] isEqual:@"assistant"]) parts = m[@"parts"];
+    NSArray *rows = CGXChatMessageExtras(parts)[@"sources"];
+    UCheck(rows.count == 4);
+    if (rows.count == 4) {
+        UCheck([rows[0][@"site"] isEqual:@"Daily"] && [rows[0][@"snippet"] isEqual:@"Line one line two"] && [rows[0][@"published"] doubleValue] == 1733400000.5);
+        UCheck([rows[1][@"published"] isEqual:@1796428800] && [rows[1][@"snippet"] length] == 400 && [rows[1][@"snippet"] hasSuffix:@"\u2026"] && !rows[1][@"site"]);
+        UCheck(!rows[2][@"published"] && !rows[3][@"published"]);
+    }
 }
 
 // Typed content in order: a picture between two paragraphs of an answer keeps its place

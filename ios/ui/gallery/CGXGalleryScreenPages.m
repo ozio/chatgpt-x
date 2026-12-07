@@ -773,9 +773,14 @@ static void CGXDemoDismiss(UIViewController *vc) {
     [self addDemoButton:CGXKitL(@"Could not check chat") action:@selector(openPreparationFailed)];
 }
 + (NSArray *)demoSources {
-    return [NSArray arrayWithObjects:
-            [CGXSourceItem sourceWithTitle:CGXKitL(@"How to choose a city bike: complete guide") host:@"velo-guide.example" URL:[NSURL URLWithString:@"https://velo-guide.example/city"]],
-            [CGXSourceItem sourceWithTitle:CGXKitL(@"Internal gear hubs — pros and cons") host:@"www.bike-lab.example" URL:[NSURL URLWithString:@"https://www.bike-lab.example/hubs"]],
+    // The first two carry what a search answer gives: the publisher, a date and an excerpt.
+    CGXSourceItem *guide = [CGXSourceItem sourceWithTitle:CGXKitL(@"How to choose a city bike: complete guide") host:@"velo-guide.example" URL:[NSURL URLWithString:@"https://velo-guide.example/city"]];
+    guide.site = @"Velo Guide"; guide.date = [NSDate dateWithTimeIntervalSinceNow:-6 * 86400];
+    guide.snippet = CGXKitL(@"Frame size matters more than the brand: stand over the bike, check the reach to the bars and take a short ride on a hill before you buy.");
+    CGXSourceItem *hubs = [CGXSourceItem sourceWithTitle:CGXKitL(@"Internal gear hubs — pros and cons") host:@"www.bike-lab.example" URL:[NSURL URLWithString:@"https://www.bike-lab.example/hubs"]];
+    hubs.date = [NSDate dateWithTimeIntervalSince1970:1700000000];
+    hubs.snippet = CGXKitL(@"Hubs need little care and shift at a standstill, but weigh more than a derailleur.");
+    return [NSArray arrayWithObjects: guide, hubs,
             [CGXSourceItem sourceWithTitle:CGXKitL(@"2026 hybrid bike ratings") host:@"ratings.example" URL:[NSURL URLWithString:@"https://ratings.example/hybrid"]], nil];
 }
 - (void)open { [CGXTheme presentFormSheet:[CGXSourcesSheet navigationControllerWithSources:[CGXGallerySheetsPage demoSources] delegate:self] fromViewController:self animated:YES completion:nil]; } // as the app shows it

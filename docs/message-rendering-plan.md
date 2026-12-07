@@ -75,12 +75,13 @@ P1 work done so far, each committed with offline checks:
 | Inline citations in visual answers: a Cite pill starts with its site's icon, as in Markdown | `7c62666` |
 | Inline image actions: a long press or the viewer saves, copies and shares the full-size picture and opens its source page | `b449824` |
 | Suggested follow-ups: `followup_a` and its kin decoded; a list under the latest answer or a dotted link in its text; a tap fills the message field and never sends | `e3c32dc` |
-| Generation progress card: a developing instant photo from the image tool call; the picture follows in place | (this change) |
-| Link lists and summaries: `nav_list` and `tldr` references in place of their markers | (this change) |
-| Files from tools and chats: a downloaded answer file opens in Quick Look | (this change) |
+| Generation progress card: a developing instant photo from the image tool call; the picture follows in place | `e29ddf4`, `e159947` |
+| Link lists and summaries: `nav_list` and `tldr` references in place of their markers | `e159947` |
+| Files from tools and chats: a downloaded answer file opens in Quick Look | `e159947` |
 | Answer variants: skipped for now; switching a branch needs the service's current node changed and history rebuilt | — |
-| Text and media primitives: a `markdown` component in visual answers | (this change) |
-| Inline image actions: the long-press sheet on generated images | (this change) |
+| Text and media primitives: a `markdown` component in visual answers | `e29ddf4` |
+| Inline image actions: the long-press sheet on generated images | `e159947` |
+| Source panel and rich links: each source shows its publisher, publication date and an excerpt | (this change) |
 
 | P0 feature | Built in |
 |---|---|
@@ -126,7 +127,7 @@ P1 work done so far, each committed with offline checks:
 | Image zoom and accessibility | ✅ | VoiceOver zoom and paging, escape to close, focus returns | S |
 | Inline image actions | ✅ | Answer pictures and generated images: a long press acknowledges the touch and offers Open, Save to Photos and Share… (generated images keep their own Save and Send) | S |
 | Deleted, blocked and failed images | ✅ | No Retry where it cannot work; blocked and deleted states | S |
-| Source panel and rich links | ⬜ | No snippet, date or attribution | M |
+| Source panel and rich links | ✅ | Each row shows the publisher (or host) with the publication date and an excerpt of up to three lines, read by VoiceOver too. Checked in the gallery in both themes and offline; the live answers of the test day carried plain links, not citations. Not done: separate kinds for file, app and memory sources | M |
 | Copy variants | ✅ | An answer with a table also copies as HTML | S |
 | Code versus visual preview | ✅ | A drawn SVG switches to its source with Copy | S |
 | Answer variants | ⬜ | Pager fixed at zero; sibling branches not decoded | L |
@@ -151,7 +152,7 @@ P1 work done so far, each committed with offline checks:
 | Suggested follow-ups | 🟡 | Done for content references; the separate follow-up shelf above the composer (a request of its own) is not decoded | M |
 | Forms and clarifications | ⬜ | Only from the ⋯ menu, last message only | M |
 | Widget invocation in a message | ⬜ | No expanded presentation | M |
-| Reasoning and interrupted output | ⬜ | Done apart from a recap kept across a reload (needs the recap in the history row) | S |
+| Reasoning and interrupted output | 🟡 | Done apart from a recap kept across a reload (needs the recap in the history row) | S |
 
 ## P2
 

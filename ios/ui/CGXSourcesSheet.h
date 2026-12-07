@@ -1,5 +1,6 @@
 // CGXSourcesSheet — "Sources" (prototype S.sources): a modal grouped list
-// "N sources" with a numbered row per source (site initial tile, title, host)
+// "N sources" with a numbered row per source (site initial tile, title, site and
+// date, an optional excerpt)
 // with optional caller-supplied footer; "Done" closes. Tapping a row
 // goes to the delegate (the caller confirms and opens the URL). CGXSourceRowView is
 // the same row as a plain view for other screens (e.g. CGXReportViewController).
@@ -10,6 +11,10 @@
 @property (nonatomic, copy) NSString *title, *host;
 @property (nonatomic, retain) NSURL *URL;
 @property (nonatomic, retain) UIImage *icon; // favicon; nil: initial on a tile
+// Optional: the publisher's name (shown in place of the host), the publication
+// date and a short excerpt (up to three lines under the site line).
+@property (nonatomic, copy) NSString *site, *snippet;
+@property (nonatomic, retain) NSDate *date;
 @end
 
 // "1 source", "3 sources", "12 sources"

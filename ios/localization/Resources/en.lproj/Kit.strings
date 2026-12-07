@@ -3032,5 +3032,9 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 - Charger, see `power bank`</string>
 	<key>A Markdown component is drawn like an ordinary answer: lists, emphasis and code spans inside the layout.</key>
 	<string>A Markdown component is drawn like an ordinary answer: lists, emphasis and code spans inside the layout.</string>
+	<key>Frame size matters more than the brand: stand over the bike, check the reach to the bars and take a short ride on a hill before you buy.</key>
+	<string>Frame size matters more than the brand: stand over the bike, check the reach to the bars and take a short ride on a hill before you buy.</string>
+	<key>Hubs need little care and shift at a standstill, but weigh more than a derailleur.</key>
+	<string>Hubs need little care and shift at a standstill, but weigh more than a derailleur.</string>
 </dict>
 </plist>

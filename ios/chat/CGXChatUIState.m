@@ -67,11 +67,24 @@ NSString*CGXChatErrorText(NSError*error){
 // and the parts this client cannot show yet. All come from history.get, whose
 // normalized parts keep their fields under "data"; text and Send are unaffected.
 static NSString*CGXChatPartString(NSDictionary*d,NSString*key,NSUInteger max){id v=d[key];return[v isKindOfClass:NSString.class]&&[v length]&&[v length]<=max?v:nil;}
+// A publication date as seconds since 1970: a number, or an ISO date (2026-12-05, optionally
+// with a time), which keeps only its day. Anything else, or a date beyond 2100, is dropped.
+static NSNumber*CGXChatPublished(id v){
+ if([v isKindOfClass:NSNumber.class]){if(CFGetTypeID((CFTypeRef)v)==CFBooleanGetTypeID())return nil;double t=[v doubleValue];return t>0&&t<4102444800.0?@(t):nil;}
+ if(![v isKindOfClass:NSString.class]||[v length]<10)return nil;
+ static NSDateFormatter*f;if(!f){f=[[NSDateFormatter alloc]init];f.locale=[[[NSLocale alloc]initWithLocaleIdentifier:@"en_US_POSIX"]autorelease];f.timeZone=[NSTimeZone timeZoneForSecondsFromGMT:0];f.dateFormat=@"yyyy-MM-dd";}
+ NSDate*date=[f dateFromString:[v substringToIndex:10]];double t=date.timeIntervalSince1970;return date&&t>0&&t<4102444800.0?@(t):nil;
+}
 static NSDictionary*CGXChatSourceRow(NSDictionary*d,NSMutableSet*seen){
  NSString*url=CGXChatPartString(d,@"url",2048);NSURL*u=url?[NSURL URLWithString:url]:nil;NSString*scheme=u.scheme.lowercaseString;
  if(!u.host.length||u.user.length||u.password.length||[url rangeOfCharacterFromSet:NSCharacterSet.whitespaceAndNewlineCharacterSet].location!=NSNotFound||[url rangeOfCharacterFromSet:NSCharacterSet.controlCharacterSet].location!=NSNotFound||!([scheme isEqual:@"http"]||[scheme isEqual:@"https"])||[seen containsObject:url])return nil;[seen addObject:url];
  NSString*title=CGXChatPartString(d,@"title",100000)?:u.host;NSMutableDictionary*r=[NSMutableDictionary dictionaryWithDictionary:@{@"title":[title substringToIndex:MIN(title.length,(NSUInteger)300)],@"url":url,@"host":u.host}];
- if(CGXChatPartString(d,@"id",128))r[@"id"]=d[@"id"];if(CGXChatPartString(d,@"matched_text",4096))r[@"matched_text"]=d[@"matched_text"];return r;
+ if(CGXChatPartString(d,@"id",128))r[@"id"]=d[@"id"];if(CGXChatPartString(d,@"matched_text",4096))r[@"matched_text"]=d[@"matched_text"];
+ // For the Sources list: the publisher, a one-paragraph excerpt and the publication date.
+ NSString*site=[CGXChatPartString(d,@"attribution",300) stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];if(site.length)r[@"site"]=site;
+ NSString*snippet=[[[CGXChatPartString(d,@"snippet",8192) componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet]filteredArrayUsingPredicate:[NSPredicate predicateWithFormat:@"length > 0"]]componentsJoinedByString:@" "];
+ if(snippet.length)r[@"snippet"]=snippet.length>400?[[snippet substringToIndex:399]stringByAppendingString:@"\u2026"]:snippet;
+ NSNumber*published=CGXChatPublished(d[@"pub_date"]);if(published)r[@"published"]=published;return r;
 }
 static BOOL CGXChatFileID(id v){if(![v isKindOfClass:NSString.class]||![v length]||[v length]>128||!([v hasPrefix:@"file-"]||[v hasPrefix:@"file_"]))return NO;NSCharacterSet*bad=[[NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-"]invertedSet];return[v rangeOfCharacterFromSet:bad].location==NSNotFound&&[v length]>5;}
 // A suggested follow-up (followup_a, followup_memory_a, language_learning_followup): the
