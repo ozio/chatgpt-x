@@ -16,4 +16,8 @@
 @property (nonatomic, copy) NSDictionary *chart;
 + (BOOL)canShowChart:(id)content; // enough to draw: known type, x key, at least one series with numbers
 - (CGFloat)heightForWidth:(CGFloat)width;
+// What the reader changed: {hidden: [series keys], selected: point index (absent: none)}.
+// Setting it after the chart (or a chart carrying it as "cgxViewState") restores it: the
+// expanded page opens as the inline chart was left. Unknown keys and indexes are ignored.
+@property (nonatomic, copy) NSDictionary *viewState;
 @end

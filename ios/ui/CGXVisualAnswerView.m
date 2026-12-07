@@ -1979,6 +1979,10 @@ static NSArray *CGXVOptions(NSDictionary *p, NSArray *kids, CGXVisualAnswerView 
     NSDictionary *content = objc_getAssociatedObject(b, @selector(expandChart:));
     if (!content || ![_delegate respondsToSelector:@selector(visualAnswerView:didExpandChart:title:)]) return;
     NSString *title = [content[@"title"] isKindOfClass:[NSString class]] ? content[@"title"] : nil;
+    // The page opens as the reader left the inline chart: hidden series, chosen point.
+    CGXVChartBox *box = [b.superview isKindOfClass:[CGXVChartBox class]] ? (CGXVChartBox *)b.superview : nil;
+    NSDictionary *state = [box->chart viewState];
+    if (state.count) { NSMutableDictionary *m = [[content mutableCopy] autorelease]; m[@"cgxViewState"] = state; content = m; }
     [_delegate visualAnswerView:self didExpandChart:content title:title];
 }
 - (void)selectLink:(NSDictionary *)l { if ([_delegate respondsToSelector:@selector(visualAnswerView:didSelectLinkURL:title:)]) [_delegate visualAnswerView:self didSelectLinkURL:l[@"url"] title:l[@"title"]]; }

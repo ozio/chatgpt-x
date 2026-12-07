@@ -127,6 +127,23 @@ static NSString *CGXChartFormatted(double v, id format) {
     [_chart release]; _chart = [chart copy];
     _selected = -1; [_hidden removeAllObjects]; _placed = NO; _offset = 0;
     [self prepare];
+    if ([chart[@"cgxViewState"] isKindOfClass:[NSDictionary class]]) self.viewState = chart[@"cgxViewState"];
+    [self setNeedsDisplay];
+}
+- (NSDictionary *)viewState {
+    NSMutableDictionary *d = [NSMutableDictionary dictionaryWithObject:[_hidden allObjects] forKey:@"hidden"];
+    if (_selected >= 0) d[@"selected"] = @(_selected);
+    return d;
+}
+- (void)setViewState:(NSDictionary *)state {
+    if (![state isKindOfClass:[NSDictionary class]]) return;
+    [_hidden removeAllObjects];
+    if ([state[@"hidden"] isKindOfClass:[NSArray class]]) for (NSDictionary *s in _series) if ([state[@"hidden"] containsObject:s[@"key"]] && _hidden.count + 1 < _series.count) [_hidden addObject:s[@"key"]];
+    NSInteger sel = [state[@"selected"] isKindOfClass:[NSNumber class]] ? [state[@"selected"] integerValue] : -1;
+    _selected = sel >= 0 && (NSUInteger)sel < _rows.count ? sel : -1;
+    if (_selected >= 0) { _target = _selected; _placed = NO; _offset = 0; } // a scrolling chart opens at the chosen point
+    self.accessibilityLabel = [self spokenSummary];
+    if (_selected >= 0) [self speakSelected]; else self.accessibilityValue = nil;
     [self setNeedsDisplay];
 }
 

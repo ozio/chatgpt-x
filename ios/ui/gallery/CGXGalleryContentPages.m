@@ -844,9 +844,12 @@ static NSDictionary *CGXGalleryPicturesVisual(void) {
 - (void)answerCard:(CGXAnswerCardView *)card didSelectLinkURL:(NSURL *)url title:(NSString *)title { CGXGalleryAlert(title, url.absoluteString); }
 // open=3: the first chart's "Show larger" page.
 - (void)openVariant:(NSNumber *)n {
-    if ([n intValue] != 3) return;
+    if ([n intValue] != 3 && [n intValue] != 4) return;
     UIView *box = CGXGalleryFindView(self.view, NSClassFromString(@"CGXVChartBox"));
     CGXButton *b = (CGXButton *)CGXGalleryFindView(box, [CGXButton class]);
+    // open=4: as if the reader hid the second series and chose a point first; the page keeps both.
+    CGXChartView *chart = (CGXChartView *)CGXGalleryFindView(box, [CGXChartView class]);
+    if ([n intValue] == 4) chart.viewState = @{@"hidden": @[[chart.chart[@"series"] lastObject][@"dataKey"] ?: @""], @"selected": @3};
     [b sendActionsForControlEvents:UIControlEventTouchUpInside];
 }
 - (void)answerCard:(CGXAnswerCardView *)card didExpandChart:(NSDictionary *)chart title:(NSString *)title {
