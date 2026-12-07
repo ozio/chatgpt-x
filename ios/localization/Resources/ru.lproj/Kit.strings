@@ -3144,5 +3144,9 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>Создание без всякой оценки: полоса-«цирюльник»</string>
 	<key>Keyboard up (iPhone): compact, no Temporary chat row</key>
 	<string>Клавиатура открыта (iPhone): компактно, без «Временного чата»</string>
+	<key>Hidden</key>
+	<string>Скрыт</string>
+	<key>Double-tap to show or hide this series.</key>
+	<string>Дважды коснитесь, чтобы показать или скрыть этот ряд.</string>
 </dict>
 </plist>

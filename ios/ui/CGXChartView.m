@@ -59,7 +59,12 @@ static NSString *CGXChartFormatted(double v, id format) {
     return [NSString stringWithFormat:@"%@%@%@", pre, out, suf];
 }
 
+@class CGXChartView;
+// VoiceOver elements of a chart with a legend: the plot and each legend entry.
+@interface CGXChartAXElement : UIAccessibilityElement { @public CGXChartView *chart; NSInteger series; } // series -1: the plot
+@end
 @interface CGXChartView () {
+    NSArray *_axElements;
     NSString *_type, *_xKey;
     NSArray *_series, *_rows, *_labels, *_ticks; // series: {key, label, color, format?}; rows: data; ticks: {value, label}
     NSArray *_bands, *_lines; // {from, to, label, color} on y or {x0, x1} indices; lines: {value | index, label}
@@ -111,7 +116,7 @@ static NSString *CGXChartFormatted(double v, id format) {
 
 - (void)dealloc {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
-    [_chart release]; [_type release]; [_xKey release]; [_series release]; [_rows release]; [_labels release]; [_ticks release]; [_bands release]; [_lines release]; [_hidden release]; [_axisFormat release];
+    [_chart release]; [_type release]; [_xKey release]; [_series release]; [_rows release]; [_labels release]; [_ticks release]; [_bands release]; [_lines release]; [_hidden release]; [_axisFormat release]; for (CGXChartAXElement *e in _axElements) e->chart = nil; [_axElements release];
     [super dealloc];
 }
 
@@ -203,6 +208,8 @@ static NSString *CGXChartFormatted(double v, id format) {
     else if ([to isKindOfClass:[NSString class]] && [_labels indexOfObject:to] != NSNotFound) _target = (NSInteger)[_labels indexOfObject:to];
     self.accessibilityLabel = [self spokenSummary];
     self.accessibilityValue = nil;
+    self.isAccessibilityElement = _series.count < 2; // otherwise a container: plot and legend buttons
+    for (CGXChartAXElement *e in _axElements) e->chart = nil; [_axElements release]; _axElements = nil;
 }
 
 - (NSString *)spokenSummary {
@@ -452,12 +459,7 @@ static NSString *CGXChartFormatted(double v, id format) {
     NSArray *frames = [self legendFramesForWidth:self.bounds.size.width height:NULL];
     for (NSUInteger i = 0; i < frames.count && i < _series.count; i++) {
         if (!CGRectContainsPoint(CGRectInset([frames[i] CGRectValue], -6, -6), pt)) continue;
-        if (_series.count < 2) return;
-        NSString *key = _series[i][@"key"];
-        if ([_hidden containsObject:key]) [_hidden removeObject:key];
-        else if (_hidden.count + 1 < _series.count) [_hidden addObject:key];
-        self.accessibilityLabel = [self spokenSummary];
-        [self setNeedsDisplay];
+        [self toggleSeriesAtIndex:i];
         return;
     }
     if (_scrollable) [self selectAtPoint:pt];
@@ -476,6 +478,38 @@ static NSString *CGXChartFormatted(double v, id format) {
     [self setNeedsDisplay];
 }
 
+// Turns a series off or back on; the last one shown stays. NO when nothing changed.
+- (BOOL)toggleSeriesAtIndex:(NSUInteger)i {
+    if (_series.count < 2 || i >= _series.count) return NO;
+    NSString *key = _series[i][@"key"];
+    if ([_hidden containsObject:key]) [_hidden removeObject:key];
+    else if (_hidden.count + 1 < _series.count) [_hidden addObject:key];
+    else return NO;
+    self.accessibilityLabel = [self spokenSummary];
+    [self setNeedsDisplay];
+    return YES;
+}
+
+#pragma mark - VoiceOver container (two or more series)
+- (NSArray *)axElements {
+    if (_axElements || _series.count < 2) return _axElements;
+    NSMutableArray *a = [NSMutableArray array];
+    for (NSInteger i = -1; i < (NSInteger)_series.count; i++) { CGXChartAXElement *e = [[[CGXChartAXElement alloc] initWithAccessibilityContainer:self] autorelease]; e->chart = self; e->series = i; [a addObject:e]; }
+    _axElements = [a copy];
+    return _axElements;
+}
+- (NSInteger)accessibilityElementCount { return self.isAccessibilityElement ? 0 : (NSInteger)[self axElements].count; }
+- (id)accessibilityElementAtIndex:(NSInteger)index { NSArray *a = [self axElements]; return index >= 0 && (NSUInteger)index < a.count ? a[(NSUInteger)index] : nil; }
+- (NSInteger)indexOfAccessibilityElement:(id)element { NSUInteger i = [[self axElements] indexOfObject:element]; return i == NSNotFound ? NSNotFound : (NSInteger)i; }
+- (CGRect)axScreenFrameForSeries:(NSInteger)series {
+    CGRect r = self.bounds;
+    if (series >= 0) { NSArray *frames = [self legendFramesForWidth:self.bounds.size.width height:NULL]; if ((NSUInteger)series < frames.count) r = CGRectInset([frames[(NSUInteger)series] CGRectValue], -4, -4); }
+    else { CGFloat legendH = 0; [self legendFramesForWidth:self.bounds.size.width height:&legendH]; r.origin.y += legendH; r.size.height -= legendH; }
+    return self.window ? [self.window convertRect:[self convertRect:r toView:nil] toWindow:nil] : CGRectZero;
+}
+- (NSString *)axLabelForSeries:(NSInteger)series { return series < 0 ? self.accessibilityLabel : _series[(NSUInteger)series][@"label"]; }
+- (NSString *)axValueForSeries:(NSInteger)series { return series < 0 ? self.accessibilityValue : ([self seriesShown:_series[(NSUInteger)series]] ? CGXKitL(@"Shown") : CGXKitL(@"Hidden")); }
+
 - (void)speakSelected {
     if (_selected < 0 || (NSUInteger)_selected >= _rows.count) { self.accessibilityValue = nil; return; }
     NSMutableArray *parts = [NSMutableArray arrayWithObject:_labels[(NSUInteger)_selected]];
@@ -489,4 +523,15 @@ static NSString *CGXChartFormatted(double v, id format) {
 }
 - (void)accessibilityIncrement { if (!_rows.count) return; _selected = MIN((NSInteger)_rows.count - 1, _selected + 1); [self speakSelected]; }
 - (void)accessibilityDecrement { if (!_rows.count) return; _selected = MAX(0, _selected < 0 ? 0 : _selected - 1); [self speakSelected]; }
+@end
+
+@implementation CGXChartAXElement
+- (NSString *)accessibilityLabel { return [chart axLabelForSeries:series]; }
+- (NSString *)accessibilityValue { return [chart axValueForSeries:series]; }
+- (NSString *)accessibilityHint { return series < 0 ? nil : CGXKitL(@"Double-tap to show or hide this series."); }
+- (UIAccessibilityTraits)accessibilityTraits { return series < 0 ? (UIAccessibilityTraitImage | UIAccessibilityTraitAdjustable) : UIAccessibilityTraitButton; }
+- (CGRect)accessibilityFrame { return [chart axScreenFrameForSeries:series]; }
+- (BOOL)accessibilityActivate { return series >= 0 && [chart toggleSeriesAtIndex:(NSUInteger)series]; }
+- (void)accessibilityIncrement { if (series < 0) [chart accessibilityIncrement]; }
+- (void)accessibilityDecrement { if (series < 0) [chart accessibilityDecrement]; }
 @end

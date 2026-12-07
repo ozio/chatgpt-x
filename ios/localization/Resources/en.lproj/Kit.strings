@@ -3144,5 +3144,9 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>Creating with no estimate at all: the bar is a barber pole</string>
 	<key>Keyboard up (iPhone): compact, no Temporary chat row</key>
 	<string>Keyboard up (iPhone): compact, no Temporary chat row</string>
+	<key>Hidden</key>
+	<string>Hidden</string>
+	<key>Double-tap to show or hide this series.</key>
+	<string>Double-tap to show or hide this series.</string>
 </dict>
 </plist>

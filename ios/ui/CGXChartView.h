@@ -5,7 +5,9 @@
 // nearest point (formattedData when present). Colours come from
 // CGXTheme chartSeriesColors; light and dark. Fixed height, drawn in -drawRect:.
 // VoiceOver reads the series and the range of x; the values are read point by
-// point when the chart is swiped (adjustable).
+// point when the chart is swiped (adjustable). With two or more series the chart is
+// a VoiceOver container: the plot (adjustable) and one button per legend entry,
+// "Shown" or "Hidden", that a double tap turns off or on (iOS 6 has no custom actions).
 #import <UIKit/UIKit.h>
 
 @interface CGXChartView : UIView
