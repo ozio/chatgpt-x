@@ -83,7 +83,8 @@ P1 work done so far, each committed with offline checks:
 | Inline image actions: the long-press sheet on generated images | `e159947` |
 | Source panel and rich links: each source shows its publisher, publication date and an excerpt | `a7a84c9` |
 | Layout primitives: carousel and flow in visual answers | `579a9ca` |
-| Structured chart widgets and chart interactions: formats, bands, reference lines, legend toggles, sideways scrolling | (this change) |
+| Structured chart widgets and chart interactions: formats, bands, reference lines, legend toggles, sideways scrolling | `1ce58cb` |
+| Loading and error states: picture retry, readable fallback for undrawable or missing widgets | (this change) |
 
 | P0 feature | Built in |
 |---|---|
@@ -147,7 +148,7 @@ P1 work done so far, each committed with offline checks:
 | Layout primitives | ✅ | `carousel` (also `hscroll` and a horizontal `scroll`): cards side by side in a sideways scroll, the next one peeking in, page dots under them (`itemWidth` in points or %, `dots: false`); `flow` (or `wrap: true` on a row) wraps its items onto new lines. Checked in the gallery on the phone; the swipe itself was not driven there (the touch tool drives only the app) | M |
 | Input controls | ⬜ | Checkbox and button only | L |
 | Text and media primitives | 🟡 | Done: math is typeset, a `markdown` component is drawn by the Markdown view, code widgets and pictures as before. Left: audio and provider video components | M |
-| Loading and error states | ⬜ | No widget placeholder or retry | M |
+| Loading and error states | ✅ | A picture that failed to load shows a retry mark and loads again when touched (VoiceOver hint too); a widget this client cannot draw shows the node's fallback, else its data as a table under its title (a pie chart's rows), else a quiet line; a widget whose data never arrived says so and suggests reloading. Checked in the gallery on the phone; the retry tap was not driven there. A visual answer shows only once the answer is done, so there is no in-stream widget placeholder (see Widget state across streaming) | M |
 | Structured chart widgets | 🟡 | Done: value formats (`valueFormat`, a series `format`, an axis `format`: currency, percent, units, compact, digits, prefix and suffix), bands on y or x (`bands` / `referenceAreas`) and reference lines (`referenceLines`), missing points as gaps. Checked in the gallery in both themes. Left: the field names follow recharts and are not yet confirmed on a real answer's chart (none came up that day) | M |
 | Chart interactions | 🟡 | Done: a tap on a legend entry hides or shows its series (one always stays); a long series scrolls sideways (`scrollable`, `visiblePoints`, over 24 bars or 60 points), opens once at `initialIndex` / `scrollTo` or the end, and keeps later scrolling; vertical drags still scroll the conversation; VoiceOver stepping keeps the point in view. Left: the toggles and the sideways drag were not driven on the device (the touch tool works only in the app); legend toggles have no VoiceOver action | M |
 | Link lists and summaries | ✅ | Done: a `nav_list` is its title and one row per page (the title as a link, its site), a `tldr` a link with its snippet, in place of the marker; pages stay in Sources. Thumbnails are not drawn; checked offline (the live news answer of the test day had no list) | M |

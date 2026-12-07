@@ -3080,5 +3080,25 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>Sale</string>
 	<key>Values follow the answer's format (currency, percent, units). A band marks a target range, a dashed line an event. Tap a legend entry to hide its series. Long series scroll sideways and open at the latest day; a missing day leaves a gap.</key>
 	<string>Values follow the answer's format (currency, percent, units). A band marks a target range, a dashed line an event. Tap a legend entry to hide its series. Long series scroll sideways and open at the latest day; a missing day leaves a gap.</string>
+	<key>Parts that cannot be drawn</key>
+	<string>Parts that cannot be drawn</string>
+	<key>Where the budget goes.</key>
+	<string>Where the budget goes.</string>
+	<key>Where the budget goes</key>
+	<string>Where the budget goes</string>
+	<key>Trip budget</key>
+	<string>Trip budget</string>
+	<key>Tickets</key>
+	<string>Tickets</string>
+	<key>Hotel</key>
+	<string>Hotel</string>
+	<key>A chart of a kind this client cannot draw shows its data as a table under its title; a part whose data never arrived says so. A picture that failed to load tries again when touched.</key>
+	<string>A chart of a kind this client cannot draw shows its data as a table under its title; a part whose data never arrived says so. A picture that failed to load tries again when touched.</string>
+	<key>Double-tap to try loading it again</key>
+	<string>Double-tap to try loading it again</string>
+	<key>This part of the answer did not arrive. Reload the conversation to try again.</key>
+	<string>This part of the answer did not arrive. Reload the conversation to try again.</string>
+	<key>%lu more rows not shown.</key>
+	<string>%lu more rows not shown.</string>
 </dict>
 </plist>

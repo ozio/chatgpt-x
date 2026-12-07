@@ -3080,5 +3080,25 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>Распродажа</string>
 	<key>Values follow the answer's format (currency, percent, units). A band marks a target range, a dashed line an event. Tap a legend entry to hide its series. Long series scroll sideways and open at the latest day; a missing day leaves a gap.</key>
 	<string>Значения следуют формату из ответа (валюта, проценты, единицы). Полоса отмечает целевой диапазон, пунктир — событие. Нажатие на пункт легенды скрывает серию. Длинные ряды листаются вбок и открываются на последнем дне; пропущенный день оставляет разрыв.</string>
+	<key>Parts that cannot be drawn</key>
+	<string>Запасной вид частей</string>
+	<key>Where the budget goes.</key>
+	<string>Куда уходит бюджет.</string>
+	<key>Where the budget goes</key>
+	<string>Куда уходит бюджет</string>
+	<key>Trip budget</key>
+	<string>Бюджет поездки</string>
+	<key>Tickets</key>
+	<string>Билеты</string>
+	<key>Hotel</key>
+	<string>Гостиница</string>
+	<key>A chart of a kind this client cannot draw shows its data as a table under its title; a part whose data never arrived says so. A picture that failed to load tries again when touched.</key>
+	<string>График вида, который этот клиент не рисует, показывает свои данные таблицей под заголовком; часть, чьи данные не пришли, так и говорит. Картинка, которая не загрузилась, пробует снова при касании.</string>
+	<key>Double-tap to try loading it again</key>
+	<string>Коснитесь дважды, чтобы загрузить снова</string>
+	<key>This part of the answer did not arrive. Reload the conversation to try again.</key>
+	<string>Эта часть ответа не пришла. Перезагрузите разговор, чтобы попробовать снова.</string>
+	<key>%lu more rows not shown.</key>
+	<string>Ещё строк не показано: %lu.</string>
 </dict>
 </plist>

@@ -669,6 +669,11 @@ static NSString *const kVisualCarouselScript =
     @"return __dil.jsx(\"column\",{\"gap\":3},__dil.jsx(\"title\",{\"size\":\"md\"},c[\"t\"]),\n"
     @"__dil.jsx(\"carousel\",null,tile(c[\"a\"],c[\"ad\"],\"success\"),tile(c[\"b\"],c[\"bd\"],\"info\"),tile(c[\"c\"],c[\"cd\"],\"warning\")),\n"
     @"__dil.jsx(\"flow\",{\"gap\":2},[\"f1\",\"f2\",\"f3\",\"f4\",\"f5\"].map(k=>__dil.jsx(\"row\",{\"paddingX\":\"md\",\"paddingY\":\"xs\",\"background\":\"subtle\",\"radius\":\"full\"},__dil.jsx(\"text\",{\"size\":\"sm\"},c[k])))));},{\"key\":\"body:0\"}));\n";
+static NSString *const kVisualWidgetFallbackScript =
+    @"DIL.render(__dil.jsx(()=>{const c=DIL.useConstants();\n"
+    @"return __dil.jsx(\"column\",{\"gap\":3},__dil.jsx(\"title\",{\"size\":\"md\"},c[\"t\"]),\n"
+    @"__dil.jsx(\"__chatgptClientDefinedWidget\",{\"key\":\"cdw:0\",\"invocationId\":\"pie1\"}),\n"
+    @"__dil.jsx(\"__chatgptClientDefinedWidget\",{\"key\":\"cdw:1\",\"invocationId\":\"gone\"}));},{\"key\":\"body:0\"}));\n";
 static NSString *const kVisualFallbackScript =
     @"DIL.render(__dil.jsx(()=>{const c=DIL.useConstants();\n"
     @"return __dil.jsx(\"column\",{\"gap\":2},__dil.jsx(\"title\",{\"size\":\"md\"},c[\"t\"]),\n"
@@ -750,6 +755,14 @@ static NSDictionary *CGXGalleryPicturesVisual(void) {
     fb.state = CGXAnswerDone;
     [self addView:fb];
     [self addNote:CGXKitL(@"A component this client does not know shows the fallback the answer carries for it, in its place among the known ones.")];
+    [self addCaption:CGXKitL(@"Parts that cannot be drawn")];
+    CGXAnswerCardView *wf = CGXCard(CGXKitL(@"Where the budget goes."));
+    wf.visual = @{@"code": kVisualWidgetFallbackScript, @"constants": @{@"t": CGXKitL(@"Where the budget goes")},
+        @"widgets": @{@"pie1": @{@"widget_type": @"charts_widget_v2", @"content": @{@"chartType": @"pie", @"title": CGXKitL(@"Trip budget"), @"nameKey": @"k", @"dataKey": @"v",
+            @"data": @[@{@"k": CGXKitL(@"Tickets"), @"v": @18000}, @{@"k": CGXKitL(@"Hotel"), @"v": @24000}, @{@"k": CGXKitL(@"Food"), @"v": @9000}]}}}};
+    wf.state = CGXAnswerDone;
+    [self addView:wf];
+    [self addNote:CGXKitL(@"A chart of a kind this client cannot draw shows its data as a table under its title; a part whose data never arrived says so. A picture that failed to load tries again when touched.")];
     [self addCaption:CGXKitL(@"Markdown in a layout")];
     CGXAnswerCardView *mdc = CGXCard(CGXKitL(@"Packing list."));
     mdc.visual = @{@"code": kVisualMarkdownScript, @"constants": @{@"t": CGXKitL(@"Packing list"), @"md": CGXKitL(@"- **Documents**: passport, tickets\n- *Clothes* for rain\n- Charger, see `power bank`")}};

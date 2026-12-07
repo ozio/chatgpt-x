@@ -710,7 +710,10 @@ static CGFloat CGXVPixels(id v) { CGFloat pts = -1, pct = -1; return v && CGXVLe
     if (!interactive) return title.length ? title : CGXKitL(@"Image");
     return title.length ? [NSString stringWithFormat:CGXKitL(@"Open %@"), title] : CGXKitL(@"Open image");
 }
-- (UIAccessibilityTraits)accessibilityTraits { return UIAccessibilityTraitImage | (image && interactive ? UIAccessibilityTraitButton : 0); }
+- (UIAccessibilityTraits)accessibilityTraits { return UIAccessibilityTraitImage | ((image && interactive) || [self canRetry] ? UIAccessibilityTraitButton : 0); }
+- (BOOL)canRetry { return failed && url && !image && CGXVLoader; }
+- (NSString *)accessibilityHint { return [self canRetry] ? CGXKitL(@"Double-tap to try loading it again") : nil; }
+- (void)retryLoading { failed = NO; requested = NO; settled = NO; [self setNeedsDisplay]; [self startLoading]; }
 - (void)setHighlighted:(BOOL)h { BOOL was = self.highlighted; [super setHighlighted:h]; if (was != h && image && interactive) [self setNeedsDisplay]; }
 - (void)didMoveToWindow { [super didMoveToWindow]; [self startLoading]; }
 - (void)layoutSubviews { [super layoutSubviews]; [self startLoading]; }
@@ -762,7 +765,7 @@ static CGFloat CGXVPixels(id v) { CGFloat pts = -1, pct = -1; return v && CGXVLe
         if (self.highlighted && interactive) { [[UIColor colorWithWhite:0 alpha:.2f] setFill]; [path fill]; }
         CGContextRestoreGState(c);
     } else if (failed || (!url && !loading)) {
-        UIImage *mark = CGXVIconImage(@"image", 24, [CGXTheme answerSecondaryColor]);
+        UIImage *mark = [self canRetry] ? [CGXGlyph imageNamed:@"regen" size:22 color:[CGXTheme answerSecondaryColor]] : CGXVIconImage(@"image", 24, [CGXTheme answerSecondaryColor]);
         CGSize m = mark.size;
         // The picture's description under the mark, when the frame has room for it.
         UIFont *f = [UIFont systemFontOfSize:13]; CGRect box = CGRectInset(b, 10, 8);
@@ -773,6 +776,56 @@ static CGFloat CGXVPixels(id v) { CGFloat pts = -1, pct = -1; return v && CGXVLe
     }
 }
 @end
+
+// A widget this view cannot draw, as readable Markdown: its title, its summary, and for
+// rows of data (a chart of another kind, a table widget) a table of the x key and each
+// series, or of the first rows' fields. At most 40 rows and 8 columns; nil when there is
+// nothing readable.
+static NSString *CGXVCell(id v) {
+    NSString *t = [v isKindOfClass:[NSString class]] ? v : [v isKindOfClass:[NSNumber class]] && CFGetTypeID((CFTypeRef)v) != CFBooleanGetTypeID() ? [v stringValue] : nil;
+    if (!t) return @"";
+    t = [[t componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]] componentsJoinedByString:@" "];
+    t = [t stringByReplacingOccurrencesOfString:@"|" withString:@"\\|"];
+    return t.length > 80 ? [[t substringToIndex:79] stringByAppendingString:@"\u2026"] : t;
+}
+static NSString *CGXVWidgetMarkdown(NSDictionary *c) {
+    if (![c isKindOfClass:[NSDictionary class]]) return nil;
+    NSMutableString *out = [NSMutableString string];
+    NSString *title = CGXVStr(c[@"title"]) ?: CGXVStr(c[@"name"]);
+    if (title.length) [out appendFormat:@"**%@**\n\n", CGXVCell(title)];
+    NSString *summary = CGXVStr(c[@"summary"]) ?: CGXVStr(c[@"description"]) ?: CGXVStr(c[@"caption"]);
+    if (summary.length) [out appendFormat:@"%@\n\n", [summary length] > 600 ? [[summary substringToIndex:599] stringByAppendingString:@"\u2026"] : summary];
+    NSArray *data = [c[@"data"] isKindOfClass:[NSArray class]] ? c[@"data"] : [c[@"rows"] isKindOfClass:[NSArray class]] ? c[@"rows"] : nil;
+    NSMutableArray *cols = [NSMutableArray array], *heads = [NSMutableArray array];
+    NSString *x = CGXVStr(c[@"xKey"]) ?: CGXVStr(c[@"nameKey"]) ?: CGXVStr(c[@"labelKey"]);
+    if (x) { [cols addObject:x]; [heads addObject:CGXVStr(c[@"xLabel"]) ?: x]; }
+    for (NSDictionary *sr in ([c[@"series"] isKindOfClass:[NSArray class]] ? c[@"series"] : nil)) {
+        if (![sr isKindOfClass:[NSDictionary class]] || !CGXVStr(sr[@"dataKey"]) || cols.count >= 8) continue;
+        [cols addObject:sr[@"dataKey"]]; [heads addObject:CGXVStr(sr[@"label"]) ?: sr[@"dataKey"]];
+    }
+    NSString *v = CGXVStr(c[@"dataKey"]) ?: CGXVStr(c[@"valueKey"]);
+    if (v && ![cols containsObject:v] && cols.count < 8) { [cols addObject:v]; [heads addObject:v]; }
+    if (cols.count < 2 && (data.count && [data[0] isKindOfClass:[NSDictionary class]])) { // no declared keys: the first row's fields
+        [cols removeAllObjects]; [heads removeAllObjects];
+        for (NSString *k in [[data[0] allKeys] sortedArrayUsingSelector:@selector(compare:)]) if ([k isKindOfClass:[NSString class]] && cols.count < 8) { [cols addObject:k]; [heads addObject:k]; }
+    }
+    if (data.count && cols.count) {
+        NSMutableArray *hc = [NSMutableArray array]; for (NSString *h in heads) [hc addObject:CGXVCell(h)];
+        [out appendFormat:@"| %@ |\n|", [hc componentsJoinedByString:@" | "]];
+        for (NSUInteger i = 0; i < cols.count; i++) [out appendString:@" --- |"];
+        [out appendString:@"\n"];
+        NSUInteger n = 0;
+        for (NSDictionary *r in data) {
+            if (![r isKindOfClass:[NSDictionary class]]) continue;
+            if (++n > 40) break;
+            NSMutableArray *cells = [NSMutableArray array]; for (NSString *k in cols) [cells addObject:CGXVCell(r[k])];
+            [out appendFormat:@"| %@ |\n", [cells componentsJoinedByString:@" | "]];
+        }
+        if (data.count > 40) [out appendFormat:@"\n%@\n", [NSString stringWithFormat:CGXKitL(@"%lu more rows not shown."), (unsigned long)(data.count - 40)]];
+    }
+    NSString *t = [out stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    return t.length ? t : nil;
+}
 
 #pragma mark - View
 
@@ -1255,9 +1308,18 @@ static NSURL *CGXVWebURL(NSString *s) {
             it = [[[CGXVItem alloc] init] autorelease]; it->kind = CGXVLeaf; it->view = chart;
             [_readable addObject:chart.accessibilityLabel ?: @""];
         } else {
-            CGXVStyle s = st; s.color = [CGXTheme answerSecondaryColor]; s.size = MAX(11, body - 3);
             CGXVNoteImage([NSString stringWithFormat:@"widget %@", CGXVStr(w[@"widget_type"]) ?: @"?"]);
-            it = [self textItem:@[CGXKitL(@"This part of the answer cannot be shown here.")] style:s];
+            // Not drawable here: the node's own fallback, else what the widget's data says as a
+            // table (a pie or scatter chart's rows) under its title, else one quiet line.
+            id fb = p[@"fallback"] ?: CGXVDict(node)[@"fallback"];
+            NSString *md = CGXVWidgetMarkdown(content ?: w);
+            if ([fb isKindOfClass:[NSString class]] && [fb length]) it = [self textItem:@[fb] style:st];
+            else if (CGXVType(fb)) it = [self item:fb style:st depth:depth + 1];
+            else if (md.length) it = [self markdownItem:md];
+            if (!it) {
+                CGXVStyle s = st; s.color = [CGXTheme answerSecondaryColor]; s.size = MAX(11, body - 3);
+                it = [self textItem:@[w ? CGXKitL(@"This part of the answer cannot be shown here.") : CGXKitL(@"This part of the answer did not arrive. Reload the conversation to try again.")] style:s];
+            }
         }
     } else if ([t isEqual:@"checkbox"]) {
         it = [[[CGXVItem alloc] init] autorelease]; it->kind = CGXVCheck;
@@ -1476,6 +1538,7 @@ static NSArray *CGXVGalleryFrames(UIView *box) {
 // A picture of a gallery (the nearest one, up to four boxes up) opens the gallery at this
 // picture, in reading order; any other picture opens alone.
 - (void)imageTapped:(CGXVImageFrame *)f {
+    if (f->failed && f->url && CGXVLoader) { [f retryLoading]; return; } // a picture that did not load: try once more
     if (!f->image || !f->interactive) return;
     if ([_delegate respondsToSelector:@selector(visualAnswerView:didSelectPictures:index:)]) {
         UIView *box = f.superview; NSArray *found = nil;
