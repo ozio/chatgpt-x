@@ -210,7 +210,9 @@ NSString *CGXContentFlattenVisualMarkup(NSString *source) {
         if ([trim hasPrefix:@"```"]) { fence = !fence; [lines addObject:visual ? trim : raw]; continue; }
         if (fence) { [lines addObject:raw]; continue; }
         BOOL item = [trim hasPrefix:@"- "] || [trim hasPrefix:@"* "] || [trim hasPrefix:@"+ "];
-        NSMutableString *line = [NSMutableString stringWithString:(visual || (item && raw.length - trim.length >= 2)) ? trim : raw];
+        // Only a visual answer's layout indents its items; an ordinary answer that merely has an
+        // entity keeps its indentation, which nests lists.
+        NSMutableString *line = [NSMutableString stringWithString:(visual || (stored && item && raw.length - trim.length >= 2)) ? trim : raw];
         if (visual) {
             [entity replaceMatchesInString:line options:0 range:NSMakeRange(0, line.length) withTemplate:@"$1"];
             [image replaceMatchesInString:line options:0 range:NSMakeRange(0, line.length) withTemplate:@""];

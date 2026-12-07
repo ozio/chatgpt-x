@@ -845,6 +845,8 @@ static void MemoryCitations(void) {
     UCheck([CGXContentStripMemoryCitations(@"x < y, <Mx>") isEqual:@"x < y, <Mx>"]);
     UCheck([CGXContentStripMemoryCitations(@"```\n<MemoryCite />\n```") isEqual:@"```\n<MemoryCite />\n```"]);
     UCheck([CGXContentResolveCitations(@"Hi<MemoryCite />", @[]) isEqual:@"Hi"]);
+    // An entity in an ordinary answer is decoded without flattening its nested list.
+    UCheck([CGXContentResolveCitations(@"- [ ] a\n\n  - [ ] b &amp; c", @[]) isEqual:@"- [ ] a\n\n  - [ ] b & c"]);
     UCheck(CGXContentUsesMemory(@"Hi<MemoryCite />") && !CGXContentUsesMemory(@"Hi"));
     UCheck([CGXContentResolveCitations(@"- \uE200url\uE202METI guide\uE202https://www.meti.go.jp/a.html\uE201\\.", @[]) isEqual:@"- [METI guide](https://www.meti.go.jp/a.html)\\."]);
     UCheck([CGXContentResolveCitations(@"\uE200url\uE202Bad\uE202javascript:alert(1)\uE201", @[]) isEqual:@"Bad"]);
