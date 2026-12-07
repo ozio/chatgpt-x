@@ -269,7 +269,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
   if([m[@"role"]isEqual:@"user"]){
    CGXDeliveryState d=CGXDeliverySent;NSString*meta=nil;
    if(lastPair&&_state.sending&&[_state.phase isEqual:@"dispatching"]){d=CGXDeliverySending;meta=CGXL(@"Sending…");}
-   else if(lastPair&&_state.uncertain){d=CGXDeliveryUncertain;meta=CGXL(@"Delivery not confirmed · tap “?”");}
+   else if(last&&_state.uncertain){d=CGXDeliveryUncertain;meta=CGXL(@"Delivery not confirmed");} // with an answer card below, the card itself says what happened and offers Retry
    else if(lastPair&&_stopped&&!_state.sending){d=CGXDeliveryStopped;meta=CGXL(@"Response stopped");}
    r[@"kind"]=@"user";r[@"delivery"]=@(d);if(meta)r[@"meta"]=meta;if(editRows&&![m[@"id"]hasPrefix:@"local-"])r[@"editable"]=@YES;
   }else{

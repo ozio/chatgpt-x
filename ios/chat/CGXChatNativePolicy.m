@@ -37,4 +37,5 @@ NSDictionary *CGXCNRecoveryMessage(NSDictionary*c,NSString*cid,NSString*uid,NSSt
   if(CGXCNSameUUID(m[@"id"],aid)&&[m[@"role"]isEqual:@"assistant"]){if(found||![m[@"text"]isKindOfClass:NSString.class]||[m[@"text"]length]>262144||!([m[@"finished"]isEqual:@YES]||[m[@"finished"]isEqual:@NO]))return nil;found=m;}
  }return found;
 }
+NSTimeInterval CGXCNToolAnswerDelay(NSUInteger completedReads){static const NSTimeInterval delays[]={2,3,4,5,6,8};return completedReads<6?delays[completedReads]:10;}
 NSTimeInterval CGXCNRecoveryDelay(NSUInteger completedReads){static const NSTimeInterval delays[]={2,4,8,16,24};return completedReads>=1&&completedReads<=5?delays[completedReads-1]:-1;}

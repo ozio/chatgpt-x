@@ -10,4 +10,6 @@ NSDictionary *CGXCNRecoveryMessage(NSDictionary *conversation,NSString *cid,NSSt
 NSTimeInterval CGXCNRecoveryDelay(NSUInteger completedReads);
 
 // Canonical visible final answer of a planned turn, bound to the original user/hash.
+/* Seconds before the next history read while a tool answer (an image being made) is not written yet. */
+NSTimeInterval CGXCNToolAnswerDelay(NSUInteger completedReads);
 NSString *CGXCNPlanReadback(NSDictionary *conversation, NSString *conversationID, NSString *userID, NSString *textHash);
