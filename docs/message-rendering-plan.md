@@ -91,7 +91,8 @@ P1 work done so far, each committed with offline checks:
 | Forms and clarifications: a button under the last answer that waits for questions or an action | `657fe3c` |
 | Code execution results: a card per visible Python run under its answer, opening its code and output | `4dd5389` |
 | Widget state across streaming (part): a visual answer keeps its state when its card is reused or remeasured | `219fd9b` |
-| Reference placement: a visual answer's Cite pill opens the source panel for its sources | (this change) |
+| Reference placement: a visual answer's Cite pill opens the source panel for its sources | `ee0606c` |
+| Widget invocation in a message: a chart's "Show larger" page | (this change) |
 
 | P0 feature | Built in |
 |---|---|
@@ -161,7 +162,7 @@ P1 work done so far, each committed with offline checks:
 | Link lists and summaries | ✅ | Done: a `nav_list` is its title and one row per page (the title as a link, its site), a `tldr` a link with its snippet, in place of the marker; pages stay in Sources. Thumbnails are not drawn; checked offline (the live news answer of the test day had no list) | M |
 | Suggested follow-ups | 🟡 | Done for content references; the separate follow-up shelf above the composer (a request of its own) is not decoded | M |
 | Forms and clarifications | 🟡 | The last answer that waits for questions or an action shows a green button under it (Answer the questions / Review the action) that opens the same sheet as the ⋯ menu; earlier answers cannot be answered by the service anyway. Built and installed on the phone; no pending answer came up there, so the button was not seen live. Left: the questions drawn in place as structured choices instead of a sheet | M |
-| Widget invocation in a message | ⬜ | No expanded presentation | M |
+| Widget invocation in a message | 🟡 | A chart widget in a visual answer has "Show larger" under it, which opens the same chart on its own page (the full width, landscape too; light and dark). Checked in the gallery on the phone in both themes; no live answer with a chart came up. Left: the page does not share the inline chart's state (hidden series, selection), and other widget kinds have no expanded form | M |
 | Reasoning and interrupted output | 🟡 | Done apart from a recap kept across a reload (needs the recap in the history row) | S |
 
 ## P2

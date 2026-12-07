@@ -19,6 +19,7 @@
 #import "CGXEmptyChatView.h"
 #import "CGXVisualAnswerView.h"
 #import "CGXChartView.h"
+#import "CGXChartViewController.h"
 
 static void CGXGalleryInstallPictures(void);
 
@@ -835,4 +836,14 @@ static NSDictionary *CGXGalleryPicturesVisual(void) {
     [self presentViewController:[CGXImageViewerController navigationControllerWithImage:image caption:title delegate:nil] animated:YES completion:nil];
 }
 - (void)answerCard:(CGXAnswerCardView *)card didSelectLinkURL:(NSURL *)url title:(NSString *)title { CGXGalleryAlert(title, url.absoluteString); }
+// open=3: the first chart's "Show larger" page.
+- (void)openVariant:(NSNumber *)n {
+    if ([n intValue] != 3) return;
+    UIView *box = CGXGalleryFindView(self.view, NSClassFromString(@"CGXVChartBox"));
+    CGXButton *b = (CGXButton *)CGXGalleryFindView(box, [CGXButton class]);
+    [b sendActionsForControlEvents:UIControlEventTouchUpInside];
+}
+- (void)answerCard:(CGXAnswerCardView *)card didExpandChart:(NSDictionary *)chart title:(NSString *)title {
+    [CGXTheme presentFormSheet:[CGXChartViewController navigationControllerWithChart:chart title:title] fromViewController:self animated:YES completion:nil];
+}
 @end

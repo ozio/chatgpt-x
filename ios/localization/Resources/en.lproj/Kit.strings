@@ -3138,5 +3138,9 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>Inputs run the answer's own handlers: a select of a few short options is a segmented control, a longer one opens a sheet; a slider reports when released; a switch; a text field reports when editing ends.</string>
 	<key>Kazan (the city)</key>
 	<string>Kazan</string>
+	<key>Show larger</key>
+	<string>Show larger</string>
+	<key>Opens the chart on its own page</key>
+	<string>Opens the chart on its own page</string>
 </dict>
 </plist>

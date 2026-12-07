@@ -23,6 +23,9 @@
 // A Cite pill was tapped: the sources it stands for, each {url (NSURL), title, site?,
 // snippet?, published?}. Without this the pill opens its link (a chooser for several).
 - (void)visualAnswerView:(CGXVisualAnswerView *)view didSelectSources:(NSArray *)sources;
+// "Show larger" under a chart: its data (the widget content) and title, for its own page
+// (CGXChartViewController). Without this method the button is not shown.
+- (void)visualAnswerView:(CGXVisualAnswerView *)view didExpandChart:(NSDictionary *)chart title:(NSString *)title;
 // A checkbox or button changed the answer; its height may differ now: relayout.
 - (void)visualAnswerViewDidChangeHeight:(CGXVisualAnswerView *)view;
 // A button copied text (GenUI.copy). Without this the view copies to the

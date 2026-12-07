@@ -18,7 +18,8 @@ CGXKIT_SOURCES := CGXTheme.m CGXGlyph.m CGXLampView.m CGXButton.m CGXTitleView.m
 CGXKIT_SOURCES += CGXSelectTextViewController.m CGXTextSizeSlider.m CGXSegmentedControl.m CGXAccountHeaderView.m \
 	CGXSwipeToDelete.m CGXWelcomeViewController.m CGXWebFrameController.m CGXSourcesSheet.m CGXVoiceViewController.m \
 	CGXPINViewController.m CGXImageViewerController.m CGXScannerViewController.m CGXGridViewController.m \
-	CGXTranslateViewController.m CGXShareLinkSheet.m CGXReportViewController.m CGXLaunchView.m CGXFileIcon.m
+	CGXTranslateViewController.m CGXShareLinkSheet.m CGXReportViewController.m CGXLaunchView.m CGXFileIcon.m \
+	CGXChartViewController.m
 # Visual answers: the DIL script interpreter (model_dil_v2) behind CGXVisualAnswerView.
 CGXKIT_SOURCES += dil/CGXDILSyntax.m dil/CGXDILValues.m dil/CGXDILRuntime.m dil/CGXDILScript.m
 # Sectioned checklist (model picker: family / mode / thinking effort).

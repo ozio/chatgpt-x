@@ -38,6 +38,7 @@
 #import "../core/CGXContent.h"
 #import <objc/runtime.h>
 #import "CGXTaskPartView.h"
+#import "CGXChartViewController.h"
 #import "CGXImagePartView.h"
 #import "CGXTheme.h"
 #import "CGXRevealController.h"
@@ -997,6 +998,10 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
 }
 // A visual answer's Cite pill: the same source panel as a Markdown pill, with the answer's own
 // rows (site, date, excerpt) where the URL matches one, else what the pill carries.
+- (void)answerCard:(CGXAnswerCardView*)c didExpandChart:(NSDictionary*)chart title:(NSString*)title{
+ if(![chart isKindOfClass:NSDictionary.class])return;
+ [CGXTheme presentFormSheet:[CGXChartViewController navigationControllerWithChart:chart title:title]fromViewController:self animated:YES completion:nil];
+}
 - (void)answerCard:(CGXAnswerCardView*)c didSelectSources:(NSArray*)sources{
  NSDictionary*r=[self rowForView:c];NSMutableArray*rows=[NSMutableArray array];
  for(NSDictionary*s in sources){NSString*url=[s[@"url"]isKindOfClass:NSURL.class]?[s[@"url"]absoluteString]:nil;if(!url||rows.count>=20)continue;NSDictionary*row=nil;

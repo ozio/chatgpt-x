@@ -220,13 +220,17 @@ static CGXDILScript *CGXAnswerScript(NSDictionary *visual) {
         id appData = _visual[@"appData"];
         v.genui = [appData isKindOfClass:[NSDictionary class]] && [appData[@"opGenui"] isKindOfClass:[NSDictionary class]] ? appData[@"opGenui"] : nil;
         v.widgets = [_visual[@"widgets"] isKindOfClass:[NSDictionary class]] ? _visual[@"widgets"] : nil;
+        v.delegate = self; // before the first render: what the tree offers (a chart's "Show larger") asks it
         v.script = script;
-        if (v.rendered) { _visualView = v; v.delegate = self; v.hidden = YES; [self addSubview:v]; }
-        else [v release];
+        if (v.rendered) { _visualView = v; v.hidden = YES; [self addSubview:v]; }
+        else { v.delegate = nil; [v release]; }
     }
     [self refresh];
 }
 - (BOOL)showsVisual { return _visualView != nil && [self usesMarkdown] && (_state == CGXAnswerDone || _state == CGXAnswerCut); }
+- (void)visualAnswerView:(CGXVisualAnswerView *)view didExpandChart:(NSDictionary *)chart title:(NSString *)title {
+    if ([_delegate respondsToSelector:@selector(answerCard:didExpandChart:title:)]) [_delegate answerCard:self didExpandChart:chart title:title];
+}
 - (void)visualAnswerView:(CGXVisualAnswerView *)view didSelectSources:(NSArray *)sources {
     if ([_delegate respondsToSelector:@selector(answerCard:didSelectSources:)]) [_delegate answerCard:self didSelectSources:sources];
     else if (sources.count == 1 && [_delegate respondsToSelector:@selector(answerCard:didSelectLinkURL:title:)]) [_delegate answerCard:self didSelectLinkURL:sources[0][@"url"] title:sources[0][@"title"]];

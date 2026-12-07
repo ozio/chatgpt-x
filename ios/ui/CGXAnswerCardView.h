@@ -36,6 +36,8 @@ typedef enum {
 - (void)answerCard:(CGXAnswerCardView *)card didSelectLinkURL:(NSURL *)url title:(NSString *)title;
 // A visual answer's Cite pill: the sources it stands for ({url (NSURL), title, site?, snippet?}).
 - (void)answerCard:(CGXAnswerCardView *)card didSelectSources:(NSArray *)sources;
+// A visual answer's chart asked for its own page ("Show larger").
+- (void)answerCard:(CGXAnswerCardView *)card didExpandChart:(NSDictionary *)chart title:(NSString *)title;
 // The visual answer changed its height (a checkbox or button in it): relayout.
 - (void)answerCardDidChangeHeight:(CGXAnswerCardView *)card;
 // A picture in the visual answer was tapped (CGXVisualAnswerView): show it in the

@@ -3,6 +3,7 @@
 #import "CGXGlyph.h"
 #import "CGXHUD.h"
 #import "CGXButton.h"
+#import <objc/runtime.h>
 #import "CGXSegmentedControl.h"
 #import "CGXSVGView.h"
 #import "CGXChartView.h"
@@ -204,6 +205,22 @@ static UIImage *CGXVIconImage(NSString *name, CGFloat size, UIColor *color) {
 
 // An input in a visual answer: an optional label and its control. A switch sits at the
 // end of its label's line; the others go under the label at the full width.
+// A chart with "Show larger" under it: the expanded presentation opens on its own page.
+@interface CGXVChartBox : UIView {
+@public
+    CGXChartView *chart; UIButton *expand;
+}
+@end
+@implementation CGXVChartBox
+- (void)dealloc { [chart release]; [expand release]; [super dealloc]; }
+- (CGFloat)heightForWidth:(CGFloat)w { return [chart heightForWidth:w] + (expand ? 6 + 30 : 0); }
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CGFloat w = self.bounds.size.width, h = [chart heightForWidth:w];
+    chart.frame = CGRectMake(0, 0, w, h);
+    if (expand) { CGSize s = [expand sizeThatFits:CGSizeMake(w, 30)]; expand.frame = CGRectMake(0, h + 6, MIN(w, MAX(s.width, 60)), 30); }
+}
+@end
 @interface CGXVInputView : UIView {
 @public
     UILabel *label; UIView *control; BOOL inline_; NSArray *options; // options: {label, value}
@@ -1344,9 +1361,18 @@ static NSURL *CGXVWebURL(NSString *s) {
         if (CGXVStr(w[@"content"]) && (w[@"language"] || [CGXVStr(w[@"widget_type"]) rangeOfString:@"code"].location != NSNotFound)) {
             it = [self codeWidgetItem:w];
         } else if ([CGXChartView canShowChart:content]) {
-            CGXChartView *chart = [[CGXChartView alloc] initWithFrame:CGRectZero];
+            CGXChartView *chart = [[[CGXChartView alloc] initWithFrame:CGRectZero] autorelease];
             chart.chart = content;
-            it = [[[CGXVItem alloc] init] autorelease]; it->kind = CGXVLeaf; it->view = chart;
+            CGXVChartBox *box = [[CGXVChartBox alloc] initWithFrame:CGRectZero];
+            box->chart = [chart retain]; [box addSubview:chart];
+            if ([_delegate respondsToSelector:@selector(visualAnswerView:didExpandChart:title:)]) {
+                CGXButton *b = [CGXButton buttonWithStyle:CGXButtonStylePill title:CGXKitL(@"Show larger")];
+                b.accessibilityHint = CGXKitL(@"Opens the chart on its own page");
+                objc_setAssociatedObject(b, @selector(expandChart:), content, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                [b addTarget:self action:@selector(expandChart:) forControlEvents:UIControlEventTouchUpInside];
+                box->expand = [b retain]; [box addSubview:b];
+            }
+            it = [[[CGXVItem alloc] init] autorelease]; it->kind = CGXVLeaf; it->view = box;
             [_readable addObject:chart.accessibilityLabel ?: @""];
         } else {
             CGXVNoteImage([NSString stringWithFormat:@"widget %@", CGXVStr(w[@"widget_type"]) ?: @"?"]);
@@ -1948,6 +1974,12 @@ static NSArray *CGXVOptions(NSDictionary *p, NSArray *kids, CGXVisualAnswerView 
         for (NSDictionary *l in CGXVArray(value)) if (![out containsObject:l]) [out addObject:l];
     }];
     return out;
+}
+- (void)expandChart:(UIButton *)b {
+    NSDictionary *content = objc_getAssociatedObject(b, @selector(expandChart:));
+    if (!content || ![_delegate respondsToSelector:@selector(visualAnswerView:didExpandChart:title:)]) return;
+    NSString *title = [content[@"title"] isKindOfClass:[NSString class]] ? content[@"title"] : nil;
+    [_delegate visualAnswerView:self didExpandChart:content title:title];
 }
 - (void)selectLink:(NSDictionary *)l { if ([_delegate respondsToSelector:@selector(visualAnswerView:didSelectLinkURL:title:)]) [_delegate visualAnswerView:self didSelectLinkURL:l[@"url"] title:l[@"title"]]; }
 
