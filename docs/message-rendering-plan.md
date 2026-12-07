@@ -93,7 +93,7 @@ P1 work done so far, each committed with offline checks:
 | Widget state across streaming (part): a visual answer keeps its state when its card is reused or remeasured | `219fd9b` |
 | Reference placement: a visual answer's Cite pill opens the source panel for its sources | `ee0606c` |
 | Widget invocation in a message: a chart's "Show larger" page | `ef6b07a` |
-| Structural message parts (part): a slot before the body, used by code run cards | (this change) |
+| Structural message parts (part): a slot before the body, used by code run cards | `9998522` |
 
 | P0 feature | Built in |
 |---|---|
