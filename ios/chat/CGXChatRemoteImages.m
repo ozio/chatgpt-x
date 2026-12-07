@@ -12,6 +12,21 @@ static NSMutableSet *failed;
 static NSOperationQueue *queue;
 static NSLock *lifecycleLock;
 static BOOL backgrounded;
+// Outcomes by reason ("ok", "status 403", "certificate", "too_large", "decode", ...) and
+// the host and reason of the last failures, guarded by statsLock (fetches run on a queue).
+static NSMutableDictionary *outcomes;
+static NSMutableArray *recentFailures;
+static NSLock *statsLock;
+static void Note(NSString *host, NSString *reason) {
+    [statsLock lock]; outcomes[reason] = @([outcomes[reason] unsignedIntegerValue] + 1);
+    if (![reason isEqual:@"ok"]) { if (recentFailures.count >= 12) [recentFailures removeObjectAtIndex:0]; [recentFailures addObject:@{@"host": host.length ? host : @"", @"reason": reason}]; }
+    [statsLock unlock];
+}
+NSDictionary *CGXChatRemoteImagesDiagnostics(void) {
+    if (!statsLock) return @{};
+    [statsLock lock]; NSDictionary *d = @{@"outcomes": [[outcomes copy] autorelease], @"recentFailures": [[recentFailures copy] autorelease], @"waiting": @(waiting.count), @"queued": @(queue.operationCount)}; [statsLock unlock];
+    return d;
+}
 static BOOL Backgrounded(void) { [lifecycleLock lock]; BOOL value = backgrounded; [lifecycleLock unlock]; return value; }
 
 static const NSUInteger CGXRemoteImageMaxBytes = 6 * 1024 * 1024;
@@ -42,23 +57,27 @@ static UIImage *Decode(NSData *data, CGFloat maxPixels, CGFloat scale) {
 }
 
 // One GET, following at most two https redirects (the HTTP client follows none).
-static NSData *Fetch(NSURL *url) {
+static NSData *Fetch(NSURL *url, NSString **why) {
     NSString *roots = [[NSBundle mainBundle] pathForResource:@"roots" ofType:@"pem"];
     for (int hop = 0; hop < 3 && url; hop++) {
-        if (Backgrounded() || ![url.scheme.lowercaseString isEqual:@"https"] || !url.host.length || (url.port && url.port.integerValue != 443) || url.user || url.password) return nil;
+        if (Backgrounded()) { *why = @"background"; return nil; }
+        if (![url.scheme.lowercaseString isEqual:@"https"] || !url.host.length || (url.port && url.port.integerValue != 443) || url.user || url.password) { *why = @"not_https"; return nil; }
+        NSError *error = nil;
         NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:20];
         request.HTTPShouldHandleCookies = NO;
         [request setValue:@"image/jpeg,image/png,image/gif,image/*;q=0.8" forHTTPHeaderField:@"Accept"];
         NSDictionary *r = CGXAPIHTTPPerform(request, roots, [NSSet setWithObject:url.host.lowercaseString],
             @{@"connectTimeout": @6, @"idleTimeout": @8, @"overallTimeout": @20, @"maxEncodedBytes": @(CGXRemoteImageMaxBytes), @"maxDecodedBytes": @(CGXRemoteImageMaxBytes)},
-            ^BOOL{ return Backgrounded(); }, nil, nil, NULL);
+            ^BOOL{ return Backgrounded(); }, nil, nil, &error);
         NSInteger status = [r[@"status"] integerValue];
-        if (![r[@"certificateVerified"] boolValue]) return nil;
-        if (status == 200) return [r[@"data"] isKindOfClass:[NSData class]] ? r[@"data"] : nil;
-        if (status != 301 && status != 302 && status != 303 && status != 307 && status != 308) return nil;
+        if (!r) { *why = [NSString stringWithFormat:@"transport %ld", (long)error.code]; return nil; }
+        if (![r[@"certificateVerified"] boolValue]) { *why = @"certificate"; return nil; }
+        if (status == 200) { if (![r[@"data"] isKindOfClass:[NSData class]]) *why = @"no_body"; return [r[@"data"] isKindOfClass:[NSData class]] ? r[@"data"] : nil; }
+        if (status != 301 && status != 302 && status != 303 && status != 307 && status != 308) { *why = [NSString stringWithFormat:@"status %ld", (long)status]; return nil; }
         NSString *location = CGXAPIHTTPHeaderValue(r[@"headers"], @"Location");
         url = location.length && location.length < 8192 ? [[NSURL URLWithString:location relativeToURL:url] absoluteURL] : nil;
     }
+    *why = @"redirects";
     return nil;
 }
 
@@ -83,14 +102,15 @@ static void Load(NSURL *url, CGFloat maxPixels, CGXVisualImageDone done) {
     waiting[key] = [NSMutableArray arrayWithObject:[[done copy] autorelease]];
     NSURL *source = [[url copy] autorelease]; CGFloat scale = [UIScreen mainScreen].scale;
     [queue addOperationWithBlock:^{ @autoreleasepool {
-        UIImage *image = Decode(Fetch(source), bucket, scale);
+        NSString *why = nil; NSData *data = Fetch(source, &why); UIImage *image = data ? Decode(data, bucket, scale) : nil;
+        Note(source.host, image ? @"ok" : why ?: data.length > CGXRemoteImageMaxBytes ? @"too_large" : @"decode");
         dispatch_async(dispatch_get_main_queue(), ^{ Finish(key, image); });
     }}];
 }
 
 void CGXChatRemoteImagesInstall(void) {
     if (pictures) return;
-    lifecycleLock = [NSLock new];
+    lifecycleLock = [NSLock new]; statsLock = [NSLock new]; outcomes = [NSMutableDictionary new]; recentFailures = [NSMutableArray new];
     pictures = [NSCache new]; pictures.totalCostLimit = 24 * 1024 * 1024;
     waiting = [NSMutableDictionary new]; failed = [NSMutableSet new];
     queue = [NSOperationQueue new]; queue.maxConcurrentOperationCount = 2;

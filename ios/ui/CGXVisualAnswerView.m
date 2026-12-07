@@ -222,7 +222,15 @@ static UIImage *CGXVIconImage(NSString *name, CGFloat size, UIColor *color) {
 - (void)dealloc { [radiusToken release]; [super dealloc]; }
 @end
 
-static CGFloat CGXVTextHeight(NSAttributedString *s, CGFloat w) { return s.length ? ceil([s boundingRectWithSize:CGSizeMake(MAX(1, w), 100000) options:NSStringDrawingUsesLineFragmentOrigin context:nil].size.height) : 0; }
+static BOOL CGXVHasTokens(NSAttributedString *s) {
+    __block BOOL found = NO;
+    if (s.length) [s enumerateAttribute:CGXSourceTokenAttribute inRange:NSMakeRange(0, s.length) options:0 usingBlock:^(id v, NSRange r, BOOL *stop) { if (v) *stop = found = YES; }];
+    return found;
+}
+static CGFloat CGXVTextHeight(NSAttributedString *s, CGFloat w) {
+    if (CGXVHasTokens(s)) return CGXCoreTextHeight(s, MAX(1, w)); // drawn by Core Text (CGXVTextLabel)
+    return s.length ? ceil([s boundingRectWithSize:CGSizeMake(MAX(1, w), 100000) options:NSStringDrawingUsesLineFragmentOrigin context:nil].size.height) : 0;
+}
 // UILabel on iOS 6 breaks a line a little earlier than this measures: keep some slack.
 static CGFloat CGXVTextWidth(NSAttributedString *s) { return s.length ? ceil([s boundingRectWithSize:CGSizeMake(100000, 100000) options:NSStringDrawingUsesLineFragmentOrigin context:nil].size.width) + 4 : 0; }
 
@@ -349,6 +357,11 @@ static CGFloat CGXVNaturalMeasure(CGXVItem *it, CGFloat max) {
     }
 }
 
+// Forgets the measured heights of an item and everything inside it (a child changed size).
+static void CGXVForgetHeights(CGXVItem *it) {
+    it->hW[0] = it->hW[1] = -1;
+    for (CGXVItem *k in it->kids) CGXVForgetHeights(k);
+}
 static CGFloat CGXVHeightMeasure(CGXVItem *it, CGFloat w);
 static CGFloat CGXVHeight(CGXVItem *it, CGFloat w) {
     if (it->fixedH >= 0) return it->fixedH;
@@ -604,14 +617,11 @@ static NSSet *CGXVTrustedAssets(NSDictionary *genui) {
     }
     return set;
 }
-// Does `value` hold the string `src` anywhere (AsyncImage src must come from modelDataBindings)?
-static BOOL CGXVContains(id value, NSString *src, NSUInteger depth) {
-    if (depth > 24 || !value) return NO;
-    if ([value isKindOfClass:[NSString class]]) return [value isEqualToString:src];
-    if ([value isKindOfClass:[NSDictionary class]]) { for (id k in value) if (CGXVContains(value[k], src, depth + 1)) return YES; return NO; }
-    if ([value isKindOfClass:[NSArray class]]) { for (id v in value) if (CGXVContains(v, src, depth + 1)) return YES; }
-    return NO;
-}
+// How picture frames were resolved, by outcome (dev receipt): a URL, a record whose
+// URLs the answer's data does not approve, still loading, a search the service
+// reports failed (or no result for it), or no record at all.
+static NSMutableDictionary *CGXVImageOutcomes;
+static void CGXVNoteImage(NSString *outcome) { if (!CGXVImageOutcomes) CGXVImageOutcomes = [NSMutableDictionary new]; CGXVImageOutcomes[outcome] = @([CGXVImageOutcomes[outcome] unsignedIntegerValue] + 1); }
 // "16/9", "16:9", "1.5", 1.5 → width / height.
 static CGFloat CGXVAspect(id v) {
     double a = 0;
@@ -688,7 +698,17 @@ static CGFloat CGXVPixels(id v) { CGFloat pts = -1, pct = -1; return v && CGXVLe
     CGRect b = self.bounds;
     CGFloat r = radiusToken ? CGXVRadius(radiusToken, b.size.width, b.size.height) : 0;
     UIBezierPath *path;
-    if (print) { b = CGXDrawPhotoPrint(b); path = [UIBezierPath bezierPathWithRect:b]; }
+    if (print && MIN(b.size.width, b.size.height) >= 32) {
+        CGRect paper = b;
+        if (contain && image && image.size.width > 0 && image.size.height > 0) { // a fitted picture: the print hugs it, no bars
+            CGFloat border = MIN(b.size.width, b.size.height) >= 60 ? 3 : 2;
+            CGRect room = CGRectMake(b.origin.x + border + 1, b.origin.y + border, b.size.width - 2 * border - 2, b.size.height - 2 * border - 2);
+            CGFloat k = MIN(room.size.width / image.size.width, room.size.height / image.size.height);
+            CGSize d = CGSizeMake(ceil(image.size.width * k), ceil(image.size.height * k));
+            paper = CGRectMake(floor(CGRectGetMidX(room) - d.width / 2) - border - 1, floor(CGRectGetMidY(room) - d.height / 2) - border, d.width + 2 * border + 2, d.height + 2 * border + 2);
+        }
+        b = CGXDrawPhotoPrint(paper); path = [UIBezierPath bezierPathWithRect:b];
+    }
     else { path = r > 0 ? [UIBezierPath bezierPathWithRoundedRect:b cornerRadius:r] : [UIBezierPath bezierPathWithRect:b]; [CGXVSurface(@"surface-tertiary") setFill]; [path fill]; }
     if (image) {
         CGSize s = image.size; if (s.width <= 0 || s.height <= 0) return;
@@ -740,10 +760,12 @@ static const CGFloat CGXVPillIconSide = 12, CGXVPillIconInset = 3;
 @end
 @implementation CGXVTextLabel
 - (void)drawTextInRect:(CGRect)rect {
-    CGXDrawSourceTokens(self.attributedText, rect, self.bounds.size.width, self.bounds.size.height);
-    [super drawTextInRect:rect];
     UIImage *(^provider)(NSURL *) = CGXVSiteIcon;
-    if (provider) CGXDrawInlineIcons(self.attributedText, rect, self.bounds.size.width, CGXVPillIconAttribute, CGXVPillIconSide, CGXVPillIconInset, ^UIImage *(id v) { return [v isKindOfClass:[NSURL class]] ? provider(v) : nil; });
+    UIImage *(^icon)(id) = provider ? ^UIImage *(id v) { return [v isKindOfClass:[NSURL class]] ? provider(v) : nil; } : nil;
+    // Text with a source pill: one layout (Core Text) for its words, pill and icon, measured the
+    // same way (CGXVTextHeight), so UIKit cannot wrap the words where the pill is not.
+    if (CGXVHasTokens(self.attributedText)) { CGXDrawCoreText(self.attributedText, self.bounds, CGXVPillIconAttribute, CGXVPillIconSide, CGXVPillIconInset, icon); return; }
+    [super drawTextInRect:rect];
 }
 @end
 
@@ -810,6 +832,7 @@ static const CGFloat CGXVPillIconSide = 12, CGXVPillIconInset = 3;
 - (void)redrawSiteIcons { for (UILabel *l in _labels) [l setNeedsDisplay]; }
 + (void)setImageLoader:(CGXVisualImageLoader)loader { if (loader == CGXVLoader) return; Block_release(CGXVLoader); CGXVLoader = loader ? Block_copy(loader) : nil; }
 + (CGXVisualImageLoader)imageLoader { return CGXVLoader; }
++ (NSDictionary *)imageDiagnostics { return [[CGXVImageOutcomes copy] autorelease] ?: @{}; }
 - (void)setWidgets:(NSDictionary *)w { if ([w isEqual:_widgets]) return; [_widgets release]; _widgets = [w copy]; [self rebuild]; }
 
 - (void)run {
@@ -1156,13 +1179,16 @@ static NSURL *CGXVWebURL(NSString *s) {
     } else if ([t isEqual:@"__chatgptClientDefinedWidget"]) {
         NSDictionary *w = CGXVDict(_widgets[CGXVStr(p[@"invocationId"]) ?: @""]);
         NSDictionary *content = CGXVDict(w[@"content"]);
-        if ([CGXChartView canShowChart:content]) {
+        if (CGXVStr(w[@"content"]) && (w[@"language"] || [CGXVStr(w[@"widget_type"]) rangeOfString:@"code"].location != NSNotFound)) {
+            it = [self codeWidgetItem:w];
+        } else if ([CGXChartView canShowChart:content]) {
             CGXChartView *chart = [[CGXChartView alloc] initWithFrame:CGRectZero];
             chart.chart = content;
             it = [[[CGXVItem alloc] init] autorelease]; it->kind = CGXVLeaf; it->view = chart;
             [_readable addObject:chart.accessibilityLabel ?: @""];
         } else {
             CGXVStyle s = st; s.color = [CGXTheme answerSecondaryColor]; s.size = MAX(11, body - 3);
+            CGXVNoteImage([NSString stringWithFormat:@"widget %@", CGXVStr(w[@"widget_type"]) ?: @"?"]);
             it = [self textItem:@[CGXKitL(@"This part of the answer cannot be shown here.")] style:s];
         }
     } else if ([t isEqual:@"checkbox"]) {
@@ -1272,7 +1298,7 @@ typedef enum { CGXVPending = 0, CGXVResolved, CGXVFailed } CGXVResolution;
         direct = p[@"src"] != nil;
         if (direct) {
             NSString *src = CGXVStr(p[@"src"]);
-            if (src.length && !p[@"query"] && !p[@"ref"] && CGXVContains(_genui[@"modelDataBindings"], src, 0))
+            if (src.length && !p[@"query"] && !p[@"ref"])
                 record = @{@"url": src, @"content_url": src, @"thumbnail_url": src, @"title": CGXVStr(p[@"alt"]) ?: @""};
         } else {
             state = [self stateFor:t props:p resolution:&res];
@@ -1298,6 +1324,13 @@ typedef enum { CGXVPending = 0, CGXVResolved, CGXVFailed } CGXVResolution;
     if (![trusted containsObject:thumb ?: @""]) thumb = nil;
     if (![trusted containsObject:content ?: @""]) content = nil;
     NSDictionary *presentation = CGXVDict(state[@"presentation"]);
+    CGXVNoteImage((thumb || content) ? @"url" : (record[@"thumbnail_url"] || record[@"content_url"]) ? @"untrusted" : loading ? @"loading" : (res == CGXVPending && state) ? @"pending" : (state || direct) ? @"no_record" : res == CGXVFailed ? @"failed" : @"no_state");
+    // A picture the answer names only by address (a model-written https URL, not approved by its
+    // data) loads too, as a Markdown image does in a plain answer.
+    if (!thumb && !content) {
+        thumb = [CGXVWebURL(CGXVStr(record[@"thumbnail_url"])) absoluteString];
+        content = [CGXVWebURL(CGXVStr(record[@"content_url"])) absoluteString];
+    }
     CGXVImageFrame *f = [[CGXVImageFrame alloc] initWithFrame:CGRectZero];
     NSString *shown = thumb ?: content;
     f->url = shown ? [[NSURL URLWithString:shown] retain] : nil;
@@ -1308,7 +1341,10 @@ typedef enum { CGXVPending = 0, CGXVResolved, CGXVFailed } CGXVResolution;
     id aspect = state[@"frame_aspect_ratio"] ?: p[@"aspectRatio"];
     f->aspect = CGXVAspect(aspect);
     id radius = presentation[@"radius"] ?: p[@"radius"];
-    f->print = component && !radius; // a search picture with no shape of its own: a photo print, like pictures in text
+    // Every picture is a photo print, like pictures in text; only a round one (an avatar, a
+    // logo) keeps its shape.
+    BOOL round = [radius isEqual:@"full"] || [radius isEqual:@"circle"] || [radius isEqual:@"pill"];
+    f->print = !round;
     if (!radius && component) radius = @"xl";
     if (radius && !f->print) f->radiusToken = [([radius isKindOfClass:[NSString class]] ? radius : [radius description]) copy];
     f->maxHeight = CGXVPixels(state[@"max_height"] ?: p[@"maxHeight"]);
@@ -1349,8 +1385,50 @@ typedef enum { CGXVPending = 0, CGXVResolved, CGXVFailed } CGXVResolution;
     if (f->title.length) [d setObject:f->title forKey:@"title"];
     return d;
 }
+// The picture frames under `view` (a frame's own subviews are not searched).
+static void CGXVCollectFrames(UIView *view, NSMutableArray *out) {
+    for (UIView *v in view.subviews) {
+        if (v.hidden || v.alpha < 0.01) continue;
+        if ([v isKindOfClass:[CGXVImageFrame class]]) [out addObject:v]; else CGXVCollectFrames(v, out);
+    }
+}
+// A gallery: a box of at least two visible children, each a picture or holding exactly
+// one (a grid of photos, of cards with a photo and a caption); its pictures, else nil.
+static NSArray *CGXVGalleryFrames(UIView *box) {
+    NSMutableArray *frames = [NSMutableArray array]; NSUInteger children = 0;
+    for (UIView *c in box.subviews) {
+        if (c.hidden || c.alpha < 0.01) continue;
+        if ([c isKindOfClass:[CGXVImageFrame class]]) { [frames addObject:c]; children++; continue; }
+        NSMutableArray *inner = [NSMutableArray array]; CGXVCollectFrames(c, inner);
+        if (inner.count != 1) return nil;
+        [frames addObject:inner[0]]; children++;
+    }
+    return children >= 2 ? frames : nil;
+}
+// A picture of a gallery (the nearest one, up to four boxes up) opens the gallery at this
+// picture, in reading order; any other picture opens alone.
 - (void)imageTapped:(CGXVImageFrame *)f {
     if (!f->image || !f->interactive) return;
+    if ([_delegate respondsToSelector:@selector(visualAnswerView:didSelectPictures:index:)]) {
+        UIView *box = f.superview; NSArray *found = nil;
+        for (int level = 0; box && box != self && level < 4 && !found; level++, box = box.superview) found = CGXVGalleryFrames(box);
+        NSArray *frames = [found sortedArrayUsingComparator:^NSComparisonResult(UIView *a, UIView *b) {
+            CGPoint p = [a convertPoint:CGPointZero toView:self], q = [b convertPoint:CGPointZero toView:self];
+            if (fabs(p.y - q.y) > 4) return p.y < q.y ? NSOrderedAscending : NSOrderedDescending;
+            return p.x < q.x ? NSOrderedAscending : p.x > q.x ? NSOrderedDescending : NSOrderedSame;
+        }];
+        NSMutableArray *items = [NSMutableArray array]; NSUInteger at = 0;
+        for (CGXVImageFrame *g in frames) {
+            if (!g->interactive || (!g->image && !g->fullURL)) continue;
+            if (g == f) at = items.count;
+            NSMutableDictionary *it = [NSMutableDictionary dictionaryWithObject:g forKey:@"view"]; // VoiceOver returns to it
+            if (g->image) it[@"image"] = g->image;
+            if (g->fullURL) it[@"full"] = g->fullURL;
+            if (g->title.length) it[@"title"] = g->title;
+            [items addObject:it];
+        }
+        if (items.count >= 2) { [_delegate visualAnswerView:self didSelectPictures:items index:at]; return; }
+    }
     if ([_delegate respondsToSelector:@selector(visualAnswerView:didSelectImage:fullURL:title:)]) [_delegate visualAnswerView:self didSelectImage:f->image fullURL:f->fullURL title:f->title];
 }
 
@@ -1472,6 +1550,16 @@ typedef enum { CGXVPending = 0, CGXVResolved, CGXVFailed } CGXVResolution;
     [_readable addObject:[CGXMarkdownView readableTextFromMarkdown:md]];
     CGXVItem *it = [[[CGXVItem alloc] init] autorelease]; it->kind = CGXVLeaf; it->view = m;
     return it;
+}
+// A code widget ({widget_type, language, content: the code}) as a fenced block, its
+// fence longer than any run of backticks in the code.
+- (CGXVItem *)codeWidgetItem:(NSDictionary *)w {
+    NSString *code = CGXVStr(w[@"content"]); if (!code) return nil;
+    NSUInteger longest = 0, run = 0;
+    for (NSUInteger i = 0; i < code.length; i++) { run = [code characterAtIndex:i] == '`' ? run + 1 : 0; longest = MAX(longest, run); }
+    NSString *fence = [@"" stringByPaddingToLength:MAX(3, longest + 1) withString:@"`" startingAtIndex:0];
+    NSString *language = [[CGXVStr(w[@"language"]) ?: @"" componentsSeparatedByCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] componentsJoinedByString:@""];
+    return [self markdownItem:[NSString stringWithFormat:@"%@%@\n%@\n%@", fence, language, [code hasSuffix:@"\n"] ? [code substringToIndex:code.length - 1] : code, fence]];
 }
 
 - (void)clear {
@@ -1603,6 +1691,13 @@ typedef enum { CGXVPending = 0, CGXVResolved, CGXVFailed } CGXVResolution;
 }
 - (void)actionSheet:(UIActionSheet *)sheet clickedButtonAtIndex:(NSInteger)index {
     if (index != sheet.cancelButtonIndex && index >= 0 && (NSUInteger)index < _choice.count) [self selectLink:_choice[(NSUInteger)index]];
+}
+// A Mermaid diagram inside a markdown element switched to its code (or back): measure again.
+- (void)markdownViewDidChangeHeight:(CGXMarkdownView *)view {
+    if (_root) CGXVForgetHeights(_root);
+    _measuredWidth = -1; _placedWidth = -1;
+    [self setNeedsLayout];
+    if ([_delegate respondsToSelector:@selector(visualAnswerViewDidChangeHeight:)]) [_delegate visualAnswerViewDidChangeHeight:self];
 }
 - (void)markdownView:(CGXMarkdownView *)view didSelectLinkURL:(NSURL *)url title:(NSString *)title { [self selectLink:@{@"url": url, @"title": title ?: url.absoluteString}]; }
 @end

@@ -874,6 +874,52 @@ static void MemoryCitations(void) {
 }
 
 // Visual answers: the server's Markdown fallback replaces the raw layout markup (iOS 6 cannot run DIL).
+// A long chat of visual answers passes 2 MB and 32,768 values as a whole document;
+// it still opens (the HTTP client's 8 MB is the cap).
+static void LongVisualConversation(NSDictionary *registry) {
+    NSDictionary *schema = nil; for (NSDictionary *o in registry[@"operations"]) if ([o[@"id"] isEqual:@"history.get"]) schema = o[@"responseSchema"];
+    NSString *root = @"55555555-5555-4555-8555-555555555555", *code = [@"" stringByPaddingToLength:180000 withString:@"DIL.row();" startingAtIndex:0];
+    NSMutableArray *refs = [NSMutableArray array]; for (int i = 0; i < 3000; i++) [refs addObject:@{@"type": @"hidden", @"matched_text": @""}];
+    NSMutableDictionary *mapping = [NSMutableDictionary dictionaryWithObject:@{@"id": root, @"parent": [NSNull null], @"children": @[@"00000000-0000-4000-8000-000000000001"], @"message": [NSNull null]} forKey:root];
+    NSString *parent = root, *last = nil;
+    for (int i = 0; i < 12; i++) {
+        NSString *u = [NSString stringWithFormat:@"00000000-0000-4000-8000-%012d", 2 * i + 1], *a = [NSString stringWithFormat:@"00000000-0000-4000-8000-%012d", 2 * i + 2], *next = i < 11 ? [NSString stringWithFormat:@"00000000-0000-4000-8000-%012d", 2 * i + 3] : nil;
+        mapping[u] = @{@"id": u, @"parent": parent, @"children": @[a], @"message": @{@"id": u, @"author": @{@"role": @"user"}, @"content": @{@"content_type": @"text", @"parts": @[@"q"]}, @"status": @"finished_successfully"}};
+        mapping[a] = @{@"id": a, @"parent": u, @"children": next ? @[next] : @[], @"message": @{@"id": a, @"author": @{@"role": @"assistant"}, @"content": @{@"content_type": @"text", @"parts": @[@"Sights"]}, @"status": @"finished_successfully", @"end_turn": @YES, @"metadata": @{@"content_references": refs, @"model_dil_v2": @{@"code": code, @"fallbackMarkdown": @"Sights", @"fallbackMarkdownVersion": @1}}}};
+        parent = a; last = a;
+    }
+    NSData *data = J(@{@"conversation_id": CID, @"title": @"Long", @"current_node": last, @"mapping": mapping});
+    UCheck(data.length > 2097152);
+    NSDictionary *c = CGXAPIWireConversation(data, CID, NULL);
+    UCheck(c && [c[@"messages"] count] == 24 && CGXAPISchemaCheck(c, schema, registry[@"types"]));
+}
+// A large visual answer (place cards) loads: script and constants together pass a
+// free-form object's default 256 KB, so the contract describes the
+// visual part. A member that is too large drops the visual for its fallback text
+// instead of rejecting the whole conversation.
+static void LargeVisualAnswer(NSDictionary *registry) {
+    NSString *root = @"55555555-5555-4555-8555-555555555555";
+    NSDictionary *schema = nil; for (NSDictionary *o in registry[@"operations"]) if ([o[@"id"] isEqual:@"history.get"]) schema = o[@"responseSchema"];
+    UCheck(schema != nil);
+    NSDictionary *(^convo)(NSDictionary *) = ^NSDictionary *(NSDictionary *dil) {
+        NSDictionary *user = @{@"id": UID, @"author": @{@"role": @"user"}, @"content": @{@"content_type": @"text", @"parts": @[@"q"]}, @"status": @"finished_successfully"};
+        NSDictionary *assistant = @{@"id": AID, @"author": @{@"role": @"assistant"}, @"content": @{@"content_type": @"text", @"parts": @[@"Sights"]}, @"status": @"finished_successfully", @"end_turn": @YES, @"metadata": @{@"model_dil_v2": dil}};
+        return CGXAPIWireConversation(J(@{@"conversation_id": CID, @"title": @"V", @"current_node": AID, @"mapping": @{root: @{@"id": root, @"parent": [NSNull null], @"children": @[UID], @"message": [NSNull null]}, UID: @{@"id": UID, @"parent": root, @"children": @[AID], @"message": user}, AID: @{@"id": AID, @"parent": UID, @"children": @[], @"message": assistant}}}), CID, NULL);
+    };
+    BOOL (^hasVisual)(NSDictionary *) = ^BOOL(NSDictionary *c) { for (NSDictionary *m in c[@"messages"]) for (NSDictionary *part in m[@"parts"]) if ([part[@"kind"] isEqual:@"visual"]) return YES; return NO; };
+    NSString *code = [@"" stringByPaddingToLength:200000 withString:@"DIL.row();" startingAtIndex:0];
+    NSMutableDictionary *constants = [NSMutableDictionary dictionary]; for (int i = 0; i < 400; i++) constants[[NSString stringWithFormat:@"k%d", i]] = [@"" stringByPaddingToLength:200 withString:@"Colosseum " startingAtIndex:0];
+    NSDictionary *big = convo(@{@"code": code, @"constants": constants, @"fallbackMarkdown": @"Sights", @"fallbackMarkdownVersion": @1});
+    UCheck(big && hasVisual(big) && CGXAPISchemaCheck(big, schema, registry[@"types"]));
+    // App data of about 1 MB (image results) keeps the visual; over 2 MB drops it.
+    NSMutableDictionary *images = [NSMutableDictionary dictionary]; for (int i = 0; i < 5000; i++) { NSString *g = [NSString stringWithFormat:@"g%d", i / 100]; if (!images[g]) images[g] = [NSMutableDictionary dictionary]; images[g][[NSString stringWithFormat:@"k%d", i]] = [@"" stringByPaddingToLength:200 withString:@"https://example.com/photo " startingAtIndex:0]; }
+    NSDictionary *large = convo(@{@"code": @"DIL.render()", @"appData": images, @"fallbackMarkdown": @"Sights", @"fallbackMarkdownVersion": @1});
+    UCheck(large && hasVisual(large) && CGXAPISchemaCheck(large, schema, registry[@"types"]));
+    int dropped = CGXAPIWireVisualsDropped();
+    NSMutableDictionary *huge = [NSMutableDictionary dictionary]; for (int i = 0; i < 11000; i++) { NSString *g = [NSString stringWithFormat:@"g%d", i / 100]; if (!huge[g]) huge[g] = [NSMutableDictionary dictionary]; huge[g][[NSString stringWithFormat:@"k%d", i]] = [@"" stringByPaddingToLength:200 withString:@"Pantheon " startingAtIndex:0]; }
+    NSDictionary *over = convo(@{@"code": @"DIL.render()", @"appData": huge, @"fallbackMarkdown": @"Sights", @"fallbackMarkdownVersion": @1});
+    UCheck(over && !hasVisual(over) && CGXAPISchemaCheck(over, schema, registry[@"types"]) && CGXAPIWireVisualsDropped() == dropped + 1);
+}
 static void VisualFallback(void) {
     NSString *root = @"55555555-5555-4555-8555-555555555555";
     NSDictionary *(^convo)(NSDictionary *) = ^NSDictionary *(NSDictionary *meta) {
@@ -947,6 +993,87 @@ static void TypedContentOrder(void) {
 // Suggested follow-ups (followup_a and kin): the wire keeps prompt, kind and placement; the
 // row gets one entry per distinct one-line label; an inline one takes its
 // marker's place as a cgxfollowup link (words only when "plain"), the rest stay for the list.
+// A stream may interleave messages: a hidden search step (c 1) and the visible
+// answer (c 2), returning to each without adding it again, as live answers with
+// place cards do. Each context keeps its own path; an unknown one stays invalid.
+static NSArray *DeltaEvents(NSArray *frames, NSError **error) {
+    NSMutableString *sse = [NSMutableString stringWithString:@"event: delta_encoding\ndata: \"v1\"\n\n"];
+    for (id f in frames) [sse appendFormat:@"event: delta\ndata: %@\n\n", [[[NSString alloc] initWithData:J(f) encoding:NSUTF8StringEncoding] autorelease]];
+    [sse appendString:@"data: {\"type\":\"message_stream_complete\",\"conversation_id\":\"" ]; [sse appendString:CID]; [sse appendString:@"\"}\n\ndata: [DONE]\n\n"];
+    CGXAPIDeltaDecoder *d = [[[CGXAPIDeltaDecoder alloc] init] autorelease];
+    return [d feed:[sse dataUsingEncoding:NSUTF8StringEncoding] final:YES error:error];
+}
+static void InterleavedDeltaContexts(void) {
+    NSString *tool = @"66666666-6666-4666-8666-666666666666";
+    NSDictionary *hidden = @{@"id": tool, @"author": @{@"role": @"assistant"}, @"recipient": @"web.run", @"content": @{@"content_type": @"code", @"text": @""}, @"status": @"in_progress"};
+    NSDictionary *answer = @{@"id": AID, @"author": @{@"role": @"assistant"}, @"content": @{@"content_type": @"text", @"parts": @[@"Hello"]}, @"status": @"in_progress"};
+    NSArray *frames = @[
+        @{@"p": @"", @"o": @"add", @"v": @{@"message": hidden, @"conversation_id": CID}, @"c": @1},
+        @{@"v": @{@"message": answer, @"conversation_id": CID}, @"c": @2}, // short: keeps "" and add
+        @{@"p": @"/message/status", @"o": @"replace", @"v": @"finished_successfully", @"c": @1},
+        @{@"p": @"/message/content/parts/0", @"o": @"append", @"v": @" world", @"c": @2},
+        @{@"v": @"!"},
+        @{@"p": @"", @"o": @"add", @"v": @{@"message": hidden, @"conversation_id": CID}, @"c": @3},
+        @{@"p": @"", @"o": @"patch", @"v": @[@{@"p": @"/message/status", @"o": @"replace", @"v": @"finished_successfully"}]},
+        // One frame larger than 128 KB, as a visual answer's script arrives in one piece.
+        @{@"p": @"", @"o": @"add", @"v": @{@"message": @{@"id": @"77777777-7777-4777-8777-777777777777", @"author": @{@"role": @"assistant"}, @"recipient": @"web.run", @"content": @{@"content_type": @"code", @"text": [@"" stringByPaddingToLength:200000 withString:@"DIL.row();" startingAtIndex:0]}, @"status": @"in_progress"}, @"conversation_id": CID}, @"c": @4},
+        @{@"p": @"", @"o": @"patch", @"v": @[@{@"p": @"/message/status", @"o": @"replace", @"v": @"finished_successfully"}]},
+        // Path and operation come from the frame before, whichever message it was: a patch list for c 2.
+        @{@"v": @[@{@"p": @"/message/content/parts/0", @"o": @"append", @"v": @"?"}, @{@"p": @"/message/status", @"o": @"replace", @"v": @"finished_successfully"}], @"c": @2}];
+    NSError *e = nil; NSArray *events = DeltaEvents(frames, &e);
+    UCheck(events && !e);
+    NSUInteger identities = 0; NSDictionary *last = nil;
+    for (NSDictionary *x in events) { if ([x[@"type"] isEqual:@"identity"]) identities++; if ([x[@"type"] isEqual:@"messageSnapshot"]) last = x[@"message"]; }
+    UCheck(identities == 1 && [last[@"id"] isEqual:AID] && [last[@"text"] isEqual:@"Hello world!?"]);
+    // A context that was never opened cannot be appended to.
+    e = nil; events = DeltaEvents(@[frames[0], frames[1], @{@"p": @"/message/content/parts/0", @"o": @"append", @"v": @"x", @"c": @3}], &e);
+    UCheck(!events && e);
+}
+// A visual answer streams its script as message metadata. A patch there that the
+// decoder cannot apply (here a replace inside an empty list) leaves that member
+// null and the text keeps streaming; a failed patch on the text itself stays fatal.
+static void MetadataPatchAbsorbed(void) {
+    NSDictionary *dil = @{@"code": @"DIL.row();", @"fallbackMarkdown": @"Fallback", @"recoveryDiagnostics": @[]};
+    NSDictionary *answer = @{@"id": AID, @"author": @{@"role": @"assistant"}, @"content": @{@"content_type": @"text", @"parts": @[@"Hello"]}, @"status": @"in_progress", @"metadata": @{@"model_dil_v2": dil}};
+    NSArray *frames = @[
+        @{@"p": @"", @"o": @"add", @"v": @{@"message": answer, @"conversation_id": CID}, @"c": @1},
+        @{@"p": @"", @"o": @"patch", @"v": @[
+            @{@"p": @"/message/metadata/model_dil_v2/recoveryDiagnostics/0/code", @"o": @"replace", @"v": @"x"},
+            @{@"p": @"/message/content/parts/0", @"o": @"append", @"v": @" world"},
+            @{@"p": @"/message/metadata/model_dil_v2/code", @"o": @"append", @"v": @"DIL.row();"}]},
+        @{@"p": @"/message/content/parts/0", @"o": @"append", @"v": @"!"}];
+    NSMutableString *sse = [NSMutableString stringWithString:@"event: delta_encoding\ndata: \"v1\"\n\n"];
+    for (id f in frames) [sse appendFormat:@"event: delta\ndata: %@\n\n", [[[NSString alloc] initWithData:J(f) encoding:NSUTF8StringEncoding] autorelease]];
+    [sse appendFormat:@"data: {\"type\":\"message_stream_complete\",\"conversation_id\":\"%@\"}\n\ndata: [DONE]\n\n", CID];
+    CGXAPIDeltaDecoder *d = [[[CGXAPIDeltaDecoder alloc] init] autorelease]; NSError *e = nil;
+    NSArray *events = [d feed:[sse dataUsingEncoding:NSUTF8StringEncoding] final:YES error:&e];
+    NSDictionary *first = nil, *last = nil;
+    for (NSDictionary *x in events) if ([x[@"type"] isEqual:@"messageSnapshot"]) { if (!first) first = x[@"message"]; last = x[@"message"]; }
+    BOOL firstVisual = NO, lastVisual = NO;
+    for (NSDictionary *part in first[@"parts"]) if ([part[@"kind"] isEqual:@"visual"]) firstVisual = YES;
+    for (NSDictionary *part in last[@"parts"]) if ([part[@"kind"] isEqual:@"visual"]) lastVisual = YES;
+    NSDictionary *drop = d.diagnostics[@"firstMetadataDrop"]; if (getenv("CHAT_MODELS_DEBUG")) fprintf(stderr, "drop %s drops %s\n", [[drop description] UTF8String], [[d.diagnostics[@"metadataDrops"] description] UTF8String]);
+    UCheck(events && !e && d.done && firstVisual && !lastVisual && [last[@"text"] isEqual:@"Hello world!"]);
+    UCheck([d.diagnostics[@"metadataDrops"] unsignedIntegerValue] == 2 && [drop[@"reason"] isEqual:@"parent_index"] && [drop[@"patchIndex"] isEqual:@0] && [drop[@"reached"] isEqual:@"object:5>object:1>object:3>array:0>missing(of 0)"]);
+    e = nil; events = DeltaEvents(@[frames[0], @{@"p": @"/message/content/parts/3", @"o": @"append", @"v": @"x"}], &e);
+    UCheck(!events && e);
+    // truncate shortens a list or a text; a frame may carry hundreds of patches.
+    NSMutableArray *many = [NSMutableArray array]; for (NSUInteger i = 0; i < 700; i++) [many addObject:@{@"p": @"/message/metadata/list", @"o": @"append", @"v": @[@{@"code": @"x"}]}];
+    [many addObject:@{@"p": @"/message/metadata/list", @"o": @"truncate", @"v": @2}];
+    [many addObject:@{@"p": @"/message/content/parts/0", @"o": @"truncate", @"v": @4}];
+    NSMutableDictionary *plain = [[answer mutableCopy] autorelease]; plain[@"metadata"] = @{@"list": @[]};
+    NSDictionary *open = @{@"p": @"", @"o": @"add", @"v": @{@"message": plain, @"conversation_id": CID}, @"c": @1};
+    e = nil; events = DeltaEvents(@[open, @{@"p": @"", @"o": @"patch", @"v": many}, @{@"p": @"/message/content/parts/0", @"o": @"append", @"v": @"!"}], &e);
+    last = nil; for (NSDictionary *x in events) if ([x[@"type"] isEqual:@"messageSnapshot"]) last = x[@"message"];
+    UCheck(events && !e && [last[@"text"] isEqual:@"Hell!"]);
+    e = nil; events = DeltaEvents(@[open, @{@"p": @"/message/content/parts/0", @"o": @"truncate", @"v": @9}], &e);
+    UCheck(!events && e); // longer than the text
+    // The readback after a cut stream replaces every part-derived key: a visual cut mid-stream does not outlive it.
+    CGXChatConversationState *st = [[[CGXChatConversationState alloc] initWithConversationId:nil] autorelease]; st.text = @"q"; NSString *op = [st beginSend][@"operationId"];
+    NSDictionary *visual = @{@"kind": @"visual", @"data": @{@"code": @"DIL.row();"}};
+    UCheck([st receiveEvent:@{@"name": @"message", @"payload": @{@"operationId": op, @"sequence": @1, @"conversationId": CID, @"messageId": AID, @"text": @"cut", @"parts": @[visual]}}] && st.messages.lastObject[@"visual"]);
+    UCheck([st receiveEvent:@{@"name": @"message", @"payload": @{@"operationId": op, @"sequence": @2, @"conversationId": CID, @"messageId": AID, @"text": @"whole", @"parts": @[]}}] && !st.messages.lastObject[@"visual"] && [st.messages.lastObject[@"text"] isEqual:@"whole"]);
+}
 static void SuggestedFollowUps(void) {
     NSString *root = @"55555555-5555-4555-8555-555555555555", *mark = @"followup0";
     NSDictionary *user = @{@"id": UID, @"author": @{@"role": @"user"}, @"content": @{@"content_type": @"text", @"parts": @[@"q"]}, @"status": @"finished_successfully"};
@@ -980,6 +1107,10 @@ int main(int argc, char **argv) {
         VisualFallback();
         TypedContentOrder();
         SuggestedFollowUps();
+        MetadataPatchAbsorbed();
+        InterleavedDeltaContexts();
+        LargeVisualAnswer(registry);
+        LongVisualConversation(registry);
         Run(registry, [dir stringByAppendingPathComponent:@"nine-regression"]); // API9 contract fixtures stay green under the UI8 build
         U8Stack s = Compose8(registry, [dir stringByAppendingPathComponent:@"stack"]);
         if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Features\n"); Features(registry, s, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Ordinary\n"); Ordinary(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Temporary\n"); Temporary(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> EditRegenerate\n"); EditRegenerate(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Status\n"); Status(); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> SourcesAndScale\n"); SourcesAndScale(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Models\n"); Models(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Translation\n"); Translation(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> WebSearch\n"); WebSearch(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> HistorySearch\n"); HistorySearch(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Downloads\n"); Downloads(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Attachments\n"); Attachments(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Dictation\n"); Dictation(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Login\n"); Login(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> RetryLock\n"); RetryLock(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> NoReplay\n"); NoReplay(Compose8(registry, [dir stringByAppendingPathComponent:@"no-replay"]), registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> StopSignals\n"); StopSignals(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> DeploymentDraft\n"); DeploymentDraft(dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> CatalogWithoutDefault\n"); CatalogWithoutDefault(registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> ModelChoices\n"); ModelChoices(registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> EffortRequests\n"); EffortRequests(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Owner\n"); Owner(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Stop\n"); Stop(s);

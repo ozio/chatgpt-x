@@ -29,6 +29,9 @@
 // shows (maybe a thumbnail); `fullURL`, when there is one, is the full-size
 // picture, an allowed asset URL (load it with the same loader).
 - (void)visualAnswerView:(CGXVisualAnswerView *)view didSelectImage:(UIImage *)image fullURL:(NSURL *)fullURL title:(NSString *)title;
+// A picture of a gallery (a box whose children each show one picture): its pictures in reading order, each
+// {image?, full?, title?, view}, opened at index, as CGXMarkdownView's picture groups.
+- (void)visualAnswerView:(CGXVisualAnswerView *)view didSelectPictures:(NSArray *)items index:(NSUInteger)index;
 @end
 
 // Loads a remote picture for the view. Called on the main thread with an https URL
@@ -62,6 +65,7 @@ typedef void (^CGXVisualImageLoader)(NSURL *url, CGFloat maxPixels, CGXVisualIma
 // The picture under a view that -hitTest: found (a long press), or nil: {image, full, title, view}.
 - (NSDictionary *)pictureForView:(UIView *)view;
 + (void)setImageLoader:(CGXVisualImageLoader)loader;
++ (NSDictionary *)imageDiagnostics; // picture frames by outcome: url, untrusted, loading, pending, failed, no_record (diagnostics)
 + (CGXVisualImageLoader)imageLoader;
 // A Cite pill starts with its first source's site icon when the app installs a provider:
 // called while drawing, on the main thread, with the source's https URL; return the icon now

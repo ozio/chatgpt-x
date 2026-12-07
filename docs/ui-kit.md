@@ -40,7 +40,7 @@ System `UIAlertView`, `UIActionSheet`, `UIMenuController` and
 | `CGXTitleView` | two-line navbar title (`UIControl`) | solo; lamp + status; model + caret (tappable); jade / graphite / dark shadows |
 | `CGXBannerView` | strip under the navbar | warn, err; optional pill action; multi-line |
 | `CGXUserMessageView` | matte jade bubble with swoosh tail (flat fill, 1-pt stroke); badge marks centred by ink; meta lamp on the x-height | green / graphite; sent, queued, sending, failed "!", unconfirmed "?", stopped; meta line with lamp; long-press Copy (+ "Edit") |
-| `CGXAnswerCardView` | answer card, no name (every answer is the assistant's; `assistantName` is for VoiceOver) | done, thinking ("Thinking" or the app's status shimmering like "slide to unlock"), streaming (blinking cursor; each new piece of text slides up from a little below its place and fades in over 0.35 s, `CGXInkFade`), cut (note or "Continue answer"); expandable reasoning steps; part views; long-press Copy (+ "Select Text") |
+| `CGXAnswerCardView` | answer card, no name (every answer is the assistant's; `assistantName` is for VoiceOver) | done, thinking ("Thinking" or the app's status shimmering like "slide to unlock"), streaming (blinking cursor; each new piece of text slides up from a little below its place and fades in over 0.35 s, `CGXInkFade`), cut (note or "Continue answer"; with `cutActionTitle` the note wraps and keeps a small pill for this answer's own problem, such as "Check" when its send result is unknown, and "Continue answer" is not offered); expandable reasoning steps; part views; long-press Copy (+ "Select Text") |
 | `CGXActionBar` | strip under a finished answer | copy, regenerate, speak (on = jade), share, more; "Sources N"; a memory chip left of it (`memoryShown`: the brain glyph alone, one button wide, VoiceOver "Memory used"; action `CGXAnswerActionMemory`) for an answer whose text carried a memory marker; version pager; `-reveal` pops the slots in one by one, 40 ms apart (the answer card calls it when a stream finishes) |
 | `CGXPartPlaceholderView` | honest stand-in for an unsupported answer part | any glyph/tile/title; default "saved in the conversation" text |
 | `CGXFollowUpListView` | suggested follow-ups under a finished answer (`CGXAnswerCardView.followUps`) | one full-width row each (≥ 44 pt): jade `followUp` glyph, body text with a dotted underline, up to three lines then "…"; pressed row on the inset surface; `enabled` NO greys them and drops taps (VoiceOver: not enabled, "Available in the latest answer"); light/dark, text sizes |
@@ -49,7 +49,7 @@ System `UIAlertView`, `UIActionSheet`, `UIMenuController` and
 | `CGXRevealController` | Facebook-era reveal container | closed / open (270 pt), tap or drag to close, drag navbar to open; iOS 6 containment |
 | `CGXDrawerController` | drawer content | dark linen, dark search bar (optional), section headers, nav / chat / sub (dot) / more (spinner) rows, current row, count, empty text, account footer |
 | `CGXMarkdownView` | answer body as native views | paragraphs with bold / italic / inline code / links; `##` and `###`; bullet and numbered lists; quotes; tables; fenced code; streaming cursor, with the newest text sliding up and fading in (each piece is hidden in its label and drawn on a small layer of its own, the label's last lines with only that piece visible, which Core Animation moves up by 0.3 of a line and fades in; the label is repainted once when the piece settles, and a piece whose word wrapped to the next line is drawn again); a new `markdown` that extends the old one keeps the blocks before the changed tail; `+plainTextFromMarkdown:` for stage 10 |
-| `CGXCodeBlockView` | fenced code | language header, "Copy" (stage 7), sideways scrolling, keyword / string / comment colours |
+| `CGXCodeBlockView` | fenced code | language header, "Copy" (stage 7), an optional header action left of it (`-setSwitchTitle:accessibilityLabel:target:action:`, nil title hides it), sideways scrolling, keyword / string / comment colours |
 | `CGXPartView` | base for rich parts | 8 pt box, dashed or gradient or flat fill, role-coloured labels following the appearance, hairlines, footer strip, height-change delegate |
 | `CGXImagePartView` | generated image | art or placeholder; while `making`, an instant photo that develops with `progress` (white print, picture dark and blurred at first, lighter and sharper as it grows, "Creating image…" handwritten in Marker Felt; VoiceOver reads the percentage); when making ends, or a preview goes from loading to shown, a Camera-style shutter closes over the part and opens on the picture; Save / Send (stage 7), art button for the viewer (stage 6); `previewState` offer / loading / shown / failed / unknown / unavailable for an automatically loaded history image (stage 7) |
 | `CGXChartPartView` | data-analysis chart | title, bars with values, labels, "Show analysis code ›" revealing an `CGXCodeBlockView` |
@@ -918,11 +918,16 @@ Source pills and answer pictures follow iOS 6 rather than today's flat shapes.
   middle of the line (iOS 6 cannot move text off the baseline, so the label leaves it
   unpainted). The capsule stays inside the label, the word before it keeps 3 pt more room and
   the text 3 pt inside each round end. Text the streaming fade still hides keeps its token
-  hidden too. Markdown pills and visual answers' `Cite` use it.
+  hidden too. Markdown pills and visual answers' `Cite` use it. A visual answer's text with a
+  token is measured and drawn by Core Text alone (`CGXDrawCoreText`, `CGXCoreTextHeight`):
+  UIKit on iOS 6 wraps a line earlier than it measures, which cut the token's line off and
+  put the capsule over the words.
 - **Photo print.** `CGXDrawPhotoPrint(bounds)` draws a picture as a print on a desk: square
   corners, a white border (3 pt; 2 or 1 pt on small frames), a soft shadow below, all inside
   the frame; it returns the rectangle left for the picture. Pictures in Markdown answers use
-  it, and visual answers' search pictures whose answer gives them no radius of their own.
+  it, and so does every picture in a visual answer except a round one (radius full, circle
+  or pill: an avatar, a logo) or one under 32 pt. A fitted picture (`contain`) gets a print
+  the size of the photo, with no bars beside it.
 
 ### Picture actions
 
@@ -1205,7 +1210,7 @@ Two kit extensions (the prototype has no equivalent), designed in the jade-glass
 
 | Class | What it is | States / variants |
 |---|---|---|
-| `CGXScrollToBottomButton` | 36-pt glass disc with a jade down arrow in a 44 × 44 target, floating bottom right over a long chat | hidden / shown (fade and grow, 0.18 s), pressed, `hasNewContent` (jade dot: something arrived below); light/dark; VoiceOver "Scroll to the latest message", value "New messages below" |
+| `CGXScrollToBottomButton` | 36-pt glass disc with a jade down arrow in a 44 × 44 target, floating bottom right over a long chat | hidden / shown (fade and grow, 0.18 s), pressed, `hasNewContent` (jade dot: something arrived below); light/dark; VoiceOver "Scroll to the latest message", value "New messages below"; `+glassDiscWithGlyph:diameter:pressed:` draws the same disc with any glyph (the Mermaid code disc) |
 | `CGXBottomRefreshView` | pull up past the end of a list to refresh; the bottom counterpart of `CGXRefreshControl` | idle "Pull up to refresh" (arrow up) → armed after 60 pt "Release to refresh" (arrow turns) → refreshing (spinner, "Refreshing…", 52 pt kept below the content) → `endRefreshing`; `enabled = NO` never arms; engraved text, text-size and light/dark aware; a VoiceOver button that starts the refresh |
 
 Both draw from shared cached images (no layer shadow or mask), so they add no offscreen
@@ -1230,10 +1235,10 @@ does, instead of their fallback Markdown.
 | Class | What it is | States / variants |
 |---|---|---|
 | `CGXDILScript` (`ios/ui/dil`) | runs a `model_dil_v2` script: a JavaScript subset interpreter (no JavaScriptCore on iOS 6) | `-render` → element tree `{type, props, children}` or nil; `-invoke:arguments:` runs an `onChange`/`onClick` and says whether state changed; `copyHandler` for `GenUI.copy`; step, depth and size budgets |
-| `CGXVisualAnswerView` | the element tree laid out with frames | `text` (size xs…xl, weight, colour token or #hex, alignment, inline spans), `title` (sm…3xl), `caption`, bold/italic/code, `math` (LaTeX read as text), `box` (padding, gap, background token, radius, border, clip, width/height/size in px or %, flex, align), `row` (gap, align, justify, `spacer`; children shrink no narrower than their longest word, and a row without flexible children wraps onto more lines when even that does not fit), `grid` (columns), `card`, `divider`, `icon` (glyph names mapped to `CGXGlyph`, circled check/cross/alert drawn), `list` (bullet, number, none), `table` (rendered by `CGXMarkdownView`, so wide tables scroll), `blockquote`, `svg` (`CGXSVGView`), `checkbox` and `button` (handlers run in the script; the view re-renders and reports a height change), components `Link`, `Cite` (a source pill that starts with its first site's icon from `+setSiteIconProvider:`, redrawn by `-redrawSiteIcons`; several sources ask which), `Entity` (its name), `__chatgptClientDefinedWidget` (a chart); an unknown tag shows its `fallback` (text, a node or a list of nodes) in its place, otherwise its children; light/dark, text sizes, VoiceOver (labels, checkbox value, headers) |
+| `CGXVisualAnswerView` | the element tree laid out with frames | `text` (size xs…xl, weight, colour token or #hex, alignment, inline spans), `title` (sm…3xl), `caption`, bold/italic/code, `math` (typeset like `$$…$$` in Markdown; LaTeX read as text when it holds `$$`), a code widget (`content` string with `language`, or a `widget_type` with "code") as a fenced `CGXCodeBlockView`, markdown elements whose height changes (a Mermaid switched to its code) re-measured, `box` (padding, gap, background token, radius, border, clip, width/height/size in px or %, flex, align), `row` (gap, align, justify, `spacer`; children shrink no narrower than their longest word, and a row without flexible children wraps onto more lines when even that does not fit), `grid` (columns), `card`, `divider`, `icon` (glyph names mapped to `CGXGlyph`, circled check/cross/alert drawn), `list` (bullet, number, none), `table` (rendered by `CGXMarkdownView`, so wide tables scroll), `blockquote`, `svg` (`CGXSVGView`), `checkbox` and `button` (handlers run in the script; the view re-renders and reports a height change), components `Link`, `Cite` (a source pill that starts with its first site's icon from `+setSiteIconProvider:`, redrawn by `-redrawSiteIcons`; several sources ask which), `Entity` (its name), `__chatgptClientDefinedWidget` (a chart); an unknown tag shows its `fallback` (text, a node or a list of nodes) in its place, otherwise its children; light/dark, text sizes, VoiceOver (labels, checkbox value, headers) |
 | `CGXChartView` | the answer's "charts" widget (recharts JSON) | line, area, bar; legend; the y ticks the answer gives or round ones; x labels thinned to fit; a touch shows the values at the nearest point (`formattedData`); adjustable for VoiceOver (swipe up/down reads point by point); colours `CGXTheme chartSeriesColors` |
-| `CGXSVGView` | an `svg` element or a ```` ```svg ```` block drawn natively | rect (rounded), circle, ellipse, line, polyline, polygon, path (all commands, arcs), text/tspan; fill, stroke, opacity, dashes, caps, joins, transforms; `currentColor` is the answer colour; nil for anything it cannot read (the block stays code) |
-| `CGXFlowchart` | Mermaid painter for completed fences in `CGXMarkdownView` | off-thread Merman layout, Core Graphics primitives or bounded native raster output, kit palette and text size, Diagram/Code tabs, zoomable preview, code fallback while streaming or for unsupported syntax |
+| `CGXSVGView` | an `svg` element or a ```` ```svg ```` block drawn natively | rect (rounded), circle, ellipse, line, polyline, polygon, path (all commands, arcs), text/tspan; fill, stroke, opacity, dashes, caps, joins, transforms; `currentColor` is the answer colour; nil for anything it cannot read (the block stays code); `+imageWithSVG:side:background:` draws it fitted on a square (image previews) |
+| `CGXFlowchart` | Mermaid painter for completed fences in `CGXMarkdownView` | off-thread Merman layout, Core Graphics primitives or bounded native raster output, kit palette and text size, the diagram alone with a 28-pt glass disc (terminal glyph, "Show code") beside its lower right corner, or on a strip below it when the margin is too narrow; the code shows "Diagram" in its header (`-[CGXCodeBlockView setSwitchTitle:accessibilityLabel:target:action:]`, "Show diagram") to go back; the choice is kept per source while the view lives; zoomable preview, code fallback while streaming or for unsupported syntax |
 
 `CGXAnswerCardView.visual` takes `{code, constants, appData, widgets}`; a finished answer in
 Markdown mode shows `CGXVisualAnswerView`, and when the script does not parse or fails the card
@@ -1274,10 +1279,13 @@ is pending the frame stays empty. VoiceOver: "Loading image", "Image unavailable
 Resolution follows `useResolvedComponentResult`: `__state`, then `componentResults` by
 `__resolutionId`, then by the component's data key (`[name, props]`, compared as parsed JSON),
 then the legacy `componentData`. Set `genui` (the whole `appData.opGenui`) rather than
-`components`: only the asset URLs the official renderer's trusted network policy approves are
+`components`: the asset URLs the official renderer's trusted network policy approves are
 loaded (the picture fields of resolved results, their `safe_urls`, and
 `modelDataBindingSafeUrls` for bindings that exist); an AsyncImage `src` must also appear in
-`modelDataBindings`. The pictures are drawn into the frame's own layer, so rounded corners
+`modelDataBindings` to count as approved. A picture the answer names only by an https address
+the policy does not approve (a model-written URL, an AsyncImage `src` outside the bindings)
+loads too, as a Markdown image does in a plain answer; this client is less strict here than
+the official renderer, by choice. The pictures are drawn into the frame's own layer, so rounded corners
 and photo prints cost no offscreen pass while scrolling.
 
 Loading belongs to the app: `+[CGXVisualAnswerView setImageLoader:]` takes a block

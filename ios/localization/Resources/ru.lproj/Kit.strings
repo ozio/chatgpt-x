@@ -146,6 +146,14 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>%d стр.</string>
 	<key>%ld lines added, %ld removed</key>
 	<string>добавлено строк: %ld, удалено: %ld</string>
+	<key>%lu images (few)</key>
+	<string>%lu изображения</string>
+	<key>%lu images (many)</key>
+	<string>%lu изображений</string>
+	<key>%lu images (one)</key>
+	<string>%lu изображение</string>
+	<key>%lu images (other)</key>
+	<string>%lu изображений</string>
 	<key>%lu of %lu</key>
 	<string>%lu из %lu</string>
 	<key>0.5×</key>
@@ -662,6 +670,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Не удалось обновить историю чатов.</string>
 	<key>Could not show the image</key>
 	<string>Не удалось показать изображение</string>
+	<key>Couldn’t load more images. Check your connection.</key>
+	<string>Не удалось загрузить ещё изображения. Проверьте подключение.</string>
 	<key>Create</key>
 	<string>Создать</string>
 	<key>Create PIN</key>
@@ -1086,6 +1096,10 @@ Thanks, Anna</key>
 	<string>Изображения</string>
 	<key>Images and GPTs, the library, and its folders, favorites, and grid appear when the scenario includes them.</key>
 	<string>Изображения и GPT, библиотека, её папки, избранное и сетка появляются, если они есть в сценарии.</string>
+	<key>Images: error</key>
+	<string>Изображения: ошибка</string>
+	<key>Images: first page</key>
+	<string>Изображения: первая страница</string>
 	<key>In a long chat</key>
 	<string>В длинном чате</string>
 	<key>In detail</key>
@@ -1114,6 +1128,12 @@ Thanks, Anna</key>
 	<string>Планетарные втулки — плюсы и минусы</string>
 	<key>Interrupted answer</key>
 	<string>Оборванный ответ</string>
+	<key>Answer with an error of its own</key>
+	<string>Ответ со своей ошибкой</string>
+	<key>This answer's format is not supported yet. Whether the message was sent is unknown.</key>
+	<string>Формат этого ответа пока не поддерживается. Неизвестно, отправлено ли сообщение.</string>
+	<key>Check</key>
+	<string>Проверить</string>
 	<key>Interrupts the answer</key>
 	<string>Перебивает ответ</string>
 	<key>Ivan</key>
@@ -2350,6 +2370,8 @@ $$\sum_{i=1}^{n} i = \frac{n(n+1)}{2}$$
 	<string>План поездки в Казань</string>
 	<key>Trust</key>
 	<string>Доверять</string>
+	<key>Try again</key>
+	<string>Повторить</string>
 	<key>Try the stock UIWebView for Reflect</key>
 	<string>Попробовать стандартный UIWebView для Reflect</string>
 	<key>Tu</key>
@@ -2978,12 +3000,12 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>Вернулись на юбилейный концерт</string>
 	<key>Items in a row shrink no narrower than their longest word; when even that does not fit, the row wraps onto another line instead of breaking a word.</key>
 	<string>Элементы ряда сжимаются не уже своего самого длинного слова; если не помещается и так, ряд переносится на следующую строку, а не разрывает слово.</string>
-</dict>
-</plist>
 	<key>Mermaid diagram</key>
 	<string>Диаграмма Mermaid</string>
 	<key>Diagram</key>
 	<string>Диаграмма</string>
+	<key>Show diagram</key>
+	<string>Показать диаграмму</string>
 	<key>Code</key>
 	<string>Код</string>
 	<key>A circle's area is </key>

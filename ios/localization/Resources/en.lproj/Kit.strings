@@ -146,6 +146,14 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>%d p.</string>
 	<key>%ld lines added, %ld removed</key>
 	<string>%ld lines added, %ld removed</string>
+	<key>%lu images (few)</key>
+	<string>%lu images</string>
+	<key>%lu images (many)</key>
+	<string>%lu images</string>
+	<key>%lu images (one)</key>
+	<string>%lu image</string>
+	<key>%lu images (other)</key>
+	<string>%lu images</string>
 	<key>%lu of %lu</key>
 	<string>%lu of %lu</string>
 	<key>0.5×</key>
@@ -662,6 +670,8 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Could not refresh chat history.</string>
 	<key>Could not show the image</key>
 	<string>Could not show the image</string>
+	<key>Couldn’t load more images. Check your connection.</key>
+	<string>Couldn’t load more images. Check your connection.</string>
 	<key>Create</key>
 	<string>Create</string>
 	<key>Create PIN</key>
@@ -1086,6 +1096,10 @@ Thanks, Anna</string>
 	<string>Images</string>
 	<key>Images and GPTs, the library, and its folders, favorites, and grid appear when the scenario includes them.</key>
 	<string>Images and GPTs, the library, and its folders, favorites, and grid appear when the scenario includes them.</string>
+	<key>Images: error</key>
+	<string>Images: error</string>
+	<key>Images: first page</key>
+	<string>Images: first page</string>
 	<key>In a long chat</key>
 	<string>In a long chat</string>
 	<key>In detail</key>
@@ -1114,6 +1128,12 @@ Thanks, Anna</string>
 	<string>Internal gear hubs — pros and cons</string>
 	<key>Interrupted answer</key>
 	<string>Interrupted answer</string>
+	<key>Answer with an error of its own</key>
+	<string>Answer with an error of its own</string>
+	<key>This answer's format is not supported yet. Whether the message was sent is unknown.</key>
+	<string>This answer's format is not supported yet. Whether the message was sent is unknown.</string>
+	<key>Check</key>
+	<string>Check</string>
 	<key>Interrupts the answer</key>
 	<string>Interrupts the answer</string>
 	<key>Ivan</key>
@@ -2350,6 +2370,8 @@ A formula copies as its LaTeX source.</string>
 	<string>Trip plan to Kazan</string>
 	<key>Trust</key>
 	<string>Trust</string>
+	<key>Try again</key>
+	<string>Try again</string>
 	<key>Try the stock UIWebView for Reflect</key>
 	<string>Try the stock UIWebView for Reflect</string>
 	<key>Tu</key>
@@ -2978,12 +3000,12 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>Returned for the anniversary concert</string>
 	<key>Items in a row shrink no narrower than their longest word; when even that does not fit, the row wraps onto another line instead of breaking a word.</key>
 	<string>Items in a row shrink no narrower than their longest word; when even that does not fit, the row wraps onto another line instead of breaking a word.</string>
-</dict>
-</plist>
 	<key>Mermaid diagram</key>
 	<string>Mermaid diagram</string>
 	<key>Diagram</key>
 	<string>Diagram</string>
+	<key>Show diagram</key>
+	<string>Show diagram</string>
 	<key>Code</key>
 	<string>Code</string>
 	<key>A circle's area is </key>

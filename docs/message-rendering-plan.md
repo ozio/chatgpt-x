@@ -89,7 +89,7 @@ P1 work done so far, each committed with offline checks:
 ## P0
 
 | Feature | Status | Gap today | Route to ✅ | Size |
-|---|---|---|:---:|
+|---|:---:|---|---|:---:|
 | Typed message content | ✅ | One bad reference fails the whole message; text, images and unknown parts lose their order; `code`, `execution_output` and `system_error` have no readable form | Drop a bad reference alone; keep part order through state; readable fallbacks per kind | M |
 | Native Markdown | ✅ | Line parser without a tree (see Foundations) | md4c tree, views built from it, fixtures on the tree | L |
 | Inline formatting | ✅ | No `_em_`, `***x***`, double-backtick spans, autolinks; a tap anywhere in a paragraph opens its link | md4c spans; link hit-testing per wrapped fragment | M |
@@ -159,8 +159,8 @@ templates, local and service actions, long text and selection, truncation and th
 parallel Valdi view, Codex Markdown and media, Codex task events, research and
 retrieval, code-backed artifacts, tool result cards, browser activity.
 
-Completed Mermaid fences render through Merman and appear in the kit's Diagram
-and Code tabs. The kit paints DrawList with Core Graphics and Core Text and
+Completed Mermaid fences render through Merman and appear as the diagram with a
+code disc beside it; the code has "Diagram" in its header. The kit paints DrawList with Core Graphics and Core Text and
 displays bounded native raster output for the other supported families. The preview
 opens in the existing zoomable viewer. Unsupported input remains copyable code.
 [Family coverage](message-rendering-map.md#mermaid-family-coverage-in-chatgpt-x)
