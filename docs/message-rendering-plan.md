@@ -81,7 +81,7 @@ P1 work done so far, each committed with offline checks:
 | Files from tools and chats: a downloaded answer file opens in Quick Look | `e159947` |
 | Answer variants: a read-only pager on regenerated answers and edited prompts | `92baa28` |
 | Run pictures: a picture a code run drew is downloaded and shown in the answer | `8c675cd` |
-| Sandbox file links: a `sandbox:/mnt/data/…` link downloads through the interpreter endpoint and opens with Open in… | (this commit) |
+| Sandbox file links: a `sandbox:/mnt/data/…` link downloads through the interpreter endpoint and opens with Open in… | `da3e9ad` |
 | Text and media primitives: a `markdown` component in visual answers | `e29ddf4` |
 | Inline image actions: the long-press sheet on generated images | `e159947` |
 | Source panel and rich links: each source shows its publisher, publication date and an excerpt | `a7a84c9` |
