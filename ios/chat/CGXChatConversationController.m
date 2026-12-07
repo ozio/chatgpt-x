@@ -350,7 +350,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  if(c.partsWhileRunning){CGXImagePartView*v=nil;
   if(c==_measureCard)v=[[[CGXImagePartView alloc]initWithFrame:CGRectMake(0,0,280,280)]autorelease];
   else{if(!_imageMaking){_imageMaking=[[CGXImagePartView alloc]initWithFrame:CGRectMake(0,0,280,280)];_imageMakingSince=CFAbsoluteTimeGetCurrent();_imageMaking.accessibilityIdentifier=@"chat.image.making";}v=_imageMaking;}
-  v.progressUnknown=YES;v.making=YES;[parts addObject:v];}
+  v.progressUnknown=NO;v.making=YES; /* a plain bar on the app's estimate */[parts addObject:v];}
  // Pictures the answer puts between its paragraphs (answer["parts"]) leave the bottom row for their place.
  NSMutableArray*inlineViews=nil;NSArray*placed=answer[@"parts"];
  if(placed.count&&[self richText]){NSMutableArray*imageViews=[NSMutableArray array];for(UIView*v in parts)if([v isKindOfClass:CGXImagePartView.class]||v.tag==CGXChatImagePlaceholderTag)[imageViews addObject:v];

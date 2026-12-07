@@ -320,10 +320,10 @@ static UIImage *CGXGallerySunset(void) {
         _making = [[CGXImagePartView alloc] init];
         _making.image = CGXGallerySunset();
         _making.making = YES;
-        [self addPart:_making caption:CGXKitL(@"Creating: develops like an instant photo, then the shutter opens") text:nil];
+        [self addPart:_making caption:CGXKitL(@"Creating: a progress bar over the placeholder") text:nil];
         _makingUnknown = [[CGXImagePartView alloc] init];
         _makingUnknown.making = YES; _makingUnknown.progressUnknown = YES;
-        [self addPart:_makingUnknown caption:CGXKitL(@"Creating with no percentage from the service: the print develops, the bar is a barber pole") text:nil];
+        [self addPart:_makingUnknown caption:CGXKitL(@"Creating with no estimate at all: the bar is a barber pole") text:nil];
         // Tap-to-show preview: the app downloads only after a tap; the view shows its state.
         _offer = [[CGXImagePartView alloc] init];
         _offer.actionsEnabled = YES; _offer.previewState = CGXImagePreviewOffer;

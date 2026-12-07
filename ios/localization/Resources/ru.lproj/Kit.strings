@@ -686,8 +686,6 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Создана задача #212</string>
 	<key>Created research plan</key>
 	<string>Составил план исследования</string>
-	<key>Creating: develops like an instant photo, then the shutter opens</key>
-	<string>Создаётся: проявляется как моментальное фото, затем открывается затвор</string>
 	<key>Creating image…</key>
 	<string>Создаю изображение…</string>
 	<key>Creating link…</key>
@@ -3016,8 +3014,6 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>закрыт</string>
 	<key> open again.</key>
 	<string> снова открыт.</string>
-	<key>Creating with no percentage from the service: the print develops, the bar is a barber pole</key>
-	<string>Создаётся, сервис не даёт процента: снимок проявляется, полоса — «парикмахерский столб»</string>
 	<key>Markdown in a layout</key>
 	<string>Markdown внутри макета</string>
 	<key>Packing list.</key>
@@ -3142,5 +3138,9 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>Показать крупнее</string>
 	<key>Opens the chart on its own page</key>
 	<string>Открывает график на отдельной странице</string>
+	<key>Creating: a progress bar over the placeholder</key>
+	<string>Создание: полоса прогресса поверх заглушки</string>
+	<key>Creating with no estimate at all: the bar is a barber pole</key>
+	<string>Создание без всякой оценки: полоса-«цирюльник»</string>
 </dict>
 </plist>

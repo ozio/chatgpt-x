@@ -686,8 +686,6 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<string>Created issue #212</string>
 	<key>Created research plan</key>
 	<string>Created research plan</string>
-	<key>Creating: develops like an instant photo, then the shutter opens</key>
-	<string>Creating: develops like an instant photo, then the shutter opens</string>
 	<key>Creating image…</key>
 	<string>Creating image…</string>
 	<key>Creating link…</key>
@@ -3016,8 +3014,6 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>closed</string>
 	<key> open again.</key>
 	<string> open again.</string>
-	<key>Creating with no percentage from the service: the print develops, the bar is a barber pole</key>
-	<string>Creating with no percentage from the service: the print develops, the bar is a barber pole</string>
 	<key>Markdown in a layout</key>
 	<string>Markdown in a layout</string>
 	<key>Packing list.</key>
@@ -3142,5 +3138,9 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>Show larger</string>
 	<key>Opens the chart on its own page</key>
 	<string>Opens the chart on its own page</string>
+	<key>Creating: a progress bar over the placeholder</key>
+	<string>Creating: a progress bar over the placeholder</string>
+	<key>Creating with no estimate at all: the bar is a barber pole</key>
+	<string>Creating with no estimate at all: the bar is a barber pole</string>
 </dict>
 </plist>

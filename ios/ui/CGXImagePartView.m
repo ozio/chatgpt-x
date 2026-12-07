@@ -96,113 +96,6 @@ static UIImage *CGXShadeImage(void) {
     }];
 }
 
-#pragma mark - Instant photo (making)
-
-// While an image is being made it develops like an instant photo: a white print with
-// a handwritten caption, its picture dark and blurred at first, lighter and sharper as
-// the progress grows. The blur is the picture drawn 12 pt wide and stretched back.
-@interface CGXInstantPhoto : UIView { UIView *_window, *_emulsion; UIImageView *_blur, *_sharp; UILabel *_caption; CGFloat _progress; UIImage *_picture; BOOL _active, _built; }
-- (void)setPicture:(UIImage *)image;
-- (void)setActive:(BOOL)active; // shown: the develop images are made only then
-- (void)setProgress:(CGFloat)p animated:(BOOL)animated;
-- (void)setCaption:(NSString *)text;
-- (void)applyAppearance;
-@end
-@implementation CGXInstantPhoto
-- (id)initWithFrame:(CGRect)frame {
-    if ((self = [super initWithFrame:frame])) {
-        self.userInteractionEnabled = NO;
-        self.layer.shadowColor = [UIColor blackColor].CGColor;
-        self.layer.shadowOpacity = .3; self.layer.shadowRadius = 3; self.layer.shadowOffset = CGSizeMake(0, 2);
-        _window = [[UIView alloc] initWithFrame:CGRectZero];
-        _window.clipsToBounds = YES;
-        _window.backgroundColor = CGXHex(0x161b18);
-        [self addSubview:_window];
-        _blur = [[UIImageView alloc] initWithFrame:CGRectZero]; _blur.contentMode = UIViewContentModeScaleAspectFill;
-        _sharp = [[UIImageView alloc] initWithFrame:CGRectZero]; _sharp.contentMode = UIViewContentModeScaleAspectFill; _sharp.alpha = 0;
-        _emulsion = [[UIView alloc] initWithFrame:CGRectZero]; _emulsion.backgroundColor = CGXHex(0x161b18); _emulsion.alpha = .94;
-        [_window addSubview:_blur]; [_window addSubview:_sharp]; [_window addSubview:_emulsion];
-        _caption = [[UILabel alloc] initWithFrame:CGRectZero];
-        _caption.backgroundColor = [UIColor clearColor];
-        UIFont *pen = [UIFont fontWithName:@"MarkerFelt-Thin" size:16];
-        _caption.font = pen ? pen : [UIFont italicSystemFontOfSize:14];
-        _caption.textColor = CGXHex(0x2b3f8c); // blue ballpoint
-        _caption.textAlignment = NSTextAlignmentCenter;
-        _caption.adjustsFontSizeToFitWidth = YES; _caption.minimumScaleFactor = .7;
-        [self addSubview:_caption];
-        [self applyAppearance];
-    }
-    return self;
-}
-- (void)dealloc { [_window release]; [_emulsion release]; [_blur release]; [_sharp release]; [_caption release]; [_picture release]; [super dealloc]; }
-- (void)applyAppearance { self.backgroundColor = [CGXTheme isDark] ? CGXHex(0xc9cbc5) : CGXHex(0xf7f6f1); }
-- (void)setCaption:(NSString *)text { _caption.text = text; }
-// The blur: the picture drawn 12 pt wide (stretched back by the image view).
-static UIImage *CGXPhotoBlur(UIImage *image) {
-    CGSize s = image.size;
-    if (s.width < 1 || s.height < 1) return nil;
-    CGSize small = CGSizeMake(12, MAX(1, round(12 * s.height / s.width)));
-    UIGraphicsBeginImageContextWithOptions(small, YES, 1);
-    [image drawInRect:CGRectMake(0, 0, small.width, small.height)];
-    UIImage *blur = UIGraphicsGetImageFromCurrentImageContext();
-    UIGraphicsEndImageContext();
-    return blur;
-}
-// The sharp picture at most `side` points (about twice the window) on its longer side: a full-size
-// picture is not kept as a texture to be scaled on every frame.
-static UIImage *CGXPhotoSharp(UIImage *image, CGFloat side, CGFloat scale) {
-    CGSize s = image.size;
-    if (s.width < 1 || s.height < 1 || MAX(s.width, s.height) * image.scale <= side * scale) return image;
-    CGFloat q = side / MAX(s.width, s.height);
-    CGSize t = CGSizeMake(MAX(1, round(s.width * q)), MAX(1, round(s.height * q)));
-    UIGraphicsBeginImageContextWithOptions(t, NO, scale);
-    [image drawInRect:CGRectMake(0, 0, t.width, t.height)];
-    UIImage *sharp = UIGraphicsGetImageFromCurrentImageContext();
-    UIGraphicsEndImageContext();
-    return sharp;
-}
-- (void)setPicture:(UIImage *)image {
-    if (image == _picture) return;
-    [_picture release]; _picture = [image retain]; _built = NO;
-    _sharp.image = nil; _blur.image = nil;
-    if (_active) [self build];
-}
-- (void)setActive:(BOOL)active { _active = active; if (active && !_built) [self build]; }
-- (void)build {
-    _built = YES;
-    UIImage *src = _picture;
-    if (!src) return;
-    CGFloat scale = [UIScreen mainScreen].scale, side = 2 * MAX(160, MAX(_window.bounds.size.width, _window.bounds.size.height));
-    if (CGXDrawsOnMainThread(src)) { _sharp.image = CGXPhotoSharp(src, side, scale); _blur.image = CGXPhotoBlur(src); return; }
-    dispatch_async(CGXImagePartQueue(), ^{ // keeps self and src until it is back on the main thread
-        NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
-        UIImage *sharp = [CGXPhotoSharp(src, side, scale) retain], *blur = [CGXPhotoBlur(src) retain];
-        dispatch_async(dispatch_get_main_queue(), ^{
-            if (_picture == src) { _sharp.image = sharp; _blur.image = blur; }
-            [sharp release]; [blur release];
-        });
-        [pool drain];
-    });
-}
-- (void)setProgress:(CGFloat)p animated:(BOOL)animated {
-    _progress = p < 0 ? 0 : (p > 1 ? 1 : p);
-    void (^develop)(void) = ^{ _emulsion.alpha = .94 * (1 - _progress); _sharp.alpha = _progress * _progress; };
-    if (animated) [UIView animateWithDuration:.6 delay:0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionCurveEaseOut animations:develop completion:nil];
-    else develop();
-}
-- (void)layoutSubviews {
-    [super layoutSubviews];
-    CGFloat w = self.bounds.size.width, m = 9;
-    _window.frame = CGRectMake(m, m, w - m * 2, w - m * 2);
-    _blur.frame = _sharp.frame = _emulsion.frame = _window.bounds;
-    CGFloat strip = self.bounds.size.height - CGRectGetMaxY(_window.frame);
-    _caption.frame = CGRectMake(m, CGRectGetMaxY(_window.frame) + floor((strip - 22) / 2), w - m * 2, 22);
-    self.layer.shadowPath = [UIBezierPath bezierPathWithRect:self.bounds].CGPath;
-}
-@end
-
-#pragma mark - Shutter (image ready)
-
 // The iOS Camera shutter: six graphite blades close from the edges to the centre and
 // open again, their opening a turning hexagon. Drawn per frame (QuartzCore is not
 // linked, so no layer animations); aperture 1 leaves the view fully open. The blades keep
@@ -284,7 +177,7 @@ static CGGradientRef CGXIrisGradient(void) {
 // _clip: 1 pt inside the part's stroke with the concentric 7 pt radius, so all four corners are
 // rounded and nothing covers the border (art used to sit on the stroke; wash and shade were square).
 // _clip no longer clips: each layer in it brings its own rounded corners (see Rounded art).
-@interface CGXImagePartView () { UIView *_clip; UIImageView *_art, *_wash, *_shade; UIView *_making; UILabel *_makingLabel, *_previewTitle, *_previewDetail, *_captionLabel; NSString *_caption; CGXProgressView *_bar; UIImage *_image, *_artSource; CGXInstantPhoto *_photo; CGXIrisView *_iris; }
+@interface CGXImagePartView () { UIView *_clip; UIImageView *_art, *_wash, *_shade; UIView *_making; UILabel *_makingLabel, *_previewTitle, *_previewDetail, *_captionLabel; NSString *_caption; CGXProgressView *_bar; UIImage *_image, *_artSource; CGXIrisView *_iris; }
 @end
 
 @implementation CGXImagePartView
@@ -352,10 +245,6 @@ static CGGradientRef CGXIrisGradient(void) {
         [_making addSubview:_bar];
         _making.userInteractionEnabled = NO; // taps reach artButton below; Save/Send stay above it
         [_clip insertSubview:_making belowSubview:_shade];
-        _photo = [[CGXInstantPhoto alloc] initWithFrame:CGRectZero];
-        [_photo setCaption:CGXKitL(@"Creating image…")];
-        [_photo setPicture:[CGXImagePartView placeholderArt]];
-        [_clip insertSubview:_photo belowSubview:_shade];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(textSizeChanged) name:CGXThemeTextSizeDidChangeNotification object:nil];
         [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(updateArt) name:CGXImagePartArtDidRenderNotification object:nil];
         [self applyPreviewLook];
@@ -364,10 +253,10 @@ static CGGradientRef CGXIrisGradient(void) {
     return self;
 }
 
-- (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self name:CGXThemeTextSizeDidChangeNotification object:nil]; [[NSNotificationCenter defaultCenter] removeObserver:self name:CGXImagePartArtDidRenderNotification object:nil]; [_wash release]; [_artSource release]; [_previewTitle release]; [_previewDetail release]; [_captionLabel release]; [_caption release]; [_clip release]; [_art release]; [_artButton release]; [_shade release]; [_save release]; [_send release]; [_making release]; [_makingLabel release]; [_bar release]; [_image release]; [_photo release]; [_iris release]; [super dealloc]; }
+- (void)dealloc { [[NSNotificationCenter defaultCenter] removeObserver:self name:CGXThemeTextSizeDidChangeNotification object:nil]; [[NSNotificationCenter defaultCenter] removeObserver:self name:CGXImagePartArtDidRenderNotification object:nil]; [_wash release]; [_artSource release]; [_previewTitle release]; [_previewDetail release]; [_captionLabel release]; [_caption release]; [_clip release]; [_art release]; [_artButton release]; [_shade release]; [_save release]; [_send release]; [_making release]; [_makingLabel release]; [_bar release]; [_image release]; [_iris release]; [super dealloc]; }
 
 - (UIImage *)image { return _image; }
-- (void)setImage:(UIImage *)img { if (img == _image) return; [_image release]; _image = [img retain]; [_photo setPicture:img ? img : [CGXImagePartView placeholderArt]]; [self updateArt]; if (_fitsImage) [self setNeedsLayout]; }
+- (void)setImage:(UIImage *)img { if (img == _image) return; [_image release]; _image = [img retain]; [self updateArt]; if (_fitsImage) [self setNeedsLayout]; }
 - (void)setFitsImage:(BOOL)f { if (f == _fitsImage) return; _fitsImage = f; [self setNeedsLayout]; [self updateArt]; }
 - (NSString *)caption { return _caption; }
 - (void)setCaption:(NSString *)c { if (c == _caption || [c isEqualToString:_caption]) return; [_caption release]; _caption = [c length] ? [c copy] : nil; CGXLabelSetText(_captionLabel, _caption ?: @""); _captionLabel.hidden = !_caption; [self refresh]; }
@@ -396,14 +285,12 @@ static CGGradientRef CGXIrisGradient(void) {
 - (BOOL)making { return _making_; }
 - (void)setMaking:(BOOL)m {
     if (m == _making_) return;
-    if (!m && self.window && !_iris.superview) { [self shutter:^{ _making_ = NO; [self refresh]; [self setNeedsLayout]; [self layoutIfNeeded]; }]; return; }
     _making_ = m;
-    if (m) [_photo setProgress:_progress animated:NO];
-    [self refresh];
+    [self refresh]; [self setNeedsLayout];
 }
 // Progress moves the bar and the print only: no full refresh and relayout per step.
 - (void)setProgress:(CGFloat)p {
-    _progress = p; [_bar setProgress:p animated:YES]; [_photo setProgress:p animated:YES];
+    _progress = p; [_bar setProgress:p animated:YES];
     if (_making_) self.accessibilityValue = [self makingValue];
 }
 - (NSString *)makingValue { return _progressUnknown ? nil : [NSString stringWithFormat:@"%d %%", (int)round(MAX(0, MIN(1, _progress)) * 100)]; }
@@ -436,7 +323,7 @@ static CGGradientRef CGXIrisGradient(void) {
     _previewTitle.font = [UIFont boldSystemFontOfSize:pt - 1]; _previewDetail.font = _captionLabel.font = [UIFont systemFontOfSize:pt - 3];
     _previewTitle.shadowColor = _previewDetail.shadowColor = [CGXTheme engravedShadowColor];
 }
-- (void)applyAppearance { [super applyAppearance]; [self applyPreviewLook]; [_photo applyAppearance]; [self refresh]; }
+- (void)applyAppearance { [super applyAppearance]; [self applyPreviewLook]; [self refresh]; }
 - (void)textSizeChanged { [self applyPreviewLook]; [self refresh]; }
 
 - (void)refresh {
@@ -462,8 +349,7 @@ static CGGradientRef CGXIrisGradient(void) {
     _bar.hidden = !(_making_ || loading);
     BOOL pole = loading || (_making_ && _progressUnknown);
     if (_bar.indeterminate != pole) _bar.indeterminate = pole;
-    _making.hidden = !title || _making_;
-    _photo.hidden = !_making_; _art.hidden = _making_; [_photo setActive:_making_];
+    _making.hidden = !title; // while making: the placeholder art under a wash, "Creating image…" and a plain bar
     BOOL bar = !_making_;
     if (s == CGXImagePreviewDeleted || s == CGXImagePreviewBlocked) bar = NO; // nothing to save or send
     _shade.hidden = !bar || !_actionsEnabled;
@@ -503,8 +389,6 @@ static CGGradientRef CGXIrisGradient(void) {
             _previewDetail.hidden = _previewDetail.hidden || dh <= 0;
             if (bh) _bar.frame = CGRectMake(floor((art.size.width - 160) / 2), y + 8, 160, 9);
         }
-        CGFloat ph = 228 - 16, pw = MIN(art.size.width - 16, round(ph * .84));
-        _photo.frame = CGRectMake(floor((art.size.width - pw) / 2), 8, pw, ph);
         if (_iris.superview) _iris.frame = art;
         _shade.frame = CGRectMake(0, ah - 37, art.size.width, 37); // bottom 38 pt of the part, under the pills
         CGFloat x = w - 6;
