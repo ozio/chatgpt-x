@@ -607,6 +607,7 @@ static NSString *const kVisualScript =
     @"__dil.jsx(\"row\",{\"align\":\"start\",\"gap\":2},__dil.jsx(\"icon\",{\"name\":\"alert-triangle\",\"color\":\"warning\",\"size\":\"sm\"}),__dil.jsx(\"text\",{\"color\":\"warning\"},__dilConstants[\"warn\"])),\n"
     @"__dil.jsx(\"table\",null,__dil.jsx(\"table-row\",null,__dil.jsx(\"table-cell\",{\"header\":true},__dil.jsx(\"text\",null,__dilConstants[\"h0\"])),__dil.jsx(\"table-cell\",{\"header\":true,\"align\":\"end\"},__dil.jsx(\"text\",null,__dilConstants[\"h1\"]))),__dil.jsx(\"table-row\",null,__dil.jsx(\"table-cell\",null,__dil.jsx(\"text\",null,__dilConstants[\"m0\"])),__dil.jsx(\"table-cell\",{\"align\":\"end\"},__dil.jsx(\"text\",{\"color\":\"success\"},__dilConstants[\"free\"]))),__dil.jsx(\"table-row\",null,__dil.jsx(\"table-cell\",null,__dil.jsx(\"text\",null,__dilConstants[\"m1\"])),__dil.jsx(\"table-cell\",{\"align\":\"end\"},__dil.jsx(\"text\",null,__dilConstants[\"p1\"])))),\n"
     @"__dil.jsx(\"math\",{\"value\":\"\\\\frac{1240}{6900} \\\\approx 18\\\\%\"}),\n"
+    @"__dil.jsx(\"text\",null,__dilConstants[\"im0\"],__dil.jsx(\"math\",{\"value\":\"S = \\\\pi r^2\"}),__dilConstants[\"im1\"],__dil.jsx(\"s\",null,__dilConstants[\"im2\"]),__dilConstants[\"im3\"]),\n"
     @"__dil.jsx(\"row\",{\"justify\":\"center\"},__dil.jsx(\"svg\",{\"viewBox\":\"0 0 220 64\",\"width\":\"220px\"},__dil.jsx(\"rect\",{\"x\":2,\"y\":2,\"width\":216,\"height\":60,\"rx\":12,\"fill\":\"#2f9e6a\",\"fillOpacity\":0.1,\"stroke\":\"#2f9e6a\"}),__dil.jsx(\"path\",{\"d\":\"M24 44 L44 20 L64 44 Z\",\"fill\":\"#2f9e6a\",\"opacity\":0.7}),__dil.jsx(\"text\",{\"x\":130,\"y\":38,\"fontSize\":15,\"fontWeight\":600,\"fill\":\"currentColor\",\"textAnchor\":\"middle\"},__dilConstants[\"svg\"]))),\n"
     @"__dil.jsx(\"blockquote\",null,__dil.jsx(\"text\",null,__dilConstants[\"q\"])),\n"
     @"__dil.jsx(\"text\",null,__dilConstants[\"more\"],__dil.jsx(Link,{\"url\":\"https://kazan.travel\",\"__resolutionId\":\"link1\"},__dilConstants[\"lt\"])));},{\"key\":\"body:0\"}));\n"
@@ -628,7 +629,7 @@ static NSDictionary *CGXGalleryVisual(NSString *code) {
         @"s2": CGXKitL(@"Pack an umbrella"), @"copy": CGXKitL(@"Copy what is left"), @"ok": CGXKitL(@"Entry to the Kremlin grounds is free."),
         @"warn": CGXKitL(@"Rain is forecast on Saturday."), @"h0": CGXKitL(@"Place"), @"h1": CGXKitL(@"Ticket"), @"free": CGXKitL(@"free"),
         @"p1": @"500 ₽", @"svg": CGXKitL(@"Kazan Kremlin"), @"q": CGXKitL(@"Plan the Kremlin for the morning: fewer people."),
-        @"more": CGXKitL(@"Opening hours: "), @"lt": @"kazan.travel", @"locale": CGXKitL(@"en-US")};
+        @"im0": CGXKitL(@"A circle's area is "), @"im1": CGXKitL(@"; the route is "), @"im2": CGXKitL(@"closed"), @"im3": CGXKitL(@" open again."), @"more": CGXKitL(@"Opening hours: "), @"lt": @"kazan.travel", @"locale": CGXKitL(@"en-US")};
     NSDictionary *appData = @{@"opGenui": @{@"componentResults": @{
         @"cite1": @{@"componentName": @"Cite", @"status": @"resolved", @"state": @{@"items": @[
             @{@"url": @"https://kazan.travel/en/museums", @"source_name": @"Visit Kazan", @"title": CGXKitL(@"Museums of Kazan")},
@@ -748,7 +749,7 @@ static NSDictionary *CGXGalleryPicturesVisual(void) {
     pics.visual = CGXGalleryPicturesVisual();
     pics.state = CGXAnswerDone; pics.delegate = self;
     [self addView:pics];
-    [self addNote:CGXKitL(@"Pictures in an answer come from its image search results: each is a photo print, the thumbnail in a white border, and opens the picture when touched. A picture that cannot be loaded leaves its frame with a mark.")];
+    [self addNote:CGXKitL(@"Pictures in an answer come from its image search results: each is a photo print, the thumbnail in a white border, and opens the picture when touched. A picture that cannot be loaded leaves its frame with a mark and the picture's description.")];
     [self addCaption:CGXKitL(@"Bar chart")];
     CGXChartView *bars = [[[CGXChartView alloc] initWithFrame:CGRectZero] autorelease];
     bars.chart = @{@"chartType": @"bar", @"xKey": @"d", @"series": @[@{@"dataKey": @"v", @"label": CGXKitL(@"Visitors a day")}],

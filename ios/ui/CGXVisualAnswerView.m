@@ -703,7 +703,12 @@ static CGFloat CGXVPixels(id v) { CGFloat pts = -1, pct = -1; return v && CGXVLe
     } else if (failed || (!url && !loading)) {
         UIImage *mark = CGXVIconImage(@"image", 24, [CGXTheme answerSecondaryColor]);
         CGSize m = mark.size;
-        [mark drawAtPoint:CGPointMake(floor(CGRectGetMidX(b) - m.width / 2), floor(CGRectGetMidY(b) - m.height / 2))];
+        // The picture's description under the mark, when the frame has room for it.
+        UIFont *f = [UIFont systemFontOfSize:13]; CGRect box = CGRectInset(b, 10, 8);
+        CGSize ts = title.length && box.size.height >= m.height + 6 + f.lineHeight ? [title sizeWithFont:f constrainedToSize:CGSizeMake(box.size.width, MIN(f.lineHeight * 2 + 1, box.size.height - m.height - 6)) lineBreakMode:NSLineBreakByTruncatingTail] : CGSizeZero;
+        CGFloat top = floor(CGRectGetMidY(b) - (m.height + (ts.height ? 6 + ts.height : 0)) / 2);
+        [mark drawAtPoint:CGPointMake(floor(CGRectGetMidX(b) - m.width / 2), top)];
+        if (ts.height) { [[CGXTheme answerSecondaryColor] set]; [title drawInRect:CGRectMake(box.origin.x, top + m.height + 6, box.size.width, ts.height) withFont:f lineBreakMode:NSLineBreakByTruncatingTail alignment:NSTextAlignmentCenter]; }
     }
 }
 @end
@@ -715,6 +720,7 @@ static CGFloat CGXVPixels(id v) { CGFloat pts = -1, pct = -1; return v && CGXVLe
     CGXVItem *_root;
     NSArray *_rendered;
     NSUInteger _count;
+    BOOL _inBareItem; // building the content of an item of a list without markers (a task list)
     CGFloat _measuredWidth, _measuredHeight;
     CGFloat _placedWidth; // width the items were last placed at; 0 after a rebuild
     NSMutableArray *_labels, *_markdowns, *_readable;
@@ -841,6 +847,17 @@ static const CGFloat CGXVPillIconSide = 12, CGXVPillIconInset = 3;
     return st;
 }
 
+// Struck text, under the names the answer scripts use for it.
+static BOOL CGXVStrike(NSString *t) { return [t isEqual:@"del"] || [t isEqual:@"s"] || [t isEqual:@"strike"] || [t isEqual:@"strikethrough"] || [t isEqual:@"delete"]; }
+// Inline math or struck text: a body paragraph with either is drawn by the Markdown view,
+// which typesets formulas in the line (iosMath) and strikes text as in other answers.
+static BOOL CGXVNeedsMarkdown(id node, NSUInteger depth) {
+    if (depth > 40 || ![node isKindOfClass:[NSDictionary class]]) return NO;
+    NSString *t = CGXVType(node);
+    if ([t isEqual:@"math"] || CGXVStrike(t)) return YES;
+    for (id k in CGXVKids(node)) if (CGXVNeedsMarkdown(k, depth + 1)) return YES;
+    return NO;
+}
 static BOOL CGXVInline(id node) {
     if ([node isKindOfClass:[NSString class]]) return YES;
     NSString *t = CGXVType(node);
@@ -947,6 +964,15 @@ static NSURL *CGXVWebURL(NSString *s) {
 }
 
 - (CGXVItem *)textItem:(NSArray *)inlineNodes style:(CGXVStyle)st {
+    if (!st.bold && !st.mono && !st.italic && st.align != NSTextAlignmentCenter && st.align != NSTextAlignmentRight && fabs(st.size - [CGXTheme bodyFont].pointSize) < .5f) {
+        BOOL needs = NO; for (id n in inlineNodes) if (CGXVNeedsMarkdown(n, 0)) { needs = YES; break; }
+        if (needs) {
+            NSMutableString *md = [NSMutableString string];
+            for (id n in inlineNodes) [md appendString:[self markdownOf:n]];
+            NSString *trimmed = [md stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+            if (trimmed.length) return [self markdownItem:trimmed];
+        }
+    }
     NSMutableAttributedString *s = [[[NSMutableAttributedString alloc] init] autorelease];
     for (id n in inlineNodes) [self appendInline:n to:s style:st depth:0];
     // Collapse what the source left around block breaks.
@@ -1039,9 +1065,15 @@ static NSURL *CGXVWebURL(NSString *s) {
         CGXVStyle s = st; s.size = MAX(11, body - 3); s.color = [CGXTheme answerSecondaryColor]; s.bold = NO;
         it = [self textItem:kids style:[self style:s withTextProps:p body:body]];
     } else if ([t isEqual:@"math"]) {
-        CGXVStyle s = st; s.italic = YES; s.align = NSTextAlignmentCenter; s.size = body + 1;
-        NSString *v = CGXMathReadableText(CGXVStr(p[@"value"]) ?: [self plainOf:node]);
-        it = v.length ? [self textItem:@[v] style:s] : nil;
+        // Display math is typeset as in answer text (iosMath through the Markdown view);
+        // TeX that would end the $$ block early reads as text.
+        NSString *tex = [CGXVStr(p[@"value"]) ?: [self plainOf:node] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+        if (tex.length && [tex rangeOfString:@"$$"].location == NSNotFound) it = [self markdownItem:[NSString stringWithFormat:@"$$\n%@\n$$", tex]];
+        else {
+            CGXVStyle s = st; s.italic = YES; s.align = NSTextAlignmentCenter; s.size = body + 1;
+            NSString *v = CGXMathReadableText(tex);
+            it = v.length ? [self textItem:@[v] style:s] : nil;
+        }
     } else if ([t isEqual:@"row"] || [t isEqual:@"hstack"] || [t isEqual:@"inline"]) {
         it = [[[CGXVItem alloc] init] autorelease];
         it->kind = CGXVRow; it->gap = 8;
@@ -1089,6 +1121,10 @@ static NSURL *CGXVWebURL(NSString *s) {
         [self applyBoxProps:p to:it];
         it->view = [[self boxViewFor:@{} card:NO] retain];
         NSString *marker = CGXVStr(p[@"marker"]) ?: ([t isEqual:@"ol"] ? @"number" : @"bullet");
+        // A list nested in an item without a marker (a task under a task) has no marker column
+        // to sit after, so it is indented by the width of a check box and its gap.
+        if (_inBareItem) it->pad.left += 28;
+        BOOL bare = [marker isEqual:@"none"];
         NSUInteger number = 0;
         for (id k in kids) {
             if (_count > CGXVMaxItems) break;
@@ -1105,7 +1141,9 @@ static NSURL *CGXVWebURL(NSString *s) {
                 CGXVItem *mi = [self textItem:@[m] style:ms];
                 if (mi) { mi->fixedW = [m length] > 1 ? MAX(18, CGXVTextWidth(mi->text)) : 14; mi->view.isAccessibilityElement = NO; [_readable removeLastObject]; [row->kids addObject:mi]; [row->view addSubview:mi->view]; }
             }
+            BOOL wasBare = _inBareItem; _inBareItem = bare;
             CGXVItem *content = [self stackFor:CGXVProps(k) kids:CGXVKids(k) style:st depth:depth + 2 card:NO gap:4];
+            _inBareItem = wasBare;
             content->flex = 1;
             [row->kids addObject:content]; [row->view addSubview:content->view];
             [it->kids addObject:row]; [it->view addSubview:row->view];
@@ -1358,7 +1396,19 @@ typedef enum { CGXVPending = 0, CGXVResolved, CGXVFailed } CGXVResolution;
     }
     if ([t isEqual:@"bold"] || [t isEqual:@"strong"] || [t isEqual:@"title"]) return inner.length ? [NSString stringWithFormat:@"**%@**", inner] : @"";
     if ([t isEqual:@"italic"] || [t isEqual:@"em"]) return inner.length ? [NSString stringWithFormat:@"*%@*", inner] : @"";
-    if ([t isEqual:@"math"]) return [self markdownOf:CGXMathReadableText(CGXVStr(p[@"value"]) ?: @"")];
+    if ([t isEqual:@"math"]) {
+        NSString *tex = [CGXVStr(p[@"value"]) ?: [self plainOf:node] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+        if (tex.length && [tex rangeOfString:@"\\)"].location == NSNotFound && [tex rangeOfString:@"\n"].location == NSNotFound) return [NSString stringWithFormat:@"\\(%@\\)", tex];
+        return [self markdownOf:CGXMathReadableText(tex)];
+    }
+    if (CGXVStrike(t)) return inner.length ? [NSString stringWithFormat:@"~~%@~~", inner] : @"";
+    if ([t isEqual:@"code"]) { // a code span takes its text literally: no escapes, a fence longer than any run of backticks in it
+        NSString *code = [[self plainOf:node] stringByReplacingOccurrencesOfString:@"\n" withString:@" "];
+        if (!code.length) return @"";
+        NSString *fence = @"`"; while ([code rangeOfString:fence].location != NSNotFound) fence = [fence stringByAppendingString:@"`"];
+        BOOL pad = [code hasPrefix:@"`"] || [code hasSuffix:@"`"];
+        return [NSString stringWithFormat:pad ? @"%@ %@ %@" : @"%@%@%@", fence, code, fence];
+    }
     if ([t isEqual:@"Link"]) {
         NSDictionary *state = CGXVDict(CGXVDict(_components[CGXVStr(p[@"__resolutionId"]) ?: @""])[@"state"]);
         NSURL *u = CGXVWebURL(CGXVStr(state[@"url"])) ?: CGXVWebURL(CGXVStr(p[@"url"]));
@@ -1412,6 +1462,10 @@ typedef enum { CGXVPending = 0, CGXVResolved, CGXVFailed } CGXVResolution;
     for (NSUInteger i = 0; i < cols; i++) { NSString *a = i < aligns.count ? aligns[i] : @""; [md appendString:[a isEqual:@"r"] ? @" ---: |" : [a isEqual:@"c"] ? @" :---: |" : @" --- |"]; }
     [md appendString:@"\n"];
     for (NSUInteger r = 1; r < rows.count; r++) line(rows[r]); // the first row is the header either way
+    return [self markdownItem:md];
+}
+// A leaf drawn by the Markdown view (tables, code widgets), read by VoiceOver as its text.
+- (CGXVItem *)markdownItem:(NSString *)md {
     CGXMarkdownView *m = [[CGXMarkdownView alloc] initWithFrame:CGRectZero];
     m.markdown = md; m.linkDelegate = self;
     [_markdowns addObject:m];

@@ -2812,8 +2812,8 @@ plt.title("Выручка, млн ₽")</string>
 	<string>Казань с реки и с кремлёвских стен:</string>
 	<key>Kazan from the river and from the Kremlin walls.</key>
 	<string>Казань с реки и с кремлёвских стен.</string>
-	<key>Pictures in an answer come from its image search results: each is a photo print, the thumbnail in a white border, and opens the picture when touched. A picture that cannot be loaded leaves its frame with a mark.</key>
-	<string>Картинки в ответе берутся из результатов поиска изображений: каждая — фотокарточка, миниатюра в белой рамке, касание открывает картинку. Если картинку загрузить не удалось, в рамке остаётся значок.</string>
+	<key>Pictures in an answer come from its image search results: each is a photo print, the thumbnail in a white border, and opens the picture when touched. A picture that cannot be loaded leaves its frame with a mark and the picture's description.</key>
+	<string>Картинки в ответе берутся из результатов поиска изображений: каждая — фотокарточка, миниатюра в белой рамке, касание открывает картинку. Если картинку загрузить не удалось, в рамке остаются значок и подпись картинки.</string>
 	<key>Tasks, nested quotes, aligned columns</key>
 	<string>Задачи, вложенные цитаты, выравнивание столбцов</string>
 	<key>Book the hotel</key>
@@ -2986,3 +2986,13 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>Диаграмма</string>
 	<key>Code</key>
 	<string>Код</string>
+	<key>A circle's area is </key>
+	<string>Площадь круга — </string>
+	<key>; the route is </key>
+	<string>; маршрут </string>
+	<key>closed</key>
+	<string>закрыт</string>
+	<key> open again.</key>
+	<string> снова открыт.</string>
+</dict>
+</plist>

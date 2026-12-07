@@ -2812,8 +2812,8 @@ plt.title("Revenue, M RUB")</string>
 	<string>Kazan from the river and from the Kremlin walls:</string>
 	<key>Kazan from the river and from the Kremlin walls.</key>
 	<string>Kazan from the river and from the Kremlin walls.</string>
-	<key>Pictures in an answer come from its image search results: each is a photo print, the thumbnail in a white border, and opens the picture when touched. A picture that cannot be loaded leaves its frame with a mark.</key>
-	<string>Pictures in an answer come from its image search results: each is a photo print, the thumbnail in a white border, and opens the picture when touched. A picture that cannot be loaded leaves its frame with a mark.</string>
+	<key>Pictures in an answer come from its image search results: each is a photo print, the thumbnail in a white border, and opens the picture when touched. A picture that cannot be loaded leaves its frame with a mark and the picture's description.</key>
+	<string>Pictures in an answer come from its image search results: each is a photo print, the thumbnail in a white border, and opens the picture when touched. A picture that cannot be loaded leaves its frame with a mark and the picture's description.</string>
 	<key>Tasks, nested quotes, aligned columns</key>
 	<string>Tasks, nested quotes, aligned columns</string>
 	<key>Book the hotel</key>
@@ -2986,3 +2986,13 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>Diagram</string>
 	<key>Code</key>
 	<string>Code</string>
+	<key>A circle's area is </key>
+	<string>A circle's area is </string>
+	<key>; the route is </key>
+	<string>; the route is </string>
+	<key>closed</key>
+	<string>closed</string>
+	<key> open again.</key>
+	<string> open again.</string>
+</dict>
+</plist>

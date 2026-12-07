@@ -1266,8 +1266,9 @@ as wide as its slot (pictures in a row share it), its height comes from
 state's `frame_width`, `frame_height` and `frame_max_width` win over the props. It shows the
 first image record's thumbnail; a touch opens the picture (`-visualAnswerView:didSelectImage:fullURL:title:`,
 `-answerCard:didSelectImage:fullURL:title:`), with the full-size `content_url` loaded into the
-viewer. A picture that is missing or fails to load leaves the "image unavailable" mark; while
-the result is pending the frame stays empty. VoiceOver: "Loading image", "Image unavailable",
+viewer. A picture that is missing or fails to load leaves the "image unavailable" mark, with its
+description (`alt`, or the record's title) under it when the frame has room; while the result
+is pending the frame stays empty. VoiceOver: "Loading image", "Image unavailable",
 "Open <title>".
 
 Resolution follows `useResolvedComponentResult`: `__state`, then `componentResults` by
@@ -1285,6 +1286,19 @@ Loading belongs to the app: `+[CGXVisualAnswerView setImageLoader:]` takes a blo
 or account headers, https on 443 with at most two https redirects, 6 MB and 20 s at most,
 decoded by ImageIO at the size shown, kept in a memory cache. Gallery: Chat → Visual answers →
 Pictures (drawn pictures, no network).
+
+### Inline formatting in visual answers
+
+Text nodes in a visual answer are drawn as attributed labels, except a body paragraph that
+holds inline `math` or struck text (`del`, `s`, `strike`, `strikethrough`, `delete`): that one
+is written back as Markdown (`\(tex\)`, `~~…~~`, code spans with a fence longer than any
+backtick run in them) and drawn by `CGXMarkdownView`, so its formulas are typeset in the line
+by iosMath and the strike is drawn as in plain answers. A list nested in an item of a list
+without markers (a task under a task) is indented by the width of a check box. Gallery: Chat →
+Visual answers (the area of a circle and a struck word).
+
+`CGXMarkdownView` draws struck text itself (`CGXMDStrikeAttribute`, one line per wrapped
+fragment at half the x-height), because UILabel on iOS 6 leaves some struck runs plain.
 
 ### Answers from a syntax tree
 

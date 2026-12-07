@@ -40,6 +40,8 @@ static CGFloat CGXSourceTokenLift(NSAttributedString *s, NSUInteger k) {
 // A suggested follow-up in the text (cgxfollowup:N): link colour and a dotted underline
 // that CGXMDTextLabel draws, so it does not read as a web address.
 static NSString *const CGXMDFollowUpAttribute = @"CGXMDFollowUp";
+// Struck text: drawn by CGXMDTextLabel, since UILabel on iOS 6 leaves some struck runs plain.
+static NSString *const CGXMDStrikeAttribute = @"CGXMDStrike";
 
 static NSURL *CGXMDSafeURL(NSString *raw, BOOL imagesOnly) {
     NSString *t = [raw stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
@@ -163,7 +165,7 @@ typedef struct { BOOL bold, italic, strike, underline; NSURL *link; BOOL pill; }
     if (st.link && !st.pill) [a setObject:[CGXTheme linkColor] forKey:NSForegroundColorAttributeName];
     if ((st.link && !st.pill && !followUp) || st.underline) [a setObject:[NSNumber numberWithInt:NSUnderlineStyleSingle] forKey:NSUnderlineStyleAttributeName];
     if (followUp) [a setObject:[NSNumber numberWithBool:YES] forKey:CGXMDFollowUpAttribute];
-    if (st.strike) [a setObject:[NSNumber numberWithInt:NSUnderlineStyleSingle] forKey:NSStrikethroughStyleAttributeName];
+    if (st.strike) [a setObject:[NSNumber numberWithBool:YES] forKey:CGXMDStrikeAttribute];
     if (st.link) [a setObject:st.link forKey:CGXMDLinkAttribute];
     return a;
 }
@@ -181,7 +183,7 @@ typedef struct { BOOL bold, italic, strike, underline; NSURL *link; BOOL pill; }
     CGFloat space = [@"\u00a0" sizeWithFont:font].width;
     [a setObject:[NSNumber numberWithFloat:ceil(f.width * scale + 1) - space] forKey:NSKernAttributeName];
     [a setObject:@{@"formula": f, @"scale": [NSNumber numberWithFloat:scale], @"tex": tex} forKey:CGXMDFormulaAttribute];
-    [a removeObjectForKey:NSUnderlineStyleAttributeName]; [a removeObjectForKey:NSStrikethroughStyleAttributeName];
+    [a removeObjectForKey:NSUnderlineStyleAttributeName]; [a removeObjectForKey:CGXMDStrikeAttribute];
     return [[[NSAttributedString alloc] initWithString:@"\u00a0" attributes:a] autorelease];
 }
 - (void)append:(NSString *)s style:(CGXMDStyle)st code:(BOOL)code to:(NSMutableAttributedString *)out {
@@ -453,20 +455,23 @@ CGRect CGXDrawPhotoPrint(CGRect b) {
     }];
     self.accessibilityLabel = spoken;
 }
-// Dotted underlines under the suggested follow-ups (CGXMDFollowUpAttribute), line by line.
-- (void)drawFollowUpDotsInRect:(CGRect)rect {
+// Dotted underlines under the suggested follow-ups (CGXMDFollowUpAttribute) and lines through
+// struck text (CGXMDStrikeAttribute), line by line.
+- (void)drawRuns:(NSString *)attribute inRect:(CGRect)rect {
+    BOOL strike = attribute == CGXMDStrikeAttribute;
     NSAttributedString *s = self.attributedText; NSMutableArray *at = [NSMutableArray array];
-    if (s.length) [s enumerateAttribute:CGXMDFollowUpAttribute inRange:NSMakeRange(0, s.length) options:0 usingBlock:^(id v, NSRange r, BOOL *stop) { if (v) [at addObject:[NSValue valueWithRange:r]]; }];
+    if (s.length) [s enumerateAttribute:attribute inRange:NSMakeRange(0, s.length) options:0 usingBlock:^(id v, NSRange r, BOOL *stop) { if (v) [at addObject:[NSValue valueWithRange:r]]; }];
     if (!at.count) return;
     CGFloat tall = 100000, w = self.bounds.size.width;
     CGFloat top = rect.origin.y + MAX(0, floor((rect.size.height - CGXMDTextHeight(s, w)) / 2));
     CTFrameRef frame = CGXMDCreateFrame(s, w, tall); CFArrayRef lines = CTFrameGetLines(frame); CFIndex n = CFArrayGetCount(lines);
     CGPoint *origins = n ? malloc(sizeof(CGPoint) * n) : NULL; if (n) CTFrameGetLineOrigins(frame, CFRangeMake(0, 0), origins);
     CGContextRef ctx = UIGraphicsGetCurrentContext(); CGContextSaveGState(ctx);
-    CGFloat dash[2] = {1.5f, 2.5f}; CGContextSetLineDash(ctx, 0, dash, 2); CGContextSetLineWidth(ctx, 1);
+    CGFloat dash[2] = {1.5f, 2.5f}; if (!strike) CGContextSetLineDash(ctx, 0, dash, 2); CGContextSetLineWidth(ctx, 1);
     for (NSValue *v in at) {
         NSRange fr = v.rangeValue; UIColor *color = [s attribute:NSForegroundColorAttributeName atIndex:fr.location effectiveRange:NULL] ?: self.textColor;
-        CGContextSetStrokeColorWithColor(ctx, [color colorWithAlphaComponent:.6f].CGColor);
+        UIFont *font = [s attribute:NSFontAttributeName atIndex:fr.location effectiveRange:NULL] ?: self.font;
+        CGContextSetStrokeColorWithColor(ctx, (strike ? color : [color colorWithAlphaComponent:.6f]).CGColor);
         for (CFIndex i = 0; i < n; i++) {
             CTLineRef line = CFArrayGetValueAtIndex(lines, i); CFRange lr = CTLineGetStringRange(line);
             NSUInteger a = MAX(fr.location, (NSUInteger)lr.location), b = MIN(NSMaxRange(fr), (NSUInteger)(lr.location + lr.length));
@@ -474,6 +479,7 @@ CGRect CGXDrawPhotoPrint(CGRect b) {
             if (b <= a) continue;
             CGFloat x1 = origins[i].x + CTLineGetOffsetForStringIndex(line, a, NULL), x2 = origins[i].x + CTLineGetOffsetForStringIndex(line, b, NULL);
             CGFloat y = floor(top + tall - origins[i].y) + 2.5f;
+            if (strike) y = floor(top + tall - origins[i].y - font.xHeight / 2) + .5f;
             CGContextMoveToPoint(ctx, rect.origin.x + x1, y); CGContextAddLineToPoint(ctx, rect.origin.x + x2, y); CGContextStrokePath(ctx);
         }
     }
@@ -482,7 +488,8 @@ CGRect CGXDrawPhotoPrint(CGRect b) {
 - (void)drawTextInRect:(CGRect)rect {
     CGXDrawSourceTokens(self.attributedText, rect, self.bounds.size.width, self.bounds.size.height);
     [super drawTextInRect:rect];
-    [self drawFollowUpDotsInRect:rect];
+    [self drawRuns:CGXMDFollowUpAttribute inRect:rect];
+    [self drawRuns:CGXMDStrikeAttribute inRect:rect];
     NSAttributedString *s = self.attributedText;
     if (!s.length || [s.string rangeOfString:@"\u00a0"].location == NSNotFound) return;
     NSMutableArray *at = [NSMutableArray array];
