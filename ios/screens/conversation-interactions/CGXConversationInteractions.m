@@ -86,6 +86,16 @@ static NSData *DecodeEncodedImage(NSString *s) {
 
 #pragma mark - Helper
 
+// The measuring card's stand-in for the live questions view: the same height, never shown.
+@interface CGXPendingHeightView : UIView { UIView *_source; }
+- (id)initWithSource:(UIView *)source;
+@end
+@implementation CGXPendingHeightView
+- (id)initWithSource:(UIView *)source { if ((self = [super initWithFrame:CGRectZero])) _source = [source retain]; return self; }
+- (void)dealloc { [_source release]; [super dealloc]; }
+- (CGFloat)heightForWidth:(CGFloat)w { return [(CGXPartView *)_source heightForWidth:w]; }
+@end
+
 @interface CGXConversationInteractions () <CGXChatModelDelegate, CGXPlaybackViewDelegate, CGXClarifyPartViewDelegate, CGXFormDelegate, UIActionSheetDelegate, CGXImageViewerControllerDelegate> {
     NSDictionary *_pendingViewer, *_viewerInfo; CGXImageViewerController *_viewer;
     CGXAPICore *_core; id<CGXConversationInteractionHost> _host; NSString *_toolMode, *_projectId; NSDictionary *_project;
@@ -94,7 +104,7 @@ static NSData *DecodeEncodedImage(NSString *s) {
     NSDictionary *_sendMode; void (^_sendFinished)(NSString *, NSDictionary *);
     // images, playback, streaming, mail, pending
     NSMutableDictionary *_imageAssets, *_players; CGXScopedOperation *_playback, *_export, *_stream, *_aux; NSTimer *_poll; NSString *_playing, *_streamId; BOOL _streaming;
-    NSDictionary *_pendingRow, *_pendingClarify, *_pendingApproval; CGXConversationPartsController *_page; NSString *_mailId; CGXFormViewController *_mail; NSMutableDictionary *_mailIds;
+    NSDictionary *_pendingRow, *_pendingClarify, *_pendingApproval; CGXConversationPartsController *_page; BOOL _pendingInline; CGXClarifyPartView *_inlineClarify; NSString *_inlineClarifyId; NSUInteger _pendingRevision; NSString *_mailId; CGXFormViewController *_mail; NSMutableDictionary *_mailIds;
     NSUInteger _life; CGXImageExport *_images; CGXComposerEditorBinding *_editor; CGXAssetRevalidator *_gate; CGXImagePreview *_preview; NSDictionary *_pendingExport; // _life: background/teardown/owner change drops every late callback
 }
 @end
@@ -646,7 +656,18 @@ static NSString *CGXRunStateText(id state) {
 
 #pragma mark Pending clarifications and action approvals
 
+- (void)openPendingInline:(NSDictionary *)r {
+    if (_inlineClarify && [_inlineClarifyId isEqual:r[@"id"]]) return;
+    [self openPending:r]; _pendingInline = YES;
+}
+- (UIView *)pendingViewForRow:(NSDictionary *)r measuring:(BOOL)measuring {
+    if (!_inlineClarify || ![_inlineClarifyId isEqual:r[@"id"]] || _inlineClarify.answered) return nil;
+    return measuring ? [[[CGXPendingHeightView alloc] initWithSource:_inlineClarify] autorelease] : _inlineClarify;
+}
+- (NSUInteger)pendingRevisionForMessageId:(NSString *)messageId { return [_inlineClarifyId isEqual:messageId] ? _pendingRevision : 0; }
+- (void)dropInlineClarify { _inlineClarify.delegate = nil; [_inlineClarify release]; _inlineClarify = nil; [_inlineClarifyId release]; _inlineClarifyId = nil; _pendingRevision++; }
 - (void)openPending:(NSDictionary *)r {
+    _pendingInline = NO;
     [_pendingRow release]; _pendingRow = [r copy]; [_pendingClarify release]; _pendingClarify = nil; [_pendingApproval release]; _pendingApproval = nil;
     NSDictionary *p = @{@"conversationId": [_host interactionConversationId], @"messageId": r[@"pendingMessageId"] ?: r[@"id"]};
     if ([r[@"pendingQuestions"] isEqual:@YES] && CGXCanPerformOperation(_core, @"compose.clarifications.get")) [_aux perform:@"compose.clarifications.get" parameters:p];
@@ -679,21 +700,27 @@ static NSString *CGXRunStateText(id state) {
         [views addObject:t];
     }
     if (!views.count) { [self say:CGXL(@"This answer does not wait for questions or actions.")]; return; }
+    // Asked from the answer itself and only questions to answer: they stay in the answer.
+    if (_pendingInline && views.count == 1 && [views[0] isKindOfClass:CGXClarifyPartView.class] && [_pendingRow[@"id"] isKindOfClass:NSString.class]) {
+        [self dropInlineClarify]; _inlineClarify = [views[0] retain]; _inlineClarifyId = [_pendingRow[@"id"] copy]; _inlineClarify.accessibilityIdentifier = @"chat.pending.questions";
+        [_host interactionRender]; return;
+    }
     [_page release]; _page = [[CGXConversationPartsController alloc] init]; _page.title = CGXL(@"Questions and actions"); [_page setViews:views];
     for (UIView *v in views) if ([v isKindOfClass:CGXPartView.class] && ![v isKindOfClass:CGXClarifyPartView.class]) ((CGXPartView *)v).delegate = (id)_page;
     [[_host interactionPresenter].navigationController pushViewController:_page animated:YES];
 }
 - (void)clarifyPart:(CGXClarifyPartView *)part didFinishWithSelections:(NSArray *)sel {
-    (void)part; NSArray *qs = _pendingClarify[@"questions"]; NSMutableArray *answers = [NSMutableArray array];
+    NSArray *qs = _pendingClarify[@"questions"]; NSMutableArray *answers = [NSMutableArray array];
     for (NSUInteger i = 0; i < qs.count && i < sel.count; i++) {
         NSArray *idx = sel[i][@"options"]; NSArray *opts = qs[i][@"options"]; NSString *own = sel[i][@"text"];
         NSMutableArray *labels = [NSMutableArray array]; for (NSNumber *n in idx) if (n.unsignedIntegerValue < opts.count && labels.count < ([qs[i][@"multiple"] boolValue] ? 20u : 1u)) [labels addObject:opts[n.unsignedIntegerValue][@"label"]];
         [answers addObject:@{@"questionId": qs[i][@"id"], @"selectedOptions": labels, @"freeText": own.length ? own : (id)NSNull.null}];
     }
-    [self.class popPage:_page]; NSString *ch = _pendingClarify[@"challengeId"];
+    if (part == _inlineClarify) { [[part retain] autorelease]; [self dropInlineClarify]; [_host interactionRender]; } else [self.class popPage:_page];
+    NSString *ch = _pendingClarify[@"challengeId"];
     [self run:@"compose.clarifications.respond" parameters:@{@"challengeId": ch, @"answers": answers} prompt:nil intent:[@"clarify:" stringByAppendingString:ch]];
 }
-- (void)partViewDidChangeHeight:(CGXPartView *)p { (void)p; [_page.view setNeedsLayout]; }
+- (void)partViewDidChangeHeight:(CGXPartView *)p { if (p == _inlineClarify) { _pendingRevision++; [_host interactionRender]; return; } [_page.view setNeedsLayout]; }
 + (void)popPage:(UIViewController *)page { UINavigationController *n = page.navigationController; if (n.topViewController == page) [n popViewControllerAnimated:YES]; }
 - (void)approvalAllow {
     UIActionSheet *s = [[[UIActionSheet alloc] initWithTitle:[NSString stringWithFormat:CGXL(@"Allow this action once? %@"), _pendingApproval[@"title"] ?: @""] delegate:self cancelButtonTitle:CGXL(@"Cancel") destructiveButtonTitle:CGXL(@"Allow once") otherButtonTitles:nil] autorelease];
@@ -859,7 +886,7 @@ static NSString *CGXRunStateText(id state) {
     [_playback release]; [_export release]; [_stream release]; [_aux release]; [_core release]; [_toolMode release]; [_projectId release]; [_project release];
     [_runOp release]; [_runId release]; [_runPrompt release]; [_runText release]; [_runPhase release]; [_runStatus release]; [_runIntent release]; [_runResult release]; [_runError release];
     [_runReconcile release]; [_runTitle release]; [_sendMode release]; [_sendFinished release];
-    [_imageAssets release]; [_players release]; [_playing release]; [_streamId release]; [_pendingRow release]; [_pendingClarify release]; [_pendingApproval release]; [_page release]; [_mailId release]; [_mail release]; [_mailIds release];
+    [_imageAssets release]; [_players release]; [_playing release]; [_streamId release]; [_pendingRow release]; [_pendingClarify release]; [_pendingApproval release]; _inlineClarify.delegate = nil; [_inlineClarify release]; [_inlineClarifyId release]; [_page release]; [_mailId release]; [_mail release]; [_mailIds release];
     [super dealloc];
 }
 @end

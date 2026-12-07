@@ -383,9 +383,11 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  // (the measuring card gets the same button, so heights match).
  BOOL lastRow=[r[@"index"]isKindOfClass:NSNumber.class]&&[r[@"index"]unsignedIntegerValue]+1==_state.messages.count;
  if(lastRow&&([r[@"pendingQuestions"]isEqual:@YES]||[r[@"pendingAction"]isEqual:@YES])&&[[_conversationInteractions moreTitlesForRow:r isLast:YES]containsObject:CGXL(@"Questions and actions")]){
+  UIView*questions=[_conversationInteractions pendingViewForRow:r measuring:c==_measureCard]; // read once: the questions themselves, in the answer
+  if(questions)[parts addObject:questions];else{
   CGXButton*b=[CGXButton buttonWithStyle:CGXButtonStyleLargeGreen title:([r[@"pendingQuestions"]isEqual:@YES]?CGXL(@"Answer the questions"):CGXL(@"Review the action"))];
   if(c!=_measureCard){b.accessibilityIdentifier=@"chat.pending.open";[b addTarget:self action:@selector(pendingTapped:)forControlEvents:UIControlEventTouchUpInside];}
-  [parts addObject:b];}
+  [parts addObject:b];}}
  // A code-sandbox file's card goes under the paragraph that links it (![](cgx-part:N) after the
  // pictures' numbers), not at the bottom; one the text does not link stays there. A visual answer
  // shows its own tree, not this text, so its files stay at the bottom.
@@ -421,7 +423,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  if(draft.length>16000){[CGXHUD showText:CGXL(@"The message is too long to add this suggestion.")kind:CGXHUDTextOnly inView:self.view.window seconds:1.6];return;}
  [self interactionSetDraftText:draft];UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification,CGXL(@"Added to the message"));}
 - (void)answerCard:(CGXAnswerCardView*)c didSelectFollowUpAtIndex:(NSUInteger)index{NSDictionary*r=[self rowForView:c];NSArray*listed=r?[self listedFollowUpsForRow:r resolved:[self resolvedAnswerForRow:r]]:nil;if(index<listed.count)[self useFollowUp:listed[index]row:r];}
-- (NSString*)heightKey:(NSDictionary*)r{NSString*t=[r[@"kind"]isEqual:@"answer"]?[self resolvedAnswerForRow:r][@"text"]:r[@"text"]?:@"";return[NSString stringWithFormat:@"%@|%@|%lu|%lu|%@|%@|%@|%lu|%lu|%@|%lu|%lu|%lu|%@|%@",r[@"kind"],r[@"id"],(unsigned long)t.length,(unsigned long)t.hash,r[@"state"]?:@"",r[@"delivery"]?:@"",r[@"meta"]?:@"",(unsigned long)[r[@"unsupported"]count],(unsigned long)[r[@"sources"]count],[NSString stringWithFormat:@"%@%@%@",r[@"reasoning"]?:@"",r[@"reasoningExpanded"]?:@NO,r[@"reasoningSteps"]?:@[]],(unsigned long)[r[@"downloads"]description].hash,(unsigned long)([r[@"images"]count]+[r[@"files"]count]+([r[@"makingImage"]boolValue]?1000:0)),(unsigned long)[r[@"attachments"]count],r[@"note"]?:@"",[NSString stringWithFormat:@"%@%@%@",r[@"detached"]?:@"",r[@"toolOperation"]?:@"",[NSString stringWithFormat:@"%@%@%@",r[@"handoffRevision"]?:@"",r[@"readAloudRevision"]?:@"",[NSString stringWithFormat:@"v%@f%lu%d",_visualRevisions[r[@"id"]]?:@0,(unsigned long)[r[@"followups"]count],[self followUpsActiveForRow:r]]]]];}
+- (NSString*)heightKey:(NSDictionary*)r{NSString*t=[r[@"kind"]isEqual:@"answer"]?[self resolvedAnswerForRow:r][@"text"]:r[@"text"]?:@"";return[NSString stringWithFormat:@"%@|%@|%lu|%lu|%@|%@|%@|%lu|%lu|%@|%lu|%lu|%lu|%@|%@",r[@"kind"],r[@"id"],(unsigned long)t.length,(unsigned long)t.hash,r[@"state"]?:@"",r[@"delivery"]?:@"",r[@"meta"]?:@"",(unsigned long)[r[@"unsupported"]count],(unsigned long)[r[@"sources"]count],[NSString stringWithFormat:@"%@%@%@",r[@"reasoning"]?:@"",r[@"reasoningExpanded"]?:@NO,r[@"reasoningSteps"]?:@[]],(unsigned long)[r[@"downloads"]description].hash,(unsigned long)([r[@"images"]count]+[r[@"files"]count]+([r[@"makingImage"]boolValue]?1000:0)),(unsigned long)[r[@"attachments"]count],r[@"note"]?:@"",[NSString stringWithFormat:@"%@%@%@",r[@"detached"]?:@"",r[@"toolOperation"]?:@"",[NSString stringWithFormat:@"%@%@%@",[NSString stringWithFormat:@"%@/%lu",r[@"handoffRevision"]?:@"",(unsigned long)[_conversationInteractions pendingRevisionForMessageId:r[@"id"]]],r[@"readAloudRevision"]?:@"",[NSString stringWithFormat:@"v%@f%lu%d",_visualRevisions[r[@"id"]]?:@0,(unsigned long)[r[@"followups"]count],[self followUpsActiveForRow:r]]]]];}
 - (CGFloat)heightForRow:(NSDictionary*)r index:(NSUInteger)i{
  if([r[@"kind"]isEqual:@"earlier"])return 52;
  // A streaming row's height is never cached (its text changes every tick): skip the key, which resolves
@@ -1133,7 +1135,9 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
 }
 - (void)pendingTapped:(UIView*)b{
  UIView*v=b;while(v&&![v isKindOfClass:CGXAnswerCardView.class])v=v.superview;
- NSDictionary*r=v?[self rowForView:(CGXAnswerCardView*)v]:nil;if(r)[_conversationInteractions performMore:CGXL(@"Questions and actions")row:r];
+ NSDictionary*r=v?[self rowForView:(CGXAnswerCardView*)v]:nil;if(!r)return;
+ // Only questions: they open in the answer itself. An action to approve keeps its page.
+ if([r[@"pendingQuestions"]isEqual:@YES]&&![r[@"pendingAction"]isEqual:@YES])[_conversationInteractions openPendingInline:r];else[_conversationInteractions performMore:CGXL(@"Questions and actions")row:r];
 }
 - (void)showSources:(NSArray*)sources{
  [_sheetSources release];_sheetSources=[sources copy];

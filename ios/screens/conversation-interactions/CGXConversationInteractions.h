@@ -58,6 +58,13 @@
 - (BOOL)continueRow:(NSDictionary *)row;    // CGXAnswerCut "Continue answer"
 - (NSArray *)moreTitlesForRow:(NSDictionary *)row isLast:(BOOL)last;
 - (BOOL)performMore:(NSString *)title row:(NSDictionary *)row;
+// Questions an answer waits for, drawn in that answer: the first call reads them (one
+// compose.clarifications.get) and the chat redraws; an action to approve still opens its page.
+- (void)openPendingInline:(NSDictionary *)row;
+// The questions' view for this answer once read (live), or a stand-in of the same height for the
+// measuring card; nil before. pendingRevision changes whenever it changes height or is answered.
+- (UIView *)pendingViewForRow:(NSDictionary *)row measuring:(BOOL)measuring;
+- (NSUInteger)pendingRevisionForMessageId:(NSString *)messageId;
 // The Analysis results page for {observed, state, executions} (tools.dataAnalysis.result's shape).
 - (void)showAnalysis:(NSDictionary *)result;
 - (BOOL)shouldKitCopyCode:(CGXCodeBlockView *)view row:(NSDictionary *)row; // NO: copied through content.copyCode
