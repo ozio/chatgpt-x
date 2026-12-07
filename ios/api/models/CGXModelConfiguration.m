@@ -83,9 +83,6 @@ NSDictionary *CGXModelConfiguration(id raw,BOOL temporary,NSError **error) {
    // null preset_type is the original default, not an unavailable preset.
    NSDictionary *preset=D(value); if (preset && Name(preset[@"model_slug"],128)) [presets addObject:preset];
   }
-  // TFzY.S supplies this exact legacy version option when presets are absent.
-  if (!presets.count && [family isEqual:@"o3"] && [slugs containsObject:@"o3"])
-   [presets addObject:@{@"lane":@"thinking",@"model_slug":@"o3",@"title":@"Medium"}];
   if (!presetDefault && presets.count) presetDefault=PresetSlug(presets[0],slugs,categories);
   versionSlugs[family]=slugs;
   NSMutableArray *choices=[[categories mutableCopy]autorelease]; NSMutableSet *candidateSlugs=[NSMutableSet setWithArray:slugs];

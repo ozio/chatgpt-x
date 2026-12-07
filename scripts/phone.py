@@ -211,9 +211,9 @@ class Phone:
    if present and present!=set(extensions):raise RuntimeError('Incomplete conversation or account contracts in package')
    names+=sorted(present)
    if meta.get('offlineASR'):
-    for module, previous in (('group-conversations','5a'),('shared-library','5b'),('study-tools','5c'),
+    for module, *previous in (('chat-interactions','group-conversations','5a'),('shared-library','5b'),('study-tools','5c'),
                              ('account-governance','5d'),('family-safety','5e'),('skill-autocomplete','4b')):
-     candidates = [f'contracts-{value}.json' for value in (module, previous)]
+     candidates = [f'contracts-{value}.json' for value in (module, *previous)]
      available = [name for name in candidates if name in packaged]
      if len(available) != 1:raise RuntimeError('Invalid extension contract resources: '+module)
      names.extend(available)

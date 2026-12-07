@@ -100,7 +100,7 @@ UIViewController*CGXConversationMediaFixtureCreate(CGXConversationServicesCompos
  generation=attachments?[[CGXNativeGenerationProvider alloc]initWithNext:attachments generation:fixtureBackend media:attachments capabilities:[NSSet setWithArray:@[@"model",@"translate"]]]:nil;
  operationControls=generation?[[CGXChatOperationControls alloc]initWithNext:generation HTTP:fixtureBackend recorder:fixtureBackend coreJournalDirectory:journal controlJournalDirectory:[fixtureDirectory stringByAppendingPathComponent:@"controls"]capabilities:[NSSet setWithArray:@[@"stop",@"transcribe"]]error:&e]:nil;
  services=operationControls&&x.count==7&&admission&&base?[[CGXConversationServicesComposition alloc]initWithBase:base extensions:x admission:admission adapter:adapter roots:roots next:operationControls media:attachments generation:fixtureBackend vault:fixtureVault directory:[fixtureDirectory stringByAppendingPathComponent:@"conversation-services"]platform:mediaPlatform capture:nil transport:fixtureBackend error:&e]:nil;
- NSDictionary *extensions = services ? CGXChatFeatureRegistry(services.registry, Load(@"contracts-group-conversations"), Load(@"contracts-skill-autocomplete"), &e) : nil;
+ NSDictionary *extensions = services ? CGXChatFeatureRegistry(services.registry, Load(@"contracts-chat-interactions"), Load(@"contracts-skill-autocomplete"), &e) : nil;
  NSMutableDictionary *registry = nil;
  for (NSDictionary *operation in extensions[@"operations"]) {
   if (![operation[@"id"] isEqual:@"images.gallery.prepare"]) continue;

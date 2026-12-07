@@ -46,7 +46,7 @@ NSString *const CGXLocalNotificationScopeKey = @"rev67Scope";
 NSString *const CGXLocalNotificationIdentifierKey = @"rev67Key";
 
 NSString *CGXJournalDirectoryForExtendedFeature(NSString *feature) {
-    if ([feature isEqualToString:@"group-conversations"]) return @"5a";
+    if ([feature isEqualToString:@"chat-interactions"]) return @"5a";
     if ([feature isEqualToString:@"shared-library"]) return @"5b";
     if ([feature isEqualToString:@"study-tools"]) return @"5c";
     if ([feature isEqualToString:@"account-governance"]) return @"5d";

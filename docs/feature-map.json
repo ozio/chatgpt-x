@@ -458,56 +458,56 @@
    "group": "chat",
    "title": "Group conversation",
    "scenario": "Create a group chat or turn a personal conversation into a group.",
-   "status": "api",
-   "statusLabel": "Client API only, no screen"
+   "status": "unavailable",
+   "statusLabel": "Unavailable"
   },
   {
    "id": "chat.group_invite",
    "group": "chat",
    "title": "Invite to a group by link",
    "scenario": "Send an invite link and join a group through it.",
-   "status": "api",
-   "statusLabel": "Client API only, no screen"
+   "status": "unavailable",
+   "statusLabel": "Unavailable"
   },
   {
    "id": "chat.group_members",
    "group": "chat",
    "title": "Group members",
    "scenario": "See the members and invite people to a group conversation.",
-   "status": "api",
-   "statusLabel": "Client API only, no screen"
+   "status": "unavailable",
+   "statusLabel": "Unavailable"
   },
   {
    "id": "chat.group_leave",
    "group": "chat",
    "title": "Leave a group conversation",
    "scenario": "Leave a group or remove it from your list.",
-   "status": "api",
-   "statusLabel": "Client API only, no screen"
+   "status": "unavailable",
+   "statusLabel": "Unavailable"
   },
   {
    "id": "chat.group_instructions",
    "group": "chat",
    "title": "Group instructions",
    "scenario": "Set shared ChatGPT instructions separate from personal instructions.",
-   "status": "api",
-   "statusLabel": "Client API only, no screen"
+   "status": "unavailable",
+   "statusLabel": "Unavailable"
   },
   {
    "id": "chat.group_memory",
    "group": "chat",
    "title": "Shared group context",
    "scenario": "Use shared group context kept separate from personal memory.",
-   "status": "api",
-   "statusLabel": "Client API only, no screen"
+   "status": "unavailable",
+   "statusLabel": "Unavailable"
   },
   {
    "id": "chat.group_pin",
    "group": "chat",
    "title": "Pin groups",
    "scenario": "Pin a group chat, within the pin limit.",
-   "status": "api",
-   "statusLabel": "Client API only, no screen"
+   "status": "unavailable",
+   "statusLabel": "Unavailable"
   },
   {
    "id": "chat.dm_inbox",
@@ -644,8 +644,8 @@
    "group": "chat",
    "title": "Rename a group",
    "scenario": "Change the display name of a group conversation.",
-   "status": "api",
-   "statusLabel": "Client API only, no screen"
+   "status": "unavailable",
+   "statusLabel": "Unavailable"
   },
   {
    "id": "chat.dm_reply",

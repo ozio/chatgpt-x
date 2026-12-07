@@ -31,7 +31,7 @@ touch. Keep them bound to the same storage keys as the ordinary build.
 | `MediaFiles-v1`, `ChatGPTXAPI8Media-v1` | The asset vault and its media operation journal. The vault owner validates the stored binding before the preview reads its bytes. [Media](media.md) |
 | `ChatGPTXAPI5Host-v1`, `ChatGPTXAPI5-v1`, `ChatGPTXAPI5Content-v1`, `ChatGPTXAPI5System-v1`, `ChatGPTXAPI5Local-v1` | Host, composition and separate content, system and local-provider state. |
 | `ChatGPTXAPI6-v1`, `ChatGPTXAPI7-v1` | Composition state for admitted operations, including the local preferences store. |
-| `ChatGPTXAPI5-v1/5a` to `ChatGPTXAPI5-v1/5e` | Journals for group conversations, shared library, study, account governance and family safety. |
+| `ChatGPTXAPI5-v1/5a` to `ChatGPTXAPI5-v1/5e` | Journals for chat interactions, shared library, study, account governance and family safety. The chat interactions journal keeps the installed `5a` path. |
 | `ChatGPTXAPI6-v1/6a` to `ChatGPTXAPI6-v1/6f` | The six account feature journals. The composition maps each named owner to its installed directory. |
 | `ChatGPTXAPI7-v1/Mutations-7` | Conversation catalog and shared link mutation journal. The catalog provider keeps the installed directory. |
 | `ChatGPTXAPI7-v1/Mutations-7B`, `ChatGPTXAPI7-v1/Mutations-7E` | Personalization and account privacy mutation journals. Each keeps its original directory and records. |

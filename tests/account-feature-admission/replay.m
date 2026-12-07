@@ -11,7 +11,7 @@ static NSUInteger checks;
 } while (0)
 
 static void CheckExtendedJournalCompatibility(void) {
-    NSDictionary *installed = @{@"group-conversations":@"5a", @"shared-library":@"5b",
+    NSDictionary *installed = @{@"chat-interactions":@"5a", @"shared-library":@"5b",
         @"study-tools":@"5c", @"account-governance":@"5d", @"family-safety":@"5e"};
     for (NSString *name in installed) {
         Check([CGXJournalDirectoryForExtendedFeature(name) isEqual:installed[name]]);
