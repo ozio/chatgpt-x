@@ -92,7 +92,7 @@ P1 work done so far, each committed with offline checks:
 | Code execution results: a card per visible Python run under its answer, opening its code and output | `4dd5389` |
 | Widget state across streaming (part): a visual answer keeps its state when its card is reused or remeasured | `219fd9b` |
 | Reference placement: a visual answer's Cite pill opens the source panel for its sources | `ee0606c` |
-| Widget invocation in a message: a chart's "Show larger" page | (this change) |
+| Widget invocation in a message: a chart's "Show larger" page | `ef6b07a` |
 
 | P0 feature | Built in |
 |---|---|

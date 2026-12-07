@@ -311,5 +311,12 @@
    "</ul>"
   ],
   "hasTable": true
+ },
+ {
+  "name": "angle-bracket autolink",
+  "markdown": "Visit <https://example.com> now.",
+  "tree": [
+   "(p \"Visit \" (a \"https://example.com\" \"https://example.com\") \" now.\")"
+  ]
  }
 ]
