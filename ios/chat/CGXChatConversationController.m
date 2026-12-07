@@ -121,6 +121,18 @@ enum { CGXSheetRetry = 1, CGXSheetCheck, CGXSheetLink, CGXSheetMore, CGXSheetSou
 @end
 
 static const NSInteger CGXChatImagePlaceholderTag = 7301; // an answer image's placeholder, until its view arrives
+// The service's recap of a reasoning answer ("Thought for 9s", "Worked for 1m 5s") in the
+// reader's language; another recap text as it is; nil without one.
+static NSString*CGXChatRecapTitle(id recap){
+ if(![recap isKindOfClass:NSString.class]||![recap length])return nil;
+ static NSRegularExpression*re;if(!re)re=[[NSRegularExpression alloc]initWithPattern:@"^(Thought|Worked) for (?:(\\d+)\\s*m(?:in)?\\s*)?(?:(\\d+)\\s*s(?:ec(?:onds?)?)?)?\\s*$" options:NSRegularExpressionCaseInsensitive error:NULL];
+ NSTextCheckingResult*m=[re firstMatchInString:recap options:0 range:NSMakeRange(0,[recap length])];
+ if(!m||([m rangeAtIndex:2].location==NSNotFound&&[m rangeAtIndex:3].location==NSNotFound))return recap;
+ BOOL worked=[[[recap substringWithRange:[m rangeAtIndex:1]]lowercaseString]isEqual:@"worked"];
+ NSInteger min=[m rangeAtIndex:2].location==NSNotFound?0:[[recap substringWithRange:[m rangeAtIndex:2]]integerValue],sec=[m rangeAtIndex:3].location==NSNotFound?0:[[recap substringWithRange:[m rangeAtIndex:3]]integerValue];
+ if(worked)return min?[NSString stringWithFormat:CGXL(@"Worked for %ld min %ld s"),(long)min,(long)sec]:[NSString stringWithFormat:CGXL(@"Worked for %ld s"),(long)sec];
+ return min?[NSString stringWithFormat:CGXL(@"Thought for %ld min %ld s"),(long)min,(long)sec]:[NSString stringWithFormat:CGXL(@"Thought for %ld s"),(long)sec];
+}
 @implementation CGXChatConversationController
 @synthesize host=_host;
 
@@ -295,7 +307,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
    else if([m[@"partial"]boolValue]){s=CGXAnswerCut;note=CGXL(@"The answer stopped before the end");}
    r[@"kind"]=@"answer";r[@"state"]=@(s);NSString*readAloudRevision=[_extensionActions answerRevisionForRow:r];if(readAloudRevision)r[@"readAloudRevision"]=readAloudRevision;if(note)r[@"note"]=note;
    // generation.status: only the phase the service reported, no invented reasoning text.
-   if(last&&(_state.sending||_state.awaitingRemoteResponse)&&s==CGXAnswerThinking){r[@"reasoning"]=[m[@"waiting"]boolValue]?CGXL(@"Waiting for the answer…"):CGXGenerationStatusTitle(_state.generationPhase)?:CGXL(@"Thinking…");}else if([m[@"reasoningSteps"]count])r[@"reasoning"]=CGXL(@"Reasoning summary");
+   if(last&&(_state.sending||_state.awaitingRemoteResponse)&&s==CGXAnswerThinking){r[@"reasoning"]=[m[@"waiting"]boolValue]?CGXL(@"Waiting for the answer…"):CGXGenerationStatusTitle(_state.generationPhase)?:CGXL(@"Thinking…");}else if(m[@"reasoningRecap"]||[m[@"reasoningSteps"]count])r[@"reasoning"]=CGXChatRecapTitle(m[@"reasoningRecap"])?:CGXL(@"Reasoning summary");
    // A preview change (tap → loading → shown/failed) is row data: render reconfigures only this row. Not in heightKey (fixed height).
    if([m[@"images"]count]){for(NSUInteger source=i;source>0;source--){NSDictionary*u=messages[source-1];if([u[@"role"]isEqual:@"user"]&&[u[@"text"]length]){r[@"imageCaption"]=u[@"text"];break;}}NSString*p=[_conversationInteractions imagePreviewRevisionForRow:r];if(p)r[@"conversationServicePreview"]=p;}
    if(last&&s==CGXAnswerDone){NSString*handoffRevision=[_accountFeatureActions answerRevisionForRow:r isLast:YES];if(handoffRevision)r[@"handoffRevision"]=handoffRevision;} // The Work handoff offer affects answer height.

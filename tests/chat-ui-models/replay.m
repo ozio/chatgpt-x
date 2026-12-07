@@ -1002,6 +1002,19 @@ static void SandboxLinks(void) {
     UCheck(f.count == 2 && [f[0][@"fileId"] isEqual:@"sandbox:/mnt/data/fruits.csv"] && [f[0][@"name"] isEqual:@"fruits.csv"] && [f[1][@"name"] isEqual:@"my list.txt"] && [f[1][@"sandboxPath"] isEqual:@"/mnt/data/my%20list.txt"]);
     UCheck(CGXChatSandboxFiles(@"no links").count == 0 && CGXChatSandboxFiles(nil).count == 0);
 }
+static void ReasoningRecap(void) {
+    NSString *root = @"77777777-7777-4777-8777-777777777771", *recap = @"77777777-7777-4777-8777-777777777772";
+    NSDictionary *user = @{@"id": UID, @"author": @{@"role": @"user"}, @"content": @{@"content_type": @"text", @"parts": @[@"q"]}, @"status": @"finished_successfully"};
+    NSDictionary *r = @{@"id": recap, @"author": @{@"role": @"assistant"}, @"content": @{@"content_type": @"reasoning_recap", @"content": @"Thought for 9s"}, @"status": @"finished_successfully", @"recipient": @"all"};
+    NSDictionary *a = @{@"id": AID, @"author": @{@"role": @"assistant"}, @"content": @{@"content_type": @"text", @"parts": @[@"answer"]}, @"status": @"finished_successfully", @"end_turn": @YES, @"recipient": @"all"};
+    NSDictionary *c = CGXAPIWireConversation(J(@{@"conversation_id": CID, @"title": @"R", @"current_node": AID, @"mapping": @{
+        root: @{@"id": root, @"parent": [NSNull null], @"children": @[UID], @"message": [NSNull null]},
+        UID: @{@"id": UID, @"parent": root, @"children": @[recap], @"message": user},
+        recap: @{@"id": recap, @"parent": UID, @"children": @[AID], @"message": r},
+        AID: @{@"id": AID, @"parent": recap, @"children": @[], @"message": a}}}), CID, NULL);
+    NSDictionary *x = CGXChatMessageExtras([c[@"messages"] lastObject][@"parts"]);
+    UCheck([x[@"reasoningRecap"] isEqual:@"Thought for 9s"] && ![x[@"reasoningSteps"] count]);
+}
 static void HistoryVariants(void) {
     NSString *root = @"66666666-6666-4666-8666-666666666661", *a2 = @"66666666-6666-4666-8666-666666666662", *u2 = @"66666666-6666-4666-8666-666666666663", *a3 = @"66666666-6666-4666-8666-666666666664", *a4 = @"66666666-6666-4666-8666-666666666665";
     NSDictionary *(^msg)(NSString *, NSString *, NSString *) = ^NSDictionary *(NSString *i, NSString *role, NSString *text) {
@@ -1207,6 +1220,7 @@ int main(int argc, char **argv) {
         HistoryCodeRuns();
         HistoryVariants();
         SandboxLinks();
+        ReasoningRecap();
         SuggestedFollowUps();
         MetadataPatchAbsorbed();
         InterleavedDeltaContexts();

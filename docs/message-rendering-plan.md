@@ -165,7 +165,7 @@ P1 work done so far, each committed with offline checks:
 | Suggested follow-ups | 🟡 | Done for content references; the separate follow-up shelf above the composer (a request of its own) is not decoded | M |
 | Forms and clarifications | 🟡 | The last answer that waits for questions or an action shows a green button under it (Answer the questions / Review the action) that opens the same sheet as the ⋯ menu; earlier answers cannot be answered by the service anyway. Built and installed on the phone; no pending answer came up there, so the button was not seen live. Left: the questions drawn in place as structured choices instead of a sheet | M |
 | Widget invocation in a message | 🟡 | A chart widget in a visual answer has "Show larger" under it, which opens the same chart on its own page (the full width, landscape too; light and dark). Checked in the gallery on the phone in both themes; no live answer with a chart came up. The page opens as the inline chart was left: hidden series and the chosen point (checked in the gallery, `chatgptxkit://page/Visual?open=4`). Left: other widget kinds have no expanded form, and changes on the page do not flow back to the inline chart | M |
-| Reasoning and interrupted output | 🟡 | Done apart from a recap kept across a reload (needs the recap in the history row) | S |
+| Reasoning and interrupted output | ✅ | Done; the service's recap ("Thought for 9s", "Worked for 6s") is read from history and titles the reasoning row in the reader's language | S |
 
 ## P2
 

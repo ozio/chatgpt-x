@@ -511,7 +511,7 @@ NSDictionary *CGXAPIWireConversationAt(NSData *data,NSString *expectedID,NSStrin
     NSMutableArray*ordered=[NSMutableArray arrayWithArray:[[branch reverseObjectEnumerator]allObjects]],*summaries=[NSMutableArray array],*path=[NSMutableArray array];current=head;
     while(current!=WNull()){[path insertObject:current atIndex:0];current=mapping[current][@"parent"];}
     NSMutableDictionary*indexes=[NSMutableDictionary dictionary];for(NSUInteger n=0;n<ordered.count;n++)indexes[ordered[n][@"nodeId"]]=@(n);
-    for(NSString*key in path){NSDictionary*m=mapping[key][@"message"];if(!WDict(m))continue;if([m[@"author"][@"role"]isEqual:@"user"])[summaries removeAllObjects];NSString*summary=WReasoningSummary(m);if(summary.length&&summaries.count<32)[summaries addObject:@{@"kind":@"reasoning",@"text":summary}];
+    for(NSString*key in path){NSDictionary*m=mapping[key][@"message"];if(!WDict(m))continue;if([m[@"author"][@"role"]isEqual:@"user"])[summaries removeAllObjects];NSString*summary=WReasoningSummary(m);if(summary.length&&summaries.count<32)[summaries addObject:[m[@"content"][@"content_type"]isEqual:@"reasoning_recap"]?@{@"kind":@"reasoning",@"type":@"recap",@"text":summary}:@{@"kind":@"reasoning",@"text":summary}]; // the recap ("Thought for 9s") titles the summary
         if(summaries.count&&indexes[key]){NSUInteger n=[indexes[key]unsignedIntegerValue];if([ordered[n][@"role"]isEqual:@"assistant"]){NSMutableDictionary*row=[[ordered[n]mutableCopy]autorelease];row[@"parts"]=[row[@"parts"]arrayByAddingObjectsFromArray:summaries];ordered[n]=row;}}
     }
     // Code runs go with the next answer of the same turn: an inline card under it.

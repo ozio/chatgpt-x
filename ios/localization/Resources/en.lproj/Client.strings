@@ -3236,5 +3236,13 @@
 	<string>Its picture is shown in the answer.</string>
 	<key>The file stayed in the code sandbox. Open this chat on the web to download it.</key>
 	<string>The file stayed in the code sandbox. Open this chat on the web to download it.</string>
+	<key>Thought for %ld s</key>
+	<string>Thought for %ld s</string>
+	<key>Thought for %ld min %ld s</key>
+	<string>Thought for %ld min %ld s</string>
+	<key>Worked for %ld s</key>
+	<string>Worked for %ld s</string>
+	<key>Worked for %ld min %ld s</key>
+	<string>Worked for %ld min %ld s</string>
 </dict>
 </plist>

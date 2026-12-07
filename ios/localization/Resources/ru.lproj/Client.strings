@@ -3236,5 +3236,13 @@
 	<string>Его изображение показано в ответе.</string>
 	<key>The file stayed in the code sandbox. Open this chat on the web to download it.</key>
 	<string>Файл остался в песочнице кода. Чтобы скачать его, откройте этот чат в веб-версии.</string>
+	<key>Thought for %ld s</key>
+	<string>Думал %ld с</string>
+	<key>Thought for %ld min %ld s</key>
+	<string>Думал %ld мин %ld с</string>
+	<key>Worked for %ld s</key>
+	<string>Работал %ld с</string>
+	<key>Worked for %ld min %ld s</key>
+	<string>Работал %ld мин %ld с</string>
 </dict>
 </plist>
