@@ -3142,5 +3142,7 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>Создание: полоса прогресса поверх заглушки</string>
 	<key>Creating with no estimate at all: the bar is a barber pole</key>
 	<string>Создание без всякой оценки: полоса-«цирюльник»</string>
+	<key>Keyboard up (iPhone): compact, no Temporary chat row</key>
+	<string>Клавиатура открыта (iPhone): компактно, без «Временного чата»</string>
 </dict>
 </plist>

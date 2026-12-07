@@ -475,6 +475,12 @@ static UIImage *CGXGallerySunset(void) {
     _live.showsTemporaryToggle = CGXGalleryHas(CGXGalleryCapTemporaryChat);
     [_live.temporarySwitch addTarget:self action:@selector(toggled) forControlEvents:UIControlEventValueChanged];
     [self addView:_live];
+    if (!CGXIsPad()) {
+        [self addCaption:CGXKitL(@"Keyboard up (iPhone): compact, no Temporary chat row")];
+        CGXEmptyChatView *k = [[[CGXEmptyChatView alloc] initWithFrame:CGRectZero] autorelease];
+        k.showsTemporaryToggle = CGXGalleryHas(CGXGalleryCapTemporaryChat); k.compact = YES;
+        [self addView:k];
+    }
     [self addCaption:CGXKitL(@"In project")];
     CGXEmptyChatView *p = [[[CGXEmptyChatView alloc] initWithFrame:CGRectZero] autorelease];
     p.message = CGXKitL(@"New chat in project “Vacation”. Its files and instructions are included.");

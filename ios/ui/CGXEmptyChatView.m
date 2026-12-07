@@ -7,7 +7,7 @@
 @end
 
 @implementation CGXEmptyChatView
-@synthesize temporary = _temporary, showsTemporaryToggle = _showsTemporaryToggle, temporarySwitch = _switch;
+@synthesize temporary = _temporary, showsTemporaryToggle = _showsTemporaryToggle, compact = _compact, temporarySwitch = _switch;
 
 - (id)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
@@ -54,7 +54,7 @@
 
 - (void)applyAppearance {
     BOOL dark = [CGXTheme isDark];
-    CGFloat markSize = CGXIsPad() ? 112 : 72;
+    CGFloat markSize = [self markSize];
     _logo.image = [CGXTheme brandMarkImage:CGXBrandMarkDebossed size:markSize grey:_temporary];
     _titleLabel.font = [UIFont boldSystemFontOfSize:(CGXIsPad() ? 26 : 22)];
     _messageLabel.font = [UIFont systemFontOfSize:(CGXIsPad() ? 16 : 14)];
@@ -74,18 +74,27 @@
 - (void)setMessage:(NSString *)m { CGXLabelSetText(_messageLabel, m); [self setNeedsLayout]; }
 - (void)setTemporary:(BOOL)t {
     _temporary = t;
-    _logo.image = [CGXTheme brandMarkImage:CGXBrandMarkDebossed size:(CGXIsPad() ? 112 : 72) grey:t];
+    _logo.image = [CGXTheme brandMarkImage:CGXBrandMarkDebossed size:[self markSize] grey:t];
     _logo.alpha = t ? .75 : 1;
     if (_switch.on != t) _switch.on = t;
 }
 - (void)setShowsTemporaryToggle:(BOOL)v { _showsTemporaryToggle = v; _cell.hidden = !v; [self setNeedsLayout]; }
+- (CGFloat)markSize { return CGXIsPad() ? 112 : (_compact ? 52 : 72); }
+- (void)setCompact:(BOOL)c {
+    if (c == _compact) return;
+    _compact = c;
+    _logo.image = [CGXTheme brandMarkImage:CGXBrandMarkDebossed size:[self markSize] grey:_temporary];
+    _cell.alpha = c ? 0 : 1; // fades inside the caller's animation; hidden from VoiceOver below
+    _cell.accessibilityElementsHidden = c;
+    [self setNeedsLayout];
+}
 
 - (CGFloat)layoutForWidth:(CGFloat)w apply:(BOOL)apply {
     BOOL pad = CGXIsPad();
-    CGFloat markSize = pad ? 112 : 72;
-    CGFloat y = pad ? (self.bounds.size.height > 760 ? 150 : 110) : 58;
+    CGFloat markSize = [self markSize];
+    CGFloat y = pad ? (self.bounds.size.height > 760 ? 150 : 110) : (_compact ? 0 : 58);
     if (apply) _logo.frame = CGRectMake(floor((w - markSize) / 2), y, markSize, markSize);
-    y += markSize + (pad ? 18 : 14);
+    y += markSize + (pad ? 18 : (_compact ? 10 : 14));
     CGFloat textMaxW = pad ? MIN(420, w - 48) : (w - 48);
     CGFloat tx = floor((w - textMaxW) / 2);
     CGFloat th = CGXMeasureText(_titleLabel.text, _titleLabel.font, textMaxW).height;
@@ -94,7 +103,7 @@
     CGFloat mh = CGXMeasureText(_messageLabel.text, _messageLabel.font, textMaxW).height;
     if (apply) _messageLabel.frame = CGRectMake(tx, y, textMaxW, mh);
     y += mh;
-    if (_showsTemporaryToggle) {
+    if (_showsTemporaryToggle && !_compact) {
         y += pad ? 30 : 22;
         CGFloat cw = pad ? MIN(360, w - 48) : (w - 48);
         CGFloat cx = floor((w - cw) / 2);
@@ -107,7 +116,7 @@
         }
         y += 46;
     }
-    return y + 20;
+    return y + (_compact ? 0 : 20);
 }
 - (CGFloat)heightForWidth:(CGFloat)width { return [self layoutForWidth:width apply:NO]; }
 - (CGSize)sizeThatFits:(CGSize)size { return CGSizeMake(size.width, [self heightForWidth:size.width]); }

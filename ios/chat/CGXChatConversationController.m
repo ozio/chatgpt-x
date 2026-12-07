@@ -197,7 +197,10 @@ static void CGXEmptyChatViewSetMessage(CGXEmptyChatView*e){e.message=e.temporary
  CGRect old=_table.frame;_table.frame=CGRectMake(0,bh+ph,w,MAX(0,h-ch-bh-ph));
  _historySpinner.center=CGPointMake(CGRectGetMidX(_table.frame),CGRectGetMidY(_table.frame));
  CGSize bs=[CGXScrollToBottomButton preferredSize];_toBottom.frame=CGRectMake(w-bs.width-6,CGRectGetMaxY(_table.frame)-bs.height-6,bs.width,bs.height);[self.view bringSubviewToFront:_toBottom];
- CGFloat eh=[_empty heightForWidth:w];_empty.frame=CGRectMake(0,bh+ph+MAX(0,floor((h-ch-bh-ph-eh)/2.5)),w,eh);
+ // Phone with the keyboard up: the compact empty chat, centred in what is left (no Temporary
+ // chat row); hidden when even that does not fit (landscape). The iPad keeps the full layout.
+ BOOL compactEmpty=!CGXIsPad()&&_keyboardHeight>0;_empty.compact=compactEmpty;CGFloat room=h-ch-bh-ph;
+ CGFloat eh=[_empty heightForWidth:w];_empty.frame=CGRectMake(0,bh+ph+MAX(0,floor((room-eh)/(compactEmpty?2:2.5))),w,eh);_empty.alpha=compactEmpty&&eh>room?0:1;
  if(w!=_heightsWidth){[_heights removeAllObjects];[self forgetRowHeights];_heightsWidth=w;[_table reloadData];}
  if(!CGRectEqualToRect(old,_table.frame)&&_stickToBottom)[self scrollToBottom:NO];
 }
