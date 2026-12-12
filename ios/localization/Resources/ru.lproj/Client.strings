@@ -3226,5 +3226,7 @@
 	<string>Работал %ld мин %ld с</string>
 	<key>Voice settings are saved to your ChatGPT account.</key>
 	<string>Настройки голоса сохраняются в вашем аккаунте ChatGPT.</string>
+	<key>The sign-in page may take a minute or more to load. Please wait.</key>
+	<string>Загрузка страницы входа может занять минуту или больше. Пожалуйста, подождите.</string>
 </dict>
 </plist>

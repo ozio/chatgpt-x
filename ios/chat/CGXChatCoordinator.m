@@ -370,13 +370,17 @@ static CGXAssetDataReader PreviewReaderWithFallback(CGXAssetDataReader first, CG
 - (void)chatSignInWithProvider:(NSString*)provider{
  if(_login)return;if(![@[@"google",@"email"]containsObject:provider]||![CGXAuthEngine()[@"webPortAvailable"]boolValue]){[_root showSessionError:CGXAPIError(@"capability_unavailable",@"none")];return;}[_core perform:@"auth.begin"parameters:@{@"provider":provider}event:nil completion:^(NSDictionary*r,NSError*e){[_interactionId release];_interactionId=[r[@"interactionId"]copy];if(e)[_root showSessionError:e];[self requestSync];}];
 }
+- (UINavigationController*)loginNavigationController:(CGXWebLoginController*)login host:(NSString*)host{
+ // The service page inside the kit's frame: jade bar with Cancel, the real host with a lock, load progress.
+ CGXWebFrameController*frame=[[[CGXWebFrameController alloc]initWithContentView:login.view title:CGXL(@"ChatGPT login")]autorelease];frame.delegate=self;frame.host=host;frame.secure=[host isEqual:@"chatgpt.com"];[frame setProgress:.08 animated:NO];
+ [frame addChildViewController:login];[login didMoveToParentViewController:frame];
+ UINavigationController*nav=[[[UINavigationController alloc]initWithRootViewController:frame]autorelease];nav.modalPresentationStyle=UIModalPresentationFullScreen;[CGXTheme styleNavigationBar:nav.navigationBar variant:CGXBarVariantJade];
+ return nav;
+}
 - (id<CGXAPITask>)presentProvider:(NSString*)provider generation:(NSUInteger)generation completion:(void(^)(NSString*))completion{
  if(![@[@"google",@"email"]containsObject:provider]||_login||_root.presentedViewController)return nil;
  [_loginCompletion release];_loginCompletion=[completion copy];_login=[[CGXWebLoginController alloc]initWithSession:_session generation:generation];_login.delegate=self;
- // The service page inside the kit's frame: jade bar with Cancel, the real host with a lock, load progress.
- CGXWebFrameController*frame=[[[CGXWebFrameController alloc]initWithContentView:_login.view title:CGXL(@"ChatGPT login")]autorelease];frame.delegate=self;frame.host=@"chatgpt.com";frame.secure=YES;[frame setProgress:.08 animated:NO];
- [frame addChildViewController:_login];[_login didMoveToParentViewController:frame];
- UINavigationController*nav=[[[UINavigationController alloc]initWithRootViewController:frame]autorelease];[CGXTheme styleNavigationBar:nav.navigationBar variant:CGXBarVariantJade];[_root presentViewController:nav animated:YES completion:nil];CGXChatLoginTask*task=[[[CGXChatLoginTask alloc]init]autorelease];task->owner=self;return task;
+ UINavigationController*nav=[self loginNavigationController:_login host:@"chatgpt.com"];[_root presentViewController:nav animated:YES completion:nil];CGXChatLoginTask*task=[[[CGXChatLoginTask alloc]init]autorelease];task->owner=self;return task;
 }
 - (void)closeLogin:(NSString*)state{
  if(!_login||_closing)return;_closing=YES;CGXWebLoginController*old=[_login retain];_login.delegate=nil;[_login stop];[_login release];_login=nil;void(^completion)(NSString*)=[[_loginCompletion copy]autorelease];[_loginCompletion release];_loginCompletion=nil;

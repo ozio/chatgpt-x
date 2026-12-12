@@ -154,6 +154,18 @@ def scenario_launch(a, log):
         raise Failed('session summary not restored')
 
 
+def scenario_login_layout(a, log):
+    """The real sign-in frame and waiting notice, with networking disabled."""
+    a.act('login_layout_open')
+    try:
+        time.sleep(0.8)
+        log['shots'] = [a.shot('login-layout')]
+        a.act('login_layout_check')
+    finally:
+        a.act('login_layout_close')
+        time.sleep(0.5)
+
+
 def scenario_chat_models(a, log):
     """Composer, send, answer, pending and rejected generation, with a local backend."""
     r = a.act('chat_models_fixture_open')
@@ -294,6 +306,7 @@ def scenario_long_chat(a, log):
 
 SCENARIOS = {
     'launch': scenario_launch,
+    'login-layout': scenario_login_layout,
     'chat-models': scenario_chat_models,
     'conversation-media': scenario_conversation_media,
     'operation-controls': scenario_operation_controls,

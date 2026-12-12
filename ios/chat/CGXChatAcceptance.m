@@ -39,6 +39,24 @@ static CGXChatRootController*FixtureRoot(void){return CGXChatModelsFixtureRoot()
 @end
 NSDictionary*CGXConversationServiceProbePerform(CGXChatCoordinator*,NSDictionary*);
 NSDictionary*CGXStockPreparationFixture(CGXChatCoordinator*,NSDictionary*);
+// Exercise the real login layout with no session, web request or credential fields.
+@interface CGXChatCoordinator (LoginLayout)
+- (UINavigationController*)loginNavigationController:(CGXWebLoginController*)login host:(NSString*)host;
+@end
+@interface CGXLoginLayoutFixture : CGXWebLoginController { BOOL _appeared; }
+- (BOOL)fits;
+@end
+@implementation CGXLoginLayoutFixture
+- (void)startLogin { _appeared=YES; }
+- (BOOL)fits {
+    CGRect b=self.view.bounds;
+    return _appeared && CGRectEqualToRect(_web.frame,b) && CGRectEqualToRect(_cover.frame,b)
+        && fabs(_spinner.center.x-CGRectGetMidX(b))<=1 && fabs(_message.center.x-CGRectGetMidX(b))<=1
+        && CGRectContainsRect(b,_message.frame) && CGRectContainsRect(b,_retry.frame)
+        && fabs(b.size.width-self.navigationController.view.bounds.size.width)<=1;
+}
+@end
+
 @implementation CGXChatAcceptance
 - (id)initWithWindow:(UIWindow*)window coordinator:(CGXChatCoordinator*)coordinator{if((self=[super init])){_directory=[NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES)[0]copy];NSData*d=[NSData dataWithContentsOfFile:[_directory stringByAppendingPathComponent:@"ChatUIAcceptanceKey"]];if(d.length!=64){[self release];return nil;}_key=[[NSString alloc]initWithData:d encoding:NSASCIIStringEncoding];if(_key.length!=64){[self release];return nil;}_window=[window retain];_coordinator=[coordinator retain];_seen=[NSMutableSet new];_timer=[[NSTimer scheduledTimerWithTimeInterval:.3 target:self selector:@selector(tick:)userInfo:nil repeats:YES]retain];for(NSString*n in @[UIApplicationWillResignActiveNotification,UIApplicationDidEnterBackgroundNotification])[NSNotificationCenter.defaultCenter addObserver:self selector:@selector(lifecycle:)name:n object:nil];}return self;}
 - (void)lifecycle:(NSNotification*)n{(void)n;[_snapshot release];_snapshot=nil;} // a lifecycle transition invalidates every observation
@@ -81,6 +99,23 @@ static NSString *NamedFixtureAction(NSString *action) {
  if([action hasPrefix:@"conversation_services_live_"]){if(![_snapshot isEqual:p[@"snapshot"]]||-_observed.timeIntervalSinceNow>30)return @{@"ok":@NO,@"error":@"stale_observation"};NSMutableDictionary *command = [[p mutableCopy] autorelease]; command[@"action"] = action; return CGXConversationServiceProbePerform(_coordinator,command);}
  if([action hasPrefix:@"ui_"]){if(![_snapshot isEqual:p[@"snapshot"]]||-_observed.timeIntervalSinceNow>30)return @{@"ok":@NO,@"error":@"stale_observation"};NSDictionary*r=[(FixtureRoot()?:_coordinator.root) acceptanceAction:action value:p[@"value"]];return r?:@{@"ok":@NO};}
  if([action isEqual:@"observe"])return @{@"ok":@YES,@"observation":[self observe]};
+ if([action hasPrefix:@"login_layout_"]){
+  if(![_snapshot isEqual:p[@"snapshot"]]||-_observed.timeIntervalSinceNow>30)return @{@"ok":@NO,@"error":@"stale_observation"};
+  UIViewController *root=_coordinator.root;
+  if([action isEqual:@"login_layout_open"]){
+   if(root.presentedViewController||FixtureRoot()||[_coordinator.root.diagnostics[@"conversation"][@"sending"]boolValue])return @{@"ok":@NO};
+   CGXLoginLayoutFixture *login=[[[CGXLoginLayoutFixture alloc]initWithSession:nil generation:0]autorelease];
+   UINavigationController *nav=[_coordinator loginNavigationController:login host:@"Offline"];
+   [root presentViewController:nav animated:NO completion:nil];
+   return @{@"ok":@YES};
+  }
+  UIViewController *nav=root.presentedViewController;
+  if(![nav isKindOfClass:UINavigationController.class])return @{@"ok":@NO};
+  UIViewController *login=[[(UINavigationController*)nav topViewController].childViewControllers lastObject];
+  if(![login isKindOfClass:CGXLoginLayoutFixture.class])return @{@"ok":@NO};
+  if([action isEqual:@"login_layout_close"]){[root dismissViewControllerAnimated:NO completion:nil];return @{@"ok":@YES};}
+  return @{@"ok":@([(CGXLoginLayoutFixture*)login fits])};
+ }
  if([action hasPrefix:@"codex_fixture_"]){
   if(![_snapshot isEqual:p[@"snapshot"]]||-_observed.timeIntervalSinceNow>30)return@{@"ok":@NO,@"error":@"stale_observation"};
   if([action isEqual:@"codex_fixture_open"]){if(_coordinator.root.presentedViewController||[_coordinator.root.diagnostics[@"conversation"][@"sending"]boolValue]||[_coordinator.root.diagnostics[@"conversation"][@"uncertain"]boolValue])return@{@"ok":@NO,@"error":@"active_chat"};UIViewController*c=CGXCodexFixtureCreate();if(!c)return@{@"ok":@NO};[_coordinator.root presentViewController:c animated:NO completion:nil];return@{@"ok":@YES};}
