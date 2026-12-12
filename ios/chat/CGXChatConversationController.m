@@ -40,6 +40,9 @@
 #import <objc/runtime.h>
 #import "CGXTaskPartView.h"
 #import "CGXChartViewController.h"
+// Eligible answers still return 404 on the separate suggestions route.
+// Follow-ups embedded in the answer work independently.
+static const BOOL CGXEnableFollowUpShelf = NO;
 static char CGXChatFileKey; // an answer file's view → its file row ({fileId, name, sandboxPath?})
 static const NSInteger CGXChatRunCardTag=7410; // a code run's card: above the answer's text
 #import "CGXImagePartView.h"
@@ -146,7 +149,8 @@ static NSUInteger CGXChatRunsSignature(NSArray *runs){NSUInteger h=runs.count;fo
   _sessionReady=YES;_stickToBottom=YES;_core=[core retain];_state=[[CGXChatConversationState alloc]initWithConversationId:identifier];_actions=[[CGXGenerationActions alloc]initWithState:_state];
   _dictation=[[CGXDictationModel alloc]initWithCore:core recordingId:[NSUserDefaults.standardUserDefaults objectForKey:CGXActiveRecordingPreferenceKey]];_dictation.delegate=self;
   _heights=[NSMutableDictionary new];_reasoningOpen=[NSMutableSet new];_cards=[NSMutableDictionary new];_partCache=[NSMutableDictionary new];_visualRevisions=[NSMutableDictionary new];_cardOrder=[NSMutableArray new];_rowHeights=[NSMutableArray new];
-  _files=[[CGXDraftAttachments alloc]initWithCore:core];_files.delegate=self;_downloads=[[CGXAttachmentDownloads alloc]initWithCore:core];_downloads.delegate=self;_conversationInteractions=[[CGXConversationInteractions alloc]initWithCore:core host:self];_accountFeatureActions=[[CGXConversationFeatureActions alloc]initWithCore:core host:self interactions:_conversationInteractions];_extensionActions=[[CGXConversationExtensionActions alloc]initWithCore:core host:self];_shelf=[[CGXFollowUpShelf alloc]initWithCore:core];_shelf.delegate=self;
+  _files=[[CGXDraftAttachments alloc]initWithCore:core];_files.delegate=self;_downloads=[[CGXAttachmentDownloads alloc]initWithCore:core];_downloads.delegate=self;_conversationInteractions=[[CGXConversationInteractions alloc]initWithCore:core host:self];_accountFeatureActions=[[CGXConversationFeatureActions alloc]initWithCore:core host:self interactions:_conversationInteractions];_extensionActions=[[CGXConversationExtensionActions alloc]initWithCore:core host:self];
+  if(CGXEnableFollowUpShelf){_shelf=[[CGXFollowUpShelf alloc]initWithCore:core];_shelf.delegate=self;}
   NSNotificationCenter*nc=NSNotificationCenter.defaultCenter;
   for(NSString*name in @[CGXThemeTextSizeDidChangeNotification,CGXThemeAppearanceDidChangeNotification])[nc addObserver:self selector:@selector(lookChanged:)name:name object:nil];
   [nc addObserver:self selector:@selector(revealLayoutChanged:)name:CGXRevealControllerLayoutDidChangeNotification object:nil];
@@ -672,7 +676,10 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
 }
 - (void)performMessage:(NSString*)operation parameters:(NSDictionary*)parameters{
  BOOL planned=[operation isEqual:@"messages.edit"]||[operation isEqual:@"messages.regenerate"];
- if([operation isEqual:@"messages.send"]||planned){[_actions beganSend:parameters];[_shelfArmed release];_shelfArmed=[(_state.conversationId?:@"new")copy];} // the answer to this send may have a follow-up shelf // Stop observes planned edit/regenerate too
+ if([operation isEqual:@"messages.send"]||planned){
+  [_actions beganSend:parameters]; // Stop observes planned edit/regenerate too
+  if(_shelf){[_shelfArmed release];_shelfArmed=[(_state.conversationId?:@"new")copy];}
+ }
  if(![operation isEqual:@"messages.reconcile"]){[_recoveryOperation release];_recoveryOperation=[parameters[@"operationId"]copy];_recoveryOff=NO;_recoveryLatched=NO;[_pendingRecovery release];_pendingRecovery=nil;
   // A new send/retry/edit is a new operation: Stop and its "stopped" mark of the old one no longer apply
   // (this was inside the comment above before; reconcile keeps them as before).

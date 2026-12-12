@@ -967,9 +967,8 @@ it through `-markdownView:didSelectLinkURL:title:`, and readable text keeps only
 The app puts the prompt in the message field after any draft and never sends it. The
 `followUp` glyph (a turning arrow) is new in `design/uxui/js/icons.js`. Gallery: Markdown
 and code → Suggested follow-ups (`y=4900` on the iPhone 5).
-The follow-up shelf the service gives on a request of its own (`CGXFollowUpShelf`, in
-`ios/screens/conversation-interactions`) uses the same list: its items follow the answer's
-own follow-ups on the latest answer only, with the same tap.
+In 1.1.1 the app only shows follow-ups included in the answer. The separate
+request for more suggestions (`CGXFollowUpShelf`) is disabled.
 
 ### Conversation loading and model subtitle (12 November 2026)
 
