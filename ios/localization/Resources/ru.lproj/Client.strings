@@ -3244,6 +3244,8 @@
 	<string>Более новой версии нет.</string>
 	<key>OK</key>
 	<string>ОК</string>
+	<key>Skip This Version</key>
+	<string>Пропустить версию</string>
 	<key>Update available</key>
 	<string>Вышла новая версия</string>
 	<key>Update to %@</key>

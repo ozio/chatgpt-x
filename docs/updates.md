@@ -18,7 +18,8 @@ Verify the build number in Account after opening the updated app.
 
 ## Checking from ChatGPT X
 
-After activation, the client checks at most once per 24 hours. Account →
+The client checks five seconds after a cold launch and on return to the foreground
+if the last check was at least 24 hours ago. Account →
 About → Check for updates also works on demand. The automatic check is off
 in acceptance and performance builds. The client uses its bundled CA roots
 and an anonymous HTTPS GET to `https://revivr.sh/chatgpt-x/latest.json`.
@@ -33,7 +34,10 @@ The site verifies the GitHub asset digest and reads the bundle metadata
 before publishing. iOS downloads the IPA over HTTPS itself. The feed and
 digest share a trust boundary with the website and GitHub release.
 
-The app offers a build automatically once, and keeps it visible in Account.
+**Install** opens the iOS confirmation. **Later** defers the prompt until
+the next cold launch. **Skip This Version** hides the prompt and Account
+reminder for that version, including later builds of it. A new version
+is offered automatically. A manual check can still install a skipped version.
 The installer requires explicit confirmation. The app refuses handoff during
 a send or other active operation, with an unresolved send, or with draft
 text or files. The website cannot inspect the app's current draft.

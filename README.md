@@ -117,7 +117,9 @@ first. On an iPhone 5 with iOS 6.1.4, installing build 373 over 372 from Safari
 preserved the signed-in session. Use Safari to upgrade from 1.1.1 or earlier.
 
 Builds from this source also check [revivr.sh](https://revivr.sh/chatgpt-x/latest.json)
-once a day when active, without sending account details, cookies or device IDs.
+on launch and when returning after 24 hours, without sending account details,
+cookies or device IDs. Choose **Install**, **Later** (next launch) or
+**Skip This Version** (until the next version).
 To check manually, go to **Account → About → Check for updates**. Installation
 requires your confirmation in iOS. See [Updates and releases](docs/updates.md).
 

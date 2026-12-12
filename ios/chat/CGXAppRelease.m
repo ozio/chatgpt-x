@@ -65,3 +65,7 @@ BOOL CGXAppUpdateDue(NSDate *lastAttempt, NSDate *now) {
     NSTimeInterval age = [now timeIntervalSinceDate:lastAttempt];
     return age < 0 || age >= 24 * 3600;
 }
+
+BOOL CGXAppUpdateShouldOffer(NSString *version, NSString *skipped, NSString *offered, BOOL manual) {
+    return Version(version) && (manual || (![version isEqual:skipped] && ![version isEqual:offered]));
+}

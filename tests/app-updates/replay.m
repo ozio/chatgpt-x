@@ -63,6 +63,11 @@ int main(void) {
             [r addEntriesFromDictionary:fields];
             assert(!CGXAppReleaseFromResponse(r));
         }
+        assert(CGXAppUpdateShouldOffer(@"1.1.2", nil, nil, NO));
+        assert(!CGXAppUpdateShouldOffer(@"1.1.2", nil, @"1.1.2", NO));
+        assert(!CGXAppUpdateShouldOffer(@"1.1.2", @"1.1.2", nil, NO));
+        assert(CGXAppUpdateShouldOffer(@"1.1.2", @"1.1.2", @"1.1.2", YES));
+        assert(CGXAppUpdateShouldOffer(@"1.1.3", @"1.1.2", @"1.1.2", NO));
         NSDate *now = [NSDate date];
         assert(CGXAppUpdateDue(nil, now) && CGXAppUpdateDue([now dateByAddingTimeInterval:-86400], now));
         assert(!CGXAppUpdateDue([now dateByAddingTimeInterval:-86399], now));

@@ -4,12 +4,14 @@
 
 static NSString *const LastAttempt = @"CGXAppUpdateLastAttempt";
 static NSString *const Latest = @"CGXAppUpdateLatest";
-static NSString *const Announced = @"CGXAppUpdateAnnouncedBuild";
+static NSString *const Skipped = @"CGXAppUpdateSkippedVersion";
 
 @interface CGXAppUpdates () <UIAlertViewDelegate> {
     NSDictionary *_available;
     UIAlertView *_offer;
-    BOOL _manual;
+    BOOL _manual, _checkedThisLaunch;
+    NSString *_offeredVersion;
+    NSUInteger _retries;
 }
 @end
 
@@ -25,7 +27,8 @@ static NSString *const Announced = @"CGXAppUpdateAnnouncedBuild";
     return self;
 }
 
-- (NSString *)availableVersion { return _available[@"version"]; }
+- (NSString *)availableVersion { NSString *version = _available[@"version"];
+    return [version isEqual:[NSUserDefaults.standardUserDefaults stringForKey:Skipped]] ? nil : version; }
 
 - (void)notice:(NSString *)message {
     [[[[UIAlertView alloc] initWithTitle:@"ChatGPT X" message:message delegate:nil
@@ -33,25 +36,44 @@ static NSString *const Announced = @"CGXAppUpdateAnnouncedBuild";
 }
 
 - (void)offerIfReady:(BOOL)manual {
-    if (!_available || _offer || ![_host canPresentAppUpdate:manual]) return;
+    if (!_available || _offer || !_host) return;
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
-    if (!manual && ([_available[@"build"] isEqual:[defaults stringForKey:Announced]] ||
-                    ![_host canInstallAppUpdate])) return;
+    if (!CGXAppUpdateShouldOffer(_available[@"version"], [defaults stringForKey:Skipped],
+                                 _offeredVersion, manual)) return;
+    if (![_host canPresentAppUpdate:manual] || (!manual && ![_host canInstallAppUpdate])) {
+        // Allow startup synchronization to finish without fetching the feed again.
+        if (!manual && _retries && UIApplication.sharedApplication.applicationState == UIApplicationStateActive) {
+            _retries--;
+            [self performSelector:@selector(retryOffer) withObject:nil afterDelay:5];
+        }
+        return;
+    }
     NSString *message = [NSString stringWithFormat:
         CGXL(@"ChatGPT X %@ (build %@), %@ MB. Requires AppSync Unified. Confirm in iOS, then wait for installation on the Home screen."),
         _available[@"version"], _available[@"build"], @(([_available[@"bytes"] integerValue] + 500000) / 1000000)];
     _offer = [[UIAlertView alloc] initWithTitle:CGXL(@"Update available") message:message delegate:self
-        cancelButtonTitle:CGXL(@"Later") otherButtonTitles:CGXL(@"Install"), nil];
+        cancelButtonTitle:CGXL(@"Later") otherButtonTitles:CGXL(@"Install"), CGXL(@"Skip This Version"), nil];
     [_offer show];
-    [defaults setObject:_available[@"build"] forKey:Announced];
+    [_offeredVersion release];
+    _offeredVersion = [_available[@"version"] copy];
+}
+
+- (void)retryOffer {
+    if (!_checking) [self offerIfReady:NO];
 }
 
 - (void)alertView:(UIAlertView *)alert didDismissWithButtonIndex:(NSInteger)index {
     if (alert != _offer) return;
     BOOL install = index == alert.firstOtherButtonIndex;
+    BOOL skip = index == alert.firstOtherButtonIndex + 1;
     _offer.delegate = nil;
     [_offer release];
     _offer = nil;
+    if (skip) {
+        [NSUserDefaults.standardUserDefaults setObject:_available[@"version"] forKey:Skipped];
+        [_host appUpdateChanged];
+        return;
+    }
     if (!install || !_host || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
     if (![_host canInstallAppUpdate]) {
         [self notice:CGXL(@"Finish any active tasks and save or clear your draft before updating.")];
@@ -84,10 +106,13 @@ static NSString *const Announced = @"CGXAppUpdateAnnouncedBuild";
     if (manual) _manual = YES;
     if (_checking) return;
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
-    if (!manual && !CGXAppUpdateDue([defaults objectForKey:LastAttempt], [NSDate date])) {
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(retryOffer) object:nil];
+    _retries = 3;
+    if (!manual && _checkedThisLaunch && !CGXAppUpdateDue([defaults objectForKey:LastAttempt], [NSDate date])) {
         [self offerIfReady:NO];
         return;
     }
+    _checkedThisLaunch = YES;
     [defaults setObject:[NSDate date] forKey:LastAttempt];
     _checking = YES;
     [_host appUpdateChanged];
@@ -110,6 +135,7 @@ static NSString *const Announced = @"CGXAppUpdateAnnouncedBuild";
     _offer.delegate = nil;
     [_offer release];
     [_available release];
+    [_offeredVersion release];
     [super dealloc];
 }
 @end

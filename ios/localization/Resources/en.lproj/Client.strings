@@ -3244,6 +3244,8 @@
 	<string>No newer version is available.</string>
 	<key>OK</key>
 	<string>OK</string>
+	<key>Skip This Version</key>
+	<string>Skip This Version</string>
 	<key>Update available</key>
 	<string>Update available</string>
 	<key>Update to %@</key>
