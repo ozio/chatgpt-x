@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/ozio/chatgpt-x/releases/latest"><b>⬇︎ Download the .ipa</b></a>
-  &nbsp;·&nbsp; version 1.0.1
+  &nbsp;·&nbsp; version 1.1.1
 </p>
 
 > [!IMPORTANT]
@@ -33,11 +33,16 @@
 > If OpenAI finds that this project breaks its rules, the repository will be taken
 > down at their first request.
 
-<!-- Screenshots: English interface. iPhone 5, iOS 6.1.4; iPad mini, iOS 6.1.3 -->
+<!-- English interface. iPhone 5 on iOS 6.1.4, iPad 4 and iPad mini on iOS 6.1.3 -->
 <p align="center">
   <img src="docs/images/screenshots/chat.png" width="200" alt="Chat on iPhone">
   <img src="docs/images/screenshots/menu.png" width="200" alt="Side menu on iPhone">
   <img src="docs/images/screenshots/voice.png" width="200" alt="Voice conversation on iPhone">
+</p>
+<p align="center">
+  <img src="docs/images/screenshots/ipad-code.png" width="200" alt="C ring buffer with syntax highlighting and a wraparound table">
+  <img src="docs/images/screenshots/ipad-image.png" width="200" alt="Generated illustration of a record shop inside a cassette in the iPad image viewer">
+  <img src="docs/images/screenshots/ipad-band.png" width="200" alt="LADYBABY listening guide with a group photo and Japanese song titles">
 </p>
 <p align="center">
   <img src="docs/images/screenshots/ipad-new-chat.png" width="300" alt="New chat on iPad">
@@ -70,12 +75,20 @@ with the official iOS app.
 
 ## Compatibility
 
-| Device | iOS | Status |
+We tested ChatGPT X 1.1.0 (build 364) on an iPhone 5 and a first-generation
+iPad mini. On both devices, the app launched after an update, kept the existing
+session, loaded chat history and received a live reply in a temporary chat.
+On the iPad mini, we also verified that build 365 launched after the update
+and showed the developer name in the About section.
+
+| Device | iOS | What we checked |
 |---|---|---|
-| iPhone 5 | 6.1.4 | Tested |
-| iPad mini (1st generation) | 6.1.3 | Tested, with the chat list beside the chat in landscape |
-| iPhone 4 | 6.1.3 | Starts; not tested further |
-| Other armv7 iPhones, iPads and iPod touch | 6.0–6.1.6 | Should work; not tested |
+| iPhone 5 | 6.1.4 | Portrait layout, Russian interface and on-screen keyboard |
+| iPad mini (1st generation) | 6.1.3 | Chat list beside the conversation in landscape. In portrait, the same reply and message field were visible in a single column. |
+| iPhone 4 | 6.1.3 | Updated from build 31 to 1.1.0 (build 365) and reached the sign-in screen. Sign-in and chat remain untested on this device. |
+| iPad (4th generation) | 6.1.3 | Signed in and received a live reply in landscape (build 365). In portrait on test build 369, verified live replies with code, tables, photos, Mermaid diagrams and math, image generation, a PNG download and a voice conversation with transcript. Release build 370 kept the session, reopened a saved chat and loaded Answers and Devices and sessions. |
+| iPad (1st generation) | 5.1.1 | Unsupported. ChatGPT X 1.1.1 requires iOS 6.0 or later. |
+| Other armv7 iPhones, iPads and iPod touch | 6.0–6.1.6 | Untested |
 
 ## Installing
 
@@ -88,10 +101,10 @@ ChatGPT X is not signed by Apple, so the device needs a jailbreak.
      install apps that are not signed by Apple and adds the `appinst` command.
    - **OpenSSH.** Codex needs it to pair a computer (see [Limitations](#limitations)),
      and it lets you install the app from a computer.
-3. **Install the app.** Download `ChatGPTX-1.0.1.ipa` from
+3. **Install the app.** Download `ChatGPTX-1.1.1.ipa` from
    [Releases](https://github.com/ozio/chatgpt-x/releases/latest) and open it in
    Filza or another IPA installer, or copy it to the device and run
-   `appinst ChatGPTX-1.0.1.ipa` over SSH.
+   `appinst ChatGPTX-1.1.1.ipa` over SSH.
 4. **Sign in.** Open ChatGPT X and tap **Log in**. The ChatGPT sign-in page opens
    inside the app: use email and password, Google or a phone number. Your password
    and codes go only to that page, and the app keeps the session in the device's
