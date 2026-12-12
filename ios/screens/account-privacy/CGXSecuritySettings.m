@@ -17,6 +17,13 @@
 - (void)load { if (CGXCanPerformOperation(_core, @"security.policy")) [_read perform:@"security.policy" parameters:@{}]; }
 - (void)render {
     NSMutableArray *sections = [NSMutableArray array]; CGXFormSection *issue = [self issueSection]; if (issue) [sections addObject:issue];
+    if (CGXCanPerformOperation(_core, @"account.sessions.list")) {
+        CGXFormRow *link = [self row:CGXFormRowValue title:CGXL(@"Devices and sessions") value:nil identifier:@"chat.settings.devices"];
+        link.disclosure = YES;
+        link.enabled = YES;
+        link.userInfo = @{@"accountSettingsEntry": @"devices"};
+        [sections addObject:[CGXFormSection sectionWithTitle:nil rows:@[link]]];
+    }
     NSDictionary *p = _read.result; BOOL known = p != nil;
     if (known) [sections addObject:[CGXFormSection sectionWithTitle:CGXL(@"Protection") rows:@[[self row:CGXFormRowValue title:CGXL(@"Two-step verification") value:CGXOnOffLabel(p[@"mfaEnabled"]) identifier:@"chat.security.mfa"], [self row:CGXFormRowValue title:CGXL(@"Advanced account security") value:CGXOnOffLabel(p[@"advancedSecurity"]) identifier:@"chat.security.advanced"]]]];
     NSMutableArray *rows = [NSMutableArray array];

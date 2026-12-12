@@ -18,7 +18,7 @@
 @interface CGXPersonalizationSettingsController : CGXSettingsFormController { NSMutableDictionary *_edits; NSString *_pending; }
 @end
 @implementation CGXPersonalizationSettingsController
-- (void)load { [_edits release]; _edits = [NSMutableDictionary new]; [_read perform:@"personalization.get" parameters:@{}]; }
+- (void)load { [_edits release]; _edits = [NSMutableDictionary new]; if (CGXCanPerformOperation(_core, @"personalization.get")) [_read perform:@"personalization.get" parameters:@{}]; }
 - (NSDictionary *)state { return [_read.operation isEqual:@"personalization.get"] ? _read.result : nil; }
 - (BOOL)can:(NSString *)op { return CGXCanPerformOperation(_core, op) && [self state][@"revision"]; }
 - (NSString *)text:(NSString *)key { id v = _edits[key] ?: [self state][key]; return [v isKindOfClass:NSString.class] ? v : nil; }
@@ -31,6 +31,13 @@
 - (void)render {
     NSDictionary *s = [self state]; NSMutableArray *sections = [NSMutableArray array];
     CGXFormSection *issue = [self issueSection]; if (issue) [sections addObject:issue];
+    if (CGXCanPerformOperation(_core, @"preferences.advanced.get")) {
+        CGXFormRow *link = [self row:CGXFormRowValue title:CGXL(@"Answers") value:nil identifier:@"chat.settings.answers"];
+        link.disclosure = YES;
+        link.enabled = YES;
+        link.userInfo = @{@"accountSettingsEntry": @"answers"};
+        [sections addObject:[CGXFormSection sectionWithTitle:nil rows:@[link]]];
+    }
     if (s) {
         BOOL ins = [self can:@"instructions.update"], pro = [self can:@"profile.update"];
         CGXFormRow *on = [CGXFormRow rowWithKind:(ins ? CGXFormRowSwitch : CGXFormRowValue) title:CGXL(@"Use personalization")]; on.on = [(_edits[@"enabled"] ?: s[@"enabled"]) isEqual:@YES]; on.value = CGXOnOffLabel(s[@"enabled"]); on.userInfo = @"enabled"; on.identifier = @"chat.personalization.enabled";

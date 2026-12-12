@@ -14,10 +14,10 @@ NSArray *CGXAccountSettingsEntries(CGXAPICore *core) {
     void (^add)(NSString *, NSString *, NSString *, CGXTileColor, NSArray *) = ^(NSString *k, NSString *t, NSString *g, CGXTileColor c, NSArray *ops) {
         for (NSString *op in ops) if (CGXCanPerformOperation(core, op)) { [e addObject:@{@"key": k, @"title": t, @"glyph": g, @"tile": @(c)}]; return; }
     };
-    add(@"personalization", CGXL(@"Personalization"), @"person", CGXTilePurple, @[@"personalization.get"]);
+    add(@"personalization", CGXL(@"Personalization"), @"person", CGXTilePurple, @[@"personalization.get", @"preferences.advanced.get"]);
     add(@"memory", CGXL(@"Memory"), @"brain", CGXTilePink, @[@"memory.get"]);
     add(@"privacy", CGXL(@"Privacy"), @"shield", CGXTileBlue, @[@"privacy.center", @"privacy.get", @"safety.ageStatus"]);
-    add(@"security", CGXL(@"Security"), @"lock", CGXTileGraphite, @[@"security.policy", @"security.reauthenticate", @"security.passwordChange"]);
+    add(@"security", CGXL(@"Security"), @"lock", CGXTileGraphite, @[@"security.policy", @"security.reauthenticate", @"security.passwordChange", @"account.sessions.list"]);
     add(@"plans", CGXL(@"Plans"), @"star", CGXTileOrange, @[@"subscription.plans", @"subscription.openPlans"]);
     add(@"appearance", CGXL(@"Appearance"), @"sun", CGXTileOrange, @[@"clientPreferences.theme"]);
     add(@"language", CGXL(@"App language"), @"globe", CGXTileTeal, @[@"clientPreferences.language"]);

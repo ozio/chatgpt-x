@@ -114,7 +114,6 @@ void CGXSay(UIView *view, NSString *text) { if (!text.length) return; [CGXHUD sh
 
 #pragma mark - Entry points (each part implements its own; this file only composes them)
 
-NSArray *CGXAccountRows(CGXAPICore *core);                                           // CGXAccountControlsScreens.m
 UIViewController *CGXCreateAccount(CGXAPICore *core, NSString *key);                 // CGXAccountControlsScreens.m
 NSArray *CGXAccountMemoryEntries(CGXAPICore *core);                                  // CGXAccountControlsScreens.m
 NSArray *CGXAccountPrivacyEntries(CGXAPICore *core);                                 // CGXAccountControlsScreens.m
@@ -137,7 +136,7 @@ UIViewController *CGXCreateDrawerScreen(CGXAPICore *core, NSString *key, id<CGXC
     if ([key isEqual:@"tasks"]) return CGXCreateTasksScreen(core, nav);
     return nil;
 }
-NSArray *CGXAccountEntries(CGXAPICore *core) { return [CGXAccountRows(core) arrayByAddingObjectsFromArray:CGXSettingsRows(core)]; }
+NSArray *CGXAccountEntries(CGXAPICore *core) { return CGXSettingsRows(core); }
 NSArray *CGXMemoryEntries(CGXAPICore *core) { return CGXAccountMemoryEntries(core); }
 NSArray *CGXPrivacyEntries(CGXAPICore *core) {
     NSMutableArray *e = [NSMutableArray arrayWithArray:CGXAccountPrivacyEntries(core)];

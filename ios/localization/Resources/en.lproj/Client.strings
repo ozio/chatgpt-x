@@ -354,8 +354,8 @@
 	<string>Chat returned.</string>
 	<key>Chat unpinned.</key>
 	<string>Chat unpinned.</string>
-	<key>ChatGPT X %@ (build %@). Unofficial app, not affiliated with OpenAI.</key>
-	<string>ChatGPT X %@ (build %@). Unofficial app, not affiliated with OpenAI.</string>
+	<key>ChatGPT X %@ (build %@) by %@. Unofficial app, not affiliated with OpenAI.</key>
+	<string>ChatGPT X %@ (build %@) by %@. Unofficial app, not affiliated with OpenAI.</string>
 	<key>ChatGPT X cannot check this folder, so it cannot move items into it.</key>
 	<string>ChatGPT X cannot check this folder, so it cannot move items into it.</string>
 	<key>ChatGPT X cannot confirm that this setting may be changed for your account, so it is shown read-only. You can change it in the web version.</key>
@@ -372,12 +372,8 @@
 	<string>ChatGPT X cannot start a chat with a GPT.</string>
 	<key>ChatGPT X does not read the iPhone's location. This setting is for the service.</key>
 	<string>ChatGPT X does not read the iPhone's location. This setting is for the service.</string>
-	<key>ChatGPT X has no voice conversations. These settings are saved to your ChatGPT account and apply in other ChatGPT apps.</key>
-	<string>These settings apply to all your ChatGPT apps.</string>
 	<key>ChatGPT X only prepares the letter. Mail opens it; you check and send it there.</key>
 	<string>ChatGPT X only prepares the letter. Mail opens it; you check and send it there.</string>
-	<key>ChatGPT X shows no live voice screen. The transcript appears where the voice conversation is shown.</key>
-	<string>The transcript appears in the chat.</string>
 	<key>ChatGPT account</key>
 	<string>ChatGPT account</string>
 	<key>ChatGPT can look at files in your Library when they help with an answer.</key>
@@ -420,8 +416,6 @@
 	<string>Check again</string>
 	<key>Check age status again</key>
 	<string>Check age status again</string>
-	<key>Check and renew</key>
-	<string>Check and renew</string>
 	<key>Check availability</key>
 	<string>Check availability</string>
 	<key>Check in history</key>
@@ -1214,8 +1208,6 @@
 	<string>Login</string>
 	<key>Login did not complete. Try again.</key>
 	<string>Login did not complete. Try again.</string>
-	<key>Login later</key>
-	<string>Login later</string>
 	<key>Login required</key>
 	<string>Login required</string>
 	<key>Login requires Web Port to be enabled. Restart ChatGPT X after enabling it.</key>
@@ -1850,8 +1842,6 @@
 	<string>Rename…</string>
 	<key>Renew session</key>
 	<string>Renew session</string>
-	<key>Renewal</key>
-	<string>Renewal</string>
 	<key>Renewing the session does not send messages. Logging out disconnects only ChatGPT X.</key>
 	<string>Logging out signs out only this app.</string>
 	<key>Repeat</key>
@@ -1892,8 +1882,6 @@
 	<string>Response stopped</string>
 	<key>Restore</key>
 	<string>Restore</string>
-	<key>Restore session</key>
-	<string>Restore session</string>
 	<key>Restored.</key>
 	<string>Restored.</string>
 	<key>Restoring session…</key>
@@ -2078,12 +2066,8 @@
 	<string>Services</string>
 	<key>Services are connected and reconnected in the web version; ChatGPT X does not change connections.</key>
 	<string>Connect services on chatgpt.com.</string>
-	<key>Session</key>
-	<string>Session</string>
 	<key>Session active</key>
 	<string>Session active</string>
-	<key>Session active on this iPhone</key>
-	<string>Session active on this iPhone</string>
 	<key>Session renewal is available</key>
 	<string>Session renewal is available</string>
 	<key>Set</key>
@@ -2906,8 +2890,6 @@
 	<string>Usage resets</string>
 	<key>Use Library files in answers</key>
 	<string>Use Library files in answers</string>
-	<key>Use Log in or Restore session</key>
-	<string>Use Log in or Restore session</string>
 	<key>Use This Computer</key>
 	<string>Use This Computer</string>
 	<key>Use a recovery code</key>
@@ -3112,8 +3094,6 @@
 	<string>Your history is empty. Start a new chat.</string>
 	<key>Your instructions</key>
 	<string>Your instructions</string>
-	<key>Your login and saved session stay on this iPhone.</key>
-	<string>Your session is stored on this iPhone.</string>
 	<key>Your message</key>
 	<string>Your message</string>
 	<key>Your organization manages this account. Ask its administrator.</key>
@@ -3244,5 +3224,7 @@
 	<string>Worked for %ld s</string>
 	<key>Worked for %ld min %ld s</key>
 	<string>Worked for %ld min %ld s</string>
+	<key>Voice settings are saved to your ChatGPT account.</key>
+	<string>Voice settings are saved to your ChatGPT account.</string>
 </dict>
 </plist>

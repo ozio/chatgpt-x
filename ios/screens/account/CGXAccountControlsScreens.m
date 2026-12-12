@@ -382,12 +382,6 @@ void CGXAccountForgetSession(void) { for (CGXJournaledMutation *w in gAccountWri
 
 #pragma mark - Entries
 
-NSArray *CGXAccountRows(CGXAPICore *core) {
-    NSMutableArray *e = [NSMutableArray array];
-    if (CGXAccountFeatureAvailable(core, @"preferences.advanced.get")) [e addObject:@{@"key": @"answers", @"title": CGXL(@"Answers"), @"glyph": @"chart", @"tile": @(CGXTileTeal)}];
-    if (CGXAccountFeatureAvailable(core, @"account.sessions.list")) [e addObject:@{@"key": @"devices", @"title": CGXL(@"Devices and sessions"), @"glyph": @"devices", @"tile": @(CGXTileGray)}];
-    return e;
-}
 NSArray *CGXAccountMemoryEntries(CGXAPICore *core) {
     // Entries never read anything: the capacity is shown inside the screen.
     return CGXAccountFeatureAvailable(core, @"memories.list") ? @[@{@"key": @"memories", @"title": CGXL(@"Saved memories"), @"glyph": @"brain", @"identifier": @"chat.memory.saved"}] : @[];

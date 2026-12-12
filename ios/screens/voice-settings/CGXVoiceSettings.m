@@ -132,7 +132,7 @@
     NSString *lang = CGXVoiceLanguageName(s[@"language"], [NSLocale currentLocale]) ?: CGXL(@"Unknown");
     BOOL langs = CGXAccountFeatureAvailable(_core, @"voice.languages.list") && CGXText(s[@"language"], nil);
     CGXFormSection *l = [CGXFormSection sectionWithTitle:nil rows:@[[self value:CGXL(@"Language") value:lang info:(langs ? @"language" : nil) identifier:@"chat.voice.language"]]];
-    l.footer = CGXL(@"ChatGPT X has no voice conversations. These settings are saved to your ChatGPT account and apply in other ChatGPT apps.");
+    l.footer = CGXL(@"Voice settings are saved to your ChatGPT account.");
     [sections addObject:l];
     self.sections = sections;
 }
@@ -206,7 +206,6 @@
         } else [self addStateOf:_read to:rows empty:nil hasItems:NO identifier:@"chat.voice_session.transcript"];
         if (_set.error) [rows addObject:[self note:CGXOperationErrorText(_set.error)]];
         CGXFormSection *s = [CGXFormSection sectionWithTitle:CGXL(@"Transcript") rows:rows];
-        if ([t[@"uiShown"] isEqual:@NO]) s.footer = CGXL(@"ChatGPT X shows no live voice screen. The transcript appears where the voice conversation is shown.");
         [sections addObject:s];
     }
     if (CGXAccountFeatureAvailable(_core, @"voice.usage.get")) {
