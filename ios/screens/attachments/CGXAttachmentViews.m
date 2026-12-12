@@ -81,7 +81,7 @@ CGXFilePartView *CGXAttachmentFileView(NSDictionary *file, NSDictionary *downloa
     unsigned long long bytes = [download[@"bytes"] unsignedLongLongValue] ?: [file[@"bytes"] unsignedLongLongValue];
     v.fileName = [download[@"name"] length] ? download[@"name"] : ([file[@"name"] length] ? file[@"name"] : CGXL(@"File"));
     if ([state isEqual:@"downloading"]) { v.state = CGXFileDownloading; v.progress = [download[@"progress"] floatValue]; v.detail = CGXL(@"Downloading…"); }
-    else if ([state isEqual:@"saved"]) { v.detail = [NSString stringWithFormat:CGXL(@"%@ · on this iPhone"), CGXFormatByteCount(bytes)]; v.state = CGXFileSaved; } // "Open in…": a copy of the verified bytes goes to the system preview, never a vault URL
+    else if ([state isEqual:@"saved"]) { v.detail = UI_USER_INTERFACE_IDIOM() == UIUserInterfaceIdiomPhone ? CGXFormatByteCount(bytes) : [NSString stringWithFormat:CGXL(@"%@ · on this iPhone"), CGXFormatByteCount(bytes)]; v.state = CGXFileSaved; } // "Open in…": a copy of the verified bytes goes to the system preview, never a vault URL
     else if ([state isEqual:@"unavailable"]) { v.state = CGXFileUnavailable; }
     // Unknown outcome or a service stop signal: no second request, the reason is shown.
     else if ([state isEqual:@"uncertain"]) { v.state = CGXFileReady; v.detail = CGXL(@"The download result is unknown. It is not repeated."); v.actionButton.hidden = YES; }

@@ -697,7 +697,7 @@
 	<key>Create image</key>
 	<string>Создать изображение</string>
 	<key>Create images</key>
-	<string>Создание изображений</string>
+	<string>Изображения</string>
 	<key>Created</key>
 	<string>По дате создания</string>
 	<key>Created by ChatGPT</key>
@@ -795,7 +795,7 @@
 	<key>Device verification is unavailable on iOS 6.</key>
 	<string>Проверка устройства недоступна на iOS 6.</string>
 	<key>Devices and sessions</key>
-	<string>Устройства и сеансы</string>
+	<string>Устройства</string>
 	<key>Dictation</key>
 	<string>Диктовка</string>
 	<key>Dictation text</key>
@@ -2021,7 +2021,7 @@
 	<key>Search tasks</key>
 	<string>Поиск задач</string>
 	<key>Search the web automatically</key>
-	<string>Автоматический поиск в интернете</string>
+	<string>Автопоиск в сети</string>
 	<key>Searched files</key>
 	<string>Поиск по файлам</string>
 	<key>Searched for “%@”</key>
