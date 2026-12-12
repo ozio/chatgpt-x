@@ -188,8 +188,19 @@ static BOOL PlanFilesMatch(NSArray*identifiers,NSDictionary*conversation,NSStrin
  for(NSDictionary*e in events){if(![self current])return;NSString*t=e[@"type"];
   if([t isEqual:@"identity"]){if(!CGXNativeUUIDIsValid(e[@"conversationId"])||(_cid&&!CGXCNSameUUID(_cid,e[@"conversationId"]))){[self finish:nil error:CGXAPIError(@"invalid_response",@"possible")];return;}if(!_cid)_cid=[e[@"conversationId"]copy];if(![self persistUncertain]||![self saveRecoveryCompleted:NO]){[self finish:nil error:CGXAPIError(@"storage_failure",@"possible")];return;}[self emit:@"streaming"];}
   else if([t isEqual:@"title"]){if(!CGXNativeUUIDIsValid(e[@"conversationId"])||(_cid&&!CGXCNSameUUID(_cid,e[@"conversationId"]))){[self finish:nil error:CGXAPIError(@"invalid_response",@"possible")];return;}if(!_cid)_cid=[e[@"conversationId"]copy];[_conversationTitle release];_conversationTitle=[e[@"title"]copy];[self emitMessage];}
-  else if([t isEqual:@"messageSnapshot"]&&[e[@"message"][@"role"]isEqual:@"assistant"]){NSDictionary*m=e[@"message"];if(_plan){[_planMessage release];_planMessage=[m copy];}if(!CGXNativeUUIDIsValid(m[@"id"])||!CGXNativeUUIDIsValid(_cid)||(_aid&&!CGXCNSameUUID(_aid,m[@"id"])&&!(_plan&&![_plan[@"temporary"]boolValue]))){[self finish:nil error:CGXAPIError(@"invalid_response",@"possible")];return;}_finishedAssistantText=[m[@"finished"]isEqual:@YES]&&([m[@"text"]length]>0||[m[@"parts"]count]>0); // an answer that is only a picture (a part, no text) is finished too[_assistantText release];_assistantText=[m[@"text"]copy];if(!_aid||!CGXCNSameUUID(_aid,m[@"id"])){[_aid release];_aid=[m[@"id"]copy];}if([m[@"text"]length])[self mark:@"firstAssistantTextMs"];if(![self persistUncertain]||![self saveRecoveryGrowing]){[self finish:nil error:CGXAPIError(@"storage_failure",@"possible")];return;}
-   if(m[@"parts"]){[_messageParts release];_messageParts=[m[@"parts"]copy];}[self emitMessage];
+  else if([t isEqual:@"messageSnapshot"]&&[e[@"message"][@"role"]isEqual:@"assistant"]){
+   NSDictionary *m=e[@"message"];
+   BOOL allowReplacement=_plan&&![_plan[@"temporary"]boolValue];
+   if(!CGXNativeUUIDIsValid(_cid)||!CGXCNApplyAssistantSnapshot(m,allowReplacement,&_aid,&_assistantText,&_finishedAssistantText)){
+    [self finish:nil error:CGXAPIError(@"invalid_response",@"possible")];return;
+   }
+   if(_plan){[_planMessage release];_planMessage=[m copy];}
+   if(_assistantText.length)[self mark:@"firstAssistantTextMs"];
+   if(![self persistUncertain]||![self saveRecoveryGrowing]){
+    [self finish:nil error:CGXAPIError(@"storage_failure",@"possible")];return;
+   }
+   if(m[@"parts"]){[_messageParts release];_messageParts=[m[@"parts"]copy];}
+   [self emitMessage];
   }
   else if([t isEqual:@"status"]&&[e[@"status"]isEqual:@"in_progress"]&&_event){CGXAPIEvent cb=[[_event copy]autorelease];NSMutableDictionary*payload=[NSMutableDictionary dictionaryWithDictionary:@{@"operationId":_parameters[@"operationId"],@"phase":e[@"phase"]?:(_assistantText.length?@"writing":@"thinking"),@"label":e[@"label"]?:@"",@"sequence":@(++_sequence)}];if([e[@"runs"]isKindOfClass:NSArray.class])payload[@"runs"]=e[@"runs"]; // the turn's visible code runs, shown while it streams
    cb(@{@"name":@"status",@"payload":payload});}

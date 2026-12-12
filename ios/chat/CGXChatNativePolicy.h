@@ -1,6 +1,9 @@
 #import <Foundation/Foundation.h>
 BOOL CGXNativeUUIDIsValid(id value);
 BOOL CGXCNSameUUID(id a,id b);
+// Updates owned message ID and text together. A rejected snapshot leaves all three values unchanged.
+BOOL CGXCNApplyAssistantSnapshot(NSDictionary *message, BOOL allowReplacement,
+                                 NSString **messageID, NSString **text, BOOL *finished);
 NSString *CGXCNHash(NSString *value);
 NSDictionary *CGXCNHeaders(id value);
 NSDictionary *CGXCNBody(NSString *text,NSString *user,NSString *parent,NSString *conversation,NSString *model);

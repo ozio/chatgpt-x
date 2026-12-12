@@ -22,6 +22,7 @@
 #import "../../ios/api/CGXAPIHTTP.h"
 #import "../../ios/core/CGXFiles.h"
 #import "../../ios/chat/CGXChatUIState.h"
+#import "../../ios/chat/CGXChatNativePolicy.h"
 #import "../../ios/screens/generation/CGXGenerationActions.h"
 #import "../../ios/screens/dictation/CGXDictationModel.h"
 #import <ImageIO/ImageIO.h>
@@ -1242,6 +1243,22 @@ static void SuggestedFollowUps(void) {
     UCheck([CGXContentResolveCitations(m[@"text"], nil) isEqual:@"Open daily. "]); // copy and speech without markers: no prompt, no marker
 }
 
+static void AssistantSnapshots(void) {
+    // Temporary chats must get the assistant ID and text from the stream alone.
+    NSString *mid = nil, *text = nil;
+    BOOL finished = NO;
+    UCheck(CGXCNApplyAssistantSnapshot(@{@"id": AID, @"text": @"Hel"}, NO, &mid, &text, &finished));
+    UCheck([mid isEqual:AID] && [text isEqual:@"Hel"] && !finished);
+    UCheck(CGXCNApplyAssistantSnapshot(@{@"id": AID, @"text": @"Hello", @"finished": @YES}, NO, &mid, &text, &finished));
+    UCheck([mid isEqual:AID] && [text isEqual:@"Hello"] && finished);
+    NSDictionary *picture = @{@"id": @"77777777-7777-4777-8777-777777777781", @"parts": @[@{@"kind": @"asset"}], @"finished": @YES};
+    UCheck(!CGXCNApplyAssistantSnapshot(picture, NO, &mid, &text, &finished));
+    UCheck([mid isEqual:AID] && [text isEqual:@"Hello"] && finished);
+    UCheck(CGXCNApplyAssistantSnapshot(picture, YES, &mid, &text, &finished));
+    UCheck([mid isEqual:picture[@"id"]] && !text.length && finished);
+    [mid release]; [text release];
+}
+
 static void FollowUpShelfEligible(void) {
     NSString *root = @"77777777-7777-4777-8777-777777777781";
     NSDictionary *user = @{@"id": UID, @"author": @{@"role": @"user"}, @"content": @{@"content_type": @"text", @"parts": @[@"q"]}, @"status": @"finished_successfully"};
@@ -1271,6 +1288,7 @@ int main(int argc, char **argv) {
         SuggestedFollowUps();
         MetadataPatchAbsorbed();
     LiveRuns();
+    AssistantSnapshots();
     FollowUpShelfEligible();
         InterleavedDeltaContexts();
         LargeVisualAnswer(registry);

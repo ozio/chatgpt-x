@@ -2,6 +2,20 @@
 #import <CommonCrypto/CommonDigest.h>
 BOOL CGXNativeUUIDIsValid(id s){return[s isKindOfClass:NSString.class]&&[s length]==36&&[[NSRegularExpression regularExpressionWithPattern:@"^[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$"options:0 error:NULL]numberOfMatchesInString:s options:0 range:NSMakeRange(0,[s length])]==1;}
 BOOL CGXCNSameUUID(id a,id b){return CGXNativeUUIDIsValid(a)&&CGXNativeUUIDIsValid(b)&&[a caseInsensitiveCompare:b]==NSOrderedSame;}
+BOOL CGXCNApplyAssistantSnapshot(NSDictionary *message, BOOL allowReplacement,
+                                 NSString **messageID, NSString **text, BOOL *finished) {
+ NSString *identifier=message[@"id"], *body=message[@"text"];
+ NSArray *parts=message[@"parts"];
+ if(!CGXNativeUUIDIsValid(identifier)||(body&&![body isKindOfClass:NSString.class])||
+    (parts&&![parts isKindOfClass:NSArray.class]))return NO;
+ BOOL changed=!*messageID||!CGXCNSameUUID(*messageID,identifier);
+ if(changed&&*messageID&&!allowReplacement)return NO;
+ if(changed){NSString *next=[identifier copy];[*messageID release];*messageID=next;}
+ NSString *nextText=[body copy];[*text release];*text=nextText;
+ // A picture can finish an answer without any text.
+ *finished=[message[@"finished"]isEqual:@YES]&&(nextText.length||parts.count);
+ return YES;
+}
 NSString *CGXCNHash(NSString*s){if(![s isKindOfClass:NSString.class])return nil;NSData*d=[s dataUsingEncoding:NSUTF8StringEncoding];unsigned char hash[CC_SHA256_DIGEST_LENGTH];CC_SHA256(d.bytes,(CC_LONG)d.length,hash);NSMutableString*r=[NSMutableString string];for(NSUInteger i=0;i<sizeof(hash);i++)[r appendFormat:@"%02x",hash[i]];return r;}
 NSDictionary *CGXCNHeaders(id v){
  if(![v isKindOfClass:NSDictionary.class]||![v count]||[v count]>4)return nil;
