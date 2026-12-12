@@ -55,6 +55,7 @@ rehearsal that keeps the session. Sign in by hand before the first run.
 | Scenario | Fixture | Checks |
 |---|---|---|
 | `launch` | none (the signed-in app) | conversation screen, side menu, the welcome screen in a UI-only sign-out rehearsal, the session summary restored |
+| `login-layout` | offline login controller | full-screen web view, centered loading message and wait notice, without starting sign-in |
 | `chat-models` | `tests/chat-models-device` | composer, send, answer; pending and refused generation reach a local backend |
 | `conversation-media` | `tests/conversation-media-device` | the production conversation with code, image, file and playback parts, scrolled into view |
 | `operation-controls` | `tests/operation-controls-device` | send with a finished, refused and thinking generation; inline code rendering |
@@ -75,3 +76,45 @@ rehearsal that keeps the session. Sign in by hand before the first run.
    `log`, raise `Failed` on a wrong state, and close the fixture in `finally`.
 4. Run it alone (`make e2e ONLY=<name>`) on the device and look at the
    screenshots.
+
+## Repeat the core checks on another device
+
+Use a configured USB profile with touch input. Verify the current device, session
+and empty composer first. Keep private captures under `.artifacts/`. For the
+offline scenarios without Codex, run the following when authorized.
+
+```sh
+make e2e DEVICE=ipad4 ONLY="launch login-layout chat-models conversation-media operation-controls voice long-chat"
+```
+
+### Optional live pass
+
+Use the existing signed-in session. Agree on a small budget before starting.
+An example is four text sends, one image generation and one short voice turn,
+in sequence, with no retries. Stop on a service challenge, authentication
+failure or rate limit. Skip anything already covered on this account if the
+budget is shared across devices.
+
+```sh
+python3 scripts/preview-chat-draft.py --device ipad4 code
+```
+
+Replace `ipad4` with the connected profile. The script stages one draft in
+the deployment handoff file. It cannot send. Open New chat from the menu,
+read the draft and check the selected model before tapping Send. Never
+replace a user's draft. Wait for the reply actions and check the final
+render after history refresh. Use a fresh device screenshot before every
+gesture. Coordinates vary by orientation, screen size and Retina scale.
+
+- `code` checks a C block and a table. Reopen the conversation from history.
+- `music` checks Japanese text, tables and any returned photos or sources.
+- `image` checks progress, the generated image and its viewer.
+- `diagram` requests Mermaid and a timing table.
+- `plot` requests Python, math, an inline plot and a file link.
+
+Check Voice in a blank chat. Wait for listening, speak a short question,
+verify the reply and end the session. For Account, check Chat, Personalization
+→ Answers and Security → Devices and sessions without changing settings.
+Record the device, OS, build, orientation, observed results and missing
+coverage. For README images, inspect the entire frame at native resolution
+for names, addresses, chat history and notifications before publishing.
