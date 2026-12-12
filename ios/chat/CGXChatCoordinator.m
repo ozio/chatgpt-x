@@ -396,7 +396,7 @@ static CGXAssetDataReader PreviewReaderWithFallback(CGXAssetDataReader first, CG
 - (void)apiSessionDidChange{_changes++;[_login sessionChanged];if(_login&&_session.authenticated&&!_session.busy)[self closeLogin:@"complete"];[self requestSync];}
 - (void)schedule{[_renewTimer invalidate];[_renewTimer release];_renewTimer=nil;NSTimeInterval seconds=[_session secondsUntilRenewal];if(_active&&!_login&&seconds>=0)_renewTimer=[[NSTimer scheduledTimerWithTimeInterval:MAX(1,seconds)target:self selector:@selector(renewTimer:)userInfo:nil repeats:NO]retain];}
 - (void)renewTimer:(NSTimer*)timer{(void)timer;[_session activate];[self requestSync];}
-- (void)activate{if(!_active)_recoveryChecked=NO;_active=YES;[self observeReceipt];if(_started)[_session activate];[self requestSync];}
+- (void)activate{[_root checkForAppUpdates];if(!_active)_recoveryChecked=NO;_active=YES;[self observeReceipt];if(_started)[_session activate];[self requestSync];}
 // Resign active: a playing/paused read-aloud survives this teardown (UIBackgroundModes audio). The hold covers
 // only this call; logout, session invalidation, conversation changes and dealloc still stop it.
 - (void)deactivate{[_realtimeVoice pause];_active=NO;[_receiptTimer invalidate];[_receiptTimer release];_receiptTimer=nil;[_renewTimer invalidate];[_renewTimer release];_renewTimer=nil;BOOL hold=_root!=nil;[(CGXLocalMediaDevice*)_playbackDevice setHoldsPlayback:hold];CGXSetReadAloudPlaybackHold(hold);[_root prepareForBackground];[self invalidateProviders];CGXSetReadAloudPlaybackHold(NO);[(CGXLocalMediaDevice*)_playbackDevice setHoldsPlayback:NO];[self writeReceipt];}

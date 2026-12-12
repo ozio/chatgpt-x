@@ -6,6 +6,7 @@
 #import "../localization/CGXLocalization.h"
 #import "CGXInstalledState.h"
 #import "CGXChatSessionController.h"
+#import "CGXAppUpdates.h"
 #import "CGXChatUIState.h"
 #import "CGXChatScreens.h"
 #import "../screens/account/CGXAccountFeatureNavigation.h"
@@ -18,7 +19,7 @@
 #import "../screens/common/CGXChatDrawerExtensions.h"
 #import <QuartzCore/QuartzCore.h> // headers only (layer messages)
 
-typedef enum { CGXRowSignIn, CGXRowTextSize, CGXRowAppearance, CGXRowDrawer, CGXRowSource } CGXAccountRow;
+typedef enum { CGXRowSignIn, CGXRowTextSize, CGXRowAppearance, CGXRowDrawer, CGXRowUpdates, CGXRowSource } CGXAccountRow;
 
 @interface CGXChatSessionController()<UIActionSheetDelegate>{id<CGXChatUIHost> _host;NSDictionary*_summary;NSString*_notice;NSArray*_sections;CGXAPICore*_core;NSDictionary*_profile;}
 @end
@@ -84,7 +85,7 @@ static NSArray *CGXDrawerAvailableEntries(CGXAPICore *core,id<CGXChatUIHost> hos
 @end
 
 @implementation CGXChatSessionController
-@synthesize core=_core;
+@synthesize core=_core, updates=_updates;
 - (id)initWithHost:(id<CGXChatUIHost>)host summary:(NSDictionary*)summary{
  if((self=[super initWithStyle:UITableViewStyleGrouped])){_host=host;_summary=[summary copy];self.title=CGXL(@"Account");
   for(NSString*n in @[CGXThemeAppearanceDidChangeNotification,CGXThemeTextSizeDidChangeNotification])[NSNotificationCenter.defaultCenter addObserver:self selector:@selector(changed:)name:n object:nil];}
@@ -121,7 +122,7 @@ static NSArray *CGXDrawerAvailableEntries(CGXAPICore *core,id<CGXChatUIHost> hos
  [s addObject:@{@"title":CGXL(@"Chat"),@"rows":chat}];
  if(account.count&&[self auth])[s addObject:@{@"title":CGXL(@"Account settings"),@"rows":account}];
  NSDictionary*info=NSBundle.mainBundle.infoDictionary;
- [s addObject:@{@"title":CGXL(@"About"),@"footer":[NSString stringWithFormat:CGXL(@"ChatGPT X %@ (build %@) by %@. Unofficial app, not affiliated with OpenAI."),info[@"CFBundleShortVersionString"]?:@"1.0",info[@"CFBundleVersion"]?:@"1",info[@"CGXDeveloperName"]?:@"revivr.sh"],@"rows":@[@(CGXRowSource)]}];
+ [s addObject:@{@"title":CGXL(@"About"),@"footer":[NSString stringWithFormat:CGXL(@"ChatGPT X %@ (build %@) by %@. Unofficial app, not affiliated with OpenAI."),info[@"CFBundleShortVersionString"]?:@"1.0",info[@"CFBundleVersion"]?:@"1",info[@"CGXDeveloperName"]?:@"revivr.sh"],@"rows":@[@(CGXRowUpdates),@(CGXRowSource)]}];
  [_sections release];_sections=[s copy];
  if(self.isViewLoaded){self.tableView.tableHeaderView=[self header];self.tableView.tableFooterView=[self footer];[self.tableView reloadData];}
 }
@@ -165,6 +166,14 @@ static NSArray *CGXDrawerAvailableEntries(CGXAPICore *core,id<CGXChatUIHost> hos
  switch([self rowAt:p]){
   case CGXRowSignIn:cell.textLabel.text=CGXL(@"Log in");cell.textLabel.textAlignment=NSTextAlignmentCenter;cell.textLabel.textColor=[CGXTheme linkColor];cell.accessibilityIdentifier=@"chat.session.sign_in";cell.accessibilityTraits=UIAccessibilityTraitButton;break;
   case CGXRowTextSize:cell.textLabel.text=CGXL(@"Text size");cell.imageView.image=[CGXGlyph tileNamed:@"text" color:CGXTileGray size:29];cell.detailTextLabel.text=CGXTextSizeName([CGXTheme textSize]);cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;cell.accessibilityIdentifier=@"chat.settings.text_size";break;
+  case CGXRowUpdates:{
+   NSString*version=_updates.availableVersion;
+   cell.textLabel.text=_updates.checking?CGXL(@"Checking for updates…"):version?[NSString stringWithFormat:CGXL(@"Update to %@"),version]:CGXL(@"Check for updates");
+   cell.imageView.image=[CGXGlyph tileNamed:@"cloud" color:CGXTileBlue size:29];
+   cell.accessibilityIdentifier=@"chat.session.updates";
+   cell.accessibilityTraits=UIAccessibilityTraitButton;
+   break;
+  }
   case CGXRowSource:cell.textLabel.text=CGXL(@"Source code on GitHub");cell.imageView.image=[CGXGlyph tileNamed:@"link" color:CGXTileDark size:29];cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;cell.accessibilityIdentifier=@"chat.session.source";cell.accessibilityTraits=UIAccessibilityTraitLink;break;
   case CGXRowDrawer:{NSArray*a=CGXDrawerAvailableEntries(_core,_host);NSUInteger n=0;for(NSDictionary*e in a)if(CGXChatDrawerShows(e[@"key"]))n++;cell.textLabel.text=CGXL(@"Side menu");cell.imageView.image=[CGXGlyph tileNamed:@"menu" color:CGXTileGray size:29];cell.detailTextLabel.text=[NSString stringWithFormat:CGXL(@"%lu of %lu"),(unsigned long)n,(unsigned long)a.count];cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;cell.accessibilityIdentifier=@"chat.session.drawer";cell.accessibilityTraits=UIAccessibilityTraitButton;break;}
   case CGXRowAppearance:cell.textLabel.text=CGXL(@"Appearance");cell.imageView.image=[CGXGlyph tileNamed:@"sun" color:CGXTileOrange size:29];cell.detailTextLabel.text=[CGXTheme isDark]?CGXL(@"Dark"):CGXL(@"Light");cell.accessoryType=UITableViewCellAccessoryDisclosureIndicator;cell.accessibilityIdentifier=@"chat.settings.appearance";break;
@@ -179,6 +188,7 @@ static NSArray *CGXDrawerAvailableEntries(CGXAPICore *core,id<CGXChatUIHost> hos
  switch([self rowAt:p]){
   case CGXRowSignIn:if(![self busy]&&![self auth])CGXChatSignIn(_host,_core,self.view.window?:self.view);break;
   case CGXRowTextSize:[self.navigationController pushViewController:(_core?CGXChatCreateTextSizeControllerWithCore(_core):CGXChatCreateTextSizeController()) animated:YES];break;
+  case CGXRowUpdates:[_updates checkNow];break;
   case CGXRowSource:[UIApplication.sharedApplication openURL:[NSURL URLWithString:@"https://github.com/ozio/chatgpt-x"]];break;
   case CGXRowDrawer:[self.navigationController pushViewController:[[[CGXChatDrawerSettingsController alloc]initWithEntries:CGXDrawerAvailableEntries(_core,_host)]autorelease]animated:YES];break;
   case CGXRowAppearance:[self.navigationController pushViewController:[[[CGXChatChoiceController alloc]initWithTitle:CGXL(@"Appearance")options:@[CGXL(@"Light"),CGXL(@"Dark")]selected:[CGXTheme isDark]?1:0 footer:nil choose:^(NSUInteger i){CGXChatSetAppearance(i==1);}]autorelease]animated:YES];break;
@@ -187,5 +197,5 @@ static NSArray *CGXDrawerAvailableEntries(CGXAPICore *core,id<CGXChatUIHost> hos
 }
 - (void)confirmSignOut{UIActionSheet*s=[[[UIActionSheet alloc]initWithTitle:CGXL(@"Log out of ChatGPT X on this iPhone? The session and recordings are removed from the device. Chats stay in your account.")delegate:self cancelButtonTitle:CGXL(@"Cancel")destructiveButtonTitle:CGXL(@"Log out")otherButtonTitles:nil]autorelease];[s showInView:self.view.window?:self.view];}
 - (void)actionSheet:(UIActionSheet*)s clickedButtonAtIndex:(NSInteger)i{if(i==s.destructiveButtonIndex){[self.navigationController popToRootViewControllerAnimated:NO];[_host chatSignOut];}}
-- (void)dealloc{[NSNotificationCenter.defaultCenter removeObserver:self];[_summary release];[_notice release];[_sections release];[_core release];[_profile release];[super dealloc];}
+- (void)dealloc{[NSNotificationCenter.defaultCenter removeObserver:self];[_summary release];[_notice release];[_sections release];[_core release];[_updates release];[_profile release];[super dealloc];}
 @end

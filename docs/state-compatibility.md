@@ -10,6 +10,7 @@ restart and rollback checks. [Testing](testing.md) · [Device updates](device.md
 
 | Installed value | What it stores | Reader and writer |
 | --- | --- | --- |
+| `CGXAppUpdateLastAttempt`, `CGXAppUpdateLatest`, `CGXAppUpdateAnnouncedBuild` | Last check time, public version/build/size, and the build already announced | [App updates](../ios/chat/CGXAppUpdates.m). Independent of sign-in. |
 | `RCTextSize`, `RCAppearance` | App text size and explicit appearance | [Chat screens](../ios/chat/CGXChatScreens.m) load and save them. The [coordinator](../ios/chat/CGXChatCoordinator.m) passes the explicit appearance into the preference migration. |
 | `OR6ChatDrawerVisibility` | Visibility of optional drawer entries on this iPhone, including the historical entry IDs `images20` and `codex20` | [Session controller](../ios/chat/CGXChatSessionController.m) reads and updates the local dictionary. |
 | `OR6ChatCodexLastConnection`, `OR6ChatCodexLastProject` | Last selected Codex connection and workspace | [Codex screens](../ios/chat/codex/CGXChatCodexSection.m) use the installed keys through the shared names. |

@@ -20,6 +20,7 @@
 #endif
 #import "CGXChatConversationController.h"
 #import "CGXChatSessionController.h"
+#import "CGXAppUpdates.h"
 #import "CGXChatWelcomeController.h"
 #import "CGXChatUIState.h"
 #import "CGXChatScreens.h"
@@ -39,7 +40,8 @@
 #import "CGXLaunchView.h"
 #import <QuartzCore/QuartzCore.h> // headers only (layer animation keys), no QuartzCore link
 
-@interface CGXChatRootController()<CGXDrawerControllerDelegate,CGXChatConversationHost,CGXChatWelcomeDelegate,CGXChatModelDelegate,CGXChatNavigator>{
+@interface CGXChatRootController()<CGXDrawerControllerDelegate,CGXChatConversationHost,CGXChatWelcomeDelegate,CGXChatModelDelegate,CGXChatNavigator,CGXAppUpdateHost>{
+ CGXAppUpdates *_updates;
  CGXAPICore*_core;id<CGXChatUIHost> _host;CGXChatHistoryState*_history;NSDictionary*_summary,*_profile;
  CGXRevealController*_reveal;UINavigationController*_nav,*_masterNav;CGXDrawerController*_drawer;CGXChatConversationController*_conversation;
  UINavigationController*_welcomeNav;CGXChatWelcomeController*_welcome;CGXChatSessionController*_account;CGXLaunchView*_launch;
@@ -57,7 +59,7 @@
 
 @implementation CGXChatRootController
 - (id)initWithCore:(CGXAPICore*)core host:(id<CGXChatUIHost>)host{
- if((self=[super init])){_core=[core retain];_host=host;_history=[CGXChatHistoryState new];_catalog=[[CGXModelCatalog alloc]initWithCore:core];CGXSetChatCatalog(_catalog); /* Account Models uses the same catalog as Send. */
+ if((self=[super init])){_updates=[CGXAppUpdates new];_updates.host=self;_core=[core retain];_host=host;_history=[CGXChatHistoryState new];_catalog=[[CGXModelCatalog alloc]initWithCore:core];CGXSetChatCatalog(_catalog); /* Account Models uses the same catalog as Send. */
   _searcher=[[CGXConversationSearch alloc]initWithCore:core];_searcher.delegate=self;_global=[[CGXOperationPager alloc]initWithCore:core operation:@"search.global" parameters:@{} tokenKey:@"pageToken" nextKey:@"nextPageToken" idKey:@"id"];_global.maxPages=5;_global.delegate=self;_pins=[[CGXScopedOperation alloc]initWithCore:core];_pins.delegate=self;_pinsWanted=YES;
 }
  return self;
@@ -293,6 +295,7 @@ static NSString*CGXDayLabel(NSNumber*updated,NSTimeInterval today,NSTimeInterval
  // unless the session is active and both a name and an e-mail are known.
  BOOL auth=[_summary[@"authenticated"]boolValue],validating=[_summary[@"state"]isEqual:@"validating"];NSString*shown=CGXChatAccountDisplayName(_profile);
  _drawer.accountName=shown?:CGXL(@"Account");_drawer.accountEmail=validating?CGXL(@"Checking session…"):!auth?CGXL(@"Login required"):(_profile[@"name"]&&_profile[@"email"])?_profile[@"email"]:CGXL(@"Session active");_drawer.accountInitials=CGXChatAccountInitials(_profile);
+ if(_updates.availableVersion&&auth&&!validating)_drawer.accountEmail=[NSString stringWithFormat:CGXL(@"Update to %@"),_updates.availableVersion];
  _drawer.tableView.accessibilityIdentifier=@"chat.history.table";
 }
 - (void)drawer:(CGXDrawerController*)d didSelectItem:(CGXDrawerItem*)item{
@@ -364,9 +367,32 @@ static NSString*CGXDayLabel(NSNumber*updated,NSTimeInterval today,NSTimeInterval
 }
 - (void)searchTimer:(NSTimer*)t{(void)t;_searchTimer=nil;if([self sessionReady])[_searcher search];}
 - (void)chatModelDidChange:(id)model{if(model==_pins)[self updateDrawerAnimated:NO];else if(model==_searcher||model==_global)[self renderDrawer];} // pins arrive after the history refresh: one animated update, not a reload that cuts it off
+- (void)checkForAppUpdates {
+ // Do not add network or layout work to the launch path.
+ [NSObject cancelPreviousPerformRequestsWithTarget:_updates selector:@selector(checkAutomatically) object:nil];
+ [_updates performSelector:@selector(checkAutomatically) withObject:nil afterDelay:5];
+}
+- (BOOL)canPresentAppUpdate:(BOOL)manual {
+ if(UIApplication.sharedApplication.applicationState!=UIApplicationStateActive||_launch||!self.view.window)return NO;
+ if(manual)return _account.isViewLoaded&&_account.view.window&&_account.navigationController.topViewController==_account;
+ return !self.presentedViewController&&!_reveal.drawerOpen&&
+     (([self wantsWelcome]&&_welcomeNav.topViewController==_welcome)||
+      ([self sessionReady]&&_conversation&&_nav.topViewController==_conversation));
+}
+- (BOOL)canInstallAppUpdate {
+ NSDictionary*d=_conversation.diagnostics;
+ return ![_core.diagnostics[@"activeCount"]integerValue]&&![d[@"sending"]boolValue]&&
+     ![d[@"uncertain"]boolValue]&&![d[@"draftLength"]integerValue]&&
+     ![d[@"draftAttachments"][@"items"]integerValue]&&
+     (!_conversation.presentedViewController||_conversation.presentedViewController==_account.navigationController);
+}
+- (void)appUpdateChanged {
+ if(_account.isViewLoaded)[_account.tableView reloadData];
+ [self renderDrawer];
+}
 - (void)dismissAccountSheet{[self dismissViewControllerAnimated:YES completion:nil];}
 - (void)drawerDidTapAccount:(CGXDrawerController*)d{
- (void)d;if(!_account){_account=[[CGXChatSessionController alloc]initWithHost:_host summary:_summary];_account.core=_core;}[_account applyAccountProfile:_profile];[_account applySessionSummary:_summary];
+ (void)d;if(!_account){_account=[[CGXChatSessionController alloc]initWithHost:_host summary:_summary];_account.core=_core;_account.updates=_updates;}[_account applyAccountProfile:_profile];[_account applySessionSummary:_summary];
  if(CGXIsPad()){
   [_reveal setDrawerOpen:NO animated:YES];
   if(_account.parentViewController)[_account removeFromParentViewController];
@@ -594,6 +620,7 @@ static NSDictionary*objc_fakeSaved;
  [_perfHistory release];
 #endif
  if(CGXChatCatalog()==_catalog)CGXSetChatCatalog(nil);[NSNotificationCenter.defaultCenter removeObserver:self];[NSObject cancelPreviousPerformRequestsWithTarget:self];[self cancelRequest];[_searchTimer invalidate];_searchTimer=nil;_searcher.delegate=nil;_global.delegate=nil;[_global cancel];_drawer.delegate=nil;_welcome.chatDelegate=nil;_conversation.host=nil;
+ _updates.host=nil;[_updates release];
  [_core release];[_history release];[_summary release];[_profile release];[_global release];[_globalQuery release];[_reveal release];[_nav release];[_masterNav release];[_drawer release];[_conversation release];[_welcomeNav release];[_welcome release];[_account release];[_launch release];[_notice release];[_search release];[_historyLoaded release];[_catalog release];[_searcher release];[_signInNotice release];_pins.delegate=nil;[_pins cancel];[_pins release];[_pendingRoute release];[_foldItems release];[_foldTitles release];[super dealloc];
 }
 @end

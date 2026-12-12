@@ -3228,5 +3228,25 @@
 	<string>Настройки голоса сохраняются в вашем аккаунте ChatGPT.</string>
 	<key>The sign-in page may take a minute or more to load. Please wait.</key>
 	<string>Загрузка страницы входа может занять минуту или больше. Пожалуйста, подождите.</string>
+	<key>ChatGPT X %@ (build %@), %@ MB. Requires AppSync Unified. Confirm in iOS, then wait for installation on the Home screen.</key>
+	<string>ChatGPT X %@ (сборка %@), %@ МБ. Нужен AppSync Unified. Подтвердите установку в iOS и дождитесь её завершения на экране «Домой».</string>
+	<key>Check for updates</key>
+	<string>Проверить обновления</string>
+	<key>Checking for updates…</key>
+	<string>Проверка обновлений…</string>
+	<key>Could not check for updates. Try again later.</key>
+	<string>Не удалось проверить обновления. Попробуйте позже.</string>
+	<key>Could not open the iOS installer. Open revivr.sh in Safari to download the IPA.</key>
+	<string>Не удалось открыть установщик iOS. Скачайте IPA с revivr.sh в Safari.</string>
+	<key>Finish any active tasks and save or clear your draft before updating.</key>
+	<string>Перед обновлением завершите текущие операции и сохраните или удалите черновик.</string>
+	<key>No newer version is available.</key>
+	<string>Более новой версии нет.</string>
+	<key>OK</key>
+	<string>ОК</string>
+	<key>Update available</key>
+	<string>Вышла новая версия</string>
+	<key>Update to %@</key>
+	<string>Обновить до %@</string>
 </dict>
 </plist>

@@ -29,6 +29,7 @@ def replay_suites():
 
 def suites():
     found = {
+        'app-updates': lambda out: ['sh', 'tests/app-updates/run.sh', str(out)],
         'dictation-streaming': lambda out: [sys.executable, 'tests/dictation-streaming/run.py', str(out)],
         'chat-ui-models': lambda out: [sys.executable, 'tests/chat-ui-models/run.py', str(out)],
         'dil-script': lambda out: [sys.executable, 'tests/dil-script/run.py', str(out)],

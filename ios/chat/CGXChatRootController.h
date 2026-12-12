@@ -28,6 +28,7 @@
 // Optional admission of chat features; nil allows every
 // feature whose operations the composed Core registry has.
 - (void)setAdmittedChatFeatures:(NSSet*)features;
+- (void)checkForAppUpdates;
 - (void)prepareForBackground;
 // Close helpers, editors, exports and pins when the Core changes owner or credentials.
 - (void)invalidateConversationFeatureContext;

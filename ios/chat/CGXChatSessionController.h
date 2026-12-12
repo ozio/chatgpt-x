@@ -1,7 +1,9 @@
 #import <UIKit/UIKit.h>
 #import "CGXChatRootController.h"
+@class CGXAppUpdates;
 @interface CGXChatSessionController:UITableViewController
 - (id)initWithHost:(id<CGXChatUIHost>)host summary:(NSDictionary*)summary;
+@property(nonatomic,retain) CGXAppUpdates *updates;
 - (void)applySessionSummary:(NSDictionary*)summary;
 - (void)showSessionError:(NSError*)error;
 // The signed-in account's {name?, email?} from the session (nil: not known / signed out).

@@ -12,7 +12,7 @@ CGXKIT_DIR := ../ui
 include $(THEOS_PROJECT_DIR)/$(CGXKIT_DIR)/CGXKit.mk
 APPLICATION_NAME := ChatGPTX
 ChatGPTX_FILES := main.m ../chat/CGXChatCoordinator.m ../chat/CGXChatEngine.m ../chat/CGXChatRootController.m ../chat/CGXChatConversationController.m ../chat/CGXChatSessionController.m ../chat/CGXChatUIState.m ../chat/CGXChatScreens.m ../chat/CGXChatWelcomeController.m ../chat/CGXChatNativeProvider.m ../chat/CGXChatPreparation.m ../chat/CGXChatWebPreparation.m ../chat/CGXChatNativeHTTP.m ../chat/CGXChatNativePolicy.m ../chat/CGXChatRecoveryStore.m ../api/CGXAPICore.m ../api/CGXAPISchema.m ../api/CGXAPIOperations.m ../api/CGXAPILocalProvider.m ../api/CGXAPISessionProvider.m ../api/CGXAPIHTTP.m ../api/CGXAPIWire.m ../api/CGXAPIWebAdapter.m ../core/CGXContent.m ../auth/CGXWebSession.m ../auth/CGXWebStore.m ../auth/CGXWebCookies.m ../auth/CGXWebTransport.m ../auth/CGXWebHTTP.m
-ChatGPTX_FILES += ../auth/CGXWebLoginController.m
+ChatGPTX_FILES += ../auth/CGXWebLoginController.m ../chat/CGXAppRelease.m ../chat/CGXAppUpdates.m
 ChatGPTX_FILES += $(wildcard ../webport/*.m) $(wildcard ../webport/*.c)
 ChatGPTX_FILES += ../chat/CGXChatFavicons.m ../chat/CGXChatRemoteImages.m ../chat/CGXChatPictureActions.m ../chat/CGXInstalledState.m ../chat/CGXChatPreparationFactory.m $(wildcard ../chat/stock/*.m)
 ChatGPTX_FILES += $(wildcard ../screens/generation/*.m) $(wildcard ../screens/messages/*.m) $(wildcard ../screens/dictation/*.m) $(wildcard ../api/dictation/*.m) ../core/CGXAudio.m
