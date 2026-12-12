@@ -57,8 +57,8 @@ rehearsal that keeps the session. Sign in by hand before the first run.
 | `launch` | none (the signed-in app) | conversation screen, side menu, the welcome screen in a UI-only sign-out rehearsal, the session summary restored |
 | `login-layout` | offline login controller | full-screen web view, centered loading message and wait notice, without starting sign-in |
 | `chat-models` | `tests/chat-models-device` | composer, send, answer; pending and refused generation reach a local backend |
-| `conversation-media` | `tests/conversation-media-device` | the production conversation with code, image, file and playback parts, scrolled into view |
-| `operation-controls` | `tests/operation-controls-device` | send with a finished, refused and thinking generation; inline code rendering |
+| `conversation-media` | `tests/conversation-media-device` | code and image display, verified local WAV download, advancing device playback and stop |
+| `operation-controls` | `tests/operation-controls-device` | finished, refused and pending sends, history readback and inline code rendering |
 | `codex` | `tests/codex-ui` | task, plan, approval, files, goals, policy, subagents, history and pairing screens on a fixture backend |
 | `voice` | `tests/voice-realtime-device` | the voice screen on a synthetic runtime: speaking, interrupt, mute, paused, sound, end; no microphone |
 | `long-chat` | a synthetic local conversation | 400 messages open and render |

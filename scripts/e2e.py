@@ -204,16 +204,50 @@ def scenario_conversation_media(a, log):
     a.fixture = 'conversation_media'
     try:
         time.sleep(1.5)
-        log['state'] = a.act('conversation_media_fixture_state', expect_ok=False)
+        def media():
+            return a.act('conversation_media_fixture_state')
+
+        def saved_audio():
+            asset = media()['assets']['audio']
+            return asset if asset.get('vaultPresent') else None
+
+        log['state'] = media()
         log['shots'] = [a.shot('media-top')]
         for part in ['code', 'image', 'file', 'playback', 'top']:
+            if part == 'playback':
+                # Only saved WAV files have a player. Keep the tap scoped to
+                # the fixture and check the bytes before starting device audio.
+                if media().get('fixture') != 'conversation-media':
+                    raise Failed('media fixture closed before the WAV download')
+                a.act('tap', target='chat.file.download')
+                audio = a.wait(saved_audio, 'local WAV download')
+                if not audio['fileSHA256'] == audio['vaultSHA256'] == audio['expectedSHA256']:
+                    raise Failed('downloaded WAV does not match the vault')
             r = a.act('conversation_media_fixture_scroll', expect_ok=False, part=part)
             log.setdefault('scroll', {})[part] = r.get('ok')
-            if r.get('ok'):
-                time.sleep(0.6)
-                log['shots'].append(a.shot('media-' + part))
+            if not r.get('ok'):
+                raise Failed('missing media part: ' + part)
+            time.sleep(0.6)
+            if part == 'playback':
+                hierarchy = media()['playerHierarchy']
+                if not hierarchy['ok'] or hierarchy['shownInTable'] != 1:
+                    raise Failed('WAV player missing from the conversation')
+                a.act('tap', target='chat.media-fixture.playback.play')
+                try:
+                    first = media()['platform']['player']
+                    time.sleep(0.7)
+                    second = media()['platform']['player']
+                    log['wav'] = [first['position'], second['position']]
+                    if second['state'] != 'playing' or second['position'] <= first['position']:
+                        raise Failed('WAV playback did not advance')
+                    log['shots'].append(a.shot('media-playing'))
+                finally:
+                    a.act('tap', target='chat.media-fixture.playback.stop')
+                if media()['platform']['player']['state'] != 'stopped':
+                    raise Failed('WAV playback did not stop')
+            log['shots'].append(a.shot('media-' + part))
     finally:
-        a.act('conversation_media_fixture_close', expect_ok=False)
+        a.act('conversation_media_fixture_close')
         a.fixture = None
         time.sleep(0.8)
 
@@ -230,15 +264,16 @@ def scenario_operation_controls(a, log):
         for mode in ['success', 'rejected', 'render', 'thinking']:
             r = a.act('operation_controls_fixture_mode', mode=mode)
             sends = r.get('sendCalls', 0)
-            if mode != 'render':
-                a.act('input', target='chat.composer', text='Offline check: ' + mode)
-                a.act('tap', target='chat.send')
+            a.act('input', target='chat.composer', text='Offline check: ' + mode)
+            a.act('tap', target='chat.send')
             time.sleep(1.5)
             r = a.act('operation_controls_fixture_state', expect_ok=False)
             log['modes'][mode] = {k: r.get(k) for k in ('mode', 'sendCalls', 'active', 'inlineCodeRuns', 'rawInlineBackticks')}
-            if mode != 'render' and r.get('sendCalls', 0) <= sends:
+            if r.get('sendCalls', 0) <= sends:
                 raise Failed('send in mode %s did not reach the fixture' % mode)
             log['shots'].append(a.shot('controls-' + mode))
+            if mode == 'render' and (not r.get('inlineCodeRuns') or r.get('rawInlineBackticks')):
+                raise Failed('inline code was not rendered')
     finally:
         a.act('operation_controls_fixture_close', expect_ok=False)
         a.fixture = None

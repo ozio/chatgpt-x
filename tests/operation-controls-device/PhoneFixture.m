@@ -1,6 +1,7 @@
 // Development-only, inert I/O for physical Retry/Stop/selection checks.
 // Production UIKit and operation controls backed by a local fixture.
 #import <UIKit/UIKit.h>
+#import "../../ios/api/CGXAPIWire.h"
 #import "../../ios/chat/CGXInstalledState.h"
 #import "../../ios/chat/CGXChatConversationController.h"
 #import "../../ios/api/CGXAPILocalProvider.h"
@@ -21,6 +22,19 @@ static NSString*const FC= @"11111111-1111-4111-8111-111111111111",*const FU=@"22
 - (NSDictionary*)receipt:(NSString*)op{return @{@"operationId":op,@"state":@"completed",@"conversationId":FC,@"userMessageId":FU,@"assistantMessageId":FA,@"persisted":@YES};}
 - (id<CGXAPITask>)execute:(NSString*)op parameters:(NSDictionary*)p context:(NSDictionary*)ctx event:(CGXAPIEvent)event completion:(CGXAPIReply)reply{
  (void)ctx;CGXControlsFixtureTask*t=[[[CGXControlsFixtureTask alloc]init]autorelease];
+ if([op isEqual:@"history.get"]&&[p[@"conversationId"]isEqual:FC]){
+  NSString *root=@"55555555-5555-4555-8555-555555555555";
+  NSString *text=[mode isEqual:@"render"]?@"Inline: `plain`. **Bold with `nested`**, *italic with `value`*. [`linked`](https://openai.com/brand/).":@"# Local answer\n\n```c\nint answer = 42;\n```";
+  NSDictionary *user=@{@"id":FU,@"author":@{@"role":@"user"},@"content":@{@"content_type":@"text",@"parts":@[last[@"text"]?:@"Offline"]},@"status":@"finished_successfully",@"metadata":@{}};
+  NSDictionary *answer=@{@"id":FA,@"author":@{@"role":@"assistant"},@"content":@{@"content_type":@"text",@"parts":@[text]},@"status":@"finished_successfully",@"end_turn":@YES,@"metadata":@{}};
+  NSDictionary *wire=@{@"conversation_id":FC,@"title":@"Offline",@"current_node":FA,@"mapping":@{
+   root:@{@"id":root,@"parent":NSNull.null,@"children":@[FU],@"message":NSNull.null},
+   FU:@{@"id":FU,@"parent":root,@"children":@[FA],@"message":user},
+   FA:@{@"id":FA,@"parent":FU,@"children":@[],@"message":answer}}};
+  NSError *error=nil;
+  NSDictionary *result=CGXAPIWireConversation([NSJSONSerialization dataWithJSONObject:wire options:0 error:NULL],FC,&error);
+  reply(result,error);return t;
+ }
  if([op isEqual:@"messages.reconcile"]){reply([self receipt:p[@"operationId"]],nil);return t;}
  if(![op isEqual:@"messages.send"]){reply(nil,CGXAPIError(@"capability_unavailable",@"none"));return t;}sends++;[last release];last=[p copy];[operation release];operation=[p[@"operationId"]copy];
  if([mode isEqual:@"rejected"]){reply(nil,CGXAPIError(@"network_unavailable",@"none"));return t;}

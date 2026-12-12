@@ -60,6 +60,7 @@
 - (void)chatSignOut{requests++;}
 @end
 
+static NSDictionary *priorTiers;
 static CGXChatRootController*fixtureRoot;static CGXConversationServicesCore*fixtureCore;static CGXConversationServicesComposition*services,*productionServices;static CGXConversationMediaFixtureCounter*operationCounter;static CGXConversationMediaFixtureBackend*fixtureBackend;static CGXConversationMediaFixtureWeb*webPreferences;static CGXConversationMediaFixturePlatform*mediaPlatform;
 static CGXAttachmentProvider*attachments;static CGXNativeGenerationProvider*generation;static CGXChatOperationControls*operationControls;static CGXFiles*fixtureVault;static CGXConversationMediaFixtureHost*fixtureHost;static NSString*fixtureDirectory;static NSDictionary*savedPreferences;static int savedAppearance,savedTextSize;static id backgroundObserver;static NSUInteger resignActiveCount,syntheticBackgroundCount,ownerChanges;
 static CGXChatFeatureProvider *previewProvider;
@@ -86,6 +87,7 @@ UIViewController*CGXConversationMediaFixtureCreate(CGXConversationServicesCompos
  if(fixtureRoot||fixtureDirectory)return nil;NSFileManager*fm=NSFileManager.defaultManager;
  // App-wide state the fixture may change, captured first: any failure below restores exactly this.
  NSDictionary*domain=[NSUserDefaults.standardUserDefaults persistentDomainForName:NSBundle.mainBundle.bundleIdentifier];NSMutableDictionary*saved=[NSMutableDictionary dictionary];for(NSString*k in Keys())if(domain[k])saved[k]=domain[k];savedPreferences=[saved copy];
+ priorTiers=[CGXCurrentOperationTiers() copy];
  savedAppearance=[CGXTheme appearance];savedTextSize=[CGXTheme textSize];productionServices=[production retain];NSString*library=NSSearchPathForDirectoriesInDomains(NSLibraryDirectory,NSUserDomainMask,YES)[0];
  fixtureDirectory=[[library stringByAppendingPathComponent:[@"ChatGPTXConversationMediaFixture-"stringByAppendingString:CGXChatUUID()]]copy];NSString*docs=[fixtureDirectory stringByAppendingPathComponent:@"Documents"],*inbox=[docs stringByAppendingPathComponent:@"Inbox"],*journal=[fixtureDirectory stringByAppendingPathComponent:@"core"];
  if(![fm createDirectoryAtPath:docs withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions:@0700}error:NULL]){Fail();return nil;}chmod(fixtureDirectory.fileSystemRepresentation,0700);
@@ -229,7 +231,10 @@ BOOL CGXConversationMediaFixtureClose(void){
  [previewProvider deactivate];[previewProvider release];previewProvider=nil;
  [services deactivate];[operationControls deactivate];[generation deactivate];[attachments deactivate];
  // The production composition's tiers and export resolver come back; fixture latches end with it.
- CGXConversationServicesComposition*p=productionServices;CGXSetOperationTiers(p?p.tiers:nil);CGXSetImageExportResolver(p?^NSArray*(NSString*token){return[p exportURLsForToken:token];}:nil);
+ CGXSetOperationTiers(priorTiers);
+ BOOL tiersRestored=CGXCurrentOperationTiers()==priorTiers||[CGXCurrentOperationTiers() isEqual:priorTiers];
+ [priorTiers release];priorTiers=nil;
+ CGXConversationServicesComposition*p=productionServices;CGXSetImageExportResolver(p?^NSArray*(NSString*token){return[p exportURLsForToken:token];}:nil);
  for(NSString*f in @[CGXConversationMediaFixtureImageFile,CGXConversationMediaFixtureAudioFile]){CGXForgetUnresolvedIntent([@"photos:"stringByAppendingString:f]);CGXForgetUnresolvedIntent([NSString stringWithFormat:@"download:%@:%@",CGXConversationMediaFixtureAssistantID,f]);}
  [fixtureRoot release];fixtureRoot=nil;[fixtureCore release];fixtureCore=nil;[operationCounter release];operationCounter=nil;[services release];services=nil;[operationControls release];operationControls=nil;[generation release];generation=nil;[attachments release];attachments=nil;[fixtureVault release];fixtureVault=nil;
  [mediaPlatform release];mediaPlatform=nil;[webPreferences release];webPreferences=nil;[fixtureBackend release];fixtureBackend=nil;[fixtureHost release];fixtureHost=nil;[productionServices release];productionServices=nil;[lineBreakMode release];lineBreakMode=nil;
@@ -238,7 +243,7 @@ BOOL CGXConversationMediaFixtureClose(void){
  // deallocating (their dictation delegate writes ChatGPTXUI9RecordingID while it tears down).
  NSDictionary*saved=[savedPreferences autorelease];savedPreferences=nil;void(^restore)(void)=^{NSUserDefaults*d=NSUserDefaults.standardUserDefaults;for(NSString*k in Keys()){if(saved[k])[d setObject:saved[k]forKey:k];else[d removeObjectForKey:k];}[d synchronize];};
  restore();dispatch_async(dispatch_get_main_queue(),[[restore copy]autorelease]);
- BOOL clean=fixtureDirectory&&[NSFileManager.defaultManager removeItemAtPath:fixtureDirectory error:NULL];[fixtureDirectory release];fixtureDirectory=nil;resignActiveCount=syntheticBackgroundCount=ownerChanges=0;return clean;
+ BOOL clean=fixtureDirectory&&[NSFileManager.defaultManager removeItemAtPath:fixtureDirectory error:NULL];[fixtureDirectory release];fixtureDirectory=nil;resignActiveCount=syntheticBackgroundCount=ownerChanges=0;return clean&&tiersRestored;
 }
 static BOOL Fail(void){CGXConversationMediaFixtureClose();return NO;}
 // Fixture-only stable names for kit controls that have no production identifier.

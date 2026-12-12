@@ -5,6 +5,9 @@
 
 static NSDictionary *gTiers;
 
+#ifdef CGX_CHAT_ACCEPTANCE
+NSDictionary *CGXCurrentOperationTiers(void) { return gTiers; }
+#endif
 void CGXSetOperationTiers(NSDictionary *tiers) { NSDictionary *t = [tiers isKindOfClass:NSDictionary.class] ? [tiers copy] : nil; [gTiers release]; gTiers = t; }
 NSString *CGXOperationTier(NSString *op) { id t = op ? gTiers[op] : nil; return [t isKindOfClass:NSString.class] ? t : nil; }
 // Built once: the chat list asks for several tiers per row, and an array literal per call added up.
