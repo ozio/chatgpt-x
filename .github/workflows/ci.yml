@@ -1,19 +1,27 @@
-# Offline checks: the pinned toolchain, the third-party inputs, the app and
-# gallery IPAs, and make test. No device, no account and no requests to the
-# service beyond fetching the pinned inputs. Pushes to main don't start it:
-# run it by hand from the Actions tab or with `gh workflow run ci --ref main`.
+# PRs and manual checks run without a device or ChatGPT account. Preview builds
+# an IPA. Only an explicit publish dispatch on main can create a GitHub release.
 name: ci
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Check, build an unpublished preview, or publish the committed version
+        type: choice
+        required: true
+        default: check
+        options:
+          - check
+          - preview
+          - publish
   pull_request:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.ref }}-${{ inputs.mode || 'check' }}
+  cancel-in-progress: ${{ inputs.mode != 'publish' }}
 
 jobs:
   build-and-test:
@@ -24,9 +32,11 @@ jobs:
       HOMEBREW_NO_AUTO_UPDATE: '1'
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Host tools
-        run: brew install --formula make cmake ldid
+        run: brew install --formula make cmake ldid ffmpeg
 
       # The Theos toolchain (SDK 6.1 and an armv7 ld64 built from source) only
       # changes with its pins, so it is cached on them.
@@ -63,7 +73,22 @@ jobs:
         run: make test
 
       - name: Build the app
+        if: inputs.mode != 'preview' && inputs.mode != 'publish'
         run: make phone-build
+
+      - name: Package a release without device diagnostics
+        if: inputs.mode == 'preview' || inputs.mode == 'publish'
+        run: make release
+
+      - name: Keep the IPA and checksum
+        if: inputs.mode == 'preview' || inputs.mode == 'publish'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipa-${{ github.sha }}
+          path: .artifacts/releases/${{ github.sha }}/ChatGPTX-*.ipa*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
 
       - name: Build the kit gallery
         run: make gallery
@@ -79,3 +104,23 @@ jobs:
             .artifacts/phone-theos-*/**/*.log
           if-no-files-found: ignore
           retention-days: 7
+
+  publish:
+    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'publish' && github.ref == 'refs/heads/main' && github.repository == 'ozio/chatgpt-x'
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ipa-${{ github.sha }}
+          path: .artifacts/releases/${{ github.sha }}
+      - name: Verify assets and publish a new stable version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/release.py publish

@@ -64,3 +64,12 @@ deps-check:
 # Refresh the bundled TLS trust store from this Mac's public system roots.
 roots:
 	security find-certificate -a -p /System/Library/Keychains/SystemRootCertificates.keychain > third-party/mbedtls/system-public-roots.pem
+
+# Public release. Only publish writes to GitHub, and only from the tip of main.
+.PHONY: bump release publish
+bump:
+	$(PYTHON) scripts/release.py bump $(if $(VERSION),--version $(VERSION))
+release: deps
+	$(PYTHON) scripts/release.py build
+publish: test release
+	$(PYTHON) scripts/release.py publish

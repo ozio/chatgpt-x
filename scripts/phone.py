@@ -85,7 +85,8 @@ def build_helper(output):
  return binary
 
 def next_build():
- numbers=[]
+ # A fresh clone must also build above the last public version.
+ numbers=[int(plistlib.loads((R/'ios/app/Resources/Info.plist').read_bytes())['CFBundleVersion'])]
  for p in (R/'.artifacts').glob('*/**/ChatGPTX.app/Info.plist'):
   try:numbers.append(int(plistlib.loads(p.read_bytes())['CFBundleVersion']))
   except (ValueError,KeyError,plistlib.InvalidFileException):pass

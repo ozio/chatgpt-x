@@ -115,12 +115,12 @@ versions.
 
 These builds write `Documents/ChatUIState.json`, a diagnostics receipt that
 `scripts/phone.py install`/`check` and the device tests read. A public release
-is built with `python3 scripts/build-chat.py --release --output <dir>`, which
+is built with [`make release`](updates.md), which
 compiles the receipt out (`CGX_RELEASE=1`), along with the perf probe and the
 acceptance code; the install tooling can't verify such a build.
 
-Each build gets the next build number (`CFBundleVersion`), counted from the builds
-in `.artifacts/`. Build numbers never go down, and the installer refuses to
+Each development build gets the next build number (`CFBundleVersion`), counted
+from the tracked version and the builds in `.artifacts/`. Build numbers never go down, and the installer refuses to
 downgrade.
 
 ## Install

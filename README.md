@@ -10,7 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/ozio/chatgpt-x/releases/latest"><b>⬇︎ Download the .ipa</b></a>
+  <a href="https://revivr.sh/"><b>Install on iOS 6</b></a>
+  &nbsp;·&nbsp; <a href="https://github.com/ozio/chatgpt-x/releases/latest">Download the .ipa</a>
   &nbsp;·&nbsp; version 1.1.1
 </p>
 
@@ -87,7 +88,7 @@ and showed the developer name in the About section.
 | iPad mini (1st generation) | 6.1.3 | Chat list beside the conversation in landscape. In portrait, the same reply and message field were visible in a single column. |
 | iPhone 4 | 6.1.3 | Updated from build 31 to 1.1.0 (build 365) and reached the sign-in screen. Sign-in and chat remain untested on this device. |
 | iPad (4th generation) | 6.1.3 | Signed in and received a live reply in landscape (build 365). In portrait on test build 369, verified live replies with code, tables, photos, Mermaid diagrams and math, image generation, a PNG download and a voice conversation with transcript. Release build 370 kept the session, reopened a saved chat and loaded Answers and Devices and sessions. |
-| iPad (1st generation) | 5.1.1 | Unsupported. ChatGPT X 1.1.1 requires iOS 6.0 or later. |
+| iPad (1st generation) | 5.1.1 | Unsupported. ChatGPT X requires iOS 6.0 or later. |
 | Other armv7 iPhones, iPads and iPod touch | 6.0–6.1.6 | Untested |
 
 ## Installing
@@ -100,15 +101,25 @@ ChatGPT X is not signed by Apple, so the device needs a jailbreak.
    - **AppSync Unified** from Karen's repo `https://cydia.akemi.ai/`. It lets iOS
      install apps that are not signed by Apple and adds the `appinst` command.
    - **OpenSSH.** Codex needs it to pair a computer (see [Limitations](#limitations)),
-     and it lets you install the app from a computer.
-3. **Install the app.** Download `ChatGPTX-1.1.1.ipa` from
-   [Releases](https://github.com/ozio/chatgpt-x/releases/latest) and open it in
-   Filza or another IPA installer, or copy it to the device and run
-   `appinst ChatGPTX-1.1.1.ipa` over SSH.
+     and it lets you install the app from a computer. Safari installation works without OpenSSH.
+3. **Install the app.** Open [revivr.sh](https://revivr.sh/) on the device in
+   Safari, tap **Install**, confirm the iOS prompt and wait for the icon on
+   the Home screen to finish installing. If the button is missing or installation
+   fails, download the IPA from [Releases](https://github.com/ozio/chatgpt-x/releases/latest)
+   and use Filza or copy it to the device and run `appinst <filename>.ipa` over SSH.
 4. **Sign in.** Open ChatGPT X and tap **Log in**. The ChatGPT sign-in page opens
    inside the app: use email and password, Google or a phone number. Your password
    and codes go only to that page, and the app keeps the session in the device's
    keychain.
+
+**Updating.** Keep the installed copy and finish any active sends or drafts
+first. On an iPhone 5 with iOS 6.1.4, installing build 373 over 372 from Safari
+preserved the signed-in session. Use Safari to upgrade from 1.1.1 or earlier.
+
+Builds from this source also check [revivr.sh](https://revivr.sh/chatgpt-x/latest.json)
+once a day when active, without sending account details, cookies or device IDs.
+To check manually, go to **Account → About → Check for updates**. Installation
+requires your confirmation in iOS. See [Updates and releases](docs/updates.md).
 
 To build and install from source instead, see [Building](#building).
 

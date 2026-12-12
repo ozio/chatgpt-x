@@ -1,0 +1,68 @@
+# Updates and releases
+
+## Installing over Wi-Fi
+
+On a jailbroken iOS 6 device with [AppSync Unified](https://github.com/akemin-dayo/AppSync)
+active, open [revivr.sh](https://revivr.sh/) in Safari and tap **Install**.
+iOS asks for confirmation, backgrounds the app and installs on the Home screen.
+Keep the original app installed and wait until the icon is usable. A 99 MB
+download needs additional space for unpacking. If Safari cannot establish a
+trusted HTTPS connection or the installer does not finish, use the IPA and
+`appinst` as described in [Installing](../README.md#installing).
+
+The site and the client use the same [Apple manifest mechanism](https://support.apple.com/guide/deployment/depce7cefc4d/web).
+The IPA is signed with ldid. This distribution requires AppSync and does not
+provide Apple provisioning for stock iOS. The client uses public
+`UIApplication openURL:` only. A successful call means iOS accepted the link.
+Verify the build number in Account after opening the updated app.
+
+## Checking from ChatGPT X
+
+After activation, the client checks at most once per 24 hours. Account →
+About → Check for updates also works on demand. The automatic check is off
+in acceptance and performance builds. The client uses its bundled CA roots
+and an anonymous HTTPS GET to `https://revivr.sh/chatgpt-x/latest.json`.
+The server and its CDN can see the IP address and a fixed user agent. The
+request contains no ChatGPT credentials, cookies, local version or device ID.
+
+The schema 1 feed identifies `io.ozio.chatgptx`, minimum OS 6.0, an X.Y.Z
+version, a decimal build string, byte count and SHA-256. Both site and client
+reject downgrades. A larger build with the same version is eligible. The
+client constructs a fixed-host versioned URL from the validated version.
+The site verifies the GitHub asset digest and reads the bundle metadata
+before publishing. iOS downloads the IPA over HTTPS itself. The feed and
+digest share a trust boundary with the website and GitHub release.
+
+The app offers a build automatically once, and keeps it visible in Account.
+The installer requires explicit confirmation. The app refuses handoff during
+a send or other active operation, with an unresolved send, or with draft
+text or files. The website cannot inspect the app's current draft.
+
+## Maintainer workflow
+
+1. On the release Mac, run `make bump` for the next patch, or
+   `make bump VERSION=1.2.0` for a specific higher version. This updates
+   Info.plist, control and the README label. It picks a build above the
+   tracked release and local development builds. Review, commit and push
+   these files on main. Check the new version on a device before publishing.
+2. Run `make release` for an unpublished IPA and SHA-256 file under
+   `.artifacts/releases/<commit>/`. This uses the committed version and
+   build and excludes device receipts, acceptance fixtures and perf probes.
+3. Choose one publishing route. On your Mac, `make publish` runs tests,
+   builds and publishes with the authenticated GitHub CLI. Alternatively,
+   run the **ci** workflow on main with **publish**. It runs on a hosted
+   macOS runner, builds the gallery too, then hands the artifact to a
+   separate write-enabled job. **check** and **preview** cannot publish.
+   A preview is a local-test artifact and can carry an existing version.
+4. Publication requires a clean checkout at the tip of main, an increased
+   version and build, and the site caught up to GitHub. It creates a draft,
+   checks the uploaded IPA size and digest, then marks it latest. Inspect
+   the draft if an upload fails. Never replace a published version in place.
+5. Within 15 minutes plus download time, the site should show the new
+   version. Check the JSON, the versioned XML manifest under
+   `/chatgpt-x/<version>/manifest.plist`, and the IPA checksum. Test the
+   upgrade in Safari or Account. Verify the installed build and session.
+
+The publishing workflow is manual. Pushes to main do not ship an app.
+For a bad release, fix or revert the source and publish a higher version
+and build. Removing a GitHub asset alone does not revoke a mirrored release.
