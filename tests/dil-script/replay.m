@@ -159,6 +159,20 @@ static NSString *Wrapped(NSString *body)
 
 static void CheckShapes(void)
 {
+    NSString *program = Wrapped(@"return __dil.jsx(\"text\",null,DIL.useConstants().tail,DIL.useAppData().end)");
+    NSDictionary *early = @{@"code":program, @"constants":@{@"tail":@"P"}, @"appData":@{@"end":@"!"}};
+    CGXDILScript *partial = [CGXDILScript answerScriptForVisual:early];
+    DCheck(partial && partial == [CGXDILScript answerScriptForVisual:early], "identical input lost state");
+    NSMutableDictionary *later = [[early mutableCopy] autorelease];
+    later[@"constants"] = @{@"tail":@"PPU"};
+    CGXDILScript *complete = [CGXDILScript answerScriptForVisual:later];
+    DCheck(complete != partial, "stale streamed constants");
+    later[@"appData"] = @{@"end":@" enters VBlank."};
+    CGXDILScript *final = [CGXDILScript answerScriptForVisual:later];
+    DCheck(final != complete, "stale streamed app data");
+    NSArray *words = Render(final, @"final snapshot")[0][@"children"];
+    DCheck([[words componentsJoinedByString:@""] isEqual:@"PPU enters VBlank."], "lost end of answer");
+
     // Foundation types of props, handles for handlers, stale handlers.
     NSString *code = Wrapped(@"const [n,setN]=DIL.useState(1);return __dil.jsx(\"box\",{\"on\":true,\"off\":false,\"count\":n,\"half\":0.5,"
                              "\"nothing\":null,\"skip\":undefined,\"text\":\"t\",\"onClick\":()=>setN(v=>v+1),\"set\":setN},n)");

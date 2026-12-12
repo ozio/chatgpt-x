@@ -807,6 +807,8 @@ static NSDictionary *CGXGalleryPicturesVisual(void) {
     [self addNote:CGXKitL(@"Inputs run the answer's own handlers: a select of a few short options is a segmented control, a longer one opens a sheet; a slider reports when released; a switch; a text field reports when editing ends.")];
     [self addCaption:CGXKitL(@"Markdown in a layout")];
     CGXAnswerCardView *mdc = CGXCard(CGXKitL(@"Packing list."));
+    // Simulate a stream update that extends the text without changing the program.
+    mdc.visual = @{@"code": kVisualMarkdownScript, @"constants": @{@"t": CGXKitL(@"Packing list"), @"md": @""}};
     mdc.visual = @{@"code": kVisualMarkdownScript, @"constants": @{@"t": CGXKitL(@"Packing list"), @"md": CGXKitL(@"- **Documents**: passport, tickets\n- *Clothes* for rain\n- Charger, see `power bank`")}};
     mdc.state = CGXAnswerDone;
     [self addView:mdc];

@@ -11,6 +11,29 @@
 
 @synthesize lastError = _lastError;
 
++ (CGXDILScript *)answerScriptForVisual:(NSDictionary *)visual
+{
+    static NSMutableDictionary *scripts;
+    static NSMutableArray *order;
+    NSString *code = visual[@"code"];
+    if (![code isKindOfClass:NSString.class] || !code.length) return nil;
+    if (!scripts) { scripts = [NSMutableDictionary new]; order = [NSMutableArray new]; }
+    // The same program can receive a longer paragraph in the next stream
+    // snapshot. Never keep rendering its earlier constants or app data.
+    CGXDILScript *script = scripts[code];
+    id constants = visual[@"constants"], data = visual[@"appData"];
+    if (!script || !(script->_constants == constants || [script->_constants isEqual:constants]) ||
+                   !(script->_appData == data || [script->_appData isEqual:data])) {
+        script = [[[CGXDILScript alloc] initWithCode:code constants:constants appData:data] autorelease];
+        if (!script) return nil;
+        scripts[code] = script;
+    }
+    [order removeObject:code];
+    [order addObject:code];
+    if (order.count > 24) { [scripts removeObjectForKey:order[0]]; [order removeObjectAtIndex:0]; }
+    return script;
+}
+
 - (id)initWithCode:(NSString *)code constants:(id)constants appData:(id)appData
 {
     if ((self = [super init])) {
