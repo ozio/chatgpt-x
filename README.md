@@ -34,20 +34,11 @@
 > If OpenAI finds that this project breaks its rules, the repository will be taken
 > down at their first request.
 
-<!-- English interface. iPhone 5 on iOS 6.1.4, iPad 4 and iPad mini on iOS 6.1.3 -->
+<!-- English interface. iPhone 5 on iOS 6.1.4 -->
 <p align="center">
   <img src="docs/images/screenshots/chat.png" width="200" alt="Chat on iPhone">
   <img src="docs/images/screenshots/menu.png" width="200" alt="Side menu on iPhone">
   <img src="docs/images/screenshots/voice.png" width="200" alt="Voice conversation on iPhone">
-</p>
-<p align="center">
-  <img src="docs/images/screenshots/ipad-code.png" width="200" alt="C ring buffer with syntax highlighting and a wraparound table">
-  <img src="docs/images/screenshots/ipad-image.png" width="200" alt="Generated illustration of a record shop inside a cassette in the iPad image viewer">
-  <img src="docs/images/screenshots/ipad-band.png" width="200" alt="LADYBABY listening guide with a group photo and Japanese song titles">
-</p>
-<p align="center">
-  <img src="docs/images/screenshots/ipad-new-chat.png" width="300" alt="New chat on iPad">
-  <img src="docs/images/screenshots/ipad-chat.png" width="300" alt="Chat on iPad">
 </p>
 
 ## What it can do
