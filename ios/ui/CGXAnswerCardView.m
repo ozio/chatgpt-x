@@ -226,7 +226,7 @@ CGX_COPY_SETTER(ReasoningSteps, _reasoningSteps)
     [self refresh];
 }
 // A visual answer shows as soon as its script renders, while it streams too (a provisional tree);
-// the shared script keeps what the person set into the final answer.
+// the same card keeps its script when the final inputs are unchanged.
 - (BOOL)showsVisual { return _visualView != nil && [self usesMarkdown] && (_state == CGXAnswerStreaming || _state == CGXAnswerDone || _state == CGXAnswerCut); }
 - (void)visualAnswerView:(CGXVisualAnswerView *)view didExpandChart:(NSDictionary *)chart title:(NSString *)title {
     if ([_delegate respondsToSelector:@selector(answerCard:didExpandChart:title:)]) [_delegate answerCard:self didExpandChart:chart title:title];

@@ -1246,7 +1246,7 @@ does, instead of their fallback Markdown.
 `CGXAnswerCardView.visual` takes `{code, constants, appData, widgets}`; an answer in
 Markdown mode shows `CGXVisualAnswerView` as soon as its script renders, while it streams too.
 While it streams the tree is provisional (`provisional`): local controls work and keep their
-values into the final answer (the script is shared while code, constants and app data match), and "Show larger" waits,
+values into the final answer (the runtime belongs to one message and only parsed programs are shared), and "Show larger" waits,
 dimmed, until the answer ends (gallery `chatgptxkit://page/Visual?open=5`). When the script does not parse or fails the card
 keeps showing `text` (the fallback Markdown). Copy and Select always use `text`. A checkbox or
 button that changes the height calls `-answerCardDidChangeHeight:`.

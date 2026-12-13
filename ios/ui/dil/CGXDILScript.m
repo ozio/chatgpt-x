@@ -1,4 +1,5 @@
 #import "CGXDILScript.h"
+#import <dispatch/dispatch.h>
 #import "CGXDILRuntime.h"
 #import "CGXDILSyntax.h"
 
@@ -13,35 +14,24 @@
 
 + (CGXDILScript *)answerScriptForVisual:(NSDictionary *)visual
 {
-    static NSMutableDictionary *scripts;
-    static NSMutableArray *order;
     NSString *code = visual[@"code"];
     if (![code isKindOfClass:NSString.class] || !code.length) return nil;
-    if (!scripts) { scripts = [NSMutableDictionary new]; order = [NSMutableArray new]; }
-    // The same program can receive a longer paragraph in the next stream
-    // snapshot. Never keep rendering its earlier constants or app data.
-    CGXDILScript *script = scripts[code];
-    id constants = visual[@"constants"], data = visual[@"appData"];
-    if (!script || !(script->_constants == constants || [script->_constants isEqual:constants]) ||
-                   !(script->_appData == data || [script->_appData isEqual:data])) {
-        script = [[[CGXDILScript alloc] initWithCode:code constants:constants appData:data] autorelease];
-        if (!script) return nil;
-        scripts[code] = script;
-    }
-    [order removeObject:code];
-    [order addObject:code];
-    if (order.count > 24) { [scripts removeObjectForKey:order[0]]; [order removeObjectAtIndex:0]; }
-    return script;
+    return [[[self alloc] initWithCode:code constants:visual[@"constants"] appData:visual[@"appData"]] autorelease];
 }
 
 - (id)initWithCode:(NSString *)code constants:(id)constants appData:(id)appData
 {
     if ((self = [super init])) {
-        NSString *error = nil;
-        CGXDILProgram *program = [CGXDILProgram programWithSource:code error:&error];
+        // Only the parsed program is reusable. Each message owns its state and callbacks.
+        static NSCache *programs;
+        static dispatch_once_t once;
+        dispatch_once(&once, ^{ programs = [NSCache new]; programs.countLimit = 24; });
+        CGXDILProgram *program = code ? [programs objectForKey:code] : nil;
         if (!program) {
-            [self release];
-            return nil;
+            NSString *error = nil;
+            program = [CGXDILProgram programWithSource:code error:&error];
+            if (!program) { [self release]; return nil; }
+            [programs setObject:program forKey:[[code copy] autorelease]];
         }
         _runtime = [[CGXDILRuntime alloc] initWithProgram:program];
         _constants = [constants retain];

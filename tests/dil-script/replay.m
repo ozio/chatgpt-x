@@ -162,7 +162,7 @@ static void CheckShapes(void)
     NSString *program = Wrapped(@"return __dil.jsx(\"text\",null,DIL.useConstants().tail,DIL.useAppData().end)");
     NSDictionary *early = @{@"code":program, @"constants":@{@"tail":@"P"}, @"appData":@{@"end":@"!"}};
     CGXDILScript *partial = [CGXDILScript answerScriptForVisual:early];
-    DCheck(partial && partial == [CGXDILScript answerScriptForVisual:early], "identical input lost state");
+    DCheck(partial && partial != [CGXDILScript answerScriptForVisual:early], "independent cards shared a runtime");
     NSMutableDictionary *later = [[early mutableCopy] autorelease];
     later[@"constants"] = @{@"tail":@"PPU"};
     CGXDILScript *complete = [CGXDILScript answerScriptForVisual:later];
@@ -176,7 +176,8 @@ static void CheckShapes(void)
     // Foundation types of props, handles for handlers, stale handlers.
     NSString *code = Wrapped(@"const [n,setN]=DIL.useState(1);return __dil.jsx(\"box\",{\"on\":true,\"off\":false,\"count\":n,\"half\":0.5,"
                              "\"nothing\":null,\"skip\":undefined,\"text\":\"t\",\"onClick\":()=>setN(v=>v+1),\"set\":setN},n)");
-    CGXDILScript *script = [[[CGXDILScript alloc] initWithCode:code constants:nil appData:nil] autorelease];
+    CGXDILScript *script = [CGXDILScript answerScriptForVisual:@{@"code":code}];
+    CGXDILScript *second = [CGXDILScript answerScriptForVisual:@{@"code":code}];
     NSArray *nodes = Render(script, @"shapes");
     NSDictionary *box = [nodes objectAtIndex:0];
     NSDictionary *props = [box objectForKey:@"props"];
@@ -187,7 +188,10 @@ static void CheckShapes(void)
     DCheck([[box objectForKey:@"children"] isEqual:@[@"1"]], "number child becomes a string");
     id onClick = [props objectForKey:@"onClick"], setter = [props objectForKey:@"set"];
     DCheck(onClick && ![onClick isKindOfClass:[NSString class]] && ![onClick isKindOfClass:[NSNumber class]], "handler is opaque");
+    NSArray *secondNodes = Render(second, @"another message");
     DCheck([script invoke:onClick arguments:nil], "updater changes state");
+    DCheck([Render(second, @"independent")[0][@"children"] isEqual:@[@"1"]], "state crossed messages");
+    DCheck(secondNodes.count == 1, "missing second card");
     DCheck([script invoke:setter arguments:@[@2]] == NO && script.lastError == nil, "same value is no change");
     DCheck([script invoke:setter arguments:@[@5]], "setter value");
     nodes = Render(script, @"shapes rerender");

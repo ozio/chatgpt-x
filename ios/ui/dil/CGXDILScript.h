@@ -11,7 +11,7 @@
 // State from DIL.useState survives between renders. Event handlers stay valid
 // until the next -render. Not thread-safe: use an instance from one thread at a time.
 @interface CGXDILScript : NSObject
-// Main-thread answer cards and their measuring copies share state for identical inputs.
+// Each card owns a separate runtime, even for identical inputs.
 + (CGXDILScript *)answerScriptForVisual:(NSDictionary *)visual;
 - (id)initWithCode:(NSString *)code constants:(id)constants appData:(id)appData; // nil if it does not parse
 @property (nonatomic, copy) void (^copyHandler)(NSString *text);  // GenUI.copy
