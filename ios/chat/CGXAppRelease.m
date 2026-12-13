@@ -60,10 +60,10 @@ NSURL *CGXAppInstallURL(NSDictionary *release) {
         release[@"version"]]];
 }
 
-BOOL CGXAppUpdateDue(NSDate *lastAttempt, NSDate *now) {
+BOOL CGXAppUpdateDue(NSDate *lastAttempt, NSDate *now, BOOL failed) {
     if (![lastAttempt isKindOfClass:NSDate.class]) return YES;
     NSTimeInterval age = [now timeIntervalSinceDate:lastAttempt];
-    return age < 0 || age >= 24 * 3600;
+    return age < 0 || age >= (failed ? 15 * 60 : 24 * 3600);
 }
 
 BOOL CGXAppUpdateShouldOffer(NSString *version, NSString *skipped, NSString *offered, BOOL manual) {

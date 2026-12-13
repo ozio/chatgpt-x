@@ -69,9 +69,11 @@ int main(void) {
         assert(CGXAppUpdateShouldOffer(@"1.1.2", @"1.1.2", @"1.1.2", YES));
         assert(CGXAppUpdateShouldOffer(@"1.1.3", @"1.1.2", @"1.1.2", NO));
         NSDate *now = [NSDate date];
-        assert(CGXAppUpdateDue(nil, now) && CGXAppUpdateDue([now dateByAddingTimeInterval:-86400], now));
-        assert(!CGXAppUpdateDue([now dateByAddingTimeInterval:-86399], now));
-        assert(CGXAppUpdateDue([now dateByAddingTimeInterval:600], now));
+        assert(CGXAppUpdateDue(nil, now, NO) && CGXAppUpdateDue([now dateByAddingTimeInterval:-86400], now, NO));
+        assert(!CGXAppUpdateDue([now dateByAddingTimeInterval:-86399], now, NO));
+        assert(CGXAppUpdateDue([now dateByAddingTimeInterval:600], now, NO));
+        assert(!CGXAppUpdateDue([now dateByAddingTimeInterval:-899], now, YES));
+        assert(CGXAppUpdateDue([now dateByAddingTimeInterval:-900], now, YES));
         puts("APP_UPDATES_OK");
     }
 }

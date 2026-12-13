@@ -9,7 +9,7 @@ static NSString *const Skipped = @"CGXAppUpdateSkippedVersion";
 @interface CGXAppUpdates () <UIAlertViewDelegate> {
     NSDictionary *_available;
     UIAlertView *_offer;
-    BOOL _manual, _checkedThisLaunch;
+    BOOL _manual, _checkedThisLaunch, _lastCheckFailed;
     NSString *_offeredVersion;
     NSUInteger _retries;
 }
@@ -27,8 +27,10 @@ static NSString *const Skipped = @"CGXAppUpdateSkippedVersion";
     return self;
 }
 
-- (NSString *)availableVersion { NSString *version = _available[@"version"];
-    return [version isEqual:[NSUserDefaults.standardUserDefaults stringForKey:Skipped]] ? nil : version; }
+- (NSString *)availableVersion {
+    NSString *version = _available[@"version"];
+    return [version isEqual:[NSUserDefaults.standardUserDefaults stringForKey:Skipped]] ? nil : version;
+}
 
 - (void)notice:(NSString *)message {
     [[[[UIAlertView alloc] initWithTitle:@"ChatGPT X" message:message delegate:nil
@@ -71,6 +73,7 @@ static NSString *const Skipped = @"CGXAppUpdateSkippedVersion";
     _offer = nil;
     if (skip) {
         [NSUserDefaults.standardUserDefaults setObject:_available[@"version"] forKey:Skipped];
+        [NSUserDefaults.standardUserDefaults synchronize]; // persist before a forced exit on iOS 6
         [_host appUpdateChanged];
         return;
     }
@@ -88,6 +91,7 @@ static NSString *const Skipped = @"CGXAppUpdateSkippedVersion";
 - (void)finished:(NSDictionary *)release {
     BOOL manual = _manual;
     _manual = _checking = NO;
+    _lastCheckFailed = release == nil;
     if (release) {
         [_available release];
         _available = CGXAppReleaseIsNewer(release, NSBundle.mainBundle.infoDictionary) ? [release copy] : nil;
@@ -108,7 +112,7 @@ static NSString *const Skipped = @"CGXAppUpdateSkippedVersion";
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(retryOffer) object:nil];
     _retries = 3;
-    if (!manual && _checkedThisLaunch && !CGXAppUpdateDue([defaults objectForKey:LastAttempt], [NSDate date])) {
+    if (!manual && _checkedThisLaunch && !CGXAppUpdateDue([defaults objectForKey:LastAttempt], [NSDate date], _lastCheckFailed)) {
         [self offerIfReady:NO];
         return;
     }
