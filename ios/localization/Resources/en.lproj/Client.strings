@@ -3374,5 +3374,19 @@
 	<string>Loader</string>
 	<key>Report it with a photo of this screen:</key>
 	<string>Report it with a photo of this screen:</string>
+	<key>Send error report…</key>
+	<string>Send error report…</string>
+	<key>Send error report?</key>
+	<string>Send error report?</string>
+	<key>Send the error code, app and iOS versions, device model and WebPort details shown here to revivr.sh? Stored for 30 days. No chats or account data.</key>
+	<string>Send the error code, app and iOS versions, device model and WebPort details shown here to revivr.sh? Stored for 30 days. No chats or account data.</string>
+	<key>Sending report…</key>
+	<string>Sending report…</string>
+	<key>Report ID</key>
+	<string>Report ID</string>
+	<key>Report saved. Share this ID at</key>
+	<string>Report saved. Share this ID at</string>
+	<key>No confirmation. Try again or share a photo at</key>
+	<string>No confirmation. Try again or share a photo at</string>
 </dict>
 </plist>

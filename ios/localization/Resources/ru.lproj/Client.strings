@@ -3374,5 +3374,19 @@
 	<string>Загрузчик</string>
 	<key>Report it with a photo of this screen:</key>
 	<string>Приложите фото этого экрана к отчёту:</string>
+	<key>Send error report…</key>
+	<string>Отправить отчёт об ошибке…</string>
+	<key>Send error report?</key>
+	<string>Отправить отчёт об ошибке?</string>
+	<key>Send the error code, app and iOS versions, device model and WebPort details shown here to revivr.sh? Stored for 30 days. No chats or account data.</key>
+	<string>Отправить на revivr.sh код ошибки, версии приложения и iOS, модель и данные WebPort с экрана? Срок хранения — 30 дней. Без чатов и данных аккаунта.</string>
+	<key>Sending report…</key>
+	<string>Отправка отчёта…</string>
+	<key>Report ID</key>
+	<string>Номер отчёта</string>
+	<key>Report saved. Share this ID at</key>
+	<string>Отчёт сохранён. Укажите его номер на</string>
+	<key>No confirmation. Try again or share a photo at</key>
+	<string>Нет подтверждения. Повторите попытку или приложите фото на</string>
 </dict>
 </plist>

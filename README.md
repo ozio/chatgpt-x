@@ -32,6 +32,12 @@ search the web, generate images, work with files or connect to Codex.
 On a jailbroken device with **AppSync Unified** and **Cydia Substrate** (MobileSubstrate), open
 [revivr.sh/chatgpt-x](https://revivr.sh/chatgpt-x/) in Safari and tap **Install**.
 
+If the app cannot start, tap **Send error report…** to review what will be
+sent. After confirmation, revivr.sh stores the error code and displayed
+technical details privately for 30 days. You can share the report ID in
+[Issues](https://github.com/ozio/chatgpt-x/issues). Reports exclude chats
+and account data. [Details](docs/web-runtime.md#reading-an-error-report)
+
 **Login can take a minute or longer.** After you tap **Log in**, the screen may
 stay blank while the browser starts. Leave it open until the page loads.
 

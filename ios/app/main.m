@@ -11,6 +11,7 @@
 #include <unistd.h>
 #endif
 #import "../chat/CGXStartupDiagnostics.h"
+#import "../chat/CGXStartupUpload.h"
 #import "../webport/CGXWebPortBootstrap.h"
 #import "../screens/conversation-interactions/CGXConversationInteractions.h"
 #import "../api/media/CGXLocalMediaDevice.h"
@@ -21,7 +22,11 @@
 void CGXChatAcceptanceStart(UIWindow*,CGXChatCoordinator*);
 #endif
 // UIResponder: the end of the responder chain, so lock-screen/headset play-pause reaches -remoteControlReceivedWithEvent:.
-@interface ChatGPTXApp:UIResponder<UIApplicationDelegate,CGXFormDelegate>{UIWindow*_window;UIView*_privacy;CGXChatCoordinator*_coordinator;}
+@interface ChatGPTXApp:UIResponder<UIApplicationDelegate,CGXFormDelegate,UIAlertViewDelegate>{
+    UIAlertView *_reportOffer;
+    CGXFormRow *_reportRow;
+    CGXFormViewController *_reportForm;
+    UIWindow*_window;UIView*_privacy;CGXChatCoordinator*_coordinator;}
 @property(nonatomic,retain)UIWindow*window;
 @end
 @implementation ChatGPTXApp
@@ -74,6 +79,10 @@ static CGXFormRow *StartupFact(NSString *title, NSString *value, NSString *ident
     if (report[@"model"]) [facts addObject:StartupFact(CGXL(@"Device"), report[@"model"], @"startup.model")];
     if (report[@"engine"]) [facts addObject:StartupFact(@"WebPort", report[@"engine"], @"startup.engine")];
     if (report[@"loader"]) [facts addObject:StartupFact(CGXL(@"Loader"), report[@"loader"], @"startup.loader")];
+    CGXFormRow *send = [CGXFormRow rowWithKind:CGXFormRowButton title:CGXL(@"Send error report…")];
+    send.identifier = @"startup.send";
+    send.userInfo = report;
+    [facts addObject:send];
     CGXFormSection *about = [CGXFormSection sectionWithTitle:nil rows:facts];
     about.footer = [CGXL(@"Report it with a photo of this screen:") stringByAppendingString:@"\ngithub.com/ozio/chatgpt-x/issues"];
 
@@ -84,6 +93,15 @@ static CGXFormRow *StartupFact(NSString *title, NSString *value, NSString *ident
 }
 
 - (void)form:(CGXFormViewController *)form didSelectRow:(CGXFormRow *)row {
+    if ([row.identifier isEqual:@"startup.send"] && !row.busy && !_reportOffer) {
+        _reportRow = [row retain];
+        _reportForm = [form retain];
+        _reportOffer = [[UIAlertView alloc] initWithTitle:CGXL(@"Send error report?")
+            message:CGXL(@"Send the error code, app and iOS versions, device model and WebPort details shown here to revivr.sh? Stored for 30 days. No chats or account data.")
+            delegate:self cancelButtonTitle:CGXL(@"Cancel") otherButtonTitles:CGXL(@"Send"), nil];
+        [_reportOffer show];
+        return;
+    }
     if ([row.identifier isEqual:@"startup.cydia"]) {
         NSURL *package = CGXStartupPackageURL(row.userInfo);
         if (!package || ![UIApplication.sharedApplication openURL:package]) {
@@ -93,6 +111,46 @@ static CGXFormRow *StartupFact(NSString *title, NSString *value, NSString *ident
             [form.tableView reloadData];
         }
     }
+}
+
+- (void)alertView:(UIAlertView *)alert didDismissWithButtonIndex:(NSInteger)index {
+    if (alert != _reportOffer) return;
+    BOOL send = index == alert.firstOtherButtonIndex;
+    CGXFormRow *row = [_reportRow autorelease];
+    CGXFormViewController *form = [_reportForm autorelease];
+    _reportRow = nil;
+    _reportForm = nil;
+    _reportOffer.delegate = nil;
+    [_reportOffer release];
+    _reportOffer = nil;
+    if (!send || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+
+    row.busy = YES;
+    row.title = CGXL(@"Sending report…");
+    [form.tableView reloadData];
+    NSString *roots = [NSBundle.mainBundle pathForResource:@"roots" ofType:@"pem"];
+    NSDictionary *report = row.userInfo;
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+        @autoreleasepool {
+            NSString *reference = CGXUploadStartupReport(report, roots);
+            dispatch_async(dispatch_get_main_queue(), ^{
+                row.busy = NO;
+                CGXFormSection *about = form.sections.lastObject;
+                if (reference) {
+                    row.kind = CGXFormRowValue;
+                    row.identifier = @"startup.sent";
+                    row.title = CGXL(@"Report ID");
+                    row.value = reference;
+                    row.userInfo = nil;
+                    about.footer = [CGXL(@"Report saved. Share this ID at") stringByAppendingString:@"\ngithub.com/ozio/chatgpt-x/issues"];
+                } else {
+                    row.title = CGXL(@"Try again");
+                    about.footer = [CGXL(@"No confirmation. Try again or share a photo at") stringByAppendingString:@"\ngithub.com/ozio/chatgpt-x/issues"];
+                }
+                [form.tableView reloadData];
+            });
+        }
+    });
 }
 
 - (BOOL)application:(UIApplication *)app didFinishLaunchingWithOptions:(NSDictionary *)options {
@@ -144,6 +202,6 @@ static CGXFormRow *StartupFact(NSString *title, NSString *value, NSString *ident
 - (void)applicationWillResignActive:(UIApplication*)app{(void)app;[_coordinator deactivate];if(!_privacy){_privacy=[[UIView alloc]initWithFrame:_window.bounds];_privacy.backgroundColor=[CGXTheme contentBackgroundColor];[_window addSubview:_privacy];}}
 - (void)applicationDidBecomeActive:(UIApplication*)app{(void)app;[_privacy removeFromSuperview];[_privacy release];_privacy=nil;[_coordinator activate];}
 - (void)remoteControlReceivedWithEvent:(UIEvent*)event{if(event.type==UIEventTypeRemoteControl)[NSNotificationCenter.defaultCenter postNotificationName:CGXMediaRemoteControlNotification object:nil userInfo:@{@"subtype":@(event.subtype)}];} // read aloud: the playback device acts
-- (void)dealloc{[_coordinator deactivate];[_coordinator release];[_privacy release];[_window release];[super dealloc];}
+- (void)dealloc{_reportOffer.delegate=nil;[_reportOffer release];[_reportRow release];[_reportForm release];[_coordinator deactivate];[_coordinator release];[_privacy release];[_window release];[super dealloc];}
 @end
 int main(int argc,char**argv){NSAutoreleasePool*p=[NSAutoreleasePool new];CGXWebPortBootstrap(NO);int result=UIApplicationMain(argc,argv,nil,NSStringFromClass(ChatGPTXApp.class));[p drain];return result;}

@@ -24,7 +24,21 @@ interactive login or other web-only screen. [Bootstrap diagnostics](../ios/webpo
 
 ## Reading an error report
 
-If the app cannot open, photograph the startup screen with another device.
+If the app cannot open, tap **Send error report…** and review the confirmation.
+Only **Send** makes a request. Share the returned report ID in a
+[GitHub issue](https://github.com/ozio/chatgpt-x/issues). If the connection fails,
+you can retry manually or photograph the screen with another device.
+
+The app sends a single HTTPS POST to `https://revivr.sh/chatgpt-x/reports`
+using its native transport and bundled CA roots, independent of WebPort.
+Only the error code and the device and app facts listed below are included.
+No account data, messages, device name, serial number, cookies, raw error
+text or file paths are included. Network intermediaries can see the IP address.
+The server stores the report privately for 30 days. It returns a random
+reference after saving. Only the server operator can retrieve reports.
+On the release Mac, use `~/Projects/revivr.sh/ops/report.sh ABCD-2345`,
+substituting the ID supplied by the user.
+
 The screen fits in one photo of an iPhone 5: the error code and its cause
 first, then what to do, then one row each for the app version and build, the
 iOS version, the hardware model, the WebPort source and, when recognized, the

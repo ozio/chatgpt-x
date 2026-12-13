@@ -1,4 +1,5 @@
 #import "CGXAppRelease.h"
+#import "CGXStartupUpload.h"
 #import "CGXAPIHTTP.h"
 #include <assert.h>
 
@@ -19,10 +20,24 @@ static BOOL Newer(NSDictionary *release, NSString *version, NSString *build) {
 }
 
 static int calls;
+static NSDictionary *uploadResponse;
+static NSDictionary *expectedFields;
 NSDictionary *CGXAPIHTTPPerform(NSURLRequest *request, NSString *ca, NSSet *hosts, NSDictionary *options,
         BOOL (^cancelled)(void), CGXAPIHTTPHeaders onHeaders, CGXAPIHTTPBytes onBytes, NSError **error) {
     (void)cancelled; (void)onHeaders; (void)onBytes; (void)error;
     calls++;
+    if (uploadResponse) {
+        assert([request.URL.absoluteString isEqual:@"https://revivr.sh/chatgpt-x/reports"]);
+        assert([request.HTTPMethod isEqual:@"POST"] && !request.HTTPShouldHandleCookies);
+        assert(request.allHTTPHeaderFields.count == 3);
+        assert([[request valueForHTTPHeaderField:@"User-Agent"] isEqual:@"ChatGPTX-Reports/1.0"]);
+        assert([[request valueForHTTPHeaderField:@"Content-Type"] isEqual:@"application/json"]);
+        assert([[request valueForHTTPHeaderField:@"Accept"] isEqual:@"application/json"]);
+        assert([ca isEqual:@"fixture.pem"] && [hosts isEqual:[NSSet setWithObject:@"revivr.sh"]]);
+        assert([options[@"maxDecodedBytes"] intValue] == 1024 && [options[@"overallTimeout"] intValue] == 12);
+        assert([[NSJSONSerialization JSONObjectWithData:request.HTTPBody options:0 error:NULL] isEqual:expectedFields]);
+        return uploadResponse;
+    }
     assert([request.URL.absoluteString isEqual:@"https://revivr.sh/chatgpt-x/latest.json"]);
     assert([request.HTTPMethod isEqual:@"GET"] && !request.HTTPShouldHandleCookies && !request.HTTPBody);
     assert([request.allHTTPHeaderFields count] == 2);
@@ -74,6 +89,34 @@ int main(void) {
         assert(CGXAppUpdateDue([now dateByAddingTimeInterval:600], now, NO));
         assert(!CGXAppUpdateDue([now dateByAddingTimeInterval:-899], now, YES));
         assert(CGXAppUpdateDue([now dateByAddingTimeInterval:-900], now, YES));
+        NSDictionary *saved = @{@"status":@201, @"certificateVerified":@YES,
+            @"headers":@{@"Content-Type":@"application/json; charset=utf-8"}, @"data":Body(@{@"id":@"K7XT-2345"})};
+        expectedFields = @{@"code":@"WP16", @"version":@"1.1.7 (396)", @"system":@"6.1.4",
+                           @"engine":@"bundled", @"model":@"iPhone5,2", @"loader":@"image not found"};
+        NSMutableDictionary *report = [[expectedFields mutableCopy] autorelease];
+        [report addEntriesFromDictionary:@{@"message":@"local", @"action":@"private", @"path":@"/private/fixture"}];
+        uploadResponse = saved;
+        assert(!CGXUploadStartupReport(report, nil));
+        for (NSString *key in expectedFields) {
+            NSMutableDictionary *invalid = [[report mutableCopy] autorelease];
+            invalid[key] = @"private details";
+            assert(!CGXUploadStartupReport(invalid, @"fixture.pem"));
+        }
+        assert(calls == 1);
+        assert([CGXUploadStartupReport(report, @"fixture.pem") isEqual:@"K7XT-2345"]);
+        assert(calls == 2);
+        for (NSDictionary *fields in @[@{@"status":@200}, @{@"status":@429}, @{@"certificateVerified":@NO},
+                @{@"headers":@{@"Content-Type":@"text/html"}}, @{@"headers":@{}}, @{@"data":Body(@[])},
+                @{@"data":Body(@{@"id":@"AAAA-0000"})}, @{@"data":Body(@{@"id":@"K7XT-2345\n"})},
+                @{@"data":Body(@{@"id":@123})}, @{@"data":[NSMutableData dataWithLength:1025]}]) {
+            NSMutableDictionary *r = [[saved mutableCopy] autorelease];
+            [r addEntriesFromDictionary:fields];
+            uploadResponse = r;
+            assert(!CGXUploadStartupReport(report, @"fixture.pem"));
+        }
+        expectedFields = @{@"code":@"AP00", @"version":@"? (?)", @"system":@"?"};
+        uploadResponse = saved;
+        assert([CGXUploadStartupReport(expectedFields, @"fixture.pem") isEqual:@"K7XT-2345"]);
         puts("APP_UPDATES_OK");
     }
 }
