@@ -38,7 +38,7 @@ static BOOL EmitsGenerationEvents(NSString*op){return[op isEqual:@"messages.send
 - (void)adopt:(id<CGXAPITask>)task call:(CGXGenerationCall*)c{if(c->terminal)[task cancel];else if(task)c->child=[task retain];else[self finish:c result:nil error:CGXAPIError(@"unavailable",@"none")];}
 - (void)deactivate{for(CGXGenerationCall*c in [[_calls.allObjects copy]autorelease])[c cancel];}
 - (void)didValidate:(NSString*)op result:(NSDictionary*)r context:(NSDictionary*)ctx {
- if([ctx[@"key"]isEqual:_scope])[_modelSelection applyOperation:op result:r];
+ if([ctx[@"key"]isEqual:_scope]&&[ctx[@"generation"]unsignedIntegerValue]==_epoch)[_modelSelection applyOperation:op result:r];
  if([_next respondsToSelector:@selector(didValidate:result:context:)])[_next didValidate:op result:r context:ctx];
 }
 - (void)releaseCompletedDraft:(NSString*)d context:(NSDictionary*)ctx{if([_next respondsToSelector:@selector(releaseCompletedDraft:context:)])[_next releaseCompletedDraft:d context:ctx];}
@@ -52,7 +52,14 @@ static BOOL EmitsGenerationEvents(NSString*op){return[op isEqual:@"messages.send
 - (void)readyPlan:(CGXGenerationCall*)c conversation:(NSDictionary*)conversation {
  if(![self current:c])return;
  NSString*model=[_modelSelection admittedModel:c->p[@"modelId"] thinkingEffort:c->p[@"thinkingEffort"]];
- if(!model){[self finish:c result:nil error:CGXAPIError(@"capability_unverified",@"none")];return;}
+ if(!model){
+  NSString *requested=c->p[@"modelId"];
+  BOOL missingDefault=(!requested||[requested isEqual:@"web-current"])&&
+    ![_modelSelection admittedModel:@"web-current" thinkingEffort:nil];
+  NSError *problem=missingDefault?CGXAPIErrorWithStage(CGXAPIError(@"unknown_wire_shape",@"none"),
+    _modelSelection.hasModels?@"M2":@"M1"):CGXAPIError(@"capability_unverified",@"none");
+  [self finish:c result:nil error:problem];return;
+ }
  NSError*error=nil;NSArray*attachments=@[];
  if([c->p[@"attachments"]count])attachments=[_media attachments:c->p[@"attachments"]draft:c->p[@"draftId"]context:c->context error:&error];
  NSDictionary*plan=attachments?CGXBuildMessageGenerationPlan(c->op,c->p,conversation,model,attachments,&error):nil;
@@ -84,7 +91,7 @@ static BOOL EmitsGenerationEvents(NSString*op){return[op isEqual:@"messages.send
 }
 - (id<CGXAPITask>)execute:(NSString*)op parameters:(NSDictionary*)p context:(NSDictionary*)ctx event:(CGXAPIEvent)event completion:(CGXAPIReply)reply {
  if(!NSThread.isMainThread){reply(nil,CGXAPIError(@"invalid_request",@"none"));return nil;}
- if(![_scope isEqual:ctx[@"key"]]||_epoch!=[ctx[@"generation"]unsignedIntegerValue]){[self deactivate];BOOL ownerChanged=![_scope isEqual:ctx[@"key"]];if(ownerChanged){[_status removeAllObjects];[_modelSelection reset];}[_scope release];_scope=[ctx[@"key"]copy];_epoch=[ctx[@"generation"]unsignedIntegerValue];}
+ if(![_scope isEqual:ctx[@"key"]]||_epoch!=[ctx[@"generation"]unsignedIntegerValue]){[self deactivate];BOOL ownerChanged=![_scope isEqual:ctx[@"key"]];if(ownerChanged)[_status removeAllObjects];[_modelSelection reset];[_scope release];_scope=[ctx[@"key"]copy];_epoch=[ctx[@"generation"]unsignedIntegerValue];}
  CGXGenerationCall*c=[[[CGXGenerationCall alloc]init]autorelease];c->owner=self;c->op=[op copy];c->p=[p copy];c->context=[ctx copy];c->event=[event copy];c->reply=[reply copy];[_calls addObject:c];
  if([op isEqual:@"generation.status"]){NSDictionary*s=_status[p[@"operationId"]];[self finish:c result:s error:s?nil:CGXAPIError(@"not_found",@"none")];return c;}
  NSString*cap=[@{@"messages.edit":@"edit",@"messages.regenerate":@"regenerate",@"search.web":@"search",@"translation.translate":@"translate"}objectForKey:op];
@@ -93,7 +100,7 @@ static BOOL EmitsGenerationEvents(NSString*op){return[op isEqual:@"messages.send
  if(planned){
   NSMutableArray*required=[NSMutableArray arrayWithObject:cap];if([p[@"temporary"]boolValue])[required addObject:@"temporary"];if([p[@"attachments"]count])[required addObject:@"attachments"];
   if(![[NSSet setWithArray:required]isSubsetOfSet:_capabilities]){[self finish:c result:nil error:CGXAPIError(@"capability_unverified",@"none")];return c;}
-  if(!_modelSelection.hasModels){id<CGXAPITask>task=[_next execute:@"models.list"parameters:@{}context:ctx event:nil completion:^(NSDictionary*r,NSError*e){if(![self current:c])return;[c->child release];c->child=nil;if(e)[self finish:c result:nil error:e];else{[self didValidate:@"models.list"result:r context:ctx];[self generation:c];}}];if(!c->terminal&&!c->child)[self adopt:task call:c];}
+  if(!_modelSelection.hasModels){id<CGXAPITask>task=[_next execute:@"models.list"parameters:@{}context:ctx event:nil completion:^(NSDictionary*r,NSError*e){if(![self current:c])return;[c->child release];c->child=nil;if(e)[self finish:c result:nil error:CGXAPIErrorWithStage(e,@"M1")];else{[self didValidate:@"models.list"result:r context:ctx];[self generation:c];}}];if(!c->terminal&&!c->child)[self adopt:task call:c];}
   else[self generation:c];return c;
  }
  if([op isEqual:@"auth.logout"]){for(CGXGenerationCall*other in [[_calls.allObjects copy]autorelease])if(other!=c)[other cancel];[_modelSelection reset];[_status removeAllObjects];}

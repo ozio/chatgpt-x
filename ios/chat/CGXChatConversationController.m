@@ -475,7 +475,7 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  BOOL auth=[_summary[@"authenticated"]boolValue];NSString*sub=nil;BOOL caret=NO;
  if(_state.loaded&&_sessionReady&&[self modelsAvailable]){
   if(auth&&!_catalog.loaded&&!_catalog.busy&&!_catalog.issue){_catalog.delegate=self;[_catalog load];}
-  if(_catalog.loaded){sub=_catalog.title?:[_catalog titleForModel:_catalog.catalogDefaultModelId effort:nil];caret=sub.length>0;}
+  if(_catalog.loaded){sub=_catalog.title?:[_catalog titleForModel:_catalog.catalogDefaultModelId effort:nil];if(!sub.length&&_catalog.items.count)sub=CGXL(@"Choose a model");caret=sub.length>0;}
  }
  if(CGXIsPad()){
   BOOL modelChanged=(sub!=_padModelTitle)&&![sub isEqual:_padModelTitle];

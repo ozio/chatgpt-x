@@ -6,3 +6,5 @@
 NSDictionary *CGXModelConfiguration(id raw,BOOL temporary,NSError **error);
 NSDictionary *CGXConversationConfigurationResolveModel(NSDictionary *graph,NSDictionary *selection,BOOL prefersAuto,BOOL paidPersonal,NSError **error);
 NSDictionary *CGXConversationConfigurationModelPlan(NSDictionary *selection,NSDictionary *parameters,NSError **error);
+NSDictionary *CGXChatModelCatalog(id raw,NSError **error);
+BOOL CGXModelPlanInputsValid(NSDictionary *selection,NSDictionary *parameters);

@@ -472,6 +472,8 @@
 	<string>Choose folder…</string>
 	<key>Choose image</key>
 	<string>Choose image</string>
+	<key>Choose a model</key>
+	<string>Choose a model</string>
 	<key>Choose this model in the chat's model menu to use it there.</key>
 	<string>Choose this model in the chat's model menu to use it there.</string>
 	<key>Choose when the task runs.</key>

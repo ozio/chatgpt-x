@@ -14,3 +14,7 @@ NSString *CGXAPISchemaLastFailure(void);
 
 BOOL CGXIsUUIDString(id value);
 NSString *CGXJSONDigest(id value);
+// Only fixed diagnostic tags survive the API boundary.
+NSError *CGXAPIErrorWithStage(NSError *error, NSString *stage);
+// Optional display text, bounded without splitting a composed character.
+NSString *CGXAPIDisplayText(id value, NSUInteger limit);

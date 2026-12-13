@@ -1,3 +1,4 @@
+#import "../api/CGXAPISchema.h"
 #import "../localization/CGXLocalization.h"
 #import "CGXChatUIState.h"
 #import <CoreFoundation/CoreFoundation.h>
@@ -49,7 +50,11 @@ NSString*CGXChatErrorText(NSError*error){
  if([@[@"capability_unverified",@"not_implemented",@"capability_unavailable"]containsObject:code])return CGXL(@"This connection method is not available yet.");
  if([code isEqual:@"upstream_error"])return CGXL(@"ChatGPT could not finish the response.");
  if([code isEqual:@"timeout"])return CGXL(@"The connection timed out.");
- if([@[@"unknown_wire_shape",@"invalid_response"]containsObject:code])return CGXL(@"The response format is not supported yet.");
+ if([@[@"unknown_wire_shape",@"invalid_response"]containsObject:code]){
+  NSString *stage=CGXAPIErrorWithStage(error,error.userInfo[@"stage"]).userInfo[@"stage"];
+  NSString *message=[stage isEqual:@"M2"]?CGXL(@"Choose a model"):CGXL(@"The response format is not supported yet.");
+  return stage?[NSString stringWithFormat:@"%@ [%@]",message,stage]:message;
+ }
  if([@[@"network_unavailable",@"network",@"tls"]containsObject:code])return CGXL(@"The connection was interrupted.");
  if([code isEqual:@"uncertain_outcome"])return CGXL(@"Updates were interrupted. The response may still be running on the server.");
  if([code isEqual:@"stale_context"])return CGXL(@"The session changed. Reopen the conversation.");

@@ -53,3 +53,11 @@ NSDictionary *CGXCNRecoveryMessage(NSDictionary*c,NSString*cid,NSString*uid,NSSt
 }
 NSTimeInterval CGXCNToolAnswerDelay(NSUInteger completedReads){static const NSTimeInterval delays[]={2,3,4,5,6,8};return completedReads<6?delays[completedReads]:10;}
 NSTimeInterval CGXCNRecoveryDelay(NSUInteger completedReads){static const NSTimeInterval delays[]={2,4,8,16,24};return completedReads>=1&&completedReads<=5?delays[completedReads-1]:-1;}
+
+BOOL CGXCNBlocksGeneration(NSString *issue) {
+ return issue && [@[@"not_authenticated",@"service_challenge",@"rate_limited",@"access_denied",
+                    @"owner_mismatch",@"session_recovery",@"login_required"] containsObject:issue];
+}
+BOOL CGXCNModelLoadRequired(NSDictionary *plan, NSString *issue) {
+ return !plan || CGXCNBlocksGeneration(issue) || [issue isEqual:@"stale_context"];
+}

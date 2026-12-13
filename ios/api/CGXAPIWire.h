@@ -13,6 +13,9 @@ int CGXAPIWireVisualsDropped(void);
 NSDictionary *CGXAPIWireModels(NSData *data, NSError **error);
 NSDictionary *CGXAPIWireSearch(NSData *data, NSString *previousCursor, NSError **error);
 
+// Map a server cursor into an opaque token using only the current search bindings.
+NSDictionary *CGXAPIWireBindSearchPage(NSDictionary *page, NSMutableDictionary *bindings);
+
 // Consumes ORIGINAL vendor SSE, unlike CGXEvents' normalized bridge events.
 // feed returns bounded events: identity/messageSnapshot/status/complete/done.
 // complete is an observed upstream completion marker; EOF/DONE alone isn't proof

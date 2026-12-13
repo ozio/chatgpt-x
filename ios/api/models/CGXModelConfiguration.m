@@ -1,6 +1,4 @@
 #import "CGXModelConfiguration.h"
-#import "../conversation-configuration/CGXConversationConfigurationPolicy.h"
-#import "../generation/CGXMessageGenerationPlan.h"
 
 static NSDictionary *D(id value) { return [value isKindOfClass:NSDictionary.class] ? value : nil; }
 static id Present(id value) { return value==NSNull.null ? nil : value; }
@@ -35,18 +33,29 @@ static NSString *CategorySlug(NSDictionary *category) {
 }
 static NSString *PresetSlug(NSDictionary *preset,NSArray *slugs,NSArray *categories) {
  if ([preset[@"lane"] isEqual:@"instant"]) for (id value in categories) {
-  NSDictionary *category=D(value); NSString *slug=Name(category[@"default_model"],128);
+  NSDictionary *category=D(value); NSString *slug=CategorySlug(category);
   if (![category[@"disabled_by_admin"]isEqual:@YES] && [category[@"model_lane"]isEqual:@"auto"] && slug && [slugs containsObject:slug]) return slug;
  }
  return Name(preset[@"model_slug"],128);
 }
 
-NSDictionary *CGXModelConfiguration(id raw,BOOL temporary,NSError **error) {
+static NSDictionary *ProjectModels(id raw,BOOL temporary,BOOL chat,NSError **error) {
  NSDictionary *root=D(CGXAPIJSONSnapshot(raw,4*1024*1024));
  NSArray *versions=Rows(root[@"versions"],32),*categories=Rows(root[@"categories"],128),*models=Rows(root[@"models"],128),*groups=Rows(root[@"internal_groups"],32);
  if (!root || !versions || !categories || !models || !groups) return Fail(error,@"unknown_wire_shape");
  NSMutableDictionary *bySlug=[NSMutableDictionary dictionary]; NSMutableSet *internal=[NSMutableSet set],*adminBlocked=[NSMutableSet set];
- for (id value in categories) { NSDictionary *category=D(value); if (value==NSNull.null) continue; if (!category || !Flag(category,@"disabled_by_admin")) return Fail(error,@"unknown_wire_shape"); NSString *slug=CategorySlug(category); if ([category[@"disabled_by_admin"]isEqual:@YES] && slug) [adminBlocked addObject:slug]; }
+ for (id value in categories) {
+  if (value==NSNull.null) continue;
+  NSDictionary *category=D(value); NSArray *supported=Rows(category[@"supported_models"],128);
+  if (!category || !supported || !Flag(category,@"disabled_by_admin")) return Fail(error,@"unknown_wire_shape");
+  if (![category[@"disabled_by_admin"]isEqual:@YES]) continue;
+  NSString *slug=CategorySlug(category); if (slug) [adminBlocked addObject:slug];
+  for (id member in supported) {
+   if (member==NSNull.null) continue;
+   NSString *blocked=Name(member,128); if (!blocked) return Fail(error,@"unknown_wire_shape");
+   [adminBlocked addObject:blocked];
+  }
+ }
  for (id value in groups) {
   if (value==NSNull.null) continue;
   NSDictionary *group=D(value); NSArray *identifiers=Rows(group[@"model_ids"],128);
@@ -83,23 +92,34 @@ NSDictionary *CGXModelConfiguration(id raw,BOOL temporary,NSError **error) {
    // null preset_type is the original default, not an unavailable preset.
    NSDictionary *preset=D(value); if (preset && Name(preset[@"model_slug"],128)) [presets addObject:preset];
   }
-  if (!presetDefault && presets.count) presetDefault=PresetSlug(presets[0],slugs,categories);
+  // Only a public, available Instant preset can supply the implicit Auto route.
+  // An explicit Auto preset (including an unavailable one) takes precedence.
+  BOOL explicitAuto=NO;
+  for (NSDictionary *preset in presets) {
+   if ([preset[@"lane"]isEqual:@"auto"]) explicitAuto=YES;
+   if (!Present(preset[@"lane"])) {
+    for (id rawCategory in categories) {
+     NSDictionary *category=D(rawCategory);
+     if ([category[@"model_lane"]isEqual:@"auto"] && [CategorySlug(category)isEqual:Name(preset[@"model_slug"],128)]) explicitAuto=YES;
+    }
+   }
+  }
+  if (!presetDefault && presets.count) presetDefault=explicitAuto?Name(presets[0][@"model_slug"],128):PresetSlug(presets[0],slugs,categories);
   versionSlugs[family]=slugs;
   NSMutableArray *choices=[[categories mutableCopy]autorelease]; NSMutableSet *candidateSlugs=[NSMutableSet setWithArray:slugs];
   for (NSDictionary *preset in presets) {
-   NSString *slug=PresetSlug(preset,slugs,categories),*lane=Name(preset[@"lane"],128);
+   NSString *slug=Name(preset[@"model_slug"],128),*lane=Name(preset[@"lane"],128);
    if (!slug || ![Lanes() containsObject:lane?:@""]) continue;
-   if ([lane isEqual:@"instant"] && ![slug isEqual:Name(preset[@"model_slug"],128)]) lane=@"auto";
-   [candidateSlugs addObject:slug]; BOOL exists=NO,blocked=NO;
+   if ([adminBlocked containsObject:slug]) continue;
+   [candidateSlugs addObject:slug]; BOOL exists=NO;
    for (id value in categories) {
     NSDictionary *category=D(value); if (!category) continue;
     NSString *known=CategorySlug(category);
-    if ([category[@"disabled_by_admin"]isEqual:@YES] && ([known isEqual:slug] || [Rows(category[@"supported_models"],128) containsObject:slug])) blocked=YES;
     if ([known isEqual:slug] && [category[@"model_lane"]isEqual:lane]) exists=YES;
    }
    // TFzY.M gets its model/lane directly from a preset even when no matching
    // category exists. This is an internal projection, not a fabricated wire row.
-   if (!exists && !blocked) [choices addObject:@{@"default_model":slug,@"model_lane":lane,@"supported_models":@[slug],@"title":Label(preset,@[@"title"],lane)}];
+   if (!exists) [choices addObject:@{@"default_model":slug,@"model_lane":lane,@"supported_models":@[slug],@"title":Label(preset,@[@"title"],lane)}];
   }
   NSString *familyTitle=Label(version,@[@"display_text_for_intelligence",@"display_text",@"display_text_full"],family);
   NSMutableSet *seen=[NSMutableSet set];
@@ -114,14 +134,24 @@ NSDictionary *CGXModelConfiguration(id raw,BOOL temporary,NSError **error) {
    if (!slug || ![Lanes() containsObject:lane?:@""] || ![candidateSlugs containsObject:slug] || [seen containsObject:[NSString stringWithFormat:@"%@:%@",slug,lane]]) continue;
    NSDictionary *model=bySlug[slug]; NSArray *tags=Rows(model[@"tags"],64);
    if (!model || [model[@"is_work_mode_model"] isEqual:@YES] || [adminBlocked containsObject:slug] || [internal containsObject:slug] || [tags containsObject:@"hidden"] || (temporary && ![tags containsObject:@"history_off_approved"])) continue;
-   BOOL available=presets.count==0; NSMutableArray *allowed=[NSMutableArray array];
+   // Without presets the ordinary chat endpoint admits only an explicit,
+   // grouped default. The merged settings endpoint also lists other categories.
+   if (chat && (![slugs containsObject:slug] || (!rawPresets.count &&
+       (![slug isEqual:Name(root[@"default_model_slug"],128)] || ![supported containsObject:slug])))) continue;
+   BOOL available=rawPresets.count==0; NSMutableArray *allowed=[NSMutableArray array];
    for (NSDictionary *preset in presets) {
     id kind=Present(preset[@"preset_type"]); if (kind && ![kind isEqual:@"available"]) continue;
     NSString *presetLane=Name(preset[@"lane"],128),*presetSlug=Name(preset[@"model_slug"],128);
     BOOL match=[presetSlug isEqual:slug] && (!presetLane || [presetLane isEqual:lane]);
     // TFzY.M collapses the Instant preset onto the version's auto category;
     // mNEt independently selects the explicit Instant category for Auto-off.
-    if (([lane isEqual:@"auto"] || [lane isEqual:@"instant"]) && [presetLane isEqual:@"instant"]) match=YES;
+    if (!explicitAuto && [lane isEqual:@"auto"] && [presetLane isEqual:@"instant"] &&
+        [slug isEqual:PresetSlug(preset,slugs,categories)] && [slugs containsObject:presetSlug]) {
+     NSDictionary *source=bySlug[presetSlug];
+     match=source && ![source[@"is_work_mode_model"]isEqual:@YES] &&
+       ![Rows(source[@"tags"],64)containsObject:@"hidden"] &&
+       ![internal containsObject:presetSlug] && ![adminBlocked containsObject:presetSlug];
+    }
     if (!match) continue;
     available=YES; id effort=Present(preset[@"thinking_effort"]);
     if (![Efforts() containsObject:effort?:@""]) continue;
@@ -150,10 +180,20 @@ NSDictionary *CGXModelConfiguration(id raw,BOOL temporary,NSError **error) {
  // TFzY.p chooses the first preset option, then the reversed category
  // projection, then the raw model map. Do not replace this with DTO row order.
  NSString *defaultModel=Name(root[@"default_model_slug"],128) ?: presetDefault;
+ if (chat) return CGXAPIJSONSnapshot(@{@"items":admission,@"selectedModelId":defaultModel&&admitted[defaultModel]?defaultModel:(id)NSNull.null},1024*1024);
  if (!defaultModel) for (id value in categories.reverseObjectEnumerator) { NSDictionary *category=D(value); if ([category[@"disabled_by_admin"]isEqual:@YES]) continue; defaultModel=CategorySlug(category); if (defaultModel) break; }
  if (!defaultModel) for (id value in models) { defaultModel=Name(D(value)[@"slug"],128); if (defaultModel) break; }
  if (!defaultModel) defaultModel=@"auto"; // Exact TFzY fallback; never admitted without a real source row.
  return CGXAPIJSONSnapshot(@{@"dto":@{@"items":items},@"items":items,@"admission":@{@"items":admission,@"selectedModelId":NSNull.null},@"defaultModelId":defaultModel,@"versionOrder":versionOrder,@"versionSlugs":versionSlugs,@"temporary":@(temporary)},1024*1024);
+}
+
+NSDictionary *CGXModelConfiguration(id raw,BOOL temporary,NSError **error) {
+ return ProjectModels(raw,temporary,NO,error);
+}
+
+NSDictionary *CGXChatModelCatalog(id raw,NSError **error) {
+ if (![D(raw)[@"models"]isKindOfClass:NSArray.class]) return Fail(error,@"unknown_wire_shape");
+ return ProjectModels(raw,NO,YES,error);
 }
 
 static BOOL AllowsEffort(NSDictionary *item,id effort) {
@@ -187,10 +227,7 @@ NSDictionary *CGXConversationConfigurationResolveModel(NSDictionary *graph,NSDic
  return @{@"modelId":selected[@"id"],@"familyId":selected[@"familyId"],@"lane":selected[@"lane"],@"thinkingEffort":effort?:(id)NSNull.null,@"temporary":graph[@"temporary"]};
 }
 
-NSDictionary *CGXConversationConfigurationModelPlan(NSDictionary *selection,NSDictionary *parameters,NSError **error) {
- if (!D(selection) || !D(parameters) || !CGXConversationConfigurationUUID(parameters[@"operationId"]) || !CGXConversationConfigurationUUID(parameters[@"draftId"]) || !CGXConversationConfigurationUUID(parameters[@"parentMessageId"]) || !Text(selection[@"modelId"],128) || !Bool(selection[@"temporary"]) || !Text(parameters[@"text"],16000)) return Fail(error,@"invalid_request");
- id effort=Present(selection[@"thinkingEffort"]); if (effort && ![Efforts() containsObject:effort]) return Fail(error,@"invalid_request");
- NSMutableDictionary *params=[NSMutableDictionary dictionaryWithDictionary:@{@"operationId":parameters[@"operationId"],@"draftId":parameters[@"draftId"],@"parentMessageId":parameters[@"parentMessageId"],@"text":parameters[@"text"],@"modelId":selection[@"modelId"],@"temporary":selection[@"temporary"],@"thinkingEffort":effort?:(id)NSNull.null,@"attachments":@[]}];
- id conversation=Present(parameters[@"conversationId"]); if (conversation) { if (!CGXConversationConfigurationUUID(conversation)) return Fail(error,@"invalid_request"); params[@"conversationId"]=conversation; }
- return CGXBuildMessageGenerationPlan(@"messages.send",params,nil,selection[@"modelId"],@[],error);
+BOOL CGXModelPlanInputsValid(NSDictionary *selection,NSDictionary *parameters) {
+ return D(selection) && D(parameters) && Text(selection[@"modelId"],128) && Bool(selection[@"temporary"]) && Text(parameters[@"text"],16000) &&
+        (!Present(selection[@"thinkingEffort"]) || [Efforts()containsObject:selection[@"thinkingEffort"]]);
 }

@@ -18,6 +18,7 @@ SOURCES = [
     API / 'CGXAPISchema.m',
     API / 'CGXAPIOperations.m',
     API / 'CGXAPIWire.m',
+    API / 'models/CGXModelConfiguration.m',
     API / 'CGXAPIWebAdapter.m',
     API / 'conversation-catalog/CGXConversationCatalogPolicy.m',
     API / 'personalization/CGXPersonalizationPolicy.m',

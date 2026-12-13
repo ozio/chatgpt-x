@@ -44,6 +44,7 @@ SOURCES = [
     'ios/api/CGXAPISessionProvider.m',
     'ios/api/CGXAPILocalProvider.m',
     'ios/api/CGXAPIWire.m',
+    'ios/api/models/CGXModelConfiguration.m',
     'ios/auth/CGXWebSession.m',
     'ios/auth/CGXWebCookies.m',
     'ios/chat/CGXChatNativePolicy.m',

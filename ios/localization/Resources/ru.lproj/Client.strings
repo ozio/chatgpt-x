@@ -472,6 +472,8 @@
 	<string>Выбрать папку…</string>
 	<key>Choose image</key>
 	<string>Выберите изображение</string>
+	<key>Choose a model</key>
+	<string>Выберите модель</string>
 	<key>Choose this model in the chat's model menu to use it there.</key>
 	<string>Чтобы использовать эту модель в чате, выберите её в меню моделей чата.</string>
 	<key>Choose when the task runs.</key>

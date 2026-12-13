@@ -16,3 +16,6 @@ NSTimeInterval CGXCNRecoveryDelay(NSUInteger completedReads);
 /* Seconds before the next history read while a tool answer (an image being made) is not written yet. */
 NSTimeInterval CGXCNToolAnswerDelay(NSUInteger completedReads);
 NSString *CGXCNPlanReadback(NSDictionary *conversation, NSString *conversationID, NSString *userID, NSString *textHash);
+// A prepared plan carries its own admitted model. Session and service stops still apply.
+BOOL CGXCNBlocksGeneration(NSString *issue);
+BOOL CGXCNModelLoadRequired(NSDictionary *plan, NSString *issue);

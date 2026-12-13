@@ -55,23 +55,39 @@ static NSDictionary*HTTPResponse(id raw){NSDictionary*r=D(raw);if(!r||!CGXAPISch
 }
 - (void)loadGraph:(CGXConversationConfigurationCall*)c temporary:(BOOL)temporary completion:(CGXAPIReply)ready{
  [[self retain]autorelease];if(![self ensureCurrent:c])return;
- [self next:@"models.list"parameters:@{}call:c completion:^(NSDictionary*base,NSError*e){(void)base;if(e){[self finish:c result:nil error:e];return;}[self HTTP:@"models.raw"parameters:@{}call:c completion:^(NSDictionary*r,NSError*error){NSError*problem=nil;NSDictionary*g=!error?CGXModelConfiguration(r[@"json"],temporary,&problem):nil;if(!g){[self finish:c result:nil error:error?:problem];return;}NSMutableDictionary*admission=[[g[@"admission"]mutableCopy]autorelease];for(NSDictionary*m in admission[@"items"])if([m[@"id"]isEqual:_selection[@"modelId"]])admission[@"selectedModelId"]=_selection[@"modelId"];if([_next respondsToSelector:@selector(didValidate:result:context:)])[_next didValidate:@"models.list"result:admission context:c->ctx];if([self ensureCurrent:c])ready(g,nil);}];}];
+ // Reading settings must never replace the chat's validated model selection.
+ CGXAPIReply load=^(NSDictionary *base,NSError *e){(void)base;
+  if(e){[self finish:c result:nil error:e];return;}
+  [self HTTP:@"models.raw" parameters:@{} call:c completion:^(NSDictionary *r,NSError *error){
+   NSError *problem=nil;
+   NSDictionary *graph=!error?CGXModelConfiguration(r[@"json"],temporary,&problem):nil;
+   if(!graph){[self finish:c result:nil error:error?:problem?:CGXAPIError(@"invalid_response",@"none")];return;}
+   if([self ensureCurrent:c])ready(graph,nil);
+  }];
+ };
+ // Only an explicit change needs to establish the downstream provider scope.
+ if([c->op isEqual:@"modelControls.select"]||[c->op isEqual:@"modelControls.autoPreference.set"])
+  [self next:@"models.list" parameters:@{} call:c completion:load];
+ else load(nil,nil);
 }
 - (void)paidAccount:(CGXConversationConfigurationCall*)c completion:(CGXAPIReply)ready{
  [self HTTP:@"identity.raw"parameters:@{}call:c completion:^(NSDictionary*r,NSError*e){if(e||!Text(D(r[@"json"])[@"id"],256)){[self finish:c result:nil error:e?:CGXAPIError(@"owner_mismatch",@"none")];return;}[self HTTP:@"account.raw"parameters:@{}call:c completion:^(NSDictionary*a,NSError*error){NSDictionary*b=D(a[@"accountBinding"]);if(error||!Text(b[@"id"],256)||!CGXAPISchemaCheck(b[@"paidEligible"],@{@"type":@"boolean"},@{})){[self finish:c result:nil error:error?:CGXAPIError(@"owner_mismatch",@"none")];return;}ready(b,nil);}];}];
 }
-- (void)select:(NSDictionary*)selection call:(CGXConversationConfigurationCall*)c completion:(CGXAPIReply)ready{
+- (void)select:(NSDictionary*)selection graph:(NSDictionary*)graph call:(CGXConversationConfigurationCall*)c completion:(CGXAPIReply)ready{
  [[self retain]autorelease];if(![self ensureCurrent:c])return;
+ if([_next respondsToSelector:@selector(didValidate:result:context:)])
+  [_next didValidate:@"models.list" result:graph[@"admission"] context:c->ctx];
+ if(![self ensureCurrent:c])return;
  c->dispatched=YES;[self next:@"models.select"parameters:@{@"modelId":selection[@"modelId"],@"thinkingEffort":selection[@"thinkingEffort"]}call:c completion:^(NSDictionary*r,NSError*e){if(e||![r[@"modelId"]isEqual:selection[@"modelId"]]||![(r[@"thinkingEffort"]?:NSNull.null)isEqual:selection[@"thinkingEffort"]]){[self finish:c result:nil error:e?:CGXAPIError(@"invalid_response",@"possible")];return;}c->acknowledged=YES;[_selection release];_selection=[selection copy];if([_next respondsToSelector:@selector(didValidate:result:context:)])[_next didValidate:@"models.select"result:r context:c->ctx];if([self ensureCurrent:c])ready(selection,nil);}];
 }
 - (void)models:(CGXConversationConfigurationCall*)c{
  BOOL temporary=[c->p[@"temporary"]boolValue];[self loadGraph:c temporary:temporary completion:^(NSDictionary*g,NSError*unused){(void)unused;
  if([c->op isEqual:@"modelControls.catalog"]){[self finish:c result:g[@"dto"]error:nil];return;}
- if([c->op isEqual:@"modelControls.select"]){NSError*e=nil;NSDictionary*s=CGXConversationConfigurationResolveModel(g,c->p,YES,NO,&e);if(!s){[self finish:c result:nil error:e];return;}[c->binding release];c->binding=[s copy];if(![self reserve:c])return;[self select:s call:c completion:^(NSDictionary*r,NSError*error){[self finish:c result:r error:error];}];return;}
+ if([c->op isEqual:@"modelControls.select"]){NSError*e=nil;NSDictionary*s=CGXConversationConfigurationResolveModel(g,c->p,YES,NO,&e);if(!s){[self finish:c result:nil error:e];return;}[c->binding release];c->binding=[s copy];if(![self reserve:c])return;[self select:s graph:g call:c completion:^(NSDictionary*r,NSError*error){[self finish:c result:r error:error];}];return;}
  [self paidAccount:c completion:^(NSDictionary*account,NSError*ignored){(void)ignored;NSError*problem=nil;NSNumber*saved=[_assets autoPreference:c->ctx error:&problem];BOOL writing=[c->op isEqual:@"modelControls.autoPreference.set"],paid=[account[@"paidEligible"]isEqual:@YES],prefers=writing?[c->p[@"prefersAuto"]boolValue]:saved.boolValue;
  if(!saved||(writing&&!paid)){[self finish:c result:nil error:problem?:CGXAPIError(@"capability_unavailable",@"none")];return;}NSDictionary*s=CGXConversationConfigurationResolveModel(g,@{},prefers,paid,&problem);if(!s||(writing&&![s[@"lane"]isEqual:prefers?@"auto":@"instant"])){[self finish:c result:nil error:problem?:CGXAPIError(@"capability_unavailable",@"none")];return;}
  if(!writing){[self finish:c result:@{@"prefersAuto":@(prefers),@"scope":@"client",@"selection":s,@"eligible":@(paid),@"applied":@([_selection isEqual:s])}error:nil];return;}
- [c->binding release];c->binding=[s copy];if(![self reserve:c])return;[self select:s call:c completion:^(NSDictionary*selected,NSError*e){if(e){[self finish:c result:nil error:e];return;}NSError*storage=nil;if(![_assets setAutoPreference:prefers context:c->ctx error:&storage]){[self finish:c result:nil error:storage];return;}[self finish:c result:@{@"prefersAuto":@(prefers),@"scope":@"client",@"selection":selected,@"eligible":@YES,@"applied":@YES}error:nil];}];
+ [c->binding release];c->binding=[s copy];if(![self reserve:c])return;[self select:s graph:g call:c completion:^(NSDictionary*selected,NSError*e){if(e){[self finish:c result:nil error:e];return;}NSError*storage=nil;if(![_assets setAutoPreference:prefers context:c->ctx error:&storage]){[self finish:c result:nil error:storage];return;}[self finish:c result:@{@"prefersAuto":@(prefers),@"scope":@"client",@"selection":selected,@"eligible":@YES,@"applied":@YES}error:nil];}];
  }];
  }];
 }

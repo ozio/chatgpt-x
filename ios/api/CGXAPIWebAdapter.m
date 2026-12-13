@@ -77,29 +77,52 @@ static NSString*Issue(NSInteger status){return status==401?@"not_authenticated":
  (void)event;CGXAPIReadTask*task=[[[CGXAPIReadTask alloc]init]autorelease];
  NSUInteger epoch=[ctx[@"generation"]unsignedIntegerValue];if(epoch!=_contextEpoch){_contextEpoch=epoch;[_searchCursors removeAllObjects];}
  if(![_permittedReads containsObject:operation]){completion(nil,CGXAPIError(@"capability_unverified",@"none"));return task;}
+ NSArray *scope=nil;
+ NSMutableDictionary *bindings=nil;NSString *previous=nil;
  NSString*path=nil;NSUInteger offset=0,limit=[p[@"limit"]unsignedIntegerValue];NSData*body=nil;
  if([operation isEqual:@"history.list"]){id token=p[@"pageToken"];if(token!=NSNull.null){if(![token isKindOfClass:NSString.class]||![token hasPrefix:@"offset:"]){completion(nil,CGXAPIError(@"invalid_request",@"none"));return task;}NSString*number=[token substringFromIndex:7];if(!number.length||number.length>8||[number rangeOfCharacterFromSet:[[NSCharacterSet characterSetWithCharactersInString:@"0123456789"]invertedSet]].location!=NSNotFound){completion(nil,CGXAPIError(@"invalid_request",@"none"));return task;}offset=(NSUInteger)number.longLongValue;if(offset>10000){completion(nil,CGXAPIError(@"invalid_request",@"none"));return task;}}path=[NSString stringWithFormat:@"/backend-api/conversations?offset=%lu&limit=%lu&order=updated",(unsigned long)offset,(unsigned long)limit];}
  else if([operation isEqual:@"history.get"]){if(!UUID(p[@"conversationId"])){completion(nil,CGXAPIError(@"invalid_request",@"none"));return task;}path=[@"/backend-api/conversation/"stringByAppendingString:p[@"conversationId"]];}
- else if([operation isEqual:@"history.search"]){path=@"/backend-api/global/search";id cursor=p[@"pageToken"];body=[NSJSONSerialization dataWithJSONObject:@{@"query":p[@"query"],@"limit":@(MAX(10,limit)),@"cursor":cursor}options:0 error:NULL];}
+ else if([operation isEqual:@"history.search"]){
+  if(![ctx[@"key"]isKindOfClass:NSString.class]||![p[@"query"]isKindOfClass:NSString.class]||
+     (p[@"pageToken"]!=NSNull.null&&![p[@"pageToken"]isKindOfClass:NSString.class])){
+   completion(nil,CGXAPIError(@"invalid_request",@"none"));return task;
+  }
+  scope=@[ctx[@"key"],p[@"query"]];
+  path=@"/backend-api/global/search";
+  if(p[@"pageToken"]==NSNull.null){
+   bindings=[NSMutableDictionary dictionary];
+  }else{
+   bindings=_searchCursors[scope];
+   previous=bindings[p[@"pageToken"]];
+   if(!previous){completion(nil,CGXAPIError(@"invalid_request",@"none"));return task;}
+  }
+  body=[NSJSONSerialization dataWithJSONObject:@{@"query":p[@"query"],@"limit":@(MAX(10,limit)),@"cursor":previous?:(id)NSNull.null}options:0 error:NULL];
+ }
  else if([operation isEqual:@"models.list"])path=@"/backend-api/models?iim=false&include_icons=false&is_gizmo=false";
  if(!path){completion(nil,CGXAPIError(@"capability_unverified",@"none"));return task;}
  NSMutableURLRequest*r=[NSMutableURLRequest requestWithURL:[NSURL URLWithString:[@"https://chatgpt.com"stringByAppendingString:path]]cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:40];r.HTTPMethod=body?@"POST":@"GET";r.HTTPBody=body;[r setValue:@"application/json"forHTTPHeaderField:@"Accept"];[r setValue:@"identity"forHTTPHeaderField:@"Accept-Encoding"];[r setValue:@"LegacyClient/0.3 (iOS 6)"forHTTPHeaderField:@"User-Agent"];if(body)[r setValue:@"application/json"forHTTPHeaderField:@"Content-Type"];
  NSURLRequest*request=[_session apiAuthorize:r workspace:_workspace expectedKey:ctx[@"key"]];NSUInteger generation=_session.generation;
  if(!request){completion(nil,CGXAPIError(@"not_authenticated",@"none"));return task;}
- NSString*scope=[NSString stringWithFormat:@"%@:%@",ctx[@"key"],p[@"query"]?:@""];
- if([operation isEqual:@"history.search"]){if(p[@"pageToken"]==NSNull.null){if(_searchCursors.count>=8)[_searchCursors removeAllObjects];_searchCursors[scope]=[NSMutableSet set];}else if(![_searchCursors[scope]containsObject:p[@"pageToken"]]){completion(nil,CGXAPIError(@"invalid_request",@"none"));return task;}}
+ if(bindings&&!previous){
+  if(_searchCursors.count>=8)[_searchCursors removeAllObjects];
+  _searchCursors[scope]=bindings;
+ }
  dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT,0),^{NSAutoreleasePool*pool=[NSAutoreleasePool new];NSError*network=nil;
   NSDictionary*response=CGXAPIHTTPPerform(request,_roots,[NSSet setWithObject:@"chatgpt.com"],@{@"connectTimeout":@15,@"idleTimeout":@20,@"overallTimeout":@40,@"collectBody":@YES},^BOOL{return task.cancelled;},nil,nil,&network);
   NSInteger status=[response[@"status"]integerValue];NSError*error=nil;NSDictionary*value=nil;
   if(!response){error=CGXAPIError(task.cancelled?@"cancelled":@"network_unavailable",[network.userInfo[@"requestBytesSent"]unsignedLongLongValue]?@"possible":@"none");}
   else if(status!=200)error=CGXAPIError(status==404&&[operation isEqual:@"history.get"]?@"not_found":Issue(status),@"confirmed");
-  else{NSData*data=response[@"data"];NSError*wire=nil;if([operation isEqual:@"history.list"])value=CGXAPIWireHistory(data,offset,limit,&wire);else if([operation isEqual:@"history.get"])value=CGXAPIWireConversationAt(data,p[@"conversationId"],[p[@"currentNode"]isKindOfClass:NSString.class]?p[@"currentNode"]:nil,&wire);else if([operation isEqual:@"history.search"])value=CGXAPIWireSearch(data,p[@"pageToken"]==NSNull.null?nil:p[@"pageToken"],&wire);else value=CGXAPIWireModels(data,&wire);if(!value)error=CGXAPIError(@"unknown_wire_shape",@"confirmed");}
+  else{NSData*data=response[@"data"];NSError*wire=nil;if([operation isEqual:@"history.list"])value=CGXAPIWireHistory(data,offset,limit,&wire);else if([operation isEqual:@"history.get"])value=CGXAPIWireConversationAt(data,p[@"conversationId"],[p[@"currentNode"]isKindOfClass:NSString.class]?p[@"currentNode"]:nil,&wire);else if([operation isEqual:@"history.search"])value=CGXAPIWireSearch(data,previous,&wire);else value=CGXAPIWireModels(data,&wire);if(!value)error=CGXAPIError(@"unknown_wire_shape",@"confirmed");}
   NSDictionary*snapshot=CGXAPIJSONSnapshot(value,8*1024*1024);
   dispatch_async(dispatch_get_main_queue(),^{
    if(task.cancelled){completion(nil,CGXAPIError(@"cancelled",@"possible"));return;}
    if(_contextEpoch!=epoch||_session.generation!=generation||![ctx[@"key"]isEqual:self.contextKey]){completion(nil,CGXAPIError(@"stale_context",@"possible"));return;}
    if(!error&&![self acceptChatCookies:response[@"setCookies"]?:@[] expectedKey:ctx[@"key"] generation:generation]){completion(nil,CGXAPIError(@"storage_failure",@"confirmed"));return;}
-   if(!error&&[operation isEqual:@"history.search"]){id next=snapshot[@"nextToken"];NSMutableSet*seen=_searchCursors[scope];if(next!=NSNull.null){if(!seen||seen.count>=256||[seen containsObject:next]){completion(nil,CGXAPIError(@"invalid_response",@"confirmed"));return;}[seen addObject:next];}}
+   if(bindings&&!error){
+    if(_searchCursors[scope]!=bindings){completion(nil,CGXAPIError(@"stale_context",@"confirmed"));return;}
+    NSDictionary *page=CGXAPIWireBindSearchPage(snapshot,bindings);
+    completion(page,page?nil:CGXAPIError(@"invalid_response",@"confirmed"));return;
+   }
    completion(snapshot,error);
   });[pool drain];
  });return task;

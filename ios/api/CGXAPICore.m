@@ -52,7 +52,7 @@ static BOOL EphemeralOperation(CGXAPIOperations*journal,NSString*identifier,NSSt
  CGXAPIInvocation*call=[[[CGXAPIInvocation alloc]init]autorelease];[_active addObject:call];NSUInteger generation=_generation;NSDictionary*context=[[_context copy]autorelease];
  CGXAPIReply finish=^(NSDictionary*result,NSError*error){
   if(call->terminal)return;call->terminal=YES;
-  NSDictionary*safe=error?nil:CGXAPIJSONSnapshot(result,8*1024*1024);NSError*problem=error?CGXAPIError(error.userInfo[@"code"],error.userInfo[@"dispatch"]):nil;
+  NSDictionary*safe=error?nil:CGXAPIJSONSnapshot(result,8*1024*1024);NSError*problem=error?CGXAPIErrorWithStage(error,error.userInfo[@"stage"]):nil;
   if(generation!=_generation){safe=nil;problem=CGXAPIError(@"stale_context",mutation?@"possible":@"none");}
   if(!problem&&(![safe isKindOfClass:NSDictionary.class]||!CGXAPISchemaCheck(safe,op[@"responseSchema"],_registry[@"types"]))){safe=nil;problem=CGXAPIError(@"invalid_response",mutation?@"possible":@"none");}
   if(!problem&&Text(identifier)&&safe[@"operationId"]&&![safe[@"operationId"]isEqual:identifier]){safe=nil;problem=CGXAPIError(@"invalid_response",mutation?@"possible":@"none");}

@@ -1,3 +1,4 @@
+#import "models/CGXModelConfiguration.h"
 #import "CGXAPIWire.h"
 #import "CGXAPISchema.h"
 #import <CoreFoundation/CoreFoundation.h>
@@ -63,13 +64,25 @@ static BOOL WUnicode(NSString *s) {
         }
     } return !high;
 }
-static BOOL WTree(id x,NSUInteger depth,NSUInteger *count) {
+static BOOL WTreeValue(id x,NSUInteger depth,NSUInteger *count,BOOL visual) {
     if(depth>WDEPTH || ++*count>WDOCVALUES) return NO;
     if([x isKindOfClass:[NSString class]]) return WString(x,WTEXT)&&WUnicode(x);
     if(x==WNull() || WBool(x) || WNumber(x)) return YES;
-    if(WArray(x)) {if([x count]>WVALUES) return NO;for(id v in x) if(!WTree(v,depth+1,count)) return NO;return YES;}
-    if(WDict(x)) {if([x count]>WVALUES) return NO;for(id k in x) if(!WString(k,512)||!WUnicode(k)||!WTree([x objectForKey:k],depth+1,count)) return NO;return YES;}
-    return NO;
+    if(WArray(x)) {if([x count]>WVALUES) return NO;for(id v in x) if(!WTreeValue(v,depth+1,count,NO)) return NO;return YES;}
+    if(!WDict(x)||[x count]>WVALUES)return NO;
+    for(NSString *key in x) {
+        if(!WString(key,512)||!WUnicode(key))return NO;
+        id child=x[key];
+        // The optional visual script may exceed the snapshot's string limit.
+        // Still bound and validate it here, then keep the Markdown in WMessage.
+        if(visual&&[key isEqual:@"code"]&&[child isKindOfClass:NSString.class]) {
+            if(depth>=WDEPTH||++*count>WDOCVALUES||!WString(child,400000)||!WUnicode(child))return NO;
+        } else if(!WTreeValue(child,depth+1,count,[key isEqual:@"model_dil_v2"]))return NO;
+    }
+    return YES;
+}
+static BOOL WTree(id x,NSUInteger depth,NSUInteger *count) {
+    return WTreeValue(x,depth,count,NO);
 }
 static BOOL WJSONBounds(NSData *data,NSUInteger cap) {
     if(![data isKindOfClass:[NSData class]] || ![data length] || [data length]>cap) return NO;
@@ -103,7 +116,6 @@ static id WJSONRead(NSData *data,NSUInteger cap,NSError **error) {
 }
 static id WOptional(id x) { return x?:WNull(); }
 static BOOL WOptionalString(id x,NSUInteger cap) {return !x||x==WNull()||WString(x,cap);}
-static BOOL WOptionalNumber(id x) {return !x||x==WNull()||WNumber(x);}
 static BOOL WOptionalBool(id x) {return !x||x==WNull()||WBool(x);}
 static NSInteger WDigits(const unichar *s,NSUInteger start,NSUInteger length) {
     NSInteger value=0;
@@ -145,11 +157,15 @@ static id WTimestamp(id value) {
     double epoch=(double)(days*86400LL+hour*3600+minute*60+second-offset)+fraction;
     return isfinite(epoch)?@(epoch):nil;
 }
+static id WMessageTime(id value) {
+    id epoch=WTimestamp(value);
+    return WNumber(epoch)&&[epoch doubleValue]>=0?epoch:WNull();
+}
 static NSDictionary *WHistoryItem(id item,NSError **error) {
-    if(!WDict(item)||!WUUID(item[@"id"])||!WString(item[@"title"],4096)||!WOptionalBool(item[@"is_archived"])||
+    if(!WDict(item)||!WUUID(item[@"id"])||!WOptionalString(item[@"title"],WTEXT)||!WOptionalBool(item[@"is_archived"])||
        (item[@"current_node"]&&item[@"current_node"]!=WNull()&&!WNodeID(item[@"current_node"]))) return WFail(error,1);
     id updated=WTimestamp(item[@"update_time"]);if(!updated)return WFail(error,1);
-    return @{@"id":item[@"id"],@"title":item[@"title"],@"updatedAt":updated,@"currentNode":WOptional(item[@"current_node"]),@"archived":@([item[@"is_archived"] isEqual:@YES])};
+    return @{@"id":item[@"id"],@"title":CGXAPIDisplayText(item[@"title"],2000),@"updatedAt":updated,@"currentNode":WOptional(item[@"current_node"]),@"archived":@([item[@"is_archived"] isEqual:@YES])};
 }
 NSDictionary *CGXAPIWireHistory(NSData *data,NSUInteger offset,NSUInteger limit,NSError **error) {
     if(error)*error=nil;
@@ -289,10 +305,10 @@ static NSString *WReadableContent(NSDictionary *content,NSString *type) {
 }
 static NSDictionary *WMessage(id message,NSString *nodeID,NSError **error) {
     if(!WDict(message)||!WUUID(message[@"id"])||!WDict(message[@"author"])||!WString(message[@"author"][@"role"],64)||!WDict(message[@"content"])||
-       !WString(message[@"content"][@"content_type"],128)||!WOptionalString(message[@"recipient"],256)||!WOptionalString(message[@"channel"],64)||!WOptionalString(message[@"status"],128)||!WOptionalBool(message[@"end_turn"])||!WOptionalNumber(message[@"create_time"]))return WFail(error,1);
+       !WString(message[@"content"][@"content_type"],128)||!WOptionalString(message[@"recipient"],256)||!WOptionalString(message[@"channel"],64)||!WOptionalString(message[@"status"],128)||!WOptionalBool(message[@"end_turn"]))return WFail(error,1);
     id metadata=message[@"metadata"];if(metadata&&metadata!=WNull()&&!WDict(metadata))return WFail(error,1);
     if(metadata==WNull()||!metadata)metadata=@{};
-    if(!WOptionalBool(metadata[@"is_visually_hidden_from_conversation"])||!WOptionalString(metadata[@"model_slug"],256))return WFail(error,1);
+    if(!WOptionalBool(metadata[@"is_visually_hidden_from_conversation"])||!WOptionalString(metadata[@"model_slug"],WTEXT))return WFail(error,1);
     NSString *role=message[@"author"][@"role"],*channel=message[@"channel"],*type=message[@"content"][@"content_type"];
     if(([role isEqual:@"assistant"]&&[message[@"recipient"]isKindOfClass:NSString.class]&&[message[@"recipient"]length]&&![message[@"recipient"]isEqual:@"all"])||!([role isEqual:@"user"]||[role isEqual:@"assistant"]) || (channel&&channel!=(id)WNull()&&![channel isEqual:@"final"]) || [metadata[@"is_visually_hidden_from_conversation"] isEqual:@YES] ||
        [@[@"reasoning_recap",@"reasoning",@"model_editable_context",@"thoughts"] containsObject:type]) return @{};
@@ -323,7 +339,11 @@ static NSDictionary *WMessage(id message,NSString *nodeID,NSError **error) {
     }
     for(NSString *key in @[@"citations",@"content_references",@"attachments"]) {
         id references=metadata[key];if(!references||references==WNull())continue;
-        if(!WArray(references))return WFail(error,1);
+        if(!WArray(references)){
+            if(![key isEqual:@"attachments"])return WFail(error,1);
+            [parts addObject:@{@"kind":@"unsupported",@"type":@"attachments"}];
+            continue;
+        }
         if([references count]>256)references=[references subarrayWithRange:NSMakeRange(0,256)];
         for(id raw in references) {if(!WDict(raw))continue;NSString *kind=([key isEqual:@"attachments"]||[raw[@"type"] isEqual:@"file"])?@"asset":@"citation";
             NSDictionary *part=WReference(raw,kind,NULL);if(!part)continue; // this reference alone is dropped
@@ -332,7 +352,7 @@ static NSDictionary *WMessage(id message,NSString *nodeID,NSError **error) {
             NSArray *items=WArray(raw[@"items"])?raw[@"items"]:[raw[@"type"] isEqual:@"sources_footnote"]&&WArray(raw[@"sources"])?raw[@"sources"]:nil;
             if([kind isEqual:@"citation"]&&items) {
                 for(id item in items){if(!WDict(item)||parts.count>=1024)continue;NSMutableDictionary *source=[[item mutableCopy]autorelease];source[@"matched_text"]=raw[@"matched_text"]?:@"";if(!WString(source[@"type"],64))source[@"type"]=raw[@"type"]?:@"webpage";NSDictionary *nested=WReference(source,kind,NULL);if(nested)[parts addObject:nested];}
-                if(part[@"alt"]||part[@"images"]||part[@"data"][@"links"])[parts addObject:part]; // the group itself: a list of links goes in place of its marker
+                if(part[@"data"][@"alt"]||part[@"data"][@"images"]||part[@"data"][@"links"])[parts addObject:part]; // the group itself: a list of links goes in place of its marker
             }else [parts addObject:part];}
     }
     // "Visual" answers: their layout arrives as a compiled DIL script (metadata.model_dil_v2.code)
@@ -356,17 +376,15 @@ static NSDictionary *WMessage(id message,NSString *nodeID,NSError **error) {
             if(!WString(key,128)||![index isKindOfClass:NSNumber.class]||[index integerValue]<0||(NSUInteger)[index integerValue]>=references.count||widgets.count>=32)continue;
             NSDictionary *reference=references[(NSUInteger)[index integerValue]];if(WDict(reference)&&[reference[@"type"] isEqual:@"client_defined_widget"]&&WDict(reference[@"data"]))widgets[key]=reference[@"data"];}
         if(widgets.count)visual[@"widgets"]=widgets;
-        /* Its free-form members are checked as objects of at most 2 MB each (contract
-         * MessagePart.data maxBytes), as large as one stream frame: image results make
-         * appData large. A larger one would reject the whole conversation, so the answer
-         * keeps its fallback text instead, and the drop is counted. */
-        BOOL fits=YES;for(NSString *key in @[@"constants",@"appData",@"widgets"]){unsigned long long n=0;if(visual[key]&&!CGXAPIJSONWrittenLength(visual[key],WFRAME,&n))fits=NO;}
+        // Enforce both the snapshot limits (including per-object key count)
+        // and the complete MessagePart.data byte budget before attaching it.
+        BOOL fits=CGXAPISchemaCheck(visual,@{@"type":@"object",@"maxBytes":@(WFRAME)},@{});
         if(fits)[parts addObject:@{@"kind":@"visual",@"data":visual}];else WVisualsDropped++;
     }
-    if(parts.count>1000)return WFail(error,2);
+    if(parts.count>1000||text.length>WTEXT)return WFail(error,2);
     NSMutableDictionary *out=[NSMutableDictionary dictionaryWithDictionary:@{@"id":message[@"id"],@"role":role,@"type":type,@"text":text,@"parts":parts,
         @"status":WOptional(message[@"status"]),@"endTurn":WOptional(message[@"end_turn"]),@"finished":@([message[@"status"] isEqual:@"finished_successfully"]),
-        @"createdAt":WOptional(message[@"create_time"]),@"model":WOptional(metadata[@"model_slug"])}];
+        @"createdAt":WMessageTime(message[@"create_time"]),@"model":WString(metadata[@"model_slug"],128)?metadata[@"model_slug"]:WNull()}];
     if(nodeID)out[@"nodeId"]=nodeID;return out;
 }
 static BOOL WPublicImageMessage(NSDictionary *m) {
@@ -413,7 +431,7 @@ static NSDictionary *WToolImage(NSDictionary *mapping,NSString *key,NSError **er
     if(!parts.count)return @{};
     return @{@"id":m[@"id"],@"nodeId":key,@"role":@"assistant",@"type":@"generated_image",@"text":@"",@"parts":parts,
         @"status":m[@"status"],@"endTurn":WOptional(m[@"end_turn"]),@"finished":@YES,
-        @"createdAt":WOptional(m[@"create_time"]),@"model":WNull()};
+        @"createdAt":WMessageTime(m[@"create_time"]),@"model":WNull()};
 }
 // A code run the answer made with the Python tool and shows: its source and what it printed,
 // the same shape as tools.dataAnalysis.result's executions. Private (chain-of-thought) runs and
@@ -474,7 +492,7 @@ NSDictionary *CGXAPIWireConversationAt(NSData *data,NSString *expectedID,NSStrin
     if(!WDict(root)||!WUUID(root[@"conversation_id"]))return WFail(error,1);
     if([root[@"conversation_id"] caseInsensitiveCompare:expectedID]!=NSOrderedSame)return WFail(error,8);
     id mapping=root[@"mapping"];
-    if(!WDict(mapping)||![mapping count]||[mapping count]>WNODES||!WNodeID(root[@"current_node"])||!mapping[root[@"current_node"]]||!WString(root[@"title"],4096)||!WOptionalBool(root[@"is_archived"]))return WFail(error,3);
+    if(!WDict(mapping)||![mapping count]||[mapping count]>WNODES||!WNodeID(root[@"current_node"])||!mapping[root[@"current_node"]]||!WOptionalString(root[@"title"],WTEXT)||!WOptionalBool(root[@"is_archived"]))return WFail(error,3);
     NSMutableArray *nodes=[NSMutableArray array];NSMutableDictionary *visible=[NSMutableDictionary dictionary];NSMutableSet *messageIDs=[NSMutableSet set],*nodeIDs=[NSMutableSet set];
     for(NSString *key in [[mapping allKeys] sortedArrayUsingSelector:@selector(compare:)]) {
         id node=mapping[key];if(!WDict(node))return WFail(error,3);
@@ -567,118 +585,40 @@ NSDictionary *CGXAPIWireConversationAt(NSData *data,NSString *expectedID,NSStrin
         NSUInteger last=NSNotFound;for(NSUInteger n=u+1;n<ordered.count&&![ordered[n][@"role"]isEqual:@"user"];n++)if([ordered[n][@"role"]isEqual:@"assistant"]&&![ordered[n][@"id"]hasPrefix:@"pending:"])last=n;
         if(last!=NSNotFound)WAddMenuContext(ordered,last,@{@"variants":answers});
      }}
-    return @{@"id":root[@"conversation_id"],@"title":root[@"title"],@"archived":@([root[@"is_archived"] isEqual:@YES]),@"currentNode":head,@"nodes":nodes,@"messages":ordered};
-}
-/* Require a public model in an active version and ordinary-chat category.
- * Availability flags are optional, as in CGXModelConfiguration. */
-static BOOL WModelText(id x,NSUInteger cap) { return WString(x,cap)&&[x length]>0; }
-static BOOL WModelPublic(NSDictionary *m,NSSet *excluded) {
-    return m && WOptionalBool(m[@"is_work_mode_model"]) && ![m[@"is_work_mode_model"] isEqual:@YES] &&
-        WArray(m[@"tags"]) && ![m[@"tags"] containsObject:@"hidden"] && ![excluded containsObject:m[@"slug"]];
-}
-static NSDictionary *WModelCategory(NSArray *categories,NSString *slug,NSString *lane) {
-    for(id c in categories) if(WDict(c)&&[c[@"default_model"] isEqual:slug]&&
-        [c[@"model_lane"] isEqual:lane]&&WArray(c[@"supported_models"])&&
-        [c[@"supported_models"] containsObject:slug]&&WModelText(c[@"human_category_name"],240)) return c;
-    return nil;
+    return @{@"id":root[@"conversation_id"],@"title":CGXAPIDisplayText(root[@"title"],2000),@"archived":@([root[@"is_archived"] isEqual:@YES]),@"currentNode":head,@"nodes":nodes,@"messages":ordered};
 }
 NSDictionary *CGXAPIWireModels(NSData *data,NSError **error) {
-    if(error)*error=nil;id root=WJSONRead(data,WJSON,error);if(!root)return nil;
-    if(!WDict(root)||!WArray(root[@"models"])||[root[@"models"] count]>128)return WFail(error,1);
-    NSMutableDictionary *models=[NSMutableDictionary dictionary];
-    for(id m in root[@"models"]) {
-        if(!WDict(m)||!WModelText(m[@"slug"],128)||!WModelText(m[@"title"],240)||models[m[@"slug"]])return WFail(error,1);
-        models[m[@"slug"]]=m;
-    }
-    NSArray *versions=root[@"versions"],*categories=root[@"categories"];
-    // Older/unknown catalogs are safe to read, but do not confer picker admission.
-    if(!versions&&!categories)return @{@"items":@[],@"selectedModelId":WNull()};
-    if(!WArray(versions)||versions.count>32||!WArray(categories)||categories.count>128)return WFail(error,1);
-    NSMutableSet *excluded=[NSMutableSet set];
-    for(id c in categories)if(WDict(c)){
-        if(!WOptionalBool(c[@"disabled_by_admin"]))return WFail(error,1);
-        if([c[@"disabled_by_admin"] isEqual:@YES]){
-            if(WModelText(c[@"default_model"],128))[excluded addObject:c[@"default_model"]];
-            if(WArray(c[@"supported_models"]))for(id slug in c[@"supported_models"])if(WModelText(slug,128))[excluded addObject:slug];
-        }
-    }
-    NSString *def=WModelText(root[@"default_model_slug"],128)?root[@"default_model_slug"]:nil;
-    id groups=root[@"internal_groups"];
-    if(groups){
-        if(!WArray(groups)||[groups count]>32)return WFail(error,1);
-        for(id g in groups){if(!WDict(g)||!WArray(g[@"model_ids"])||[g[@"model_ids"] count]>128)return WFail(error,1);
-            for(id slug in g[@"model_ids"]){if(!WModelText(slug,128))return WFail(error,1);[excluded addObject:slug];}}
-    }
-    NSMutableArray *items=[NSMutableArray array];NSMutableSet *seen=[NSMutableSet set],*families=[NSMutableSet set];
-    for(id v in versions){
-        if(!WDict(v)||!WModelText(v[@"id"],128)||[families containsObject:v[@"id"]])return WFail(error,1);
-        [families addObject:v[@"id"]];
-        if(!WOptionalBool(v[@"enabled"])||!WOptionalBool(v[@"disabled"]))return WFail(error,1);
-        if([v[@"enabled"] isEqual:@NO]||[v[@"disabled"] isEqual:@YES])continue;
-        NSString *family=nil;
-        for(NSString *key in @[@"display_text_for_intelligence",@"display_text_full",@"display_text",@"id"]){
-            if(WModelText(v[key],240)){family=v[key];break;}
-        }
-        NSArray *slugs=v[@"slugs"],*presets=v[@"intelligence_presets"];
-        if(!presets||presets==WNull())presets=@[];
-        if(!WModelText(family,240)||!WArray(slugs)||slugs.count>128||!WArray(presets)||presets.count>64)return WFail(error,1);
-        for(id slug in slugs)if(!WModelText(slug,128))return WFail(error,1);
-        // Without presets only the server's explicit default can be used.
-        // Never infer availability from a raw model or an unavailable preset.
-        if(!presets.count&&def&&[slugs containsObject:def]&&WModelPublic(models[def],excluded)){
-            for(NSString *lane in @[@"auto",@"instant",@"thinking",@"thinking_mini",@"pro"]){
-                NSDictionary *category=WModelCategory(categories,def,lane);
-                if(!category)continue;
-                presets=@[@{@"model_slug":def,@"lane":lane,@"title":category[@"human_category_name"]}];
-                break;
-            }
-        }
-        NSMutableDictionary *modes=[NSMutableDictionary dictionary];NSMutableArray *modeOrder=[NSMutableArray array];
-        for(id preset in presets){
-            if(!WDict(preset))return WFail(error,1);
-            id kind=preset[@"preset_type"];
-            if(kind&&kind!=WNull()&&![kind isEqual:@"available"])continue;
-            NSString *slug=preset[@"model_slug"],*lane=preset[@"lane"],*effort=preset[@"thinking_effort"];
-            if(!WModelText(slug,128)||!WModelText(lane,128))return WFail(error,1);
-            if(![slugs containsObject:slug]||!WModelPublic(models[slug],excluded))continue;
-            NSDictionary *category=WModelCategory(categories,slug,lane);if(!category)continue;
-            // The observed frontend maps the current family's Instant preset to
-            // its server-default auto route when that route is explicitly grouped.
-            if(def&&[lane isEqual:@"instant"]&&[slugs containsObject:def]&&WModelPublic(models[def],excluded)&&WModelCategory(categories,def,@"auto"))slug=def;
-            NSMutableDictionary *mode=modes[lane];
-            if(mode&&![mode[@"id"] isEqual:slug])return WFail(error,1);
-            if(effort&&effort!=WNull()){
-                if(!WModelText(effort,64)||!WModelText(preset[@"title"],240)||![models[slug][@"configurable_thinking_effort"] isEqual:@YES])continue;
-                BOOL admitted=NO;id efforts=models[slug][@"thinking_efforts"];
-                if(!WArray(efforts)||[efforts count]>32)return WFail(error,1);
-                for(id e in efforts)if(WDict(e)&&[e[@"thinking_effort"] isEqual:effort])admitted=YES;
-                if(!admitted)continue;
-            }
-            if(!mode){mode=[NSMutableDictionary dictionaryWithDictionary:@{@"id":slug,@"title":models[slug][@"title"],@"capabilities":@[],@"familyId":v[@"id"],@"familyTitle":family,@"modeId":lane,@"modeTitle":category[@"human_category_name"],@"efforts":[NSMutableArray array],@"defaultEffort":WNull()}];modes[lane]=mode;[modeOrder addObject:lane];}
-            if(effort&&effort!=WNull()){
-                NSMutableArray *efforts=mode[@"efforts"];BOOL duplicate=NO;
-                for(NSDictionary *e in efforts)if([e[@"id"] isEqual:effort])duplicate=YES;
-                if(!duplicate)[efforts addObject:@{@"id":effort,@"title":preset[@"title"]}];
-            }
-        }
-        for(NSString *lane in modeOrder){NSDictionary *mode=modes[lane];if([seen containsObject:mode[@"id"]])continue;[seen addObject:mode[@"id"]];[items addObject:mode];}
-    }
-    if(items.count>100)return WFail(error,1);
-    return @{@"items":items,@"selectedModelId":def&&[seen containsObject:def]?def:WNull()};
+    if(error)*error=nil;
+    id root=WJSONRead(data,WJSON,error);if(!root)return nil;
+    NSDictionary *catalog=CGXChatModelCatalog(root,NULL);
+    return catalog?:WFail(error,1);
 }
 NSDictionary *CGXAPIWireSearch(NSData *data,NSString *previousCursor,NSError **error) {
     if(error)*error=nil;if(previousCursor&&!WString(previousCursor,4096))return WFail(error,1);
     id root=WJSONRead(data,WJSON,error);if(!root)return nil;
-    if(!WDict(root)||!WArray(root[@"items"])||[root[@"items"] count]>100||!(root[@"cursor"]==WNull()||(WString(root[@"cursor"],4096)&&[root[@"cursor"] length])))return WFail(error,1);
-    if(previousCursor&&[root[@"cursor"] isEqual:previousCursor])return WFail(error,1);
+    if(!WDict(root)||!WArray(root[@"items"])||[root[@"items"] count]>100)return WFail(error,1);
+    id cursor=WOptional(root[@"cursor"]);
+    if(cursor!=WNull()&&(!WString(cursor,4096)||![cursor length]))return WFail(error,1);
+    if(previousCursor&&[cursor isEqual:previousCursor])return WFail(error,1);
     NSMutableArray *items=[NSMutableArray array];NSMutableSet *seen=[NSMutableSet set];
     for(id raw in root[@"items"]) {if(!WDict(raw)||!WString(raw[@"source_type"],128))return WFail(error,1);if(![raw[@"source_type"] isEqual:@"conversation"])continue;
         id payload=raw[@"payload"];if(!WDict(payload)||!WString(payload[@"kind"],128))return WFail(error,1);if(![payload[@"kind"] isEqual:@"conversation"])continue;
-        if(!WUUID(payload[@"conversation_id"])||!WString(raw[@"title"],4096)||!WOptionalBool(payload[@"is_archived"])||!WOptionalString(raw[@"snippet"],WTEXT))return WFail(error,1);
+        if(!WUUID(payload[@"conversation_id"])||!WOptionalString(raw[@"title"],WTEXT)||!WOptionalBool(payload[@"is_archived"])||!WOptionalString(raw[@"snippet"],WTEXT))return WFail(error,1);
         id updated=WTimestamp(raw[@"update_time"]);if(!updated)return WFail(error,1);
         NSString *identifier=payload[@"conversation_id"];if([seen containsObject:[identifier lowercaseString]])continue;[seen addObject:[identifier lowercaseString]];
-        [items addObject:@{@"id":identifier,@"title":raw[@"title"],@"updatedAt":updated,@"archived":@([payload[@"is_archived"] isEqual:@YES]),@"snippet":(raw[@"snippet"]&&raw[@"snippet"]!=WNull())?raw[@"snippet"]:@""}];
-    }return @{@"items":items,@"nextToken":root[@"cursor"]};
+        [items addObject:@{@"id":identifier,@"title":CGXAPIDisplayText(raw[@"title"],2000),@"updatedAt":updated,@"archived":@([payload[@"is_archived"] isEqual:@YES]),@"snippet":CGXAPIDisplayText(raw[@"snippet"],16000)}];
+    }return @{@"items":items,@"nextToken":cursor};
+}
+
+NSDictionary *CGXAPIWireBindSearchPage(NSDictionary *page,NSMutableDictionary *bindings) {
+    if(!WDict(page)||!WArray(page[@"items"]))return nil;
+    id cursor=page[@"nextToken"];
+    if(cursor==WNull())return page;
+    if(!bindings||!WString(cursor,4096)||![cursor length]||bindings.count>=256||
+       [bindings.allValues containsObject:cursor])return nil;
+    NSString *token=[[NSUUID UUID]UUIDString];
+    bindings[token]=cursor;
+    return @{@"items":page[@"items"],@"nextToken":token};
 }
 
 /* Safe JSON Pointer and patch subset, with canonical decimal array indices. */
@@ -863,6 +803,7 @@ static NSDictionary *WDeltaShape(NSDictionary *payload){
     if(_done){return[self reject:4 reason:@"invalid_frame"error:error];}
     if(++_events>8192){return[self reject:2 reason:@"frame_limit"error:error];}
     NSString *body=[lines componentsJoinedByString:@"\n"];
+    if([event isEqual:@"ping"]&&([body isEqual:@"ping"]||[body isEqual:@"null"]))return YES;
     if([body isEqual:@"[DONE]"]&&[event isEqual:@"error"]){_failureIssue=[@"upstream_error"copy];return[self reject:6 reason:@"error_event"error:error];}
     if([body isEqual:@"[DONE]"]){_done=YES;[events addObject:@{@"type":@"done",@"complete":@(_complete)}];return YES;}
     id payload=WJSONRead([body dataUsingEncoding:NSUTF8StringEncoding],WFRAME,error);

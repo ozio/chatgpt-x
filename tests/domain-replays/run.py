@@ -23,6 +23,7 @@ COMMON = [
     API / 'CGXAPIOperations.m',
     API / 'CGXAPILocalProvider.m',
     API / 'CGXAPIWire.m',
+    API / 'models/CGXModelConfiguration.m',
     API / 'conversation-catalog/CGXConversationCatalogCore.m',
     API / 'conversation-catalog/CGXConversationCatalogPolicy.m',
     API / 'generation/CGXGenerationOperationCore.m',
@@ -237,7 +238,9 @@ SUITES = {
         SCOPED + [
             API / 'conversation-configuration/CGXConversationConfigurationPolicy.m',
             API / 'conversation-configuration/CGXConversationConfigurationProvider.m',
-            API / 'models/CGXModelConfiguration.m',
+            API / 'models/CGXModelPlan.m',
+            API / 'generation/CGXNativeGenerationProvider.m',
+            API / 'models/CGXGenerationModelSelection.m',
             API / 'conversation-configuration/CGXConversationConfigurationAssets.m',
             API / 'voice-settings/CGXVoiceSessionPresentation.m',
             ROOT / 'ios/core/CGXFiles.m',

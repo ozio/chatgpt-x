@@ -12,6 +12,18 @@ NSError *CGXAPIError(NSString *code,NSString *dispatch){
  if(![dispatch isKindOfClass:NSString.class]||![@[@"none",@"possible",@"confirmed"]containsObject:dispatch])dispatch=@"possible";
  return [NSError errorWithDomain:CGXAPIErrorDomain code:1 userInfo:@{@"code":code,@"dispatch":dispatch}];
 }
+NSError *CGXAPIErrorWithStage(NSError *error,NSString *stage){
+ NSError *safe=CGXAPIError(error.userInfo[@"code"],error.userInfo[@"dispatch"]);
+ if(![@[@"unknown_wire_shape",@"invalid_response"]containsObject:safe.userInfo[@"code"]]||
+    ![stage isKindOfClass:NSString.class]||![@[@"M1",@"M2",@"P1",@"S1",@"H1"]containsObject:stage])return safe;
+ return [NSError errorWithDomain:safe.domain code:safe.code userInfo:@{@"code":safe.userInfo[@"code"],@"dispatch":safe.userInfo[@"dispatch"],@"stage":stage}];
+}
+NSString *CGXAPIDisplayText(id value,NSUInteger limit){
+ if(!value||value==NSNull.null)return @"";
+ if(![value isKindOfClass:NSString.class])return nil;
+ if([value length]<=limit)return value;
+ return [value substringToIndex:[value rangeOfComposedCharacterSequenceAtIndex:limit].location];
+}
 NSDictionary *CGXAPIErrorDTO(NSError *error,NSString *identifier){NSError*safe=CGXAPIError(error.userInfo[@"code"],error.userInfo[@"dispatch"]);return @{@"domain":@"CGXAPI",@"code":safe.userInfo[@"code"],@"operationId":[identifier isKindOfClass:NSString.class]&&identifier.length<=64?identifier:(id)NSNull.null,@"retryable":(id)kCFBooleanFalse,@"dispatched":[safe.userInfo[@"dispatch"]isEqual:@"none"]?(id)kCFBooleanFalse:(id)kCFBooleanTrue};}
 // Launch composes about twenty registry layers. Each layer is a new dictionary built from the
 // previous one, and re-serializing the whole ~1 MB tree for every layer took ~20 s on an

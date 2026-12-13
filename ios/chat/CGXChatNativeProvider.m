@@ -100,9 +100,11 @@ static BOOL PlanFilesMatch(NSArray*identifiers,NSDictionary*conversation,NSStrin
 - (void)releasePage{[self stopTimer];[_preparation deactivate];[_UA release];_UA=nil;}
 - (void)park{[self stopTimer];[_preparation endAttempt:_nonce context:[self preparationContext]reuseDocument:YES];}
 - (void)memoryWarning:(NSNotification*)n{(void)n;if(!_reply)[self releasePage];}
-- (void)blockIssue:(NSString*)code{if([@[@"not_authenticated",@"service_challenge",@"rate_limited"]containsObject:code]){[_blocked release];_blocked=[code copy];}}
+- (void)blockIssue:(NSString*)code{if(CGXCNBlocksGeneration(code)){[_blocked release];_blocked=[code copy];}}
 - (void)finish:(NSDictionary*)result error:(NSError*)error{
  if(!_reply||_terminal)return;_terminal=YES;[self blockIssue:error.userInfo[@"code"]];
+ if(error&&!error.userInfo[@"stage"])error=CGXAPIErrorWithStage(error,
+   _reconcilingOnly||_readInFlight||[_phase isEqual:@"reconciling"]?@"H1":_dispatched?@"S1":@"P1");
  if(_snapshot){NSString*code=error.userInfo[@"code"];if([@[@"not_authenticated",@"access_denied",@"service_challenge",@"rate_limited",@"owner_mismatch",@"stale_context",@"invalid_response"]containsObject:code]){NSMutableDictionary*s=[[_snapshot mutableCopy]autorelease];s[@"autoResume"]=@NO;[_snapshot release];_snapshot=[s copy];}
   if(![self saveRecoveryCompleted:!error&&[result[@"state"]isEqual:@"completed"]]){error=CGXAPIError(@"storage_failure",_dispatched?@"possible":@"none");result=nil;}}
  if(error){if(_dispatched)[self persistUncertain];else[_journal finish:_parameters[@"operationId"]scope:_context[@"key"]state:@"rejected"metadata:@{}error:NULL];}
@@ -122,9 +124,19 @@ static BOOL PlanFilesMatch(NSArray*identifiers,NSDictionary*conversation,NSStrin
  ctx=[[ctx copy]autorelease];_modelLoading=YES;NSString*key=[[_pageKey copy]autorelease];NSUInteger generation=_credentialGeneration;__block BOOL finished=NO;
  id<CGXAPITask>task=[_adapter execute:@"models.list"parameters:@{}context:ctx event:nil completion:^(NSDictionary*r,NSError*e){
   finished=YES;if(![self contextCurrent]||![key isEqual:_pageKey]||generation!=_credentialGeneration)return;_modelLoading=NO;[_modelTask release];_modelTask=nil;
-  if(e){[self blockIssue:e.userInfo[@"code"]];if(_reply&&!_reconcilingOnly)[self finish:nil error:CGXAPIError(e.userInfo[@"code"],@"none")];return;}
-  NSString*choice=nil;for(NSDictionary*m in r[@"items"])if([m[@"id"]isEqual:r[@"selectedModelId"]]){choice=m[@"id"];break;}
-  if(!choice.length){if(_reply)[self finish:nil error:CGXAPIError(@"unknown_wire_shape",@"none")];return;}[_model release];_model=[choice copy];if(_reply)[self advance];
+  NSString *issue=e.userInfo[@"code"];
+  [self blockIssue:issue];
+  NSString *choice=nil;
+  if(!e)for(NSDictionary *m in r[@"items"])if([m[@"id"]isEqual:r[@"selectedModelId"]]){choice=m[@"id"];break;}
+  if(choice.length){[_model release];_model=[choice copy];}
+  // A late prefetch must neither cancel nor restart an independent plan.
+  if(!_reply||_reconcilingOnly||!CGXCNModelLoadRequired(_plan,issue))return;
+  if(e||!choice.length){
+   NSError *problem=CGXAPIError(issue?:@"unknown_wire_shape",_dispatched?@"possible":@"none");
+   [self finish:nil error:CGXAPIErrorWithStage(problem,e||![r[@"items"]count]?@"M1":@"M2")];
+   return;
+  }
+  [self advance];
  }];if(!finished)_modelTask=[task retain];
 }
 - (void)setReadContextSource:(NSDictionary*(^)(void))source{[_readContextSource release];_readContextSource=[source copy];}
@@ -162,7 +174,7 @@ static BOOL PlanFilesMatch(NSArray*identifiers,NSDictionary*conversation,NSStrin
   if(age>=0){_timings[@"ownerValidationAgeMs"]=@(age*1000);_ownerChecked=YES;[self mark:@"ownerReadyMs"];}
   else{[self phase:@"authorizing"];[self request:@"/backend-api/me"body:nil headers:nil stream:NO completion:^(NSDictionary*r){if(![_adapter recordChatOwnerValidation:r[@"json"][@"id"]expectedKey:_pageKey generation:_credentialGeneration]){[self finish:nil error:CGXAPIError(@"owner_mismatch",@"none")];return;}_ownerChecked=YES;[self mark:@"ownerReadyMs"];[self advance];}];return;}
  }
- if(!_model){[self loadModel];return;}if(_preparing)return;_preparing=YES;[self mark:@"sentinelBeginMs"];_timings[@"documentLoadMs"]=[_preparation diagnostics][@"pageLoadMs"]?:@0;[self mark:@"contextReadyMs"];
+ if(!_model&&CGXCNModelLoadRequired(_plan,nil)){[self loadModel];return;}if(_preparing)return;_preparing=YES;[self mark:@"sentinelBeginMs"];_timings[@"documentLoadMs"]=[_preparation diagnostics][@"pageLoadMs"]?:@0;[self mark:@"contextReadyMs"];
  if(![_preparation beginAttempt:_nonce context:pc]){[self finish:nil error:CGXAPIError(@"capability_unavailable",@"none")];return;}[self phase:@"preparing_sentinel"];
 }
 - (void)tick:(NSTimer*)t{
@@ -257,7 +269,7 @@ static BOOL PlanFilesMatch(NSArray*identifiers,NSDictionary*conversation,NSStrin
 }
 - (id<CGXAPITask>)executeNativePlan:(NSDictionary*)plan context:(NSDictionary*)ctx event:(CGXAPIEvent)event completion:(CGXAPIReply)reply{
  NSDictionary*safe=CGXAPIJSONSnapshot(plan,512*1024);NSDictionary*p=safe[@"parameters"],*body=safe[@"body"];
- if(!NSThread.isMainThread||_nextPlan||_reply||![safe[@"schema"]isEqual:@1]||![p isKindOfClass:NSDictionary.class]||![body isKindOfClass:NSDictionary.class]||!CGXNativeUUIDIsValid(safe[@"userMessageId"])||!CGXNativeUUIDIsValid(body[@"parent_message_id"])||![@[@"next",@"variant",@"continue"]containsObject:body[@"action"]]||![body[@"messages"]isKindOfClass:NSArray.class]||([body[@"action"]isEqual:@"continue"]&&(!CGXNativeUUIDIsValid(body[@"conversation_id"])||[body[@"messages"]count]!=0))||[body[@"messages"]count]>2||![body[@"model"]isKindOfClass:NSString.class]||![p[@"text"]isKindOfClass:NSString.class]||[p[@"text"]length]>200000){reply(nil,CGXAPIError(@"invalid_request",@"none"));return nil;}
+ if(!NSThread.isMainThread||_nextPlan||_reply||![safe[@"schema"]isEqual:@1]||![p isKindOfClass:NSDictionary.class]||![body isKindOfClass:NSDictionary.class]||!CGXNativeUUIDIsValid(safe[@"userMessageId"])||!CGXNativeUUIDIsValid(body[@"parent_message_id"])||![@[@"next",@"variant",@"continue"]containsObject:body[@"action"]]||![body[@"messages"]isKindOfClass:NSArray.class]||([body[@"action"]isEqual:@"continue"]&&(!CGXNativeUUIDIsValid(body[@"conversation_id"])||[body[@"messages"]count]!=0))||[body[@"messages"]count]>2||![body[@"model"]isKindOfClass:NSString.class]||![body[@"model"]length]||[body[@"model"]length]>128||![p[@"text"]isKindOfClass:NSString.class]||[p[@"text"]length]>200000){reply(nil,CGXAPIError(@"invalid_request",@"none"));return nil;}
  _nextPlan=[safe retain];id<CGXAPITask>task=[self execute:@"messages.send"parameters:p context:ctx event:event completion:reply];[_nextPlan release];_nextPlan=nil;return task;
 }
 - (id<CGXAPITask>)execute:(NSString*)op parameters:(NSDictionary*)p context:(NSDictionary*)ctx event:(CGXAPIEvent)event completion:(CGXAPIReply)reply{

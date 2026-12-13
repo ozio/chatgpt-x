@@ -1244,6 +1244,16 @@ static void SuggestedFollowUps(void) {
 }
 
 static void AssistantSnapshots(void) {
+    NSDictionary *plan = @{@"body": @{@"model": @"chosen"}};
+    UCheck(CGXCNModelLoadRequired(nil, nil));
+    UCheck(!CGXCNModelLoadRequired(plan, nil));
+    UCheck(!CGXCNModelLoadRequired(plan, @"unknown_wire_shape"));
+    UCheck(!CGXCNModelLoadRequired(plan, @"network_unavailable"));
+    for (NSString *issue in @[@"not_authenticated", @"rate_limited", @"access_denied", @"service_challenge", @"stale_context"])
+        UCheck(CGXCNModelLoadRequired(plan, issue));
+    NSError *bad = CGXAPIError(@"invalid_response", @"none");
+    UCheck([CGXChatErrorText(CGXAPIErrorWithStage(bad, @"M2")) hasSuffix:@"[M2]"]);
+    UCheck([CGXChatErrorText(CGXAPIErrorWithStage(bad, @"raw")) isEqual:CGXChatErrorText(bad)]);
     // Temporary chats must get the assistant ID and text from the stream alone.
     NSString *mid = nil, *text = nil;
     BOOL finished = NO;
