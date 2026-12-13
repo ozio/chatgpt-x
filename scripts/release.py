@@ -72,7 +72,11 @@ def validate(ipa, version, build):
         require(info["CFBundleIdentifier"] == "io.ozio.chatgptx" and
                 info["CFBundleShortVersionString"] == version and info["CFBundleVersion"] == build
                 and info["MinimumOSVersion"] == "6.0", "IPA does not match the release")
+        require(not any(name.startswith(("Payload/ChatGPTX.app/OfflineSpeechModel/",
+                                        "Payload/ChatGPTX.app/Rev5ASRModel/")) for name in z.namelist()),
+                "Unexpected offline speech model in release")
         binary = z.read("Payload/ChatGPTX.app/ChatGPTX")
+        require(b"CGXOfflineTranscriptionProvider" not in binary, "Unexpected offline recognizer")
         for marker in (b"ChatUIState.json", b"CGXChatAcceptanceStart", b"CGXPerfProbeStart",
                        b"codex-pair-debug.log", b"[CodexPair]"):
             require(marker not in binary, "Developer code in release")

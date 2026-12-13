@@ -14,7 +14,6 @@ IPA includes their licence texts under `Licenses/`.
 | [Merman](https://github.com/Latias94/merman) | 0.12.1 | MIT or Apache-2.0 | Mermaid diagram layout and rendering. Dependency notices are in `Licenses/Merman/` in the IPA. |
 | Mbed TLS | 3.6.7 | Apache-2.0 | TLS for native HTTPS and realtime voice |
 | libssh2 | 1.11.1 | BSD-3-Clause | Codex over SSH |
-| PocketSphinx + en-US model | 5.0.4 | BSD-2-Clause | Offline dictation fallback |
 | Opus | 1.5.2 | BSD-3-Clause | Voice codec |
 | libsrtp, usrsctp | pinned commits | BSD-3-Clause | Realtime voice transport |
 | libpeer | pinned commit | MIT | WebRTC peer connection |

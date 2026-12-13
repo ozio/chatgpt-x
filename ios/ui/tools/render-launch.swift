@@ -1,5 +1,6 @@
 // Renders the ChatGPT X launch images from the CGXLaunchView layout (keep in sync
 // with ios/ui/CGXLaunchView.m and CGXWelcomeViewController +logoImage):
+//   brew install pngquant  # only for regenerating these assets
 //   swift ios/ui/tools/render-launch.swift "$PWD" ios/chat/Resources
 // Writes Default.png (320×480), Default@2x.png (640×960) and Default-568h@2x.png
 // (640×1136), plus the four iPad images. The system draws its status bar over the top 20 pt; the app's root
@@ -77,6 +78,15 @@ func render(width: CGFloat, height: CGFloat, scale: CGFloat, name: String, statu
     guard let img = c.makeImage(), let dst = CGImageDestinationCreateWithURL(url as CFURL, UTType.png.identifier as CFString, 1, nil) else { fatalError() }
     CGImageDestinationAddImage(dst, img, nil)
     guard CGImageDestinationFinalize(dst) else { fatalError("cannot write \(url.path)") }
+    // A small palette keeps the linen texture without encoding every shade.
+    // No dithering: retain the original pattern and avoid high-entropy noise.
+    let encoder = Process()
+    encoder.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+    encoder.arguments = ["pngquant", "--speed", "3", "--nofs", "--strip",
+                         "--force", "--output", url.path, "64", "--", url.path]
+    try! encoder.run()
+    encoder.waitUntilExit()
+    guard encoder.terminationStatus == 0 else { fatalError("pngquant failed for \(name)") }
     print("\(name) \(pw)x\(ph)")
 }
 

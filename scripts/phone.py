@@ -211,13 +211,14 @@ class Phone:
    present=set(extensions).intersection(packaged)
    if present and present!=set(extensions):raise RuntimeError('Incomplete conversation or account contracts in package')
    names+=sorted(present)
-   if meta.get('offlineASR'):
+   if meta.get('extensionContracts') or meta.get('offlineASR'):
     for module, *previous in (('chat-interactions','group-conversations','5a'),('shared-library','5b'),('study-tools','5c'),
                              ('account-governance','5d'),('family-safety','5e'),('skill-autocomplete','4b')):
      candidates = [f'contracts-{value}.json' for value in (module, *previous)]
      available = [name for name in candidates if name in packaged]
      if len(available) != 1:raise RuntimeError('Invalid extension contract resources: '+module)
      names.extend(available)
+   if meta.get('offlineASR'):  # Older packages only
     model_paths = ('OfflineSpeechModel', 'Rev5ASRModel')
     model_roots = [root for root in model_paths if f'{root}/manifest.json' in packaged]
     if len(model_roots) != 1:raise RuntimeError('Invalid offline speech model resources')

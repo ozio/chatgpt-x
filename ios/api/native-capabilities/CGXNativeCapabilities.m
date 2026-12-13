@@ -1,5 +1,4 @@
 #import "CGXNativeCapabilities.h"
-#import "../offline-transcription/CGXOfflineTranscription.h"
 #import <dispatch/dispatch.h>
 #import "../device-integrations/CGXDeviceIntegration.h"
 #import "../content-tools/CGXContentTools.h"
@@ -21,8 +20,8 @@
 #import "../account-privacy/CGXAccountPrivacyPolicy.h"
 #import "../conversation-tools/CGXConversationToolsPolicy.h"
 #import "../conversation-content-actions/CGXConversationContent.h"
-NSDictionary *CGXNativeCapabilityRegistry(NSDictionary *base,NSError **error){NSDictionary*r=CGXDeviceIntegrationRegistry(base,error);if(r)r=CGXContentToolsRegistry(r,error);if(r)r=CGXPasskeyManagementRegistry(r,error);if(r)r=CGXOfflineTranscriptionRegistry(r,error);return r;}
-NSDictionary *CGXNativeCapabilityTiers(void){NSMutableDictionary*r=[NSMutableDictionary dictionaryWithDictionary:CGXDeviceIntegrationTiers()];[r addEntriesFromDictionary:CGXContentToolsTiers()];[r addEntriesFromDictionary:CGXPasskeyManagementTiers()];[r addEntriesFromDictionary:CGXOfflineTranscriptionTiers()];return[[r copy]autorelease];}
+NSDictionary *CGXNativeCapabilityRegistry(NSDictionary *base,NSError **error){NSDictionary*r=CGXDeviceIntegrationRegistry(base,error);if(r)r=CGXContentToolsRegistry(r,error);if(r)r=CGXPasskeyManagementRegistry(r,error);return r;}
+NSDictionary *CGXNativeCapabilityTiers(void){NSMutableDictionary*r=[NSMutableDictionary dictionaryWithDictionary:CGXDeviceIntegrationTiers()];[r addEntriesFromDictionary:CGXContentToolsTiers()];[r addEntriesFromDictionary:CGXPasskeyManagementTiers()];return[[r copy]autorelease];}
 static BOOL ExtendedFeatureMutation(NSString *op){return CGXChatInteractionMutation(op)||CGXSharedLibraryMutation(op)||CGXStudyAndLearningMutation(op)||CGXAccountGovernanceMutation(op)||CGXFamilySafetyMutation(op);}
 NSDictionary *CGXExtendedFeatureCapabilities(NSDictionary *extensions){
  if(![extensions isKindOfClass:NSDictionary.class])return nil;

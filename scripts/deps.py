@@ -39,8 +39,6 @@ MERMAN_NOTICES = MERMAN_DIR / 'Notices'
 VOICE_DIR = DEPS / 'voice'
 VOICE_BUILD = VOICE_DIR / 'armv7/build.json'
 VOICE_NOTICES = VOICE_DIR / 'THIRD_PARTY_NOTICES.txt'
-ASR_DIR = DEPS / 'pocketsphinx'
-ASR_BUILD = ASR_DIR / 'build.json'
 WEBPORT_DIR = DEPS / 'webport'
 WEBPORT_RUNTIME = WEBPORT_DIR / 'runtime'
 SENTINEL_DIR = DEPS / 'sentinel'
@@ -176,9 +174,6 @@ STEPS = [
                  'ios/voice/CGXVoicePeer.h', 'ios/voice/CGXVoicePacket.h', 'ios/voice/CGXVoicePCM.h'],
          pins=['libpeer', 'libsrtp', 'usrsctp', 'opus'], after=['mbedtls'],
          outputs=lambda: {'build.json': VOICE_BUILD, 'libCGXRealtime.a': VOICE_DIR / 'armv7/libCGXRealtime.a', 'THIRD_PARTY_NOTICES.txt': VOICE_NOTICES}),
-    dict(name='pocketsphinx', what='PocketSphinx 5.0.4 and the en-US model', run=lambda: _run_script(R / 'third-party/pocketsphinx/build.py'),
-         recipe=['third-party/pocketsphinx/build.py'], after=['mbedtls'],
-         outputs=lambda: {'build.json': ASR_BUILD, 'libpocketsphinx.a': ASR_DIR / 'armv7/libpocketsphinx.a', 'OfflineSpeechModel': ASR_DIR / 'OfflineSpeechModel'}),
     dict(name='webport', what='Web Port runtime from the pinned lululab packages', run=_webport,
          recipe=['scripts/webport-bundle.py', 'third-party/webport/inputs.json', 'third-party/webport/runtime.json'],
          outputs=lambda: {'runtime': WEBPORT_RUNTIME}),

@@ -50,6 +50,13 @@ def main():
         z.writestr("Payload/ChatGPTX.app/Info.plist", release.INFO.read_bytes())
         z.writestr("Payload/ChatGPTX.app/ChatGPTX", b"codex-pair-debug.log")
     refused(lambda: release.validate(debug, version, number))
+    for name, payload in (("OfflineSpeechModel/en-us.lm.bin", b"model"), ("ChatGPTX", b"CGXOfflineTranscriptionProvider")):
+        with ZipFile(debug, "w") as z:
+            z.writestr("Payload/ChatGPTX.app/Info.plist", release.INFO.read_bytes())
+            if name != "ChatGPTX":
+                z.writestr("Payload/ChatGPTX.app/ChatGPTX", b"fixture")
+            z.writestr("Payload/ChatGPTX.app/" + name, payload)
+        refused(lambda: release.validate(debug, version, number))
     digest = release.validate(ipa, version, number)
     checksum = ipa.with_suffix(".ipa.sha256")
     checksum.write_text("invalid")

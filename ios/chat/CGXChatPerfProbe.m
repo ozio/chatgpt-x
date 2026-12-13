@@ -394,7 +394,7 @@ static void CGXPerfRunCommand(NSString *command, NSDictionary *q) {
     } else if ([command isEqual:@"receiptparts"]) {
         // Which module's diagnostics make the receipt expensive (development only: ivars read through KVC).
         NSMutableDictionary *r = [NSMutableDictionary dictionary];
-        for (NSString *k in @[@"_session", @"_core", @"_operationControls", @"_conversationServices", @"_accountFeatures", @"_extendedFeatures", @"_workspaceContext", @"_familyAccessPolicy", @"_offlineTranscription", @"_deviceIntegrations", @"_contentTools", @"_passkeyManagement", @"_chatFeatureExtensions", @"_realtimeVoice", @"_deviceConversationMedia", @"_conversationContent", @"_accountSubscription", @"_personalPreferencesPolicy", @"_codex", @"_root", @"_web"]) {
+        for (NSString *k in @[@"_session", @"_core", @"_operationControls", @"_conversationServices", @"_accountFeatures", @"_extendedFeatures", @"_workspaceContext", @"_familyAccessPolicy", @"_deviceIntegrations", @"_contentTools", @"_passkeyManagement", @"_chatFeatureExtensions", @"_realtimeVoice", @"_deviceConversationMedia", @"_conversationContent", @"_accountSubscription", @"_personalPreferencesPolicy", @"_codex", @"_root", @"_web"]) {
             id o = nil; @try { o = [CGXPerfCoordinator valueForKey:k]; } @catch (id e) { (void)e; }
             if (![o respondsToSelector:@selector(diagnostics)]) continue;
             double t0 = CGXPerfNow(); id d = nil; for (int i = 0; i < 5; i++) @autoreleasepool { d = [[o diagnostics] retain]; [d release]; }

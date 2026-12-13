@@ -2620,8 +2620,8 @@
     "codexSdk": "notApplicable",
     "officialIos": "supported"
    },
-   "status": "api",
-   "statusLabel": "Client API only, no screen"
+   "status": "unavailable",
+   "statusLabel": "Unavailable"
   },
   {
    "id": "audio.dictation_feedback",

@@ -40,7 +40,6 @@ recipe changed.
 | `sentinel` | Two chatgpt.com JavaScript files | The Sentinel module (below) | URLs and hashes in `third-party/pins.json` | downloaded only |
 | `libssh2` | libssh2 1.11.1 on that Mbed TLS | Codex over SSH | tarball hash in `third-party/pins.json` | `third-party/libssh2/build.py` |
 | `voice` | libpeer, libsrtp, usrsctp, Opus and a private Mbed TLS | Realtime voice | git commits in `third-party/pins.json` | `third-party/voice/build.py` |
-| `pocketsphinx` | PocketSphinx 5.0.4 and the en-US model | Offline dictation fallback | tag, commit and tarball hash in the recipe | `third-party/pocketsphinx/build.py` |
 | `md4c` | [md4c](https://github.com/mity/md4c) 0.5.2 (MIT) | Answer Markdown as a syntax tree (`CGXMarkdownDocument`), CommonMark with GFM tables, task lists, strikethrough and math spans | tarball and source tree hash in `third-party/pins.json` | `third-party/md4c/build.py`: armv7 and host archives |
 | `iosmath` | [iosMath](https://github.com/kostub/iosMath) 0.9.4 (MIT) and its Latin Modern Math font (GUST Font License) | Typeset formulas in answers (`CGXMathFormula`) | tarball and source tree hash in `third-party/pins.json` | `third-party/iosmath/build.py`: adapts the sources to the iOS 6.1 SDK (no `@import`, generics or nullability), builds an armv7 archive with ARC and a host archive of the parser for tests, copies `mathFonts.bundle`; the app ships the bundle and both licences |
 | `merman` | [Merman](https://github.com/Latias94/merman) 0.12.1 | Mermaid diagram layout and native rasterization in answers | `third-party/merman/Cargo.lock` and the pinned Rust nightly | `third-party/merman/build.py`: ARMv7 static archive, iOS 6 compatibility object and licence notices |
@@ -73,8 +72,6 @@ code changes, the recipe stops instead of patching blindly.
   `.artifacts/deps/voice/compatibility.patch`.
 - **libssh2:** `mbedtls_rsa_init` in the in-memory RSA key loader, which threaded
   Mbed TLS needs.
-- **PocketSphinx:** explicit unsigned shifts in place of undefined signed
-  left shifts (`.artifacts/deps/pocketsphinx/portable.patch`).
 
 ### Root certificates
 
@@ -117,7 +114,9 @@ These builds write `Documents/ChatUIState.json`, a diagnostics receipt that
 `scripts/phone.py install`/`check` and the device tests read. A public release
 is built with [`make release`](updates.md), which
 compiles the receipt out (`CGX_RELEASE=1`), along with the perf probe and the
-acceptance code; the install tooling can't verify such a build.
+acceptance code. Release builds strip nonessential symbols from the app
+executable before signing. Developer builds keep external symbols.
+The install tooling cannot read a development receipt from a release.
 
 Each development build gets the next build number (`CFBundleVersion`), counted
 from the tracked version and the builds in `.artifacts/`. Build numbers never go down, and the installer refuses to

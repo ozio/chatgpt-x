@@ -3,7 +3,7 @@
 
 Each suite compiles its fixtures against the app sources for the Mac, in a host
 and an ASan/UBSan build, and runs them with outgoing network denied. Needs
-`make deps` (Mbed TLS, libssh2, PocketSphinx). Logs go to .artifacts/tests/<time>/.
+`make deps` (Mbed TLS, libssh2). Logs go to .artifacts/tests/<time>/.
 
   make test                      all suites
   make test ONLY=codex-pair      one suite (names: --list)

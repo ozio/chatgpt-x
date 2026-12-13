@@ -289,7 +289,7 @@ availability can vary by plan, workspace, region and device.
 | Transcription failure and retry <!-- audio.dictation_retry --> | 🟡 | ❌ | ✅ | ✅ |
 | Dictation history <!-- audio.dictation_history --> | — | — | ⬜ | ✅ |
 | Dictation dictionary <!-- audio.dictation_dictionary --> | 🟡 | ❌ | 🔧 | ✅ |
-| On-device transcription <!-- audio.local_transcription --> | — | — | 🔧 | ✅ |
+| On-device transcription <!-- audio.local_transcription --> | — | — | ❌ | ✅ |
 | Read a response aloud <!-- audio.read_aloud --> | ✅ | ❌ | ✅ | ✅ |
 | Playback controls <!-- audio.playback_controls --> | — | — | ✅ | ✅ |
 | Pronunciation and learning audio <!-- audio.pronunciation --> | 🟡 | ❌ | 🔧 | ✅ |

@@ -9,7 +9,7 @@ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--output',type=Pa
 bundle='io.ozio.chatgptx'
 sha=lambda f:hashlib.sha256(f.read_bytes()).hexdigest()
 # Every third-party input comes from `make deps` (scripts/deps.py) and must be unchanged.
-deps.require('tools','mbedtls','sentinel','libssh2','md4c','iosmath','voice','pocketsphinx','webport','merman')
+deps.require('tools','mbedtls','sentinel','libssh2','md4c','iosmath','voice','webport','merman')
 resources=O/'sentinel-resources'
 subprocess.run(['node',str(R/'third-party/sentinel/extract.mjs'),str(resources)],cwd=R,check=True)
 provenance=json.loads((resources/'provenance.json').read_text())
@@ -37,21 +37,9 @@ sources += [*sorted((R/'ios/webport').glob('*.[chm]')),R/'scripts/webport-bundle
 sources += [*sorted(p for module in ('conversation-capabilities','device-conversation-media','conversation-content-actions','account-subscription','mail','writing','app-blocks') for p in (R/'ios/api'/module).iterdir() if p.suffix in ('.h','.m','.inc')),
             R/'contracts/conversation-content-actions/build-contracts.py']
 sources += [R/'ios/api/codex/CGXCodexWorkspaceHost.inc',*[R/'contracts/codex'/name for name in ('workspace-host.py','workspace-operations.json','workspace-operation-coverage.json','collaboration-operations.json','project-and-automation-operations.json')],R/'contracts/codex/build-contracts.py']
-sources += [p for k in ['chat-interactions','shared-library','study-tools','account-governance','family-safety','extended-features','native-capabilities','workspace-context','device-integrations','video','content-tools','passkeys','offline-transcription'] for p in (R/'ios/api'/k).glob('*') if p.suffix in ['.h','.m','.inc']]
+sources += [p for k in ['chat-interactions','shared-library','study-tools','account-governance','family-safety','extended-features','native-capabilities','workspace-context','device-integrations','video','content-tools','passkeys'] for p in (R/'ios/api'/k).glob('*') if p.suffix in ['.h','.m','.inc']]
 extended_feature_modules = ('chat-interactions','shared-library','study-tools','account-governance','family-safety')
 sources += [R/'contracts'/module/'contracts.json' for module in extended_feature_modules]
-# Pinned offline recognizer: package only verified local build inputs, never fetch during app build.
-asrBuild=deps.ASR_BUILD
-asr=json.loads(asrBuild.read_text())
-assert asr['tag']=='v5.0.4' and asr['commit']=='a9ec4b881de75771d8e6b8ded2823266589cbd5d'
-asrArchive=Path(asr['archives']['armv7']);assert sha(asrArchive)==asr['archiveBinarySHA256']['armv7']
-for path,h in asr['includeHeaderSHA256']['armv7'].items():assert sha(Path(path))==h,path
-for path,h in asr['configurationHeaderSHA256']['armv7'].items():assert sha(Path(path))==h,path
-for path,h in asr['effectiveSourceSHA256'].items():assert sha(Path(asr['sourceDirectory'])/path)==h,path
-asrModel=Path(asr['modelDirectory']);asrResources={str(p.relative_to(asrModel)):sha(p)for p in asrModel.rglob('*')if p.is_file()}
-assert json.loads((asrModel/'manifest.json').read_text())['files']==asr['modelSHA256']
-for name,h in asr['modelSHA256'].items():assert asrResources[name]==h,name
-sources += [R/'third-party/pocketsphinx/build.py',asrBuild,asrBuild.with_name('portable.patch'),asrArchive,*map(Path,asr['includeHeaderSHA256']['armv7']),*map(Path,asr['configurationHeaderSHA256']['armv7']),*[Path(asr['sourceDirectory'])/'src'/name for name in asr['librarySources']],*asrModel.rglob('*')]
 rtcBuild=deps.VOICE_BUILD
 uses_legacy_realtime_abi=False
 rtc=json.loads(rtcBuild.read_text());rtcArchive=Path(rtc['archive']);assert sha(rtcArchive)==rtc['archiveSHA256']
@@ -72,7 +60,6 @@ env=dict(os.environ,CGX_MD4C_INCLUDE=md4c['include'],CGX_MD4C_ARCHIVE=str(md4c_a
          ADDITIONAL_CFLAGS=' '.join([os.environ.get('ADDITIONAL_CFLAGS',''),'-ffile-prefix-map='+str(O/'source-snapshot')+'=/build','-ffile-prefix-map='+str(R)+'=/build']).strip())
 env.update(CGX_REALTIME_ARCHIVE=str(O/'source-snapshot'/rtcArchive.relative_to(R)),
            CGX_LEGACY_REALTIME_ABI='1' if uses_legacy_realtime_abi else '0')
-env.update(CGX_ASR_ARCHIVE=str(O/'source-snapshot'/asrArchive.relative_to(R)),CGX_ASR_INCLUDE_FLAGS=' '.join('-I'+str(O/'source-snapshot'/Path(flag[2:]).relative_to(R))for flag in asr['includeFlags']['armv7']))
 env.update(CGX_MERMAN_ARCHIVE=str(O/'source-snapshot'/deps.MERMAN_ARCHIVE.relative_to(R)),
            CGX_MERMAN_COMPAT=str(O/'source-snapshot'/deps.MERMAN_COMPAT.relative_to(R)))
 if a.release:
@@ -91,7 +78,6 @@ shutil.copyfile(resources/'MinimalSentinelCore.js',app/'MinimalSentinelCore.js')
 subprocess.run(['node',str(R/'scripts/build-stock-preparation.mjs'),str(resources/'MinimalSentinelCore.js'),str(app/'StockPreparation'),str(roots)],cwd=R,check=True)
 # Conversation service registry extensions and the admission tiers, from the captured snapshot (default-denied writes).
 S=O/'source-snapshot'
-shutil.copytree(S/asrModel.relative_to(R),app/'OfflineSpeechModel')
 shutil.copyfile(S/'contracts/codex/contracts.json',app/'codex-contracts.json')
 if a.acceptance:shutil.copyfile(S/'tests/codex-pair/phone-qr-fixtures.json',app/'codex-pair-qr-fixtures.json')
 for module in account_modules:
@@ -127,4 +113,4 @@ public={'/System/Library/Frameworks/'+x+'.framework/'+x for x in ['EventKit','As
 for marker in [b'/PrivateFrameworks/',b'127.0.0.1:28447']:assert marker not in data
 assert a.acceptance or all(m not in data for m in [b'voice_fixture_open',b'CGXVoiceDeviceFixtureOpen',b'CGXCodexLegacyECProbe',b'codex-pair-qr-fixtures',b'CGXCodexFixture',b'CodexFixtureBackend',b'ChatUIAcceptanceKey',b'ChatGPTXConversationMediaFixture',b'CGXConversationMediaFixtureBackend',b'conversation_media_fixture_open',b'CGXImagePreviewCopyResolverForFixture',b'ConversationReadShapeCapture',b'ConversationReadShapes.json',b'conversation_services_live_begin',b'ChatServerAcceptance.json',b'StockProductionCycle.json',b'CGXStockPreparationFixture'])
 epoch=int(subprocess.check_output(['git','show','-s','--format=%ct','HEAD'],cwd=R,text=True).strip());files=[('Payload/ChatGPTX.app/'+f.relative_to(app).as_posix(),f.read_bytes(),0o755 if f.name=='ChatGPTX' or f.suffix=='.dylib' else 0o644)for f in sorted(app.rglob('*'))if f.is_file()];ipa=O/'ChatGPTX.ipa';ipa.write_bytes(deterministic_zip(files,epoch));assert all(sha(R/k)==v for k,v in before.items())
-report={'schema':1,'bundleID':info['CFBundleIdentifier'],'bundleVersion':info['CFBundleVersion'],'acceptance':a.acceptance,'ipaSHA256':sha(ipa),'ipaBytes':ipa.stat().st_size,'appMacho':mach,'sourceFiles':before,'realtimeArchiveSHA256':sha(rtcArchive),'offlineASR':{'engine':'pocketsphinx-5.0.4','language':'en-US','resourceSHA256':asrResources,'archiveSHA256':sha(asrArchive),'commit':asr['commit'],'patches':asr['patches']},'codexSSHArchiveSHA256':sha(ssh_archive),'md4cArchiveSHA256':sha(md4c_archive),'iosmathArchiveSHA256':sha(iosmath_archive),'archiveSHA256':sha(archive),'rootsSHA256':sha(roots),'requiresMacBridge':False,'networkDuringBuild':False,'sentinelCoreSHA256':provenance['sourceSHA256'],'sentinelProvenance':provenance,'nativeSendSSE':True,'noAppleSystemComponentsBundled':True,'bundledThirdPartyEngine':'WebPort','webportRuntimeManifestSHA256':sha(runtime/'Manifest.json'),'webportRuntime':str(runtime)};(O/'build.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps({k:report[k]for k in ['bundleVersion','acceptance','ipaSHA256','ipaBytes']}))
+report={'schema':1,'bundleID':info['CFBundleIdentifier'],'bundleVersion':info['CFBundleVersion'],'acceptance':a.acceptance,'ipaSHA256':sha(ipa),'ipaBytes':ipa.stat().st_size,'appMacho':mach,'sourceFiles':before,'extensionContracts':True,'realtimeArchiveSHA256':sha(rtcArchive),'codexSSHArchiveSHA256':sha(ssh_archive),'md4cArchiveSHA256':sha(md4c_archive),'iosmathArchiveSHA256':sha(iosmath_archive),'archiveSHA256':sha(archive),'rootsSHA256':sha(roots),'requiresMacBridge':False,'networkDuringBuild':False,'sentinelCoreSHA256':provenance['sourceSHA256'],'sentinelProvenance':provenance,'nativeSendSSE':True,'noAppleSystemComponentsBundled':True,'bundledThirdPartyEngine':'WebPort','webportRuntimeManifestSHA256':sha(runtime/'Manifest.json'),'webportRuntime':str(runtime)};(O/'build.json').write_text(json.dumps(report,indent=2)+'\n');print(json.dumps({k:report[k]for k in ['bundleVersion','acceptance','ipaSHA256','ipaBytes']}))

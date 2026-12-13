@@ -50,9 +50,6 @@
     "tag": "v1.5.2",
     "commit": "ddbe48383984d56acd9e1ab6a090c54ca6b735a6"
   },
-  "pocketsphinx": {
-    "note": "Pinned in third-party/pocketsphinx/build.py (v5.0.4, a9ec4b88)."
-  },
   "webport": {
     "note": "Packages pinned in third-party/webport/inputs.json; result pinned in runtime.json."
   },

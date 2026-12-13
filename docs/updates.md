@@ -5,8 +5,8 @@
 On a jailbroken iOS 6 device with [AppSync Unified](https://github.com/akemin-dayo/AppSync)
 active, open [ChatGPT X on revivr.sh](https://revivr.sh/chatgpt-x/) in Safari and tap **Install**.
 iOS asks for confirmation, backgrounds the app and installs on the Home screen.
-Keep the original app installed and wait until the icon is usable. A 99 MB
-download needs additional space for unpacking. If Safari cannot establish a
+Keep the original app installed and wait until the icon is usable. Leave enough
+free space for both the download and the unpacked app. If Safari cannot establish a
 trusted HTTPS connection or the installer does not finish, try [manual installation](#manual-installation).
 
 The site and the client use the same [Apple manifest mechanism](https://support.apple.com/guide/deployment/depce7cefc4d/web).

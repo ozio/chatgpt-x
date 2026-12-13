@@ -407,7 +407,7 @@ picture, and the app leaves it in the kit:
 |---|---|
 | `CGXLaunchView` | `ios/ui/CGXLaunchView.h/.m`; layout constants shared with the renderer: the 108×110 logo canvas with its mark centre (54, 52) on the middle of the root view (`+logoTopForHeight:` = round(h / 2) − 52: 222 pt in a 548-pt view, 178 pt in a 460-pt view) |
 | launch images | `ios/chat/Resources/Default.png` (320×480), `Default@2x.png` (640×960), `Default-568h@2x.png` (640×1136), copied by `scripts/build-chat.py` |
-| renderer | `swift ios/ui/tools/render-launch.swift "$PWD" ios/chat/Resources` — linen pattern, light and the mark (`rc-mark-embossed-white@2x.png`, as in `+logoImage`) drawn with the same geometry; no text |
+| renderer | Install `pngquant` for regeneration only. The renderer writes 64-color indexed PNGs. `swift ios/ui/tools/render-launch.swift "$PWD" ios/chat/Resources` — linen pattern, light and the mark (`rc-mark-embossed-white@2x.png`, as in `+logoImage`) drawn with the same geometry; no text |
 | ChatGPT X | `CGXChatRootController` puts the view over its first frame (`chat.launch`) and finishes it on the first session summary that is not a pending restore: into the chat, or into the welcome screen when signed out. Status after 1.5 s (VoiceOver label only since the logo-only splash), forced finish after 8 s. This also hides the chat that used to flash before the welcome screen of a signed-out start |
 | gallery | "Welcome and sign-in" → "Launch → chat", "Launch → welcome (long restore)", "Launch without transition (10 s)"; routes `chatgptxkit://page/Welcome?open=8` (hold) and `open=9` (to welcome) |
 

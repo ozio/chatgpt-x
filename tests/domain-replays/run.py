@@ -48,14 +48,6 @@ SUBSCRIPTION_POLICY = API / 'account-subscription/CGXAccountSubscriptionPolicy.m
 CONTENT_POLICY = API / 'conversation-content-actions/CGXConversationContentPolicy.m'
 
 SUITES = {
-    'local-transcription': (
-        [API / 'offline-transcription/CGXOfflineTranscriptionEngine.m',
-         API / 'offline-transcription/CGXOfflineTranscriptionProvider.m',
-         API / 'offline-transcription/CGXOfflineTranscriptionRegistry.m',
-         ROOT / 'ios/core/CGXFiles.m'],
-        [],
-        'LOCAL_TRANSCRIPTION_REPLAY_OK',
-    ),
     'device-integrations': (
         SCOPED + ATTACHMENT_PROVIDER + [
             API / 'device-integrations/CGXDeviceIntegrationRegistry.m',
@@ -420,7 +412,6 @@ EXTRA_FRAMEWORKS = {
     'chat-feature-extensions': ('AudioToolbox',),
     'content-tools': ('AudioToolbox',),
     'device-integrations': ('AVFoundation', 'CoreMedia'),
-    'local-transcription': ('AudioToolbox',),
 }
 CONVERSATION_CONTRACTS = [
     CATALOG_CONTRACT,
@@ -466,27 +457,6 @@ def write_conversation_base(path):
     return path
 
 
-def write_recognizer_inputs(directory, build):
-    fixtures = directory / 'speech-fixtures'
-    fixtures.mkdir()
-    source = Path(build['sourceDirectory']) / 'test/data/goforward.raw'
-    samples = source.read_bytes()
-    speech = fixtures / 'goforward.wav'
-    for name, frames in ((speech, samples), (fixtures / 'silence.wav', bytes(32000)),
-                         (fixtures / 'too-long.wav', bytes(16000 * 31 * 2))):
-        with wave.open(str(name), 'wb') as stream:
-            stream.setparams((1, 2, 16000, 0, 'NONE', 'not compressed'))
-            stream.writeframes(frames)
-    (fixtures / 'malformed.wav').write_bytes(b'RIFF\xff\xff\xff\xffWAVEbad')
-    # afconvert ships with macOS, so the fixtures need no extra host tools.
-    # Apple's AAC at 16 kHz tops out at 48 kbit/s, which turns "years" into
-    # "meters"; at 44.1 kHz and 96 kbit/s the words survive, as from a phone.
-    for target, options in (('goforward.m4a', ('-f', 'm4af', '-d', 'aac@44100', '-b', '96000')),
-                            ('stereo.wav', ('-f', 'WAVE', '-d', 'LEI16@44100', '-c', '2'))):
-        subprocess.run(['afconvert', *options, speech, fixtures / target], check=True)
-    return [fixtures, Path(build['modelDirectory'])]
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('suite', choices=SUITES)
@@ -495,7 +465,6 @@ def main():
                         default=ROOT / '.artifacts/deps/mbedtls/mbedtls-3.6.7/include')
     parser.add_argument('--mbed-archive', type=Path,
                         default=ROOT / '.artifacts/deps/mbedtls/libmbed-host.a')
-    parser.add_argument('--recognizer-build', type=Path)
     args = parser.parse_args()
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
@@ -511,21 +480,13 @@ def main():
     replay = ROOT / 'tests' / args.suite / 'replay.m'
     env = dict(os.environ, CFFIXED_USER_HOME=str(home),
                ASAN_OPTIONS='detect_leaks=0:abort_on_error=1', UBSAN_OPTIONS='halt_on_error=1')
-    recognizer = None
-    if args.suite == 'local-transcription':
-        build = args.recognizer_build
-        if build is None:
-            build = ROOT / '.artifacts/deps/pocketsphinx/build.json'
-        recognizer = json.loads(build.read_text())
     for mode, extra in (
         ('host', []),
         ('sanitized', ['-fsanitize=address,undefined', '-g', '-O1', '-fno-omit-frame-pointer']),
     ):
         binary = output / ('replay-' + mode)
-        recognizer_flags = recognizer['includeFlags'][mode] if recognizer else []
-        recognizer_archives = [recognizer['archives'][mode]] if recognizer else []
-        subprocess.run(['xcrun', 'clang', *flags, *extra, *recognizer_flags, *COMMON, *sources, replay,
-                        args.mbed_archive, *recognizer_archives, *frameworks, '-lobjc', '-lz', '-o', binary],
+        subprocess.run(['xcrun', 'clang', *flags, *extra, *COMMON, *sources, replay,
+                        args.mbed_archive, *frameworks, '-lobjc', '-lz', '-o', binary],
                        check=True, timeout=180)
         with tempfile.TemporaryDirectory(prefix=mode + '-', dir=output) as fixture:
             base = CONTRACTS / 'native-api/contracts.json'
@@ -534,9 +495,6 @@ def main():
             inputs = EXTRA_INPUTS.get(args.suite, ())
             if args.suite == 'conversation-configuration':
                 inputs = write_configuration_assets(Path(fixture))
-            if recognizer:
-                inputs = write_recognizer_inputs(Path(fixture), recognizer)
-
             run = subprocess.run(
                 ['/usr/bin/sandbox-exec', '-p', '(version 1)(allow default)(deny network*)',
                  binary, base, *contracts, fixture,
