@@ -85,7 +85,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ipa-${{ github.sha }}
-          path: .artifacts/releases/${{ github.sha }}/ChatGPTX-*.ipa*
+          path: |
+            .artifacts/releases/${{ github.sha }}/ChatGPTX-*.ipa*
+            .artifacts/releases/${{ github.sha }}/ChatGPTX-*.inputs.json
           if-no-files-found: error
           compression-level: 0
           retention-days: 2

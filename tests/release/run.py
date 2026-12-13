@@ -1,4 +1,5 @@
 """Exercise version preparation and publication without touching GitHub or the checkout."""
+import hashlib
 import io
 import json
 from pathlib import Path
@@ -33,6 +34,10 @@ def main():
     assert release.components(version) > release.components(old) and int(number) == int(build) + 20
     release.OUT = folder
     commit = "a" * 40
+    with patch.object(release, "command", return_value=" M ios/app/main.m"):
+        refused(release.build_ipa)
+    with patch.object(release, "command", side_effect=["", "b"*40]):
+        refused(lambda: release.check_sources(commit))
     dest = folder / commit
     dest.mkdir(exist_ok=True)
     ipa = dest / f"ChatGPTX-{version}.ipa"
@@ -40,16 +45,28 @@ def main():
         z.writestr("Payload/ChatGPTX.app/Info.plist", release.INFO.read_bytes())
         z.writestr("Payload/ChatGPTX.app/ChatGPTX", b"fixture")
     refused(lambda: release.validate(ipa, old, number))
+    debug = dest / "debug.ipa"
+    with ZipFile(debug, "w") as z:
+        z.writestr("Payload/ChatGPTX.app/Info.plist", release.INFO.read_bytes())
+        z.writestr("Payload/ChatGPTX.app/ChatGPTX", b"codex-pair-debug.log")
+    refused(lambda: release.validate(debug, version, number))
     digest = release.validate(ipa, version, number)
     checksum = ipa.with_suffix(".ipa.sha256")
     checksum.write_text("invalid")
     with patch.object(release, "command", return_value=commit):
         refused(release.publish)
     checksum.write_text(f"{digest}  {ipa.name}\n")
+    key = "ios/app/Resources/Info.plist"
+    receipt = {"commit": commit, "ipaSHA256": digest,
+               "sources": {key: hashlib.sha256((release.ROOT / key).read_bytes()).hexdigest()}}
+    inputs = ipa.with_suffix(".inputs.json")
+    inputs.write_text(json.dumps(receipt))
     actions = []
     asset = dict(name=ipa.name, size=ipa.stat().st_size, digest="sha256:" + digest)
 
     def fake(*args):
+        if args[:2] == ("git", "ls-files"):
+            return key + "\0"
         if args[:2] == ("git", "rev-parse") or (args[:2] == ("gh", "api") and "commits/" in args[2]):
             return commit
         if args[:2] == ("git", "status") or args[:2] == ("gh", "api"):
@@ -65,6 +82,9 @@ def main():
         return io.BytesIO(json.dumps(dict(version=old, build=build)).encode())
 
     with patch.object(release, "command", fake), patch("urllib.request.urlopen", feed):
+        refused(lambda: release.verify_inputs(commit, digest, dict(receipt, commit="b"*40)))
+        refused(lambda: release.verify_inputs(commit, digest, dict(receipt, sources={key: "0"*64})))
+        refused(lambda: release.verify_inputs(commit, digest, dict(receipt, ipaSHA256="0"*64)))
         release.publish()
         assert actions == ["create", "edit"]
         actions.clear()

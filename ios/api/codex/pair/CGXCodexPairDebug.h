@@ -10,3 +10,7 @@ void CGXCodexPairDebugLog(NSString *line);
 NSString *CGXCodexPairDebugRequest(NSURLRequest *request);
 NSString *CGXCodexPairDebugResponse(NSDictionary *response,NSError *transport);
 NSString *CGXCodexPairDebugQuery(NSString *query);
+#ifdef CGX_PUBLIC_RELEASE
+// Keep argument type checking and unused-variable diagnostics without evaluating traces.
+#define CGXCodexPairDebugLog(...) do { if (0) CGXCodexPairDebugLog(__VA_ARGS__); } while (0)
+#endif

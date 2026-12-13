@@ -73,14 +73,32 @@ def validate(ipa, version, build):
                 info["CFBundleShortVersionString"] == version and info["CFBundleVersion"] == build
                 and info["MinimumOSVersion"] == "6.0", "IPA does not match the release")
         binary = z.read("Payload/ChatGPTX.app/ChatGPTX")
-        for marker in (b"ChatUIState.json", b"CGXChatAcceptanceStart", b"CGXPerfProbeStart"):
+        for marker in (b"ChatUIState.json", b"CGXChatAcceptanceStart", b"CGXPerfProbeStart",
+                       b"codex-pair-debug.log", b"[CodexPair]"):
             require(marker not in binary, "Developer code in release")
     return hashlib.sha256(ipa.read_bytes()).hexdigest()
 
 
+def check_sources(commit):
+    require(not command("git", "status", "--porcelain"), "Build releases only from a clean checkout")
+    require(command("git", "rev-parse", "HEAD") == commit, "HEAD changed during the build")
+
+
+def verify_inputs(commit, digest, receipt):
+    require(receipt.get("commit") == commit and receipt.get("ipaSHA256") == digest,
+            "IPA or commit changed since packaging")
+    files = receipt.get("sources")
+    require(isinstance(files, dict) and "ios/app/Resources/Info.plist" in files, "Missing build inputs")
+    tracked = set(command("git", "ls-files", "-z").split("\0"))
+    for path, expected in files.items():
+        require(path in tracked and hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == expected,
+                f"Build input differs from checkout: {path}")
+
+
 def build_ipa():
-    version, build = metadata()
     commit = command("git", "rev-parse", "HEAD")
+    check_sources(commit)
+    version, build = metadata()
     OUT.mkdir(parents=True, exist_ok=True)
     dest = OUT / commit
     dest.mkdir(exist_ok=True)
@@ -91,9 +109,16 @@ def build_ipa():
                         "--build-number", build], cwd=ROOT, check=True)
         source = package / "ChatGPTX.ipa"
         digest = validate(source, version, build)
-        require(digest == json.loads((package / "build.json").read_bytes())["ipaSHA256"],
-                "Build hash mismatch")
+        meta = json.loads((package / "build.json").read_bytes())
+        require(digest == meta["ipaSHA256"], "Build hash mismatch")
+        check_sources(commit)
+        # Generated dependencies have their own pins. Only tracked sources can
+        # be verified by the separate Linux publishing job.
+        receipt = {"commit": commit, "ipaSHA256": digest,
+                   "sources": {k: v for k, v in meta["sourceFiles"].items() if not k.startswith(".artifacts/")}}
+        verify_inputs(commit, digest, receipt)
         source.replace(ipa)
+        ipa.with_suffix(".inputs.json").write_text(json.dumps(receipt, sort_keys=True) + "\n")
     ipa.with_suffix(".ipa.sha256").write_text(f"{digest}  {ipa.name}\n")
     print(ipa)
 
@@ -106,7 +131,10 @@ def publish():
     checksum = ipa.with_suffix(".ipa.sha256")
     digest = validate(ipa, version, build)
     require(checksum.read_text() == f"{digest}  {ipa.name}\n", "Checksum mismatch")
-    require(not command("git", "status", "--porcelain"), "Publish only from a clean checkout")
+    check_sources(commit)
+    inputs = ipa.with_suffix(".inputs.json")
+    require(inputs.is_file(), "Missing packaging receipt. Rebuild the release.")
+    verify_inputs(commit, digest, json.loads(inputs.read_bytes()))
     require(command("gh", "api", f"repos/{REPO}/commits/main", "--jq", ".sha") == commit,
             "Only the current main commit may ship")
     latest = command("gh", "release", "view", "--repo", REPO, "--json", "tagName", "--jq", ".tagName")

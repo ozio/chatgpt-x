@@ -54,6 +54,8 @@ endif
 # (scripts/phone.py). Every build has it except a release (CGX_RELEASE=1).
 ifneq ($(CGX_RELEASE),1)
 ChatGPTX_CFLAGS += -DCGX_DEV_RECEIPT
+else
+ChatGPTX_CFLAGS += -DCGX_PUBLIC_RELEASE=1
 endif
 # Development performance probe (docs/performance.md): never in ordinary or release builds.
 ifeq ($(CGX_PERF_PROBE),1)

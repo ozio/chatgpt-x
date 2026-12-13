@@ -1,4 +1,5 @@
 #import "CGXCodexPairDebug.h"
+#ifndef CGX_PUBLIC_RELEASE
 #import <dispatch/dispatch.h>
 static NSSet *PlainKeys(void){return [NSSet setWithArray:@[@"grant_type",@"client_id",@"redirect_uri",@"response_type",@"scope",@"code_challenge_method",@"originator",@"reauth",@"max_age",@"codex_cli_simplified_flow",@"error",@"cursor",@"limit",@"purpose",@"audience",@"target_origin",@"target_path",@"type",@"challenge_expires_at",@"expires_at",@"protection_class",@"algorithm"]];}
 static NSSet *PlainHeaders(void){return [NSSet setWithArray:@[@"accept",@"content-type",@"content-length",@"content-encoding",@"originator",@"user-agent",@"server",@"cf-ray",@"x-request-id",@"cache-control",@"location",@"www-authenticate"]];}
@@ -79,3 +80,4 @@ void CGXCodexPairDebugLog(NSString *line){
         [all writeToFile:path options:NSDataWritingAtomic error:NULL];
     });
 }
+#endif

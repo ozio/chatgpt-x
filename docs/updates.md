@@ -19,7 +19,8 @@ Verify the build number in Account after opening the updated app.
 ## Checking from ChatGPT X
 
 The client checks five seconds after a cold launch and on return to the foreground
-if the last check was at least 24 hours ago. Account →
+if the last successful check was at least 24 hours ago. After a failed check,
+returning to the foreground can retry after 15 minutes. Account →
 About → Check for updates also works on demand. The automatic check is off
 in acceptance and performance builds. The client uses its bundled CA roots
 and an anonymous HTTPS GET to `https://revivr.sh/chatgpt-x/latest.json`.
@@ -50,8 +51,11 @@ text or files. The website cannot inspect the app's current draft.
    tracked release and local development builds. Review, commit and push
    these files on main. Check the new version on a device before publishing.
 2. Run `make release` for an unpublished IPA and SHA-256 file under
-   `.artifacts/releases/<commit>/`. This uses the committed version and
-   build and excludes device receipts, acceptance fixtures and perf probes.
+   `.artifacts/releases/<commit>/`. The builder checks the clean working tree and commit before and after packaging.
+   The build receipt lists the commit, IPA digest and tracked input hashes.
+   The publishing job verifies it again before creating a draft. The public
+   assets are the IPA and checksum. The IPA excludes device receipts,
+   acceptance fixtures, performance probes and Codex pairing traces.
 3. Choose one publishing route. On your Mac, `make publish` runs tests,
    builds and publishes with the authenticated GitHub CLI. Alternatively,
    run the **ci** workflow on main with **publish**. It runs on a hosted
@@ -62,10 +66,12 @@ text or files. The website cannot inspect the app's current draft.
    version and build, and the site caught up to GitHub. It creates a draft,
    checks the uploaded IPA size and digest, then marks it latest. Inspect
    the draft if an upload fails. Never replace a published version in place.
-5. Within 15 minutes plus download time, the site should show the new
-   version. Check the JSON, the versioned XML manifest under
+5. The signed GitHub release webhook starts the revivr.sh mirror immediately.
+   After download and validation, check the JSON, the versioned XML manifest under
    `/chatgpt-x/<version>/manifest.plist`, and the IPA checksum. Test the
    upgrade in Safari or Account. Verify the installed build and session.
+   If the site stays behind, check the GitHub delivery and revivr.service logs.
+   Redeliver the event after fixing the failure. Do not republish the tag.
 
 The publishing workflow is manual. Pushes to main do not ship an app.
 For a bad release, fix or revert the source and publish a higher version
