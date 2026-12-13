@@ -569,13 +569,12 @@ NSDictionary *CGXAPIWireConversationAt(NSData *data,NSString *expectedID,NSStrin
      }}
     return @{@"id":root[@"conversation_id"],@"title":root[@"title"],@"archived":@([root[@"is_archived"] isEqual:@YES]),@"currentNode":head,@"nodes":nodes,@"messages":ordered};
 }
-/* A technical model configuration is not a menu entry. Only enabled public
- * version presets, linked to ordinary-chat categories, admit a model/mode.
- * No marketing-name allowlist and no fallback exposing the whole models array. */
+/* Require a public model in an active version and ordinary-chat category.
+ * Availability flags are optional, as in CGXModelConfiguration. */
 static BOOL WModelText(id x,NSUInteger cap) { return WString(x,cap)&&[x length]>0; }
-static BOOL WModelPublic(NSDictionary *m,NSSet *internal) {
-    return m && WBool(m[@"is_work_mode_model"]) && [m[@"is_work_mode_model"] isEqual:@NO] &&
-        WArray(m[@"tags"]) && ![m[@"tags"] containsObject:@"hidden"] && ![internal containsObject:m[@"slug"]];
+static BOOL WModelPublic(NSDictionary *m,NSSet *excluded) {
+    return m && WOptionalBool(m[@"is_work_mode_model"]) && ![m[@"is_work_mode_model"] isEqual:@YES] &&
+        WArray(m[@"tags"]) && ![m[@"tags"] containsObject:@"hidden"] && ![excluded containsObject:m[@"slug"]];
 }
 static NSDictionary *WModelCategory(NSArray *categories,NSString *slug,NSString *lane) {
     for(id c in categories) if(WDict(c)&&[c[@"default_model"] isEqual:slug]&&
@@ -593,40 +592,63 @@ NSDictionary *CGXAPIWireModels(NSData *data,NSError **error) {
     }
     NSArray *versions=root[@"versions"],*categories=root[@"categories"];
     // Older/unknown catalogs are safe to read, but do not confer picker admission.
-    if(!versions&&!categories)return @{@"items":@[]};
+    if(!versions&&!categories)return @{@"items":@[],@"selectedModelId":WNull()};
     if(!WArray(versions)||versions.count>32||!WArray(categories)||categories.count>128)return WFail(error,1);
-    NSMutableSet *internal=[NSMutableSet set];
+    NSMutableSet *excluded=[NSMutableSet set];
+    for(id c in categories)if(WDict(c)){
+        if(!WOptionalBool(c[@"disabled_by_admin"]))return WFail(error,1);
+        if([c[@"disabled_by_admin"] isEqual:@YES]){
+            if(WModelText(c[@"default_model"],128))[excluded addObject:c[@"default_model"]];
+            if(WArray(c[@"supported_models"]))for(id slug in c[@"supported_models"])if(WModelText(slug,128))[excluded addObject:slug];
+        }
+    }
+    NSString *def=WModelText(root[@"default_model_slug"],128)?root[@"default_model_slug"]:nil;
     id groups=root[@"internal_groups"];
     if(groups){
         if(!WArray(groups)||[groups count]>32)return WFail(error,1);
         for(id g in groups){if(!WDict(g)||!WArray(g[@"model_ids"])||[g[@"model_ids"] count]>128)return WFail(error,1);
-            for(id slug in g[@"model_ids"]){if(!WModelText(slug,128))return WFail(error,1);[internal addObject:slug];}}
+            for(id slug in g[@"model_ids"]){if(!WModelText(slug,128))return WFail(error,1);[excluded addObject:slug];}}
     }
     NSMutableArray *items=[NSMutableArray array];NSMutableSet *seen=[NSMutableSet set],*families=[NSMutableSet set];
     for(id v in versions){
         if(!WDict(v)||!WModelText(v[@"id"],128)||[families containsObject:v[@"id"]])return WFail(error,1);
         [families addObject:v[@"id"]];
-        if(!WBool(v[@"enabled"])||![v[@"enabled"] isEqual:@YES])continue;
-        NSString *family=v[@"display_text_for_intelligence"]?:v[@"display_text_full"]?:v[@"display_text"];
+        if(!WOptionalBool(v[@"enabled"])||!WOptionalBool(v[@"disabled"]))return WFail(error,1);
+        if([v[@"enabled"] isEqual:@NO]||[v[@"disabled"] isEqual:@YES])continue;
+        NSString *family=nil;
+        for(NSString *key in @[@"display_text_for_intelligence",@"display_text_full",@"display_text",@"id"]){
+            if(WModelText(v[key],240)){family=v[key];break;}
+        }
         NSArray *slugs=v[@"slugs"],*presets=v[@"intelligence_presets"];
+        if(!presets||presets==WNull())presets=@[];
         if(!WModelText(family,240)||!WArray(slugs)||slugs.count>128||!WArray(presets)||presets.count>64)return WFail(error,1);
         for(id slug in slugs)if(!WModelText(slug,128))return WFail(error,1);
+        // Without presets only the server's explicit default can be used.
+        // Never infer availability from a raw model or an unavailable preset.
+        if(!presets.count&&def&&[slugs containsObject:def]&&WModelPublic(models[def],excluded)){
+            for(NSString *lane in @[@"auto",@"instant",@"thinking",@"thinking_mini",@"pro"]){
+                NSDictionary *category=WModelCategory(categories,def,lane);
+                if(!category)continue;
+                presets=@[@{@"model_slug":def,@"lane":lane,@"title":category[@"human_category_name"]}];
+                break;
+            }
+        }
         NSMutableDictionary *modes=[NSMutableDictionary dictionary];NSMutableArray *modeOrder=[NSMutableArray array];
         for(id preset in presets){
             if(!WDict(preset))return WFail(error,1);
-            if(![preset[@"preset_type"] isEqual:@"available"])continue;
+            id kind=preset[@"preset_type"];
+            if(kind&&kind!=WNull()&&![kind isEqual:@"available"])continue;
             NSString *slug=preset[@"model_slug"],*lane=preset[@"lane"],*effort=preset[@"thinking_effort"];
-            if(!WModelText(slug,128)||!WModelText(lane,128)||!WModelText(preset[@"title"],240))return WFail(error,1);
-            if(![slugs containsObject:slug]||!WModelPublic(models[slug],internal))continue;
+            if(!WModelText(slug,128)||!WModelText(lane,128))return WFail(error,1);
+            if(![slugs containsObject:slug]||!WModelPublic(models[slug],excluded))continue;
             NSDictionary *category=WModelCategory(categories,slug,lane);if(!category)continue;
             // The observed frontend maps the current family's Instant preset to
             // its server-default auto route when that route is explicitly grouped.
-            NSString *def=root[@"default_model_slug"];
-            if([lane isEqual:@"instant"]&&[slugs containsObject:def]&&WModelPublic(models[def],internal)&&WModelCategory(categories,def,@"auto"))slug=def;
+            if(def&&[lane isEqual:@"instant"]&&[slugs containsObject:def]&&WModelPublic(models[def],excluded)&&WModelCategory(categories,def,@"auto"))slug=def;
             NSMutableDictionary *mode=modes[lane];
             if(mode&&![mode[@"id"] isEqual:slug])return WFail(error,1);
             if(effort&&effort!=WNull()){
-                if(!WModelText(effort,64)||![models[slug][@"configurable_thinking_effort"] isEqual:@YES])continue;
+                if(!WModelText(effort,64)||!WModelText(preset[@"title"],240)||![models[slug][@"configurable_thinking_effort"] isEqual:@YES])continue;
                 BOOL admitted=NO;id efforts=models[slug][@"thinking_efforts"];
                 if(!WArray(efforts)||[efforts count]>32)return WFail(error,1);
                 for(id e in efforts)if(WDict(e)&&[e[@"thinking_effort"] isEqual:effort])admitted=YES;
@@ -642,7 +664,7 @@ NSDictionary *CGXAPIWireModels(NSData *data,NSError **error) {
         for(NSString *lane in modeOrder){NSDictionary *mode=modes[lane];if([seen containsObject:mode[@"id"]])continue;[seen addObject:mode[@"id"]];[items addObject:mode];}
     }
     if(items.count>100)return WFail(error,1);
-    return @{@"items":items};
+    return @{@"items":items,@"selectedModelId":def&&[seen containsObject:def]?def:WNull()};
 }
 NSDictionary *CGXAPIWireSearch(NSData *data,NSString *previousCursor,NSError **error) {
     if(error)*error=nil;if(previousCursor&&!WString(previousCursor,4096))return WFail(error,1);

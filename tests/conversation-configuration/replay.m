@@ -1,6 +1,7 @@
 // Full offline provider replay: actual source planners, LocalProvider and file vault.
 #define main F6UnusedModelsMain
 #import "model-fixture.inc"
+#import "../../ios/api/CGXAPIWire.h"
 #undef main
 #import "../../ios/api/conversation-configuration/CGXConversationConfigurationProvider.h"
 #import "../../ios/api/conversation-configuration/CGXConversationConfigurationClient.h"
@@ -47,7 +48,55 @@ static NSDictionary*Ctx(void){return @{ @"key":@"fixture-owner/workspace",@"gene
 static NSDictionary*Call(CGXConversationConfigurationProvider*f,NSString*op,NSDictionary*p,NSString*code){__block NSUInteger callbacks=0;__block NSDictionary*out=nil;[f execute:op parameters:p context:Ctx()event:^(NSDictionary*e){CHECK([e[@"payload"][@"operationId"]isEqual:p[@"operationId"]]);}completion:^(NSDictionary*r,NSError*e){CHECK(NSThread.isMainThread);callbacks++;if(code){if(![e.userInfo[@"code"]isEqual:code])fprintf(stderr,"unexpected error op=%s code=%s expected=%s\n",op.UTF8String,[e.userInfo[@"code"]UTF8String],code.UTF8String);CHECK([e.userInfo[@"code"]isEqual:code]);}else{if(e)fprintf(stderr,"op=%s error=%s\n",op.UTF8String,e.description.UTF8String);CHECK(!e&&r);out=[r retain];}}];CHECK(callbacks==1);return[out autorelease];}
 static NSString*UUID(void){return CGXConversationConfigurationNewUUID();}
 static NSDictionary*Write(NSString*key,id value){return@{@"operationId":UUID(),key:value};}
+// Exercise the actual models.list projection, not the model-controls mock.
+static NSDictionary *ChatModels(NSDictionary *raw,NSDictionary *types) {
+ NSData *bytes=[NSJSONSerialization dataWithJSONObject:raw options:0 error:NULL];
+ NSDictionary *catalog=CGXAPIWireModels(bytes,NULL);
+ CHECK(catalog&&CGXAPISchemaCheck(catalog,types[@"ModelCatalog"],types));
+ return catalog;
+}
+static void CheckChatModels(NSDictionary *types) {
+ caseName="chat-models-optional-availability";
+ NSMutableDictionary *raw=Raw();
+ CHECK([ChatModels(raw,types)[@"selectedModelId"]isEqual:@"auto-wire"]);
+ raw[@"versions"][0][@"enabled"]=@YES;
+ for(NSMutableDictionary *model in raw[@"models"])model[@"is_work_mode_model"]=@NO;
+ CHECK([ChatModels(raw,types)[@"selectedModelId"]isEqual:@"auto-wire"]);
+ for(NSMutableDictionary *preset in raw[@"versions"][0][@"intelligence_presets"])[preset removeObjectForKey:@"preset_type"];
+ CHECK([ChatModels(raw,types)[@"selectedModelId"]isEqual:@"auto-wire"]);
+ raw[@"versions"][0][@"intelligence_presets"][0][@"preset_type"]=NSNull.null;
+ CHECK([ChatModels(raw,types)[@"selectedModelId"]isEqual:@"auto-wire"]);
+ caseName="chat-models-explicit-default-only";
+ for(id presets in @[@[],NSNull.null]){
+  raw=Raw();raw[@"versions"][0][@"intelligence_presets"]=presets;
+  NSDictionary *catalog=ChatModels(raw,types);
+  CHECK([catalog[@"selectedModelId"]isEqual:@"auto-wire"]&&[catalog[@"items"]count]==1);
+  CHECK([catalog[@"items"][0][@"id"]isEqual:@"auto-wire"]);
+  [raw removeObjectForKey:@"default_model_slug"];
+  CHECK(![ChatModels(raw,types)[@"items"]count]);
+ }
+ raw=Raw();[raw[@"versions"][0]removeObjectForKey:@"intelligence_presets"];
+ CHECK([ChatModels(raw,types)[@"selectedModelId"]isEqual:@"auto-wire"]);
+ caseName="chat-models-no-unavailable-fallback";
+ raw=Raw();
+ for(NSMutableDictionary *preset in raw[@"versions"][0][@"intelligence_presets"])preset[@"preset_type"]=@"unavailable";
+ CHECK(![ChatModels(raw,types)[@"items"]count]);
+ for(NSString *reason in @[@"hidden",@"work",@"admin",@"internal",@"disabled",@"inactive",@"ungrouped",@"no-category"]){
+  raw=Raw();raw[@"versions"][0][@"intelligence_presets"]=@[];
+  if([reason isEqual:@"hidden"])raw[@"models"][0][@"tags"]=@[@"hidden"];
+  if([reason isEqual:@"work"])raw[@"models"][0][@"is_work_mode_model"]=@YES;
+  if([reason isEqual:@"admin"])raw[@"categories"][0][@"disabled_by_admin"]=@YES;
+  if([reason isEqual:@"internal"])raw[@"internal_groups"]=@[@{@"model_ids":@[@"auto-wire"]}];
+  if([reason isEqual:@"disabled"])raw[@"versions"][0][@"disabled"]=@YES;
+  if([reason isEqual:@"inactive"])raw[@"versions"][0][@"enabled"]=@NO;
+  if([reason isEqual:@"ungrouped"])raw[@"versions"][0][@"slugs"]=@[@"thinking-wire"];
+  if([reason isEqual:@"no-category"])raw[@"categories"]=@[];
+  NSDictionary *catalog=ChatModels(raw,types);
+  CHECK(catalog[@"selectedModelId"]==NSNull.null&&![catalog[@"items"]count]);
+ }
+}
 int main(int argc,char**argv){@autoreleasepool{CHECK(argc==6);NSDictionary*ext=[NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:@(argv[2])]options:0 error:NULL];NSString*root=@(argv[3]);CGXConversationConfigurationReplayIO*io=[[[CGXConversationConfigurationReplayIO alloc]init]autorelease];io->wav=[[NSData dataWithContentsOfFile:@(argv[4])]retain];NSData*png=[NSData dataWithContentsOfFile:@(argv[5])];CHECK(io->wav&&png);NSError*e=nil;NSFileManager*fm=NSFileManager.defaultManager;NSString*docs=[root stringByAppendingPathComponent:@"Documents"];CHECK([fm createDirectoryAtPath:docs withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions:@0700}error:&e]);CGXFiles*vault=[[[CGXFiles alloc]initWithDirectory:[docs stringByAppendingPathComponent:@"MediaFiles-v1"]inbox:[docs stringByAppendingPathComponent:@"Inbox"]error:&e]autorelease];CHECK(vault&&!e);CGXAPILocalProvider*local=[[[CGXAPILocalProvider alloc]initWithNext:io]autorelease];NSSet*caps=[NSSet setWithArray:[ext[@"operations"]valueForKey:@"id"]];CGXConversationConfigurationProvider*f=[[[CGXConversationConfigurationProvider alloc]initWithNext:local HTTP:io generation:io extension:ext journalDirectory:[root stringByAppendingPathComponent:@"journal"]vault:vault inboxDirectory:[docs stringByAppendingPathComponent:@"Inbox"]platform:io capabilities:caps error:&e]autorelease];CHECK(f&&!e);
+ CheckChatModels([NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:@(argv[1])]options:0 error:NULL][@"types"]);
  caseName="malformed-constructor";for(id broken in @[NSNull.null,@{@"id":NSNull.null},@{@"id":@7}]){NSMutableDictionary*bad=Mutable(ext);bad[@"operations"][0]=broken;NSError*problem=nil;CGXConversationConfigurationProvider*rejected=[[CGXConversationConfigurationProvider alloc]initWithNext:local HTTP:nil generation:nil extension:bad journalDirectory:[root stringByAppendingPathComponent:@"bad"]vault:nil inboxDirectory:nil platform:nil capabilities:[NSSet set]error:&problem];CHECK(!rejected&&[problem.userInfo[@"code"]isEqual:@"invalid_request"]);[rejected release];}
  caseName="empty-default-capabilities";CGXConversationConfigurationProvider*disabled=[[[CGXConversationConfigurationProvider alloc]initWithNext:local HTTP:nil generation:nil extension:ext journalDirectory:[root stringByAppendingPathComponent:@"disabled"]vault:nil inboxDirectory:nil platform:nil capabilities:[NSSet set]error:&e]autorelease];CHECK(disabled);Call(disabled,@"voice.settings.get",@{},@"capability_unverified");CHECK(io->requests.count==0&&io->plans.count==0&&io->platformCalls==0);
  caseName="settings-catalogue-preflight-readback";CHECK([Call(f,@"voice.settings.get",@{},nil)[@"voiceId"]isEqual:@"alloy"]);CHECK([Call(f,@"voice.modes.list",@{},nil)[@"items"]count]==3);CHECK([Call(f,@"voice.languages.list",@{},nil)[@"items"]count]>60);NSDictionary*catalog=Call(f,@"voice.catalog.list",@{@"mode":@"advanced",@"language":@"en"},nil);CHECK([catalog[@"items"]count]==1);NSDictionary*voiceWrite=@{@"operationId":UUID(),@"catalogId":catalog[@"catalogId"],@"voiceId":@"alloy"};CHECK([Call(f,@"voice.catalog.select",voiceWrite,nil)[@"confirmed"]isEqual:@YES]);NSUInteger count=io->requests.count;Call(f,@"voice.catalog.select",voiceWrite,@"duplicate_operation");CHECK(io->requests.count==count);Call(f,@"voice.catalog.select",@{@"operationId":UUID(),@"catalogId":catalog[@"catalogId"],@"voiceId":@"foreign"},@"capability_unavailable");CHECK([Call(f,@"voice.modes.select",@{@"operationId":UUID(),@"mode":@"wingman",@"language":@"en"},nil)[@"confirmed"]isEqual:@YES]);CHECK([Call(f,@"voice.languages.select",Write(@"language",@"ja"),nil)[@"confirmed"]isEqual:@YES]);count=io->requests.count;Call(f,@"voice.languages.select",Write(@"language",@"xx-private"),@"invalid_request");CHECK(count==io->requests.count);
