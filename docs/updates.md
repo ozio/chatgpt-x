@@ -3,18 +3,32 @@
 ## Installing over Wi-Fi
 
 On a jailbroken iOS 6 device with [AppSync Unified](https://github.com/akemin-dayo/AppSync)
-active, open [revivr.sh](https://revivr.sh/) in Safari and tap **Install**.
+active, open [ChatGPT X on revivr.sh](https://revivr.sh/chatgpt-x/) in Safari and tap **Install**.
 iOS asks for confirmation, backgrounds the app and installs on the Home screen.
 Keep the original app installed and wait until the icon is usable. A 99 MB
 download needs additional space for unpacking. If Safari cannot establish a
-trusted HTTPS connection or the installer does not finish, use the IPA and
-`appinst` as described in [Installing](../README.md#installing).
+trusted HTTPS connection or the installer does not finish, try [manual installation](#manual-installation).
 
 The site and the client use the same [Apple manifest mechanism](https://support.apple.com/guide/deployment/depce7cefc4d/web).
 The IPA is signed with ldid. This distribution requires AppSync and does not
 provide Apple provisioning for stock iOS. The client uses public
 `UIApplication openURL:` only. A successful call means iOS accepted the link.
 Verify the build number in Account after opening the updated app.
+
+## Manual installation
+
+Install AppSync Unified from [Karen’s repo](https://cydia.akemi.ai/) in Cydia.
+Download the IPA from [GitHub Releases](https://github.com/ozio/chatgpt-x/releases/latest)
+and open it in Filza. Alternatively, with OpenSSH installed, copy the file
+to the device and run `appinst <filename>.ipa` over SSH. Safari installation
+does not need OpenSSH.
+
+Tap **Log in** and wait for the sign-in page. [Web Port](https://lululab.net/)
+starts a modern browser engine on the device. This and the sign-in page itself
+can take a minute or longer on older hardware. Leave the app open.
+
+To upgrade from 1.1.1 or earlier, use Safari or the IPA. Starting with 1.1.2,
+you can update from the app. Finish any active sends and save drafts first.
 
 ## Checking from ChatGPT X
 
