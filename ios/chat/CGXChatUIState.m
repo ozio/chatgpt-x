@@ -43,19 +43,25 @@ NSDictionary*CGXChatReadDeploymentDraft(NSString*path,NSString**status){
  return @{@"conversationId":cid,@"text":text,@"device":@((long long)st.st_dev),@"inode":@((unsigned long long)st.st_ino)};
 }
 NSArray*CGXChatDisplayRows(NSArray*messages){NSMutableArray*rows=[NSMutableArray array];for(NSDictionary*m in messages){NSString*text=m[@"text"];NSUInteger offset=0;do{NSRange range=NSMakeRange(offset,MIN((NSUInteger)4096,text.length-offset));if(range.length)range=[text rangeOfComposedCharacterSequencesForRange:range];[rows addObject:@{@"id":m[@"id"],@"role":m[@"role"],@"text":[text substringWithRange:range],@"continued":@(offset>0)}];offset=NSMaxRange(range);}while(offset<text.length);}return rows;}
-NSString*CGXChatErrorText(NSError*error){
- NSString*code=error.userInfo[@"code"];if(![code isKindOfClass:NSString.class])code=@"";
+static NSString *ChatErrorMessage(NSString *code,NSString *stage){
+ if([code isEqual:@"owner_mismatch"])return CGXL(@"The account could not be verified. Check the active session.");
+ if([code isEqual:@"tls"])return CGXL(@"The secure connection failed. Check the date and time on your device.");
  if([@[@"not_authenticated",@"login_required",@"session_recovery"]containsObject:code])return CGXL(@"The session is unavailable. Open Session to restore your login.");
  if([@[@"service_challenge",@"rate_limited",@"access_denied"]containsObject:code])return CGXL(@"The service has temporarily restricted access. Do not send again now.");
  if([@[@"capability_unverified",@"not_implemented",@"capability_unavailable"]containsObject:code])return CGXL(@"This connection method is not available yet.");
  if([code isEqual:@"upstream_error"])return CGXL(@"ChatGPT could not finish the response.");
  if([code isEqual:@"timeout"])return CGXL(@"The connection timed out.");
  if([@[@"unknown_wire_shape",@"invalid_response"]containsObject:code]){
-  NSString *stage=CGXAPIErrorWithStage(error,error.userInfo[@"stage"]).userInfo[@"stage"];
-  NSString *message=[stage isEqual:@"M2"]?CGXL(@"Choose a model"):CGXL(@"The response format is not supported yet.");
-  return stage?[NSString stringWithFormat:@"%@ [%@]",message,stage]:message;
+  if([stage isEqual:@"M1"])return CGXL(@"The model list could not be read.");
+  if([stage isEqual:@"M2"])return CGXL(@"Choose a model");
+  if([stage isEqual:@"P1"])return CGXL(@"Could not prepare the message for sending.");
+  if([stage isEqual:@"S1"])return CGXL(@"Could not read the response stream. Check the chat before sending again.");
+  if([stage isEqual:@"H1"])return CGXL(@"Could not read the conversation.");
+  if([stage isEqual:@"H2"])return CGXL(@"Could not read the chat list.");
+  if([stage isEqual:@"H3"])return CGXL(@"Could not read the search results.");
+  return CGXL(@"The response format is not supported yet.");
  }
- if([@[@"network_unavailable",@"network",@"tls"]containsObject:code])return CGXL(@"The connection was interrupted.");
+ if([@[@"network_unavailable",@"network"]containsObject:code])return CGXL(@"The connection was interrupted.");
  if([code isEqual:@"uncertain_outcome"])return CGXL(@"Updates were interrupted. The response may still be running on the server.");
  if([code isEqual:@"stale_context"])return CGXL(@"The session changed. Reopen the conversation.");
  if([code isEqual:@"storage_failure"])return CGXL(@"Could not save state on this iPhone. Check the result before sending again.");
@@ -67,6 +73,15 @@ NSString*CGXChatErrorText(NSError*error){
  if([code isEqual:@"expired"])return CGXL(@"The file has expired.");
  if([code isEqual:@"not_found"])return CGXL(@"It is no longer available.");
  return CGXL(@"Could not complete the request. Check your connection and the operation result.");
+}
+NSString *CGXChatErrorText(NSError *error) {
+ // Revalidate at the presentation boundary. Never use localizedDescription,
+ // arbitrary provider codes, request IDs or response data in a diagnostic.
+ NSError *safe=CGXAPIErrorWithStage(error,error.userInfo[@"stage"]);
+ NSString *code=safe.userInfo[@"code"],*stage=safe.userInfo[@"stage"];
+ NSString *message=ChatErrorMessage(code,stage);
+ NSString *tag=stage?[NSString stringWithFormat:@"%@/%@",stage,code]:code;
+ return [NSString stringWithFormat:@"%@ [%@]",message,tag];
 }
 // Sources (citations with a safe http(s) URL), files and images (asset parts)
 // and the parts this client cannot show yet. All come from history.get, whose

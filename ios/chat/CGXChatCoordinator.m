@@ -1,3 +1,4 @@
+#import "CGXStartupDiagnostics.h"
 #import "../screens/personalization/CGXMemorySettings.h"
 #import "../screens/account/CGXAppearanceMigration.h"
 #import "../screens/common/CGXOperationAccess.h"
@@ -114,17 +115,30 @@ static CGXAssetDataReader PreviewReaderWithFallback(CGXAssetDataReader first, CG
 }
 - (id)initWithWindow:(UIWindow*)window error:(NSError**)error{
  if(!(self=[super init]))return nil;_active=YES;
- NSString*roots=[NSBundle.mainBundle pathForResource:@"roots"ofType:@"pem"];NSString*registryPath=[NSBundle.mainBundle pathForResource:@"contracts"ofType:@"json"];NSData*data=[NSData dataWithContentsOfFile:registryPath];NSDictionary*registry=data?[NSJSONSerialization JSONObjectWithData:data options:0 error:NULL]:nil;
+ NSString*roots=[NSBundle.mainBundle pathForResource:@"roots"ofType:@"pem"];NSString*registryPath=[NSBundle.mainBundle pathForResource:@"contracts"ofType:@"json"];NSData*data=registryPath?[NSData dataWithContentsOfFile:registryPath]:nil;NSDictionary*registry=data?[NSJSONSerialization JSONObjectWithData:data options:0 error:NULL]:nil;
+ if(!roots.length||![registry isKindOfClass:NSDictionary.class]){
+  if(error)*error=CGXStartupError(@"app_resources");
+  [self release];return nil;
+ }
  NSTimeInterval(^clock)(void)=^{return[[NSDate date]timeIntervalSince1970];};CGXWebKeychain*store=[[[CGXWebKeychain alloc]initWithBundle:NSBundle.mainBundle.bundleIdentifier]autorelease];CGXWebTransport*transport=[[[CGXWebTransport alloc]initWithRoots:roots clock:clock]autorelease];CGXWebSystemJar*jar=[[[CGXWebSystemJar alloc]init]autorelease];_session=[[CGXWebSession alloc]initWithStore:store provider:transport jar:jar clock:clock];
  _reads=[[CGXAPIWebAdapter alloc]initWithSession:_session roots:roots workspace:nil permittedReads:[NSSet setWithArray:@[@"history.list",@"history.get",@"history.search",@"models.list"]]];
+ if(!_session||!_reads){
+  if(error)*error=CGXStartupError(@"session_setup");
+  [self release];return nil;
+ }
  // Keep the genuine minimal Sentinel document in a laid-out hierarchy.
  // The opaque native navigation controller covers it completely.
  _webHost=[[UIView alloc]initWithFrame:CGRectMake(0,0,320,480)];_webHost.userInteractionEnabled=NO;[window insertSubview:_webHost atIndex:0];
  _web=[[CGXChatNativeProvider alloc]initWithAdapter:_reads preparation:CGXChatCreatePreparation(_webHost,roots) roots:roots recoveryDirectory:[NSSearchPathForDirectoriesInDomains(NSLibraryDirectory,NSUserDomainMask,YES)[0]stringByAppendingPathComponent:CGXChatRecoveryDirectory]];
+ if(!_web){if(error)*error=CGXStartupError(@"chat_transport");[self release];return nil;}
  [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(transportChanged:)name:@"CGXChatTransportChanged"object:_web];
  [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(transportChanged:)name:@"CGXChatUIChanged"object:nil];
  CGXChatAuthHost*host=[[[CGXChatAuthHost alloc]init]autorelease];host->owner=self;_authHost=[host retain];_auth=[[CGXAPISessionProvider alloc]initWithSession:_session host:host next:_web];_auth.observer=self;CGXAPILocalProvider*local=[[[CGXAPILocalProvider alloc]initWithNext:_auth]autorelease];NSString*library=NSSearchPathForDirectoriesInDomains(NSLibraryDirectory,NSUserDomainMask,YES)[0];NSString*journal=[library stringByAppendingPathComponent:CGXChatOperationsDirectory];
  CGXChatControlHTTPClient*network=[[[CGXChatControlHTTPClient alloc]initWithAdapter:_reads roots:roots]autorelease];CGXLocalDictationRecorder*recorder=[[[CGXLocalDictationRecorder alloc]initWithDirectory:[library stringByAppendingPathComponent:CGXDictationDirectory]error:error]autorelease];
+ if(!_auth||!network||!recorder){
+  if(error)*error=CGXStartupError(!_auth?@"session_setup":!network?@"chat_transport":@"dictation_storage");
+  [self release];return nil;
+ }
  NSString*pending=recorder.snapshot[@"recordingId"];if(CGXIsUUIDString(pending))[NSUserDefaults.standardUserDefaults setObject:pending forKey:CGXActiveRecordingPreferenceKey];else[NSUserDefaults.standardUserDefaults removeObjectForKey:CGXActiveRecordingPreferenceKey];
  // Preserve the installed session, native recovery and operation-control journals. Only the
  // provider layers grow: no second delegate/coordinator and no journal replay.
@@ -136,7 +150,10 @@ static CGXAssetDataReader PreviewReaderWithFallback(CGXAssetDataReader first, CG
  _attachments=[[CGXAttachmentProvider alloc]initWithNext:local vault:vault inbox:inbox HTTP:files picker:picker journal:[library stringByAppendingPathComponent:CGXMediaJournalDirectory]capabilities:[NSSet setWithArray:@[@"upload",@"download"]]error:error];
  _generationProvider=[[CGXNativeGenerationProvider alloc]initWithNext:_attachments generation:(id<CGXNativeGenerationHost>)_web media:_attachments capabilities:[NSSet setWithArray:@[@"temporary",@"edit",@"regenerate",@"model",@"attachments",@"search",@"translate"]]];
  _operationControls=[[CGXChatOperationControls alloc]initWithNext:_generationProvider HTTP:network recorder:recorder coreJournalDirectory:journal controlJournalDirectory:[library stringByAppendingPathComponent:CGXMessageControlsDirectory]capabilities:[NSSet setWithArray:@[@"stop",@"transcribe"]]error:error];
- if(!vault||!picker||!files||!_attachments||!_generationProvider||!network||!recorder||!_operationControls){[self release];return nil;}
+ if(!vault||!picker||!files||!_attachments||!_generationProvider||!_operationControls){
+  if(error)*error=CGXStartupError(!vault?@"file_storage":!picker||!files||!_attachments?@"attachments":@"message_controls");
+  [self release];return nil;
+ }
  // Conversation services build on operation controls, generation and attachments, sharing the Core journal
  // directory. Capabilities follow the bundled admission tiers (default-denied); a missing
  // or invalid manifest leaves the generation Core available.
@@ -207,9 +224,9 @@ static CGXAssetDataReader PreviewReaderWithFallback(CGXAssetDataReader first, CG
   return PreviewReaderWithFallback([featurePreview imagePreviewReaderForAsset:assetId],priorReader(assetId));
  }:nil);
  if([_core isKindOfClass:CGXNativeCapabilityCore.class]){CGXWorkspaceContextHost*liveHost=_workspaceContext;[(CGXNativeCapabilityCore*)_core setLiveContextSource:^NSDictionary*{return liveHost.liveContext;}];}
- if(!_core||!_auth||!_reads||!_web){[self release];return nil;}
+ if(!_core){if(error)*error=CGXStartupError(@"chat_core");[self release];return nil;}
  __block CGXChatCoordinator*owner=self;_sessionBinding=[[CGXSessionContextBinding alloc]initWithCore:_core adapter:_reads session:_session invalidate:^{[owner invalidateProviders];}changed:nil];
- if(!_sessionBinding){if(error)*error=CGXAPIError(@"invalid_request",@"none");[self release];return nil;}
+ if(!_sessionBinding){if(error)*error=CGXStartupError(@"session_binding");[self release];return nil;}
  [_web setReadContextSource:^NSDictionary*{NSString*k=owner->_reads.contextKey;return k?@{@"key":k,@"generation":owner->_core.diagnostics[@"generation"]}:nil;}];
  CGXSetAccountFeatureHost(_accountFeatures&&[_core isKindOfClass:CGXAccountFeatureCore.class]?self:nil);
  [self bindAccountFeatures];
@@ -217,7 +234,9 @@ static CGXAssetDataReader PreviewReaderWithFallback(CGXAssetDataReader first, CG
  // preference store once; the startup look itself is unchanged (CGXChatApplySavedLook).
  if(_conversationServices)CGXMigrateChatAppearance(_core,_conversationServices.preferencesPath,[[NSUserDefaults.standardUserDefaults persistentDomainForName:NSBundle.mainBundle.bundleIdentifier]objectForKey:CGXChatAppearancePreferenceKey]); // after the binding set the Core context
  NSString*codexPath=[NSBundle.mainBundle pathForResource:@"codex-contracts"ofType:@"json"];NSDictionary*codexContracts=codexPath?[NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:codexPath]options:0 error:NULL]:nil;_codex=[[CGXChatCodexRuntime alloc]initWithAdapter:_reads contracts:codexContracts directory:[library stringByAppendingPathComponent:CGXCodexStateDirectory]];[_codex updateIdentity];
- _root=[[CGXChatRootController alloc]initWithCore:_core host:self];[picker setPresenter:_root];[_conversationContent setMailPresenter:_root];[_integrationDevice setPresenter:_root];return self;
+ _root=[[CGXChatRootController alloc]initWithCore:_core host:self];
+ if(!_root){if(error)*error=CGXStartupError(@"chat_window");[self release];return nil;}
+ [picker setPresenter:_root];[_conversationContent setMailPresenter:_root];[_integrationDevice setPresenter:_root];return self;
 }
 - (id<CGXAPIProvider>)workspaceObserverWithNext:(id<CGXAPIProvider>)next vault:(CGXFiles*)vault{
  [_workspaceLifecycle setWorkspaceChanged:nil];[_workspaceLifecycle setWorkspaceAllowed:nil];[_workspaceLifecycle release];_workspaceLifecycle=nil;

@@ -246,7 +246,7 @@ static NSString*CGXDayLabel(NSNumber*updated,NSTimeInterval today,NSTimeInterval
   // history.search: paged results from the account, not a filter of the loaded titles.
   NSMutableArray*found=[NSMutableArray array];for(NSDictionary*d in _searcher.items){CGXDrawerItem*i=[CGXDrawerItem itemWithTitle:([d[@"title"]length]?d[@"title"]:CGXL(@"Untitled"))glyph:nil style:CGXDrawerRowChat];i.userInfo=d;i.current=[d[@"id"]isEqual:current];[found addObject:i];}
   CGXDrawerSection*s=[CGXDrawerSection sectionWithTitle:(_searcher.loaded?[NSString stringWithFormat:CGXL(@"Found · %lu"),(unsigned long)found.count]:CGXL(@"Search in chats"))items:found];
-  if(!found.count)s.emptyText=_searcher.issue?CGXChatErrorText(CGXAPIError(_searcher.issue,@"none")):_searcher.loaded?[NSString stringWithFormat:CGXL(@"Nothing found for “%@”."),_search]:(_searcher.busy?nil:CGXL(@"Searching starts when you stop typing."));
+  if(!found.count)s.emptyText=_searcher.issue?CGXChatErrorText(CGXAPIErrorWithStage(CGXAPIError(_searcher.issue,@"none"),@"H3")):_searcher.loaded?[NSString stringWithFormat:CGXL(@"Nothing found for “%@”."),_search]:(_searcher.busy?nil:CGXL(@"Searching starts when you stop typing."));
   [sections addObject:s];NSMutableArray*tail=[NSMutableArray array];
   if(_searcher.busy||_searcher.nextToken){CGXDrawerItem*more=[CGXDrawerItem itemWithTitle:(_searcher.busy?CGXL(@"Searching…"):CGXL(@"Show more"))glyph:nil style:CGXDrawerRowMore];more.busy=_searcher.busy;more.userInfo=@"search-more";[tail addObject:more];}
   if(_searcher.issue&&!_searcher.busy){CGXDrawerItem*retry=[CGXDrawerItem itemWithTitle:CGXL(@"Try again")glyph:nil style:CGXDrawerRowMore];retry.userInfo=@"search-retry";[tail addObject:retry];}

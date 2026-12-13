@@ -46,8 +46,12 @@ for file in (root / 'ios').rglob('*'):
 output.mkdir(parents=True, exist_ok=True)
 binary = output / 'probe'
 subprocess.run(['xcrun', 'clang', '-fno-objc-arc', '-Wall', '-Werror', '-Wno-deprecated-declarations', '-framework', 'Foundation',
-                'ios/api/codex/CGXCodexAutomations.m', 'ios/chat/codex/CGXCodexSchedule.m',
+                'ios/chat/CGXStartupDiagnostics.m', 'ios/api/codex/CGXCodexAutomations.m', 'ios/chat/codex/CGXCodexSchedule.m',
                 'tests/localization/replay.m', '-o', binary], cwd=root, check=True)
+# Each production bootstrap exit must have a distinct on-screen diagnostic.
+bootstrap = (root / 'ios/webport/CGXWebPortBootstrap.m').read_text()
+issues = sorted(set(re.findall(r'Fail\(@"([a-z_]+)"\)', bootstrap)) | {'not_initialized'})
+assert len(issues) >= 16
 for lang in ('en', 'ru'):
     contents = output / (lang + '.app') / 'Contents'
     exe = contents / 'MacOS/probe'
@@ -56,5 +60,5 @@ for lang in ('en', 'ru'):
     (contents / 'Info.plist').write_bytes(plistlib.dumps(dict(CFBundleExecutable='probe',
                                                             CFBundleDevelopmentRegion=lang)))
     shutil.copytree(resources / (lang + '.lproj'), contents / 'Resources' / (lang + '.lproj'), dirs_exist_ok=True)
-    subprocess.run(['sandbox-exec', '-p', '(version 1)(allow default)(deny network*)', exe, lang], check=True)
+    subprocess.run(['sandbox-exec', '-p', '(version 1)(allow default)(deny network*)', exe, lang, *issues], check=True)
 print('LOCALIZATION_OK', {name: len(table) for name, table in tables.items()})

@@ -222,7 +222,7 @@ def main():
         if not tools['uiopen']:
             missing.append('uiopen is missing: install it from Cydia to launch the app from the Mac')
         if not tools['MobileSubstrate']:
-            missing.append('MobileSubstrate is missing: tap/swipe need it (Cydia Substrate)')
+            missing.append('Check Cydia Substrate (MobileSubstrate) for the built-in WebPort engine and touch input')
         elif not tools['touchHelper']:
             missing.append('touch input is not installed: make phone-touch-install DEVICE=' + name)
         report['next'] = missing or ['make phone-doctor DEVICE=' + name]

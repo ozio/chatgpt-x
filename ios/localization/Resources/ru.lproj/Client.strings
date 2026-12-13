@@ -662,8 +662,6 @@
 	<string>Исправление отправлено.</string>
 	<key>Could not complete the request. Check your connection and the operation result.</key>
 	<string>Не удалось завершить запрос. Проверьте соединение и результат операции.</string>
-	<key>Could not open ChatGPT X. Restart the app.</key>
-	<string>Не удалось открыть ChatGPT X. Перезапустите приложение.</string>
 	<key>Could not open login.</key>
 	<string>Не удалось открыть вход.</string>
 	<key>Could not prepare the image. Choose it again.</key>
@@ -3278,5 +3276,97 @@
 	<string>Раз в %lu недель</string>
 	<key>Archive (action)</key>
 	<string>Архивировать</string>
+	<key>Install a fresh copy from revivr.sh over this app. Keep the existing app and its data.</key>
+	<string>Установите свежую копию с revivr.sh поверх приложения. Не удаляйте приложение и его данные.</string>
+	<key>Close the app. Check for a conflicting WebPort installation or browser tweak, then reopen ChatGPT X.</key>
+	<string>Закройте приложение. Проверьте, нет ли конфликта с установленным WebPort или твиками браузера, и снова откройте ChatGPT X.</string>
+	<key>Check free space and reopen the app. Keep your app data.</key>
+	<string>Проверьте свободное место и снова откройте приложение. Сохраните данные приложения.</string>
+	<key>Fully close ChatGPT X and open it again.</key>
+	<string>Полностью закройте ChatGPT X и откройте снова.</string>
+	<key>The WebPort browser engine is missing from the app.</key>
+	<string>В приложении отсутствует движок браузера WebPort.</string>
+	<key>The list of WebPort files is missing or unreadable.</key>
+	<string>Список файлов WebPort отсутствует или не читается.</string>
+	<key>A system browser engine loaded before the built-in engine.</key>
+	<string>Системный движок браузера загрузился раньше встроенного.</string>
+	<key>The active system WebPort is incompatible with this app.</key>
+	<string>Активная системная версия WebPort несовместима с приложением.</string>
+	<key>Some browser libraries were already loaded, but the engine is incomplete.</key>
+	<string>Часть библиотек браузера уже загружена, но движок не готов.</string>
+	<key>The built-in WebPort files failed verification.</key>
+	<string>Встроенные файлы WebPort не прошли проверку.</string>
+	<key>WebPort could not prepare its local folders.</key>
+	<string>Не удалось подготовить папки WebPort на устройстве.</string>
+	<key>WebPort could not load the library for secure connections.</key>
+	<string>WebPort не удалось загрузить библиотеку для защищённых соединений.</string>
+	<key>The built-in browser could not set up its library paths.</key>
+	<string>Встроенному браузеру не удалось настроить пути к библиотекам.</string>
+	<key>WebPort could not load the browser engine.</key>
+	<string>WebPort не удалось загрузить движок браузера.</string>
+	<key>The browser engine did not switch to the built-in libraries.</key>
+	<string>Движок браузера не переключился на встроенные библиотеки.</string>
+	<key>The browser failed its library or JavaScript check.</key>
+	<string>Браузер не прошёл проверку библиотек или JavaScript.</string>
+	<key>WebPort did not start.</key>
+	<string>WebPort не запустился.</string>
+	<key>The app could not read its connection settings.</key>
+	<string>Приложению не удалось прочитать настройки подключения.</string>
+	<key>ChatGPT X could not prepare the sign-in service.</key>
+	<string>Не удалось подготовить службу входа в ChatGPT X.</string>
+	<key>ChatGPT X could not start the message service.</key>
+	<string>Не удалось запустить службу сообщений ChatGPT X.</string>
+	<key>The app could not prepare storage for voice recordings.</key>
+	<string>Не удалось подготовить хранилище голосовых записей.</string>
+	<key>The app could not open local file storage.</key>
+	<string>Не удалось открыть хранилище файлов на устройстве.</string>
+	<key>The app could not prepare attachments.</key>
+	<string>Не удалось подготовить работу с вложениями.</string>
+	<key>The app could not prepare message sending.</key>
+	<string>Не удалось подготовить отправку сообщений.</string>
+	<key>The app could not open the chat configuration or operation log.</key>
+	<string>Не удалось открыть настройки чата или журнал операций.</string>
+	<key>The app could not connect the session to the chat.</key>
+	<string>Не удалось связать сеанс с чатом.</string>
+	<key>The main chat screen could not open.</key>
+	<string>Не удалось открыть главный экран чата.</string>
+	<key>ChatGPT X could not start.</key>
+	<string>Не удалось запустить ChatGPT X.</string>
+	<key>To report this, attach a photo of this screen to a public issue on GitHub.</key>
+	<string>Чтобы сообщить об ошибке, приложите фото экрана к публичному обращению на GitHub.</string>
+	<key>Startup error</key>
+	<string>Ошибка запуска</string>
+	<key>The model list could not be read.</key>
+	<string>Не удалось прочитать список моделей.</string>
+	<key>Could not prepare the message for sending.</key>
+	<string>Не удалось подготовить сообщение к отправке.</string>
+	<key>Could not read the response stream. Check the chat before sending again.</key>
+	<string>Не удалось прочитать поток ответа. Проверьте чат перед повторной отправкой.</string>
+	<key>Could not read the conversation.</key>
+	<string>Не удалось прочитать переписку.</string>
+	<key>Could not read the chat list.</key>
+	<string>Не удалось прочитать список чатов.</string>
+	<key>Could not read the search results.</key>
+	<string>Не удалось прочитать результаты поиска.</string>
+	<key>The account could not be verified. Check the active session.</key>
+	<string>Не удалось подтвердить аккаунт. Проверьте текущий сеанс.</string>
+	<key>The secure connection failed. Check the date and time on your device.</key>
+	<string>Не удалось установить защищённое соединение. Проверьте дату и время на устройстве.</string>
+	<key>Check Cydia Substrate in Cydia for a compatible update. Then fully close and reopen ChatGPT X.</key>
+	<string>Проверьте в Cydia, есть ли совместимое обновление Cydia Substrate. Затем полностью закройте ChatGPT X и откройте снова.</string>
+	<key>The loaded Cydia Substrate lacks a function WebPort needs.</key>
+	<string>В загруженной библиотеке Cydia Substrate нет функции, нужной WebPort.</string>
+	<key>WebPort could not find Cydia Substrate.</key>
+	<string>WebPort не нашёл Cydia Substrate.</string>
+	<key>Find Cydia Substrate (MobileSubstrate) in Cydia and tap Install. Then fully close and reopen ChatGPT X.</key>
+	<string>Найдите Cydia Substrate (MobileSubstrate) в Cydia и нажмите «Установить». Затем полностью закройте ChatGPT X и откройте снова.</string>
+	<key>WebPort could not load Cydia Substrate.</key>
+	<string>WebPort не смог загрузить Cydia Substrate.</string>
+	<key>Open package in Cydia</key>
+	<string>Открыть пакет в Cydia</string>
+	<key>Cydia is unavailable. This app requires a jailbroken device with Cydia Substrate.</key>
+	<string>Cydia недоступна. Для работы приложения нужны джейлбрейк и Cydia Substrate.</string>
+	<key>Open Cydia manually and search for Cydia Substrate.</key>
+	<string>Откройте Cydia вручную и введите в поиске Cydia Substrate.</string>
 </dict>
 </plist>

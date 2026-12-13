@@ -14,8 +14,8 @@ NSError *CGXAPIError(NSString *code,NSString *dispatch){
 }
 NSError *CGXAPIErrorWithStage(NSError *error,NSString *stage){
  NSError *safe=CGXAPIError(error.userInfo[@"code"],error.userInfo[@"dispatch"]);
- if(![@[@"unknown_wire_shape",@"invalid_response"]containsObject:safe.userInfo[@"code"]]||
-    ![stage isKindOfClass:NSString.class]||![@[@"M1",@"M2",@"P1",@"S1",@"H1"]containsObject:stage])return safe;
+ if(![stage isKindOfClass:NSString.class]||
+    ![@[@"M1",@"M2",@"P1",@"S1",@"H1",@"H2",@"H3"]containsObject:stage])return safe;
  return [NSError errorWithDomain:safe.domain code:safe.code userInfo:@{@"code":safe.userInfo[@"code"],@"dispatch":safe.userInfo[@"dispatch"],@"stage":stage}];
 }
 NSString *CGXAPIDisplayText(id value,NSUInteger limit){

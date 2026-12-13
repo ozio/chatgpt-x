@@ -1252,8 +1252,18 @@ static void AssistantSnapshots(void) {
     for (NSString *issue in @[@"not_authenticated", @"rate_limited", @"access_denied", @"service_challenge", @"stale_context"])
         UCheck(CGXCNModelLoadRequired(plan, issue));
     NSError *bad = CGXAPIError(@"invalid_response", @"none");
-    UCheck([CGXChatErrorText(CGXAPIErrorWithStage(bad, @"M2")) hasSuffix:@"[M2]"]);
+    UCheck([CGXChatErrorText(CGXAPIErrorWithStage(bad, @"M2")) hasSuffix:@"[M2/invalid_response]"]);
     UCheck([CGXChatErrorText(CGXAPIErrorWithStage(bad, @"raw")) isEqual:CGXChatErrorText(bad)]);
+    UCheck([CGXChatErrorText(CGXAPIErrorWithStage(CGXAPIError(@"timeout",@"possible"),@"S1")) hasSuffix:@"[S1/timeout]"]);
+    UCheck([CGXChatErrorText(CGXAPIError(@"rate_limited",@"none")) hasSuffix:@"[rate_limited]"]);
+    UCheck([CGXChatErrorText(CGXAPIError(@"tls",@"none")) hasSuffix:@"[tls]"]);
+    for (NSString *stage in @[@"M1",@"M2",@"P1",@"S1",@"H1",@"H2",@"H3"]) {
+        NSString *message = CGXChatErrorText(CGXAPIErrorWithStage(bad,stage));
+        UCheck([message hasSuffix:[NSString stringWithFormat:@"[%@/invalid_response]",stage]]);
+        UCheck(![message hasPrefix:@"The response format is not supported yet."]);
+    }
+    NSError *unsafe = [NSError errorWithDomain:@"private" code:42 userInfo:@{@"stage":@"private",@"code":@"private",NSLocalizedDescriptionKey:@"private"}];
+    UCheck([CGXChatErrorText(unsafe) isEqual:CGXChatErrorText(bad)]);
     // Temporary chats must get the assistant ID and text from the stream alone.
     NSString *mid = nil, *text = nil;
     BOOL finished = NO;

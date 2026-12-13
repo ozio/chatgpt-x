@@ -29,7 +29,7 @@ search the web, generate images, work with files or connect to Codex.
 
 ## Installing
 
-On a jailbroken device with **AppSync Unified**, open
+On a jailbroken device with **AppSync Unified** and **Cydia Substrate** (MobileSubstrate), open
 [revivr.sh/chatgpt-x](https://revivr.sh/chatgpt-x/) in Safari and tap **Install**.
 
 **Login can take a minute or longer.** After you tap **Log in**, the screen may

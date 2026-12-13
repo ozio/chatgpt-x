@@ -1,11 +1,59 @@
+#import "../../ios/chat/CGXStartupDiagnostics.h"
 #import "../../ios/chat/codex/CGXCodexSchedule.h"
 #import "../../ios/localization/CGXLocalization.h"
 #include <assert.h>
 
 int main(int argc, char **argv) {
     @autoreleasepool {
-        assert(argc == 2);
+        assert(argc > 2);
         BOOL ru = !strcmp(argv[1], "ru");
+        NSMutableSet *codes = [NSMutableSet set];
+        for (int i = 2; i < argc; i++) {
+            NSString *issue = [NSString stringWithUTF8String:argv[i]];
+            NSDictionary *d = CGXStartupReport(@{@"ready":@NO, @"issue":issue, @"source":@"bundled",
+                @"runtimeRoot":@"/private/forbidden-fixture/local-folder", @"loaderError":@"dlopen(/private/forbidden-fixture/module): Image not found"},
+                nil, @"1.2.3", @"388", @"6.1.3", @"iPhone5,2");
+            assert([d[@"code"] hasPrefix:@"WP"] && ![codes containsObject:d[@"code"]]);
+            [codes addObject:d[@"code"]];
+            assert([d[@"message"] length] && [d[@"action"] length]);
+            assert([d[@"details"] rangeOfString:issue].location != NSNotFound);
+            assert([d[@"details"] rangeOfString:@"1.2.3 (388) · iOS 6.1.3"].location != NSNotFound);
+            assert([d[@"details"] rangeOfString:@"iPhone5,2 · WebPort bundled"].location != NSNotFound);
+            BOOL loading = [issue isEqual:@"tls_loader"] || [issue isEqual:@"engine_loader"] || [issue isEqual:@"substrate_load_failed"];
+            assert(([d[@"details"] rangeOfString:@"image not found"].location != NSNotFound) == loading);
+            assert([[d description] rangeOfString:@"forbidden-fixture"].location == NSNotFound);
+            NSURL *repair = CGXStartupPackageURL(d);
+            BOOL dependency = [issue isEqual:@"missing_platform_hooking_api"] ||
+                              [issue isEqual:@"substrate_not_found"] || [issue isEqual:@"substrate_load_failed"];
+            assert(dependency == (repair != nil));
+            if (repair) assert([repair.absoluteString isEqual:@"cydia://package/mobilesubstrate"]);
+            if ([issue isEqual:@"substrate_not_found"]) {
+                assert([d[@"code"] isEqual:@"WP15"]);
+                assert([d[@"action"] rangeOfString:@"MobileSubstrate"].location != NSNotFound);
+            }
+            if ([issue isEqual:@"substrate_load_failed"]) assert([d[@"code"] isEqual:@"WP16"]);
+            if ([issue isEqual:@"missing_platform_hooking_api"]) {
+                assert([d[@"code"] isEqual:@"WP08"]);
+                assert([d[@"action"] hasPrefix:ru ? @"Проверьте" : @"Check"]);
+                assert([d[@"message"] rangeOfString:@"Cydia Substrate"].location != NSNotFound);
+            }
+        }
+        for (NSString *issue in @[@"app_resources", @"session_setup", @"chat_transport", @"dictation_storage",
+              @"file_storage", @"attachments", @"message_controls", @"chat_core", @"session_binding", @"chat_window"]) {
+            NSDictionary *d = CGXStartupReport(@{@"ready":@YES}, CGXStartupError(issue), @"1.2.3", @"388", @"6.1.3", @"iPad2,5");
+            assert([d[@"details"] rangeOfString:@"iPad2,5"].location != NSNotFound);
+            assert([d[@"details"] rangeOfString:issue].location != NSNotFound);
+            assert(!CGXStartupPackageURL(d));
+            assert([d[@"code"] hasPrefix:@"AP"] && ![d[@"code"] isEqual:@"AP00"]);
+            assert(![codes containsObject:d[@"code"]] && [d[@"action"] length]);
+            [codes addObject:d[@"code"]];
+        }
+        NSDictionary *unknown = CGXStartupReport(@{@"issue":@"secret", @"source":@"secret", @"loaderError":@"secret"},
+            nil, @"secret", @"secret", @"secret", @"iPhone5,2-secret");
+        assert([unknown[@"code"] isEqual:@"AP00"] && [[unknown description] rangeOfString:@"secret"].location == NSNotFound);
+        assert(!CGXStartupPackageURL(unknown));
+        NSError *foreign = [NSError errorWithDomain:@"foreign" code:1 userInfo:@{@"issue":@"file_storage"}];
+        assert([CGXStartupReport(@{@"ready":@YES}, foreign, nil, nil, nil, nil)[@"code"] isEqual:@"AP00"]);
         assert([CGXL(@"Work · %@") isEqual:ru ? @"Работа · %@" : @"Work · %@"]);
         NSBundle *bundle = NSBundle.mainBundle;
         assert([[bundle localizedStringForKey:@"Loading…" value:nil table:@"Kit"] isEqual:ru ? @"Загрузка…" : @"Loading…"]);

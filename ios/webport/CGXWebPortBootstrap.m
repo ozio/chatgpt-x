@@ -7,6 +7,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <limits.h>
+#include <errno.h>
 #ifdef CGX_PERF_PROBE
 // Development probe only (docs/performance.md): launch milestones and time per step.
 #include <mach/mach_time.h>
@@ -209,8 +210,18 @@ BOOL CGXWebPortBootstrap(BOOL requireBundled){
     if(!PrepareContext())return Fail(@"private_paths");PERF_MARK(@"webportContext");
     State[@"source"]=system?@"system":@"bundled";State[@"runtimeRoot"]=PrivateRoot;Checkpoint(@"loading_tls");
     // MobileSubstrate is the existing jailbreak's hooking API, not WebPort.
-    void *substrate=dlopen("/usr/lib/libsubstrate.dylib",RTLD_NOW|RTLD_GLOBAL);
-    if(!substrate||!dlsym(substrate,"MSHookFunction"))return Fail(@"missing_platform_hooking_api");
+    const char *substratePath="/usr/lib/libsubstrate.dylib";
+    void *substrate=dlopen(substratePath,RTLD_NOW|RTLD_GLOBAL);
+    if(!substrate){
+        const char *why=dlerror();
+        // A missing path and a library that cannot load need different advice.
+        // Never expose the loader's path or assume the device is not jailbroken.
+        struct stat st;
+        if(stat(substratePath,&st)<0 && errno==ENOENT)return Fail(@"substrate_not_found");
+        if(why)State[@"loaderError"]=[NSString stringWithUTF8String:why];
+        return Fail(@"substrate_load_failed");
+    }
+    if(!dlsym(substrate,"MSHookFunction"))return Fail(@"missing_platform_hooking_api");
     NSString *prefix=[@"Loaders/"stringByAppendingString:system?@"system":@"bundled"];
     NSString *bridge=[[Payload stringByAppendingPathComponent:prefix]stringByAppendingPathComponent:@"STBridge.dylib"];
     if(!dlopen(bridge.fileSystemRepresentation,RTLD_NOW|RTLD_GLOBAL)){const char *why=dlerror();if(why)State[@"loaderError"]=[NSString stringWithUTF8String:why];return Fail(@"tls_loader");}

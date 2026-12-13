@@ -955,10 +955,10 @@ static BOOL CGXRecoveryString(id v){return[v isKindOfClass:NSString.class]&&[(NS
   if(_wantsPicker&&!_catalog.busy){_wantsPicker=NO;
    if(_catalog.loaded&&_catalog.items.count&&self.view.window&&self.navigationController.topViewController==self){UIView*w=self.view.window;[self presentModelPicker];
     if(_catalog.choiceDropped)[CGXHUD showText:CGXL(@"The previously chosen model option is no longer offered, so the default is used.")kind:CGXHUDTextOnly inView:w seconds:2.2];}
-   else[CGXHUD showText:_catalog.issue?CGXChatErrorText(CGXAPIError(_catalog.issue,@"none")):CGXL(@"No models were received for this account.")kind:CGXHUDTextOnly inView:self.view.window seconds:1.6];}
+   else[CGXHUD showText:_catalog.issue?CGXChatErrorText(CGXAPIErrorWithStage(CGXAPIError(_catalog.issue,@"none"),@"M1")):CGXL(@"No models were received for this account.")kind:CGXHUDTextOnly inView:self.view.window seconds:1.6];}
   else if(self.navigationController.topViewController==self&&!_catalog.busy){ // an open picker reports its own result
    if([_catalog.issue isEqual:@"default_unknown"])[CGXHUD showText:CGXL(@"The service did not name its default model, so the chosen model stays.")kind:CGXHUDTextOnly inView:self.view.window seconds:2];
-   else if(_catalog.issue&&_catalog.loaded)[CGXHUD showText:CGXChatErrorText(CGXAPIError(_catalog.issue,@"none"))kind:CGXHUDTextOnly inView:self.view.window seconds:1.6];
+   else if(_catalog.issue&&_catalog.loaded)[CGXHUD showText:CGXChatErrorText(CGXAPIErrorWithStage(CGXAPIError(_catalog.issue,@"none"),@"M1"))kind:CGXHUDTextOnly inView:self.view.window seconds:1.6];
    else if(_catalog.choiceDropped)[CGXHUD showText:CGXL(@"The previously chosen model option is no longer offered, so the default is used.")kind:CGXHUDTextOnly inView:self.view.window seconds:2.2];}
   [self renderTitle];[NSNotificationCenter.defaultCenter postNotificationName:@"CGXChatUIChanged"object:self];}
 }

@@ -6,6 +6,11 @@
 #import "../api/attachments/CGXAttachmentPolicy.h"
 #import "CGXTheme.h"
 #import "CGXFormViewController.h"
+#include <sys/utsname.h>
+#ifdef CGX_DEV_RECEIPT
+#include <unistd.h>
+#endif
+#import "../chat/CGXStartupDiagnostics.h"
 #import "../webport/CGXWebPortBootstrap.h"
 #import "../screens/conversation-interactions/CGXConversationInteractions.h"
 #import "../api/media/CGXLocalMediaDevice.h"
@@ -16,12 +21,83 @@
 void CGXChatAcceptanceStart(UIWindow*,CGXChatCoordinator*);
 #endif
 // UIResponder: the end of the responder chain, so lock-screen/headset play-pause reaches -remoteControlReceivedWithEvent:.
-@interface ChatGPTXApp:UIResponder<UIApplicationDelegate>{UIWindow*_window;UIView*_privacy;CGXChatCoordinator*_coordinator;}
+@interface ChatGPTXApp:UIResponder<UIApplicationDelegate,CGXFormDelegate>{UIWindow*_window;UIView*_privacy;CGXChatCoordinator*_coordinator;}
 @property(nonatomic,retain)UIWindow*window;
 @end
 @implementation ChatGPTXApp
 @synthesize window=_window;
-- (BOOL)application:(UIApplication*)app didFinishLaunchingWithOptions:(NSDictionary*)options{(void)app;(void)options;[CGXTheme applyAppearance];CGXChatApplySavedLook();CGXChatRemoteImagesInstall();_window=[[UIWindow alloc]initWithFrame:UIScreen.mainScreen.bounds];if(![CGXWebPortDiagnostics()[@"ready"]boolValue]){CGXFormViewController*failure=[[[CGXFormViewController alloc]init]autorelease];failure.title=@"ChatGPT X";failure.sections=@[[CGXFormSection sectionWithTitle:nil rows:@[[CGXFormRow rowWithKind:CGXFormRowNote title:CGXL(@"Could not open ChatGPT X. Restart the app.")]]]];_window.rootViewController=[[[UINavigationController alloc]initWithRootViewController:failure]autorelease];[_window makeKeyAndVisible];return YES;}NSError*error=nil;_coordinator=[[CGXChatCoordinator alloc]initWithWindow:_window error:&error];if(!_coordinator){UIViewController*vc=[[[UIViewController alloc]init]autorelease];vc.view.backgroundColor=UIColor.whiteColor;UILabel*label=[[[UILabel alloc]initWithFrame:CGRectMake(20,80,280,180)]autorelease];label.numberOfLines=0;label.text=CGXL(@"Could not open ChatGPT X. Restart the app.");[vc.view addSubview:label];_window.rootViewController=vc;}else _window.rootViewController=_coordinator.root;[_window makeKeyAndVisible];
+- (void)showStartupFailure:(NSDictionary *)bootstrap error:(NSError *)error {
+    NSBundle *bundle = NSBundle.mainBundle;
+    struct utsname hardware;
+    NSString *model = uname(&hardware) == 0 ? [NSString stringWithUTF8String:hardware.machine] : nil;
+    NSDictionary *report = CGXStartupReport(bootstrap, error,
+        [bundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"],
+        [bundle objectForInfoDictionaryKey:@"CFBundleVersion"], UIDevice.currentDevice.systemVersion, model);
+    CGXFormViewController *failure = [[[CGXFormViewController alloc] init] autorelease];
+    failure.title = @"ChatGPT X";
+    failure.delegate = self;
+    NSString *heading = [NSString stringWithFormat:@"%@ · %@", CGXL(@"Startup error"), report[@"code"]];
+    CGXFormRow *reason = [CGXFormRow rowWithKind:CGXFormRowNote title:report[@"message"]];
+    reason.identifier = @"startup.reason";
+    CGXFormRow *action = [CGXFormRow rowWithKind:CGXFormRowNote title:report[@"action"]];
+    action.identifier = @"startup.action";
+    CGXFormRow *details = [CGXFormRow rowWithKind:CGXFormRowNote title:report[@"details"]];
+    details.identifier = @"startup.details";
+    NSMutableArray *steps = [NSMutableArray arrayWithObjects:reason, details, action, nil];
+    NSURL *package = CGXStartupPackageURL(report);
+    if (package) {
+        if ([UIApplication.sharedApplication canOpenURL:package]) {
+            CGXFormRow *open = [CGXFormRow rowWithKind:CGXFormRowButton title:CGXL(@"Open package in Cydia")];
+            open.identifier = @"startup.cydia";
+            open.userInfo = report;
+            [steps addObject:open];
+        } else {
+            action.title = CGXL(@"Cydia is unavailable. This app requires a jailbroken device with Cydia Substrate.");
+        }
+    }
+    CGXFormSection *section = [CGXFormSection sectionWithTitle:heading rows:steps];
+    section.footer = [CGXL(@"To report this, attach a photo of this screen to a public issue on GitHub.")
+                      stringByAppendingString:@"\ngithub.com/ozio/chatgpt-x/issues"];
+    failure.sections = @[section];
+    _window.rootViewController = [[[UINavigationController alloc] initWithRootViewController:failure] autorelease];
+    [_window makeKeyAndVisible];
+}
+
+- (void)form:(CGXFormViewController *)form didSelectRow:(CGXFormRow *)row {
+    if ([row.identifier isEqual:@"startup.cydia"]) {
+        NSURL *package = CGXStartupPackageURL(row.userInfo);
+        if (!package || ![UIApplication.sharedApplication openURL:package]) {
+            row.kind = CGXFormRowNote;
+            row.identifier = @"startup.cydia.unavailable";
+            row.title = CGXL(@"Open Cydia manually and search for Cydia Substrate.");
+            [form.tableView reloadData];
+        }
+    }
+}
+
+- (BOOL)application:(UIApplication *)app didFinishLaunchingWithOptions:(NSDictionary *)options {
+    (void)app; (void)options;
+    [CGXTheme applyAppearance];
+    CGXChatApplySavedLook();
+    CGXChatRemoteImagesInstall();
+    _window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
+    NSDictionary *bootstrap = CGXWebPortDiagnostics();
+#ifdef CGX_DEV_RECEIPT
+    // One-shot UI fixture for a phone with a working engine. Never change the
+    // installed libraries or try to initialize WebPort twice.
+    NSString *preview = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Caches/CGXPreviewSubstrate.once"];
+    if ([bootstrap[@"ready"] boolValue] && unlink(preview.fileSystemRepresentation) == 0)
+        bootstrap = @{@"ready":@NO, @"issue":@"substrate_not_found", @"source":@"bundled"};
+#endif
+    NSError *error = nil;
+    if ([bootstrap[@"ready"] boolValue])
+        _coordinator = [[CGXChatCoordinator alloc] initWithWindow:_window error:&error];
+    if (!_coordinator) {
+        [self showStartupFailure:bootstrap error:error];
+        return YES;
+    }
+    _window.rootViewController = _coordinator.root;
+    [_window makeKeyAndVisible];
  // Finish UIKit launch before the provider/auth chain restores the existing session.
  // The full legacy API registry can otherwise consume the iOS6 launch watchdog budget.
  [self performSelector:@selector(startCoordinator) withObject:nil afterDelay:0];

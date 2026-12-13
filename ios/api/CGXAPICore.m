@@ -62,6 +62,10 @@ static BOOL EphemeralOperation(CGXAPIOperations*journal,NSString*identifier,NSSt
   NSString*completedDraft=(!problem&&([safe[@"persisted"]isEqual:@YES]||(ephemeral&&[safe[@"state"]isEqual:@"completed"])))?request[@"draftId"]:nil;
   if(!problem&&[name isEqual:@"messages.reconcile"]&&([safe[@"persisted"]isEqual:@YES]||(ephemeral&&[safe[@"state"]isEqual:@"completed"]))){NSError*j=nil;NSDictionary*old=[_journal record:identifier scope:scope error:&j];completedDraft=old[@"request"][@"draftId"];if(![old[@"state"]isEqual:@"completed"]&&![_journal finish:identifier scope:scope state:@"completed"metadata:safe error:&j]){safe=nil;problem=CGXAPIError(@"storage_failure",@"possible");}}
   if(!problem&&completedDraft&&[_provider respondsToSelector:@selector(releaseCompletedDraft:context:)])[_provider releaseCompletedDraft:completedDraft context:context];
+  if(problem&&!problem.userInfo[@"stage"]){
+   NSString *stage=@{@"models.list":@"M1",@"history.get":@"H1",@"history.list":@"H2",@"history.search":@"H3"}[name];
+   if(stage)problem=CGXAPIErrorWithStage(problem,stage);
+  }
   id<CGXAPITask>child=[[call->child retain]autorelease];[call clear];[_active removeObject:call];if(problem)[child cancel];if(reply)reply(safe,problem);
  };
  call->cancelBlock=[^{finish(nil,CGXAPIError(@"cancelled",mutation?@"possible":@"none"));}copy];

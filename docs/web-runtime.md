@@ -22,6 +22,50 @@ The verification cache accelerates launch while the recorded files and
 fingerprints match. Review the engine source and readiness before diagnosing an
 interactive login or other web-only screen. [Bootstrap diagnostics](../ios/webport/CGXWebPortBootstrap.m)
 
+## Reading an error report
+
+If the app cannot open, photograph the startup screen with another device.
+The code, cause, app version, build and iOS version appear above the suggested
+fix. The screen also shows the hardware model, WebPort source and recognized
+loader error category when available. You can attach the photo to a
+[public GitHub issue](https://github.com/ozio/chatgpt-x/issues). Check the
+photo for personal information first. The app sends nothing automatically.
+Keep the full local bootstrap file private because it can contain device paths.
+
+| Code | Where to look |
+| --- | --- |
+| WP01, WP02, WP06 | Bundled files, manifest or integrity check |
+| WP03–WP05 | Previously loaded engine or libraries |
+| WP07 | Private runtime directories and links |
+| WP08 | Cydia Substrate loaded without the required function |
+| WP09, WP11 | Secure connection library or WebPort loader |
+| WP10, WP12 | Library path adapter setup or activation |
+| WP13, WP14 | Engine verification or initialization |
+| WP15 | Cydia Substrate library path missing |
+| WP16 | Cydia Substrate library failed to load |
+| AP01–AP10 | App services, local storage, session binding or the chat screen |
+| AP00 | Unrecognized startup failure |
+
+For WP08, WP15 and WP16, **Open package in Cydia** opens the package page
+for `mobilesubstrate`. The user reviews and confirms any changes in Cydia.
+If the link fails, search for Cydia Substrate manually. Fully quit ChatGPT X
+and open it again to rerun the checks. The app never retries a partially
+loaded engine in the same process.
+
+For device testing, a developer build with a working engine consumes the
+empty file `Library/Caches/CGXPreviewSubstrate.once` in its own container
+on the next cold launch. It previews WP15 once before starting the chat.
+Release builds omit this fixture. Keep the device's installed libraries intact.
+
+[Startup messages and stable codes](../ios/chat/CGXStartupDiagnostics.m)
+map each issue to a suggested action. Keep old codes stable across releases.
+
+During use, shared chat errors show the API error code in brackets. A stage
+may precede it, as in `[S1/timeout]`. M1 identifies the model catalog, M2 the
+default choice, P1 preparation, S1 streaming, H1 conversation loading or
+readback, H2 the chat list and H3 history search. For a support report send
+the code and app version. Crop out messages and account details from screenshots.
+
 ## Preparation boundary
 
 `CGXChatPreparation` is a main-thread, pull-based interface bound to the active
