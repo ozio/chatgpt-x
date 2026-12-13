@@ -12,7 +12,7 @@
 <p align="center">
   <a href="https://revivr.sh/"><b>Install on iOS 6</b></a>
   &nbsp;·&nbsp; <a href="https://github.com/ozio/chatgpt-x/releases/latest">Download the .ipa</a>
-  &nbsp;·&nbsp; version 1.1.2
+  &nbsp;·&nbsp; version 1.1.3
 </p>
 
 > [!IMPORTANT]
