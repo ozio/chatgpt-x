@@ -16,11 +16,11 @@ int main(int argc, char **argv) {
             assert([d[@"code"] hasPrefix:@"WP"] && ![codes containsObject:d[@"code"]]);
             [codes addObject:d[@"code"]];
             assert([d[@"message"] length] && [d[@"action"] length]);
-            assert([d[@"details"] rangeOfString:issue].location != NSNotFound);
-            assert([d[@"details"] rangeOfString:@"1.2.3 (388) · iOS 6.1.3"].location != NSNotFound);
-            assert([d[@"details"] rangeOfString:@"iPhone5,2 · WebPort bundled"].location != NSNotFound);
+            assert([d[@"reason"] isEqual:issue]);
+            assert([d[@"version"] isEqual:@"1.2.3 (388)"] && [d[@"system"] isEqual:@"6.1.3"]);
+            assert([d[@"model"] isEqual:@"iPhone5,2"] && [d[@"engine"] isEqual:@"bundled"]);
             BOOL loading = [issue isEqual:@"tls_loader"] || [issue isEqual:@"engine_loader"] || [issue isEqual:@"substrate_load_failed"];
-            assert(([d[@"details"] rangeOfString:@"image not found"].location != NSNotFound) == loading);
+            assert([d[@"loader"] isEqual:@"image not found"] == loading && (d[@"loader"] != nil) == loading);
             assert([[d description] rangeOfString:@"forbidden-fixture"].location == NSNotFound);
             NSURL *repair = CGXStartupPackageURL(d);
             BOOL dependency = [issue isEqual:@"missing_platform_hooking_api"] ||
@@ -41,8 +41,8 @@ int main(int argc, char **argv) {
         for (NSString *issue in @[@"app_resources", @"session_setup", @"chat_transport", @"dictation_storage",
               @"file_storage", @"attachments", @"message_controls", @"chat_core", @"session_binding", @"chat_window"]) {
             NSDictionary *d = CGXStartupReport(@{@"ready":@YES}, CGXStartupError(issue), @"1.2.3", @"388", @"6.1.3", @"iPad2,5");
-            assert([d[@"details"] rangeOfString:@"iPad2,5"].location != NSNotFound);
-            assert([d[@"details"] rangeOfString:issue].location != NSNotFound);
+            assert([d[@"model"] isEqual:@"iPad2,5"] && !d[@"engine"] && !d[@"loader"]);
+            assert([d[@"reason"] isEqual:issue]);
             assert(!CGXStartupPackageURL(d));
             assert([d[@"code"] hasPrefix:@"AP"] && ![d[@"code"] isEqual:@"AP00"]);
             assert(![codes containsObject:d[@"code"]] && [d[@"action"] length]);
@@ -51,6 +51,9 @@ int main(int argc, char **argv) {
         NSDictionary *unknown = CGXStartupReport(@{@"issue":@"secret", @"source":@"secret", @"loaderError":@"secret"},
             nil, @"secret", @"secret", @"secret", @"iPhone5,2-secret");
         assert([unknown[@"code"] isEqual:@"AP00"] && [[unknown description] rangeOfString:@"secret"].location == NSNotFound);
+        assert([unknown[@"version"] isEqual:@"? (?)"] && [unknown[@"system"] isEqual:@"?"] && !unknown[@"model"] && !unknown[@"engine"]);
+        for (NSString *key in @[@"Error %@", @"What to do", @"Device", @"Loader", @"Report it with a photo of this screen:"])
+            assert(!ru || ![CGXL(key) isEqual:key]);
         assert(!CGXStartupPackageURL(unknown));
         NSError *foreign = [NSError errorWithDomain:@"foreign" code:1 userInfo:@{@"issue":@"file_storage"}];
         assert([CGXStartupReport(@{@"ready":@YES}, foreign, nil, nil, nil, nil)[@"code"] isEqual:@"AP00"]);

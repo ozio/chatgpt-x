@@ -3332,10 +3332,6 @@
 	<string>Не удалось открыть главный экран чата.</string>
 	<key>ChatGPT X could not start.</key>
 	<string>Не удалось запустить ChatGPT X.</string>
-	<key>To report this, attach a photo of this screen to a public issue on GitHub.</key>
-	<string>Чтобы сообщить об ошибке, приложите фото экрана к публичному обращению на GitHub.</string>
-	<key>Startup error</key>
-	<string>Ошибка запуска</string>
 	<key>The model list could not be read.</key>
 	<string>Не удалось прочитать список моделей.</string>
 	<key>Could not prepare the message for sending.</key>
@@ -3368,5 +3364,15 @@
 	<string>Cydia недоступна. Для работы приложения нужны джейлбрейк и Cydia Substrate.</string>
 	<key>Open Cydia manually and search for Cydia Substrate.</key>
 	<string>Откройте Cydia вручную и введите в поиске Cydia Substrate.</string>
+	<key>Error %@</key>
+	<string>Ошибка %@</string>
+	<key>What to do</key>
+	<string>Что делать</string>
+	<key>Device</key>
+	<string>Устройство</string>
+	<key>Loader</key>
+	<string>Загрузчик</string>
+	<key>Report it with a photo of this screen:</key>
+	<string>Приложите фото этого экрана к отчёту:</string>
 </dict>
 </plist>

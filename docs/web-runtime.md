@@ -25,9 +25,10 @@ interactive login or other web-only screen. [Bootstrap diagnostics](../ios/webpo
 ## Reading an error report
 
 If the app cannot open, photograph the startup screen with another device.
-The code, cause, app version, build and iOS version appear above the suggested
-fix. The screen also shows the hardware model, WebPort source and recognized
-loader error category when available. You can attach the photo to a
+The screen fits in one photo of an iPhone 5: the error code and its cause
+first, then what to do, then one row each for the app version and build, the
+iOS version, the hardware model, the WebPort source and, when recognized, the
+loader error category. You can attach the photo to a
 [public GitHub issue](https://github.com/ozio/chatgpt-x/issues). Check the
 photo for personal information first. The app sends nothing automatically.
 Keep the full local bootstrap file private because it can contain device paths.

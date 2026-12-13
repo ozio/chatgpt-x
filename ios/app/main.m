@@ -26,6 +26,15 @@ void CGXChatAcceptanceStart(UIWindow*,CGXChatCoordinator*);
 @end
 @implementation ChatGPTXApp
 @synthesize window=_window;
+static CGXFormRow *StartupFact(NSString *title, NSString *value, NSString *identifier) {
+    CGXFormRow *row = [CGXFormRow rowWithKind:CGXFormRowValue title:title];
+    row.value = value;
+    row.identifier = identifier;
+    return row;
+}
+
+// One screen, readable in a single photo of an iPhone 5: the code and the cause,
+// what to do, then the facts a bug report needs in Settings › About style.
 - (void)showStartupFailure:(NSDictionary *)bootstrap error:(NSError *)error {
     NSBundle *bundle = NSBundle.mainBundle;
     struct utsname hardware;
@@ -36,29 +45,40 @@ void CGXChatAcceptanceStart(UIWindow*,CGXChatCoordinator*);
     CGXFormViewController *failure = [[[CGXFormViewController alloc] init] autorelease];
     failure.title = @"ChatGPT X";
     failure.delegate = self;
-    NSString *heading = [NSString stringWithFormat:@"%@ · %@", CGXL(@"Startup error"), report[@"code"]];
-    CGXFormRow *reason = [CGXFormRow rowWithKind:CGXFormRowNote title:report[@"message"]];
-    reason.identifier = @"startup.reason";
+
+    CGXFormRow *problem = [CGXFormRow rowWithKind:CGXFormRowValue
+                                            title:[NSString stringWithFormat:CGXL(@"Error %@"), report[@"code"]]];
+    problem.subtitle = report[@"message"];
+    problem.glyph = @"warning";
+    problem.tile = CGXTileRed;
+    problem.identifier = @"startup.reason";
+
     CGXFormRow *action = [CGXFormRow rowWithKind:CGXFormRowNote title:report[@"action"]];
     action.identifier = @"startup.action";
-    CGXFormRow *details = [CGXFormRow rowWithKind:CGXFormRowNote title:report[@"details"]];
-    details.identifier = @"startup.details";
-    NSMutableArray *steps = [NSMutableArray arrayWithObjects:reason, details, action, nil];
+    NSMutableArray *fix = [NSMutableArray arrayWithObject:action];
     NSURL *package = CGXStartupPackageURL(report);
     if (package) {
         if ([UIApplication.sharedApplication canOpenURL:package]) {
             CGXFormRow *open = [CGXFormRow rowWithKind:CGXFormRowButton title:CGXL(@"Open package in Cydia")];
             open.identifier = @"startup.cydia";
             open.userInfo = report;
-            [steps addObject:open];
+            [fix addObject:open];
         } else {
             action.title = CGXL(@"Cydia is unavailable. This app requires a jailbroken device with Cydia Substrate.");
         }
     }
-    CGXFormSection *section = [CGXFormSection sectionWithTitle:heading rows:steps];
-    section.footer = [CGXL(@"To report this, attach a photo of this screen to a public issue on GitHub.")
-                      stringByAppendingString:@"\ngithub.com/ozio/chatgpt-x/issues"];
-    failure.sections = @[section];
+
+    NSMutableArray *facts = [NSMutableArray arrayWithObjects:
+        StartupFact(@"ChatGPT X", report[@"version"], @"startup.version"),
+        StartupFact(@"iOS", report[@"system"], @"startup.system"), nil];
+    if (report[@"model"]) [facts addObject:StartupFact(CGXL(@"Device"), report[@"model"], @"startup.model")];
+    if (report[@"engine"]) [facts addObject:StartupFact(@"WebPort", report[@"engine"], @"startup.engine")];
+    if (report[@"loader"]) [facts addObject:StartupFact(CGXL(@"Loader"), report[@"loader"], @"startup.loader")];
+    CGXFormSection *about = [CGXFormSection sectionWithTitle:nil rows:facts];
+    about.footer = [CGXL(@"Report it with a photo of this screen:") stringByAppendingString:@"\ngithub.com/ozio/chatgpt-x/issues"];
+
+    failure.sections = @[[CGXFormSection sectionWithTitle:nil rows:@[problem]],
+                         [CGXFormSection sectionWithTitle:CGXL(@"What to do") rows:fix], about];
     _window.rootViewController = [[[UINavigationController alloc] initWithRootViewController:failure] autorelease];
     [_window makeKeyAndVisible];
 }

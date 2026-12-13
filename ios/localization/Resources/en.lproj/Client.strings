@@ -3332,10 +3332,6 @@
 	<string>The main chat screen could not open.</string>
 	<key>ChatGPT X could not start.</key>
 	<string>ChatGPT X could not start.</string>
-	<key>To report this, attach a photo of this screen to a public issue on GitHub.</key>
-	<string>To report this, attach a photo of this screen to a public issue on GitHub.</string>
-	<key>Startup error</key>
-	<string>Startup error</string>
 	<key>The model list could not be read.</key>
 	<string>The model list could not be read.</string>
 	<key>Could not prepare the message for sending.</key>
@@ -3368,5 +3364,15 @@
 	<string>Cydia is unavailable. This app requires a jailbroken device with Cydia Substrate.</string>
 	<key>Open Cydia manually and search for Cydia Substrate.</key>
 	<string>Open Cydia manually and search for Cydia Substrate.</string>
+	<key>Error %@</key>
+	<string>Error %@</string>
+	<key>What to do</key>
+	<string>What to do</string>
+	<key>Device</key>
+	<string>Device</string>
+	<key>Loader</key>
+	<string>Loader</string>
+	<key>Report it with a photo of this screen:</key>
+	<string>Report it with a photo of this screen:</string>
 </dict>
 </plist>

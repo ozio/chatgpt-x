@@ -125,20 +125,16 @@ NSDictionary *CGXStartupReport(NSDictionary *bootstrap, NSError *error,
                        [bootstrap[@"source"] isEqual:@"system-active"] ? @"system-active" : nil;
     BOOL loading = [@[@"WP09", @"WP11", @"WP16"] containsObject:diagnosis[@"code"]];
     NSString *hint = engine && loading ? LoaderHint(bootstrap[@"loaderError"]) : nil;
-    NSString *versionLine = [NSString stringWithFormat:@"ChatGPT X %@ (%@) · iOS %@", VersionText(version),
-                             VersionText(build), VersionText(systemVersion)];
     // Accept hardware families only. A device name can identify its owner.
     BOOL knownModel = [model isKindOfClass:NSString.class] && model.length <= 12 &&
         [model rangeOfString:@"^(iPhone|iPad|iPod)[0-9]{1,2},[0-9]{1,2}\\z" options:NSRegularExpressionSearch].location != NSNotFound;
-    NSMutableArray *lines = [NSMutableArray arrayWithObject:versionLine];
-    NSMutableArray *runtime = [NSMutableArray array];
-    if (knownModel) [runtime addObject:model];
-    if (source) [runtime addObject:[@"WebPort " stringByAppendingString:source]];
-    if (runtime.count) [lines addObject:[runtime componentsJoinedByString:@" · "]];
-    [lines addObject:diagnosis[@"reason"]];
-    if (hint) [lines addObject:hint];
-    return @{@"code":diagnosis[@"code"], @"message":diagnosis[@"message"], @"action":diagnosis[@"action"],
-             @"details":[lines componentsJoinedByString:@"\n"]};
+    NSMutableDictionary *report = [NSMutableDictionary dictionaryWithDictionary:diagnosis];
+    report[@"version"] = [NSString stringWithFormat:@"%@ (%@)", VersionText(version), VersionText(build)];
+    report[@"system"] = VersionText(systemVersion);
+    if (knownModel) report[@"model"] = model;
+    if (source) report[@"engine"] = source;
+    if (hint) report[@"loader"] = hint;
+    return report;
 }
 
 NSURL *CGXStartupPackageURL(NSDictionary *report) {
