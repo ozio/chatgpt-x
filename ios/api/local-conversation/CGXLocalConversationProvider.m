@@ -8,6 +8,7 @@
 #include <fcntl.h>
 #include <unistd.h>
 #include <math.h>
+#include <TargetConditionals.h>
 @class CGXLocalConversationTask;
 @interface CGXLocalConversationProvider(TaskLifecycle)
 - (void)cancelTask:(CGXLocalConversationTask*)task;
@@ -41,10 +42,74 @@ NSDictionary*CGXLocalConversationRegistry(NSDictionary*base,NSDictionary*ext,NSE
 - (NSDictionary*)preferences{NSString*lang=_prefs[@"language"];if([lang isEqual:@"system"]){NSString*p=[NSLocale.preferredLanguages count]?NSLocale.preferredLanguages[0]:@"en";lang=[p hasPrefix:@"ru"]?@"ru":@"en";}return@{@"theme":_prefs[@"theme"],@"language":_prefs[@"language"],@"effectiveTheme":[_prefs[@"theme"]isEqual:@"dark"]?@"dark":@"light",@"effectiveLanguage":lang,@"systemThemeAvailable":@NO};}
 - (BOOL)ownedDirectory{struct stat st;return!lstat(_directory.fileSystemRepresentation,&st)&&S_ISDIR(st.st_mode)&&st.st_uid==geteuid()&&!(st.st_mode&0077)&&(unsigned long long)st.st_dev==_directoryDevice&&(unsigned long long)st.st_ino==_directoryInode;}
 - (BOOL)savePreferences:(NSDictionary*)p{if(![self ownedDirectory])return NO;NSData*d=[NSJSONSerialization dataWithJSONObject:p options:0 error:NULL];NSString*t=[_directory stringByAppendingPathComponent:[NewID()stringByAppendingString:@".tmp"]];int fd=open(t.fileSystemRepresentation,O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW,0600);BOOL ok=fd>=0&&write(fd,d.bytes,d.length)==(ssize_t)d.length&&fsync(fd)==0;if(fd>=0)close(fd);if(ok)ok=rename(t.fileSystemRepresentation,_statePath.fileSystemRepresentation)==0;if(!ok)unlink(t.fileSystemRepresentation);return ok;}
-- (NSDictionary*)cache:(BOOL)clear error:(NSError**)error{
- struct stat root;if(![self ownedDirectory]||lstat(_cache.fileSystemRepresentation,&root)||!S_ISDIR(root.st_mode)||root.st_uid!=geteuid()||(root.st_mode&0077)||(unsigned long long)root.st_dev!=_cacheDevice||(unsigned long long)root.st_ino!=_cacheInode){if(error)*error=CGXAPIError(@"storage_failure",@"none");return nil;}NSArray*names=[NSFileManager.defaultManager contentsOfDirectoryAtPath:_cache error:error];if(!names||names.count>128){if(error)*error=CGXAPIError(@"size_limit",@"none");return nil;}unsigned long long bytes=0;NSUInteger count=0;
- for(NSString*n in names){if(![n.pathExtension isEqual:@"cache"]||!CGXIsUUIDString(n.stringByDeletingPathExtension))continue;NSString*p=[_cache stringByAppendingPathComponent:n];struct stat st;if(lstat(p.fileSystemRepresentation,&st)||!S_ISREG(st.st_mode)||st.st_nlink!=1||st.st_uid!=geteuid()||st.st_size<0||st.st_size>8*1024*1024){if(error)*error=CGXAPIError(@"storage_failure",@"none");return nil;}if(clear){if(unlink(p.fileSystemRepresentation)){if(error)*error=CGXAPIError(@"storage_failure",@"none");return nil;}}else{bytes+=(unsigned long long)st.st_size;count++;}}
- if(bytes>268435456ULL){if(error)*error=CGXAPIError(@"size_limit",@"none");return nil;}return@{@"bytes":@(bytes),@"files":@(count),@"cleared":@(clear)};
+- (NSString *)previewRoot {
+#if TARGET_OS_IPHONE
+    return [NSSearchPathForDirectoriesInDomains(NSCachesDirectory, NSUserDomainMask, YES) lastObject];
+#else
+    return nil; // Offline hosts must never clean the Mac's cache directory.
+#endif
+}
+
+// Scan only files created by the preview and favicon writers. Never walk the
+// media vault, which can contain user imports, recordings and downloads.
+- (NSDictionary*)cache:(BOOL)clear error:(NSError**)error {
+    struct stat root;
+    if (![self ownedDirectory] || lstat(_cache.fileSystemRepresentation, &root) ||
+        !S_ISDIR(root.st_mode) || root.st_uid != geteuid() || (root.st_mode & 0077) ||
+        (unsigned long long)root.st_dev != _cacheDevice || (unsigned long long)root.st_ino != _cacheInode) {
+        if (error) *error = CGXAPIError(@"storage_failure", @"none");
+        return nil;
+    }
+    NSString *previews = [self previewRoot];
+    NSMutableArray *dirs = [NSMutableArray arrayWithObject:_cache];
+    if (previews.length) {
+        [dirs addObject:[previews stringByAppendingPathComponent:@"ImageLibraryThumbnails-v1"]];
+        [dirs addObject:[previews stringByAppendingPathComponent:@"SourceFavicons-v1"]];
+    }
+    unsigned long long bytes = 0;
+    NSMutableArray *files = [NSMutableArray array];
+    for (NSString *dir in dirs) {
+        BOOL legacy = [dir isEqual:_cache];
+        BOOL icons = [dir.lastPathComponent isEqual:@"SourceFavicons-v1"];
+        if (lstat(dir.fileSystemRepresentation, &root)) {
+            if (!legacy && errno == ENOENT) continue;
+            goto failure;
+        }
+        if (!S_ISDIR(root.st_mode) || root.st_uid != geteuid()) goto failure;
+        NSArray *names = [NSFileManager.defaultManager contentsOfDirectoryAtPath:dir error:NULL];
+        if (!names) goto failure;
+        NSString *pattern = icons ? @"^[A-Za-z0-9.-]+[.]png$" : @"^[A-Za-z0-9_-]{1,128}[.](jpg|svg)$";
+        NSRegularExpression *valid = [NSRegularExpression regularExpressionWithPattern:pattern options:0 error:NULL];
+        for (NSString *name in names) {
+            if (legacy) {
+                if (![name.pathExtension isEqual:@"cache"] || !CGXIsUUIDString(name.stringByDeletingPathExtension)) continue;
+            } else {
+                if ([valid rangeOfFirstMatchInString:name options:0 range:NSMakeRange(0, name.length)].length != name.length) continue;
+            }
+            NSString *path = [dir stringByAppendingPathComponent:name];
+            struct stat st;
+            if (lstat(path.fileSystemRepresentation, &st)) {
+                if (!legacy && errno == ENOENT) continue;
+                goto failure;
+            }
+            if (!S_ISREG(st.st_mode) || st.st_nlink != 1 || st.st_uid != geteuid() ||
+                st.st_size < 0 || st.st_size > 8*1024*1024) goto failure;
+            [files addObject:path];
+            bytes += st.st_size;
+        }
+    }
+    if (clear) {
+        for (NSString *path in files) {
+            if (unlink(path.fileSystemRepresentation) && errno != ENOENT) goto failure;
+        }
+        NSMutableDictionary *remaining = [[[self cache:NO error:error] mutableCopy] autorelease];
+        remaining[@"cleared"] = @YES;
+        return remaining;
+    }
+    return @{@"bytes":@(bytes), @"files":@(files.count), @"cleared":@NO};
+failure:
+    if (error) *error = CGXAPIError(@"storage_failure", @"none");
+    return nil;
 }
 - (BOOL)language:(NSString*)s autoAllowed:(BOOL)autoAllowed{return(autoAllowed&&[s isEqual:@"auto"])||[NSLocale.ISOLanguageCodes containsObject:s];}
 - (NSDictionary*)route:(NSString*)s error:(NSError**)error{
