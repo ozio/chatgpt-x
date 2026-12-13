@@ -17,9 +17,15 @@
 
 void CGXChatApplySavedLook(void) {
     NSUserDefaults *d = [NSUserDefaults standardUserDefaults];
-    id size = [d objectForKey:CGXChatTextSizePreferenceKey], look = [d objectForKey:CGXChatAppearancePreferenceKey];
+    id size = [d objectForKey:CGXChatTextSizePreferenceKey];
     if ([size isKindOfClass:[NSNumber class]]) [CGXTheme setTextSize:(CGXTextSize)MAX(0, MIN(4, [size intValue]))];
+#ifdef CGX_PUBLIC_RELEASE
+    // Ignore the previous choice without erasing it while the picker is hidden.
+    [CGXTheme setAppearance:CGXAppearanceLight];
+#else
+    id look = [d objectForKey:CGXChatAppearancePreferenceKey];
     if ([look isKindOfClass:[NSNumber class]]) [CGXTheme setAppearance:[look intValue] == 1 ? CGXAppearanceDark : CGXAppearanceLight];
+#endif
 }
 void CGXChatSetAppearance(BOOL dark) {
     [[NSUserDefaults standardUserDefaults] setObject:[NSNumber numberWithInt:dark ? 1 : 0] forKey:CGXChatAppearancePreferenceKey];

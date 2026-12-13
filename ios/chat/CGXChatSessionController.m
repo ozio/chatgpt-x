@@ -108,11 +108,16 @@ static NSArray *CGXDrawerAvailableEntries(CGXAPICore *core,id<CGXChatUIHost> hos
   if(_notice.length)login[@"footer"]=_notice;
   [s addObject:login];
  }
- // Account screens whose reads or local work this build can run; they
- // replace the plain appearance row with the stored preference (light / dark).
- NSArray*settingsEntries=CGXAccountSettingsEntries(_core);/* local preferences work signed out; account screens need the session (below) */BOOL theme=NO;for(NSDictionary*e in settingsEntries)if([e[@"key"]isEqual:@"appearance"])theme=YES;
- NSMutableArray*chat=[NSMutableArray array];[chat addObject:@(CGXRowTextSize)];if(!theme)[chat addObject:@(CGXRowAppearance)];
- for(NSDictionary*e in settingsEntries)if([@[@"appearance",@"language",@"storage"]containsObject:e[@"key"]])[chat addObject:e];
+ // Local preferences also work when signed out. Keep both theme pickers
+ // out of public builds, including the fallback when the provider is absent.
+ NSArray*settingsEntries=CGXAccountSettingsEntries(_core);
+ NSMutableArray*chat=[NSMutableArray arrayWithObject:@(CGXRowTextSize)];
+#ifndef CGX_PUBLIC_RELEASE
+ NSDictionary*appearance=nil;
+ for(NSDictionary*e in settingsEntries)if([e[@"key"]isEqual:@"appearance"])appearance=e;
+ [chat addObject:appearance ?: (id)@(CGXRowAppearance)];
+#endif
+ for(NSDictionary*e in settingsEntries)if([@[@"language",@"storage"]containsObject:e[@"key"]])[chat addObject:e];
  if(CGXDrawerAvailableEntries(_core,_host).count)[chat addObject:@(CGXRowDrawer)];
  NSMutableArray*account=[NSMutableArray array];for(NSDictionary*e in settingsEntries)if(![@[@"appearance",@"language",@"storage"]containsObject:e[@"key"]])[account addObject:e];
  if([self auth])for(NSDictionary*entry in CGXAccountEntries(_core)){

@@ -4647,8 +4647,8 @@
     "codexSdk": "notApplicable",
     "officialIos": "supported"
    },
-   "status": "done",
-   "statusLabel": "Native"
+   "status": "hidden",
+   "statusLabel": "Written, not exposed"
   },
   {
    "id": "preferences.accent",

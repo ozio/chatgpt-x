@@ -500,7 +500,7 @@ availability can vary by plan, workspace, region and device.
 | Visual answers and simple view <!-- preferences.visual_answers --> | 🟡 | ❌ | 🔧 | ✅ |
 | Automatic web search <!-- preferences.auto_web_search --> | 🟡 | ❌ | ✅ | ✅ |
 | Image generation setting <!-- preferences.image_creation --> | 🟡 | ❌ | ✅ | ✅ |
-| Appearance theme <!-- preferences.appearance --> | — | — | ✅ | ✅ |
+| Appearance theme <!-- preferences.appearance --> | — | — | ⚪ | ✅ |
 | Accent color <!-- preferences.accent --> | — | — | 🔧 | ✅ |
 | App language <!-- preferences.language --> | — | — | ✅ | ✅ |
 | Haptic feedback <!-- preferences.haptics --> | — | — | ⬜ | ✅ |
