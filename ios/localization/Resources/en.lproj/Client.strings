@@ -30,8 +30,6 @@
 	<string>%@ · priority</string>
 	<key>%@–%@</key>
 	<string>%@–%@</string>
-	<key>%ld times</key>
-	<string>%ld times</string>
 	<key>%lu KB</key>
 	<string>%lu KB</string>
 	<key>%lu bytes</key>
@@ -73,7 +71,7 @@
 	<key>A part of this message that ChatGPT X cannot show — it stays in the chat.</key>
 	<string>A part of this message that ChatGPT X cannot show — it stays in the chat.</string>
 	<key>A separate web search, not part of this conversation. The service may keep it as its own chat.</key>
-	<string>Runs as a separate search.</string>
+	<string>The service may save this search as a separate chat.</string>
 	<key>A subscription bought through the App Store must be cancelled separately.</key>
 	<string>A subscription bought through the App Store must be cancelled separately.</string>
 	<key>A text preview is unavailable for this file.</key>
@@ -409,7 +407,7 @@
 	<key>Chats · %lu</key>
 	<string>Chats · %lu</string>
 	<key>Chats, recordings and downloads stay.</key>
-	<string>Chats, recordings and downloads stay.</string>
+	<string>Clears cached previews and site icons. Chats, recordings and downloads stay.</string>
 	<key>Check</key>
 	<string>Check</string>
 	<key>Check again</key>
@@ -1264,8 +1262,6 @@
 	<string>Models</string>
 	<key>Month: %@ · year: %@</key>
 	<string>Month: %@ · year: %@</string>
-	<key>Monthly, %@</key>
-	<string>Monthly, %@</string>
 	<key>More</key>
 	<string>More</string>
 	<key>More about this reason</key>
@@ -2277,7 +2273,7 @@
 	<key>Tasks on this computer stay on it. To use it from the iPhone again, pair it again.</key>
 	<string>Tasks on this computer stay on it. To use it from the iPhone again, pair it again.</string>
 	<key>Tasks run on the service; the result appears in the task's chat. iOS 6 gets no notification: you see it when you open the app.</key>
-	<string>Results appear in the task's chat.</string>
+	<string>Results appear in the task’s chat. iOS 6 won’t send a notification.</string>
 	<key>Tasks: %lu</key>
 	<string>Tasks: %lu</string>
 	<key>Temporary chat</key>
@@ -3052,8 +3048,6 @@
 	<string>Writing the answer…</string>
 	<key>Wrong PIN</key>
 	<string>Wrong PIN</string>
-	<key>Yearly, %@</key>
-	<string>Yearly, %@</string>
 	<key>Yes</key>
 	<string>Yes</string>
 	<key>Yesterday</key>
@@ -3114,8 +3108,6 @@
 	<string>day %ld</string>
 	<key>done</key>
 	<string>done</string>
-	<key>every %ld weeks</key>
-	<string>every %ld weeks</string>
 	<key>files read: %lu</key>
 	<string>files read: %lu</string>
 	<key>iPhone key</key>
@@ -3151,7 +3143,7 @@
 	<key>«%@» is moved here.</key>
 	<string>«%@» is moved here.</string>
 	<key>“Default” uses the account’s default model and the service’s default thinking effort.</key>
-	<string>“Default” uses your account’s defaults.</string>
+	<string>“Default” uses the account’s default model and the service’s default thinking effort.</string>
 	<key>… and %lu earlier</key>
 	<string>… and %lu earlier</string>
 	<key>Add file to project</key>
@@ -3250,5 +3242,39 @@
 	<string>Update available</string>
 	<key>Update to %@</key>
 	<string>Update to %@</string>
+	<key>%lu times (one)</key>
+	<string>%lu time</string>
+	<key>%lu times (few)</key>
+	<string>%lu times</string>
+	<key>%lu times (many)</key>
+	<string>%lu times</string>
+	<key>%lu times (other)</key>
+	<string>%lu times</string>
+	<key>Every %lu months (one)</key>
+	<string>Every %lu month</string>
+	<key>Every %lu months (few)</key>
+	<string>Every %lu months</string>
+	<key>Every %lu months (many)</key>
+	<string>Every %lu months</string>
+	<key>Every %lu months (other)</key>
+	<string>Every %lu months</string>
+	<key>Every %lu years (one)</key>
+	<string>Every %lu year</string>
+	<key>Every %lu years (few)</key>
+	<string>Every %lu years</string>
+	<key>Every %lu years (many)</key>
+	<string>Every %lu years</string>
+	<key>Every %lu years (other)</key>
+	<string>Every %lu years</string>
+	<key>Every %lu weeks (one)</key>
+	<string>Every %lu week</string>
+	<key>Every %lu weeks (few)</key>
+	<string>Every %lu weeks</string>
+	<key>Every %lu weeks (many)</key>
+	<string>Every %lu weeks</string>
+	<key>Every %lu weeks (other)</key>
+	<string>Every %lu weeks</string>
+	<key>Archive (action)</key>
+	<string>Archive</string>
 </dict>
 </plist>

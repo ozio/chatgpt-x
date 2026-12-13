@@ -225,7 +225,7 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<key>Access to registry.npmjs.org for this task</key>
 	<string>Доступ к registry.npmjs.org для этой задачи</string>
 	<key>Account</key>
-	<string>Аккаунт</string>
+	<string>Учётная запись</string>
 	<key>Account and settings, %@</key>
 	<string>Аккаунт и настройки, %@</string>
 	<key>Account header</key>
@@ -257,7 +257,7 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<key>Add to Task</key>
 	<string>В задачу</string>
 	<key>Add to message</key>
-	<string>Добавить к сообщению</string>
+	<string>Добавить в сообщение</string>
 	<key>Added</key>
 	<string>Добавлен</string>
 	<key>Added to the task</key>
@@ -283,7 +283,7 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<key>Always allowed for registry.npmjs.org</key>
 	<string>Разрешено всегда для registry.npmjs.org</string>
 	<key>Always ask</key>
-	<string>Спрашивать всегда</string>
+	<string>Всегда спрашивать</string>
 	<key>Always for This Domain</key>
 	<string>Всегда для этого домена</string>
 	<key>Always for registry.npmjs.org</key>
@@ -323,7 +323,7 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<key>App action</key>
 	<string>Действие приложения</string>
 	<key>Appearance</key>
-	<string>Оформление</string>
+	<string>Внешний вид</string>
 	<key>Archive</key>
 	<string>Архивировать</string>
 	<key>Archive (action)</key>
@@ -677,7 +677,7 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<key>Create PIN</key>
 	<string>Придумать PIN</string>
 	<key>Create a PIN</key>
-	<string>Придумайте PIN</string>
+	<string>Создать PIN</string>
 	<key>Create image</key>
 	<string>Создать изображение</string>
 	<key>Create link</key>
@@ -709,7 +709,7 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<key>Debossed mark: the empty chat (light or dark artwork by appearance, grey for a temporary chat). White embossed: welcome and launch on the dark linen; emerald: light backgrounds. The tile (icon) only in small headers.</key>
 	<string>Вдавленный знак — пустой чат (светлый и тёмный рисунок по оформлению, серый для временного). Белый выпуклый — приветствие и запуск на тёмном льне, изумрудный — для светлого фона. Плитка (иконка) — только в маленьких заголовках.</string>
 	<key>Deep research</key>
-	<string>Исследование</string>
+	<string>Глубокое исследование</string>
 	<key>Default</key>
 	<string>По умолчанию</string>
 	<key>Delete</key>
@@ -745,7 +745,7 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<key>Design the Codex section</key>
 	<string>Спроектировать раздел Codex</string>
 	<key>Details</key>
-	<string>Подробности</string>
+	<string>Подробнее</string>
 	<key>Detect</key>
 	<string>Определить</string>
 	<key>Detected: Russian</key>
@@ -809,7 +809,7 @@ The market is growing for the third year in a row: demand is shifting to city mo
 	<key>Drawer: press and hold a row</key>
 	<string>Боковое меню: удержание строки</string>
 	<key>Earlier</key>
-	<string>Ранее</string>
+	<string>Раньше</string>
 	<key>Edit</key>
 	<string>Изменить</string>
 	<key>Electric bike market in Russia</key>
@@ -966,8 +966,6 @@ Budget: from 35,000 ₽ and up.</key>
 	<string>Форма</string>
 	<key>Formulas</key>
 	<string>Формулы</string>
-	<key>Found %d sources</key>
-	<string>Нашёл %d источников</string>
 	<key>Found 33 sources</key>
 	<string>Нашёл 33 источника</string>
 	<key>Foundation</key>
@@ -1545,7 +1543,7 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<key>Page background: light linen (rc-linen-light.png). Without the PNG, components fall back to a solid color.</key>
 	<string>Фон страницы — светлый лён (rc-linen-light.png). Без PNG компоненты переходят на сплошной цвет.</string>
 	<key>Pair a computer</key>
-	<string>Привяжите компьютер</string>
+	<string>Привязать компьютер</string>
 	<key>Paired · not used for tasks</key>
 	<string>Привязан · не используется для задач</string>
 	<key>Pairing</key>
@@ -1725,7 +1723,7 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<key>Read answers aloud</key>
 	<string>Озвучивать ответы</string>
 	<key>Read only</key>
-	<string>Только чтение</string>
+	<string>Только просмотр</string>
 	<key>Read only · a subagent of «%@»</key>
 	<string>Только чтение · подагент задачи «%@»</string>
 	<key>Read only: the service values and where to change them.</key>
@@ -1779,7 +1777,7 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<key>Refreshing…</key>
 	<string>Обновление…</string>
 	<key>Regenerate</key>
-	<string>Другой вариант</string>
+	<string>Ответить заново</string>
 	<key>Rejected</key>
 	<string>Отклонено</string>
 	<key>Release notes for 1.0.1</key>
@@ -1825,11 +1823,11 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<key>Research report</key>
 	<string>Отчёт исследования</string>
 	<key>Restore</key>
-	<string>Вернуть</string>
+	<string>Восстановить</string>
 	<key>Restored</key>
 	<string>Возвращено</string>
 	<key>Restoring session…</key>
-	<string>Восстанавливаю сессию…</string>
+	<string>Восстанавливаем сессию…</string>
 	<key>Result unknown — no retry</key>
 	<string>Результат неизвестен — без повтора</string>
 	<key>Result with a chart</key>
@@ -1887,7 +1885,7 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<key>Save instructions</key>
 	<string>Сохранить инструкции</string>
 	<key>Save to Photos</key>
-	<string>Сохранить в Фото</string>
+	<string>Сохранить в «Фото»</string>
 	<key>Save to Photos or share</key>
 	<string>Сохранить в Фото или поделиться</string>
 	<key>Saved memory</key>
@@ -1897,7 +1895,7 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<key>Saved · %@</key>
 	<string>Сохранён · %@</string>
 	<key>Saving to Photos…</key>
-	<string>Сохраняю в Фото…</string>
+	<string>Сохраняю в «Фото»…</string>
 	<key>Saving…</key>
 	<string>Сохраняю…</string>
 	<key>Scan</key>
@@ -1931,7 +1929,7 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<key>Search GPTs</key>
 	<string>Поиск GPT</string>
 	<key>Search chats</key>
-	<string>Поиск по чатам</string>
+	<string>Поиск чатов</string>
 	<key>Search everywhere</key>
 	<string>Поиск везде</string>
 	<key>Search files</key>
@@ -1971,7 +1969,7 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<key>Sending your decision…</key>
 	<string>Отправляю ваше решение…</string>
 	<key>Sending…</key>
-	<string>Отправляю…</string>
+	<string>Отправка…</string>
 	<key>Send…</key>
 	<string>Отправить…</string>
 	<key>Sent</key>
@@ -2087,7 +2085,7 @@ From the airport, the Aeroexpress is most convenient: about 25 minutes to the st
 	<key>Start</key>
 	<string>Запустить</string>
 	<key>Stop</key>
-	<string>Стоп</string>
+	<string>Остановить</string>
 	<key>Stop the command</key>
 	<string>Остановить команду</string>
 	<key>Stopped</key>
@@ -2299,7 +2297,7 @@ $$\sum_{i=1}^{n} i = \frac{n(n+1)}{2}$$
 	<key>Thinking: reasoning steps</key>
 	<string>Думает: ход рассуждения</string>
 	<key>Thinking…</key>
-	<string>Думаю…</string>
+	<string>Размышляю…</string>
 	<key>This chat won’t be saved to history or memory. A copy may be kept on servers for up to 30 days.</key>
 	<string>Этот чат не попадёт в историю и память. Копия может храниться на серверах до 30 дней.</string>
 	<key>This iPhone's key</key>
@@ -2345,9 +2343,9 @@ $$\sum_{i=1}^{n} i = \frac{n(n+1)}{2}$$
 	<key>Too slow</key>
 	<string>Слишком медленно</string>
 	<key>Tools</key>
-	<string>Сервисы</string>
+	<string>Инструменты</string>
 	<key>Translate</key>
-	<string>Перевод</string>
+	<string>Перевести</string>
 	<key>Translate from</key>
 	<string>С какого языка</string>
 	<key>Translate to</key>
@@ -2714,12 +2712,6 @@ plt.title("Выручка, млн ₽")</string>
 	<string>выполняются и завершены</string>
 	<key>running · chatgpt-x</key>
 	<string>выполняется · chatgpt-x</string>
-	<key>source</key>
-	<string>источник</string>
-	<key>sources</key>
-	<string>источников</string>
-	<key>sources (2–4)</key>
-	<string>источника</string>
 	<key>ssh-agent from OpenSSH</key>
 	<string>ssh-agent из OpenSSH</string>
 	<key>stopped</key>
@@ -2775,17 +2767,13 @@ plt.title("Выручка, млн ₽")</string>
 	<key>“Copied”</key>
 	<string>«Скопировано»</string>
 	<key>“Default” uses the account’s default model and the service’s default thinking effort.</key>
-	<string>«По умолчанию» — модель по умолчанию для аккаунта и стандартная глубина размышления сервиса.</string>
+	<string>«По умолчанию» — модель и глубина размышления из настроек аккаунта.</string>
 	<key>“Select Text”</key>
 	<string>«Выделить»</string>
 	<key>“Share link”</key>
 	<string>«Поделиться ссылкой»</string>
 	<key>“Sources”</key>
 	<string>«Источники»</string>
-	<key>… %lu earlier lines</key>
-	<string>… ещё %lu строк выше</string>
-	<key>… %lu more lines</key>
-	<string>… ещё %lu стр.</string>
 	<key>☰ or swiping the navbar right opens the drawer; tapping or swiping the screen back closes it. “Close showcase” or the account row at the bottom returns here.</key>
 	<string>☰ или сдвиг навбара вправо открывает меню; касание или сдвиг экрана назад — закрывает. Строка «Закрыть витрину» или аккаунт внизу возвращают сюда.</string>
 	<key>Form sheet</key>
@@ -3094,8 +3082,6 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>Коснитесь дважды, чтобы загрузить снова</string>
 	<key>This part of the answer did not arrive. Reload the conversation to try again.</key>
 	<string>Эта часть ответа не пришла. Перезагрузите разговор, чтобы попробовать снова.</string>
-	<key>%lu more rows not shown.</key>
-	<string>Ещё строк не показано: %lu.</string>
 	<key>Inputs</key>
 	<string>Элементы ввода</string>
 	<key>Trip cost calculator.</key>
@@ -3162,5 +3148,49 @@ $$(x+y)^n = \sum_{k=0}^{n} \binom{n}{k} x^k y^{n-k} = x^n + n x^{n-1} y + \frac{
 	<string>Песочница кода</string>
 	<key>A file the answer links goes right under the paragraph with its link.</key>
 	<string>Файл, на который ссылается ответ, стоит сразу под абзацем со ссылкой.</string>
+	<key>%lu sources (one)</key>
+	<string>%lu источник</string>
+	<key>%lu sources (few)</key>
+	<string>%lu источника</string>
+	<key>%lu sources (many)</key>
+	<string>%lu источников</string>
+	<key>%lu sources (other)</key>
+	<string>%lu источников</string>
+	<key>… %lu earlier lines (one)</key>
+	<string>… ещё %lu строка выше</string>
+	<key>… %lu earlier lines (few)</key>
+	<string>… ещё %lu строки выше</string>
+	<key>… %lu earlier lines (many)</key>
+	<string>… ещё %lu строк выше</string>
+	<key>… %lu earlier lines (other)</key>
+	<string>… ещё %lu строк выше</string>
+	<key>… %lu more lines (one)</key>
+	<string>… ещё %lu строка</string>
+	<key>… %lu more lines (few)</key>
+	<string>… ещё %lu строки</string>
+	<key>… %lu more lines (many)</key>
+	<string>… ещё %lu строк</string>
+	<key>… %lu more lines (other)</key>
+	<string>… ещё %lu строк</string>
+	<key>%lu more rows not shown. (one)</key>
+	<string>Не показана ещё %lu строка.</string>
+	<key>%lu more rows not shown. (few)</key>
+	<string>Не показаны ещё %lu строки.</string>
+	<key>%lu more rows not shown. (many)</key>
+	<string>Не показано ещё %lu строк.</string>
+	<key>%lu more rows not shown. (other)</key>
+	<string>Не показано ещё %lu строк.</string>
+	<key>Loading…</key>
+	<string>Загрузка…</string>
+	<key>Translation (title)</key>
+	<string>Перевод</string>
+	<key>Found %lu sources (one)</key>
+	<string>Найдено: %lu источник</string>
+	<key>Found %lu sources (few)</key>
+	<string>Найдено: %lu источника</string>
+	<key>Found %lu sources (many)</key>
+	<string>Найдено: %lu источников</string>
+	<key>Found %lu sources (other)</key>
+	<string>Найдено: %lu источников</string>
 </dict>
 </plist>

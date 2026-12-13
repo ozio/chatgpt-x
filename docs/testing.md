@@ -27,8 +27,9 @@ Logs go to `.artifacts/tests/<time>/`.
 | Suite | What it covers |
 |---|---|
 | `replay/<domain>` | one API domain (`ios/api/<domain>`): operations, schemas, admission policy, errors and stale contexts, against synthetic responses (`tests/<domain>/replay.m`, driven by `tests/domain-replays/run.py`) |
+| `localization` | English and Russian Client and Kit tables, literal lookups, plural forms, and the Codex schedule formatter in separate localized bundles |
 | `release` | version bump, IPA validation, checksums, dry-run publication with mocked GitHub responses |
-| `app-updates` | anonymous release check, version/build order, daily limit and fixed OTA destination |
+| `app-updates` | anonymous release check, version/build order, success and error intervals, skipped versions and fixed OTA destination |
 | `chat-ui-models` | conversation, composer and generation view models with recorded fixtures |
 | `dictation-streaming` | dictation capture, the recognition protocol and recovery |
 | `codex-pair` | Codex pairing: OAuth, enrollment, the ssh-agent device key, relay sessions |

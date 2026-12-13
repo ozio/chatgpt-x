@@ -62,6 +62,7 @@
             NSString *l = r[@"language"];
             if ([l isEqual:@"system"]) [NSUserDefaults.standardUserDefaults removeObjectForKey:@"AppleLanguages"]; // app domain only
             else if ([@[@"en", @"ru"] containsObject:l ?: @""]) [NSUserDefaults.standardUserDefaults setObject:@[l] forKey:@"AppleLanguages"];
+            [NSUserDefaults.standardUserDefaults synchronize];
             [CGXHUD showText:CGXL(@"The language changes after a restart.") kind:CGXHUDTextOnly inView:self.view.window seconds:1.6];
         }
         if ([_read.operation isEqual:@"cache.clear"]) [CGXHUD showText:CGXL(@"Temporary files removed.") kind:CGXHUDDone inView:self.view.window seconds:0];

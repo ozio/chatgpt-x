@@ -29,6 +29,7 @@ def replay_suites():
 
 def suites():
     found = {
+        'localization': lambda out: [sys.executable, 'tests/localization/run.py', str(out)],
         'release': lambda out: [sys.executable, 'tests/release/run.py', str(out)],
         'app-updates': lambda out: ['sh', 'tests/app-updates/run.sh', str(out)],
         'dictation-streaming': lambda out: [sys.executable, 'tests/dictation-streaming/run.py', str(out)],

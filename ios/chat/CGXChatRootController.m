@@ -429,7 +429,7 @@ static NSString*CGXDayLabel(NSNumber*updated,NSTimeInterval today,NSTimeInterval
 }
 - (void)drawer:(CGXDrawerController*)d didLongPressItem:(CGXDrawerItem*)item{
  (void)d;NSDictionary*info=item.userInfo;if(![info isKindOfClass:NSDictionary.class]||![self sessionReady])return;NSDictionary*v=[self conversationInfo:info[@"id"]];NSArray*actions=CGXConversationActions(_core,v);NSArray*accountActions=CGXAccountFeatureConversationActions(_core,v);if(!actions.count&&!accountActions.count)return;
- NSDictionary*titles=@{@"rename":CGXL(@"Rename"),@"pin":CGXL(@"Pin"),@"unpin":CGXL(@"Unpin"),@"share":CGXL(@"Share link…"),@"move":CGXL(@"Move to project…"),@"files":CGXL(@"Files in this chat"),@"archive":CGXL(@"Archive"),@"unarchive":CGXL(@"Return from archive")};
+ NSDictionary*titles=@{@"rename":CGXL(@"Rename"),@"pin":CGXL(@"Pin"),@"unpin":CGXL(@"Unpin"),@"share":CGXL(@"Share link…"),@"move":CGXL(@"Move to project…"),@"files":CGXL(@"Files in this chat"),@"archive":CGXL(@"Archive (action)"),@"unarchive":CGXL(@"Return from archive")};
  NSMutableArray*buttons=[NSMutableArray array],*keys=[NSMutableArray array];for(NSString*a in actions)if(titles[a]){[buttons addObject:titles[a]];[keys addObject:a];}
  for(NSDictionary*x in accountActions){[buttons addObject:x[@"title"]];[keys addObject:[@"account-feature:"stringByAppendingString:x[@"key"]]];}
  void(^handler)(NSInteger,NSString*)=^(NSInteger n,NSString*t){(void)t;NSString*a=n==-2?@"delete":(n>=0&&(NSUInteger)n<keys.count)?keys[(NSUInteger)n]:nil;if(!a)return;

@@ -1269,7 +1269,7 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
 }
 - (void)chatActions{
  NSDictionary*info=[self conversationInfo];NSArray*actions=CGXConversationActions(_core,info),*accountActions=CGXAccountFeatureConversationActions(_core,info);if(!actions.count&&!accountActions.count)return;[_composer resignFirstResponder];
- NSDictionary*titles=@{@"rename":CGXL(@"Rename"),@"pin":CGXL(@"Pin"),@"unpin":CGXL(@"Unpin"),@"share":CGXL(@"Share link…"),@"move":CGXL(@"Move to project…"),@"files":CGXL(@"Files in this chat"),@"archive":CGXL(@"Archive"),@"unarchive":CGXL(@"Return from archive")};
+ NSDictionary*titles=@{@"rename":CGXL(@"Rename"),@"pin":CGXL(@"Pin"),@"unpin":CGXL(@"Unpin"),@"share":CGXL(@"Share link…"),@"move":CGXL(@"Move to project…"),@"files":CGXL(@"Files in this chat"),@"archive":CGXL(@"Archive (action)"),@"unarchive":CGXL(@"Return from archive")};
  NSMutableArray*buttons=[NSMutableArray array],*keys=[NSMutableArray array];for(NSString*a in actions)if(titles[a]){[buttons addObject:titles[a]];[keys addObject:a];}
  for(NSDictionary*x in accountActions){[buttons addObject:x[@"title"]];[keys addObject:[@"account-feature:"stringByAppendingString:x[@"key"]]];}
  BOOL del=[actions containsObject:@"delete"];

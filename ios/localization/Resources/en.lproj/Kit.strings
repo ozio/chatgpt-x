@@ -966,8 +966,6 @@ Budget: from 35,000 ₽ and up.</string>
 	<string>Form</string>
 	<key>Formulas</key>
 	<string>Formulas</string>
-	<key>Found %d sources</key>
-	<string>Found %d sources</string>
 	<key>Found 33 sources</key>
 	<string>Found 33 sources</string>
 	<key>Foundation</key>
@@ -2714,12 +2712,6 @@ plt.title("Revenue, M RUB")</string>
 	<string>running and finished</string>
 	<key>running · chatgpt-x</key>
 	<string>running · chatgpt-x</string>
-	<key>source</key>
-	<string>source</string>
-	<key>sources</key>
-	<string>sources</string>
-	<key>sources (2–4)</key>
-	<string>sources (2–4)</string>
 	<key>ssh-agent from OpenSSH</key>
 	<string>ssh-agent from OpenSSH</string>
 	<key>stopped</key>
@@ -2782,10 +2774,6 @@ plt.title("Revenue, M RUB")</string>
 	<string>“Share link”</string>
 	<key>“Sources”</key>
 	<string>“Sources”</string>
-	<key>… %lu earlier lines</key>
-	<string>… %lu earlier lines</string>
-	<key>… %lu more lines</key>
-	<string>… %lu more lines</string>
 	<key>☰ or swiping the navbar right opens the drawer; tapping or swiping the screen back closes it. “Close showcase” or the account row at the bottom returns here.</key>
 	<string>☰ or swiping the navbar right opens the drawer; tapping or swiping the screen back closes it. “Close showcase” or the account row at the bottom returns here.</string>
 	<key>Form sheet</key>
@@ -3094,8 +3082,6 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>Double-tap to try loading it again</string>
 	<key>This part of the answer did not arrive. Reload the conversation to try again.</key>
 	<string>This part of the answer did not arrive. Reload the conversation to try again.</string>
-	<key>%lu more rows not shown.</key>
-	<string>%lu more rows not shown.</string>
 	<key>Inputs</key>
 	<string>Inputs</string>
 	<key>Trip cost calculator.</key>
@@ -3162,5 +3148,49 @@ An unfinished formula stays text: \(\frac{1}{2\).</string>
 	<string>Code sandbox</string>
 	<key>A file the answer links goes right under the paragraph with its link.</key>
 	<string>A file the answer links goes right under the paragraph with its link.</string>
+	<key>%lu sources (one)</key>
+	<string>%lu source</string>
+	<key>%lu sources (few)</key>
+	<string>%lu sources</string>
+	<key>%lu sources (many)</key>
+	<string>%lu sources</string>
+	<key>%lu sources (other)</key>
+	<string>%lu sources</string>
+	<key>… %lu earlier lines (one)</key>
+	<string>… %lu earlier line</string>
+	<key>… %lu earlier lines (few)</key>
+	<string>… %lu earlier lines</string>
+	<key>… %lu earlier lines (many)</key>
+	<string>… %lu earlier lines</string>
+	<key>… %lu earlier lines (other)</key>
+	<string>… %lu earlier lines</string>
+	<key>… %lu more lines (one)</key>
+	<string>… %lu more line</string>
+	<key>… %lu more lines (few)</key>
+	<string>… %lu more lines</string>
+	<key>… %lu more lines (many)</key>
+	<string>… %lu more lines</string>
+	<key>… %lu more lines (other)</key>
+	<string>… %lu more lines</string>
+	<key>%lu more rows not shown. (one)</key>
+	<string>%lu more row not shown.</string>
+	<key>%lu more rows not shown. (few)</key>
+	<string>%lu more rows not shown.</string>
+	<key>%lu more rows not shown. (many)</key>
+	<string>%lu more rows not shown.</string>
+	<key>%lu more rows not shown. (other)</key>
+	<string>%lu more rows not shown.</string>
+	<key>Loading…</key>
+	<string>Loading…</string>
+	<key>Translation (title)</key>
+	<string>Translation</string>
+	<key>Found %lu sources (one)</key>
+	<string>Found %lu source</string>
+	<key>Found %lu sources (few)</key>
+	<string>Found %lu sources</string>
+	<key>Found %lu sources (many)</key>
+	<string>Found %lu sources</string>
+	<key>Found %lu sources (other)</key>
+	<string>Found %lu sources</string>
 </dict>
 </plist>

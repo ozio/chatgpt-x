@@ -113,7 +113,7 @@ void CGXRunConversationAction(UIViewController *host, CGXAPICore *core, NSString
     } else if ([action isEqual:@"archive"] || [action isEqual:@"unarchive"] || [action isEqual:@"delete"]) {
         BOOL del = [action isEqual:@"delete"], arch = [action isEqual:@"archive"];
         NSString *q = del ? CGXL(@"Delete this chat from your account? This cannot be undone here.") : arch ? CGXL(@"Move this chat to the archive? It stays in your account.") : CGXL(@"Return this chat from the archive?");
-        NSString *b = del ? CGXL(@"Delete chat") : arch ? CGXL(@"Archive") : CGXL(@"Return");
+        NSString *b = del ? CGXL(@"Delete chat") : arch ? CGXL(@"Archive (action)") : CGXL(@"Return");
         UIActionSheet *s = [[[UIActionSheet alloc] initWithTitle:q delegate:Prompt(^(NSInteger i, NSString *t) {
             (void)i; (void)t;
             if (del) run(@"conversations.delete", @{@"conversationId": cid}, [@"delete:" stringByAppendingString:cid], CGXL(@"Delete requested."), @"deleted");

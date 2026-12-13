@@ -26,7 +26,7 @@
 #import "../../ui/CGXRefreshControl.h"
 #import "../../localization/CGXLocalization.h"
 #import "../../api/codex/CGXCodexRequestPolicy.h"
-#import "../../api/codex/CGXCodexAutomations.h"
+#import "CGXCodexSchedule.h"
 #import "../../api/codex/pair/CGXCodexPairAgent.h"
 #import "../../api/codex/pair/CGXCodexPairDebug.h"
 
@@ -144,55 +144,6 @@ static NSDictionary *ProjectOf(NSDictionary *t, NSArray *projects) {
     for (NSDictionary *p in projects) for (NSString *root in p[@"roots"])
         if ([root.lastPathComponent isEqualToString:parts[1]] && [p[@"roots"] count] < roots) { best = p; roots = [p[@"roots"] count]; }
     return best;
-}
-static NSString *ClockText(NSInteger hour, NSInteger minute) {
-    NSDateComponents *c = [[[NSDateComponents alloc] init] autorelease]; c.hour = hour; c.minute = minute; c.year = 2001; c.month = 1; c.day = 1;
-    NSDateFormatter *f = [[[NSDateFormatter alloc] init] autorelease]; f.timeStyle = NSDateFormatterShortStyle; f.dateStyle = NSDateFormatterNoStyle;
-    return [f stringFromDate:[[NSCalendar currentCalendar] dateFromComponents:c]];
-}
-// An automation's RRULE in words: "Every Saturday at 10:00", "Every hour at :40",
-// "On weekdays at 9:00", "Once: Nov 14 at 11:00". Unusual rules fall back to
-// "On a schedule".
-static NSString *ScheduleText(NSString *rrule) {
-    NSDictionary *r = CGXCodexParseRRule(rrule); if (!r) return CGXL(@"On a schedule");
-    NSString *freq = r[@"FREQ"]; NSInteger interval = MAX(1, [r[@"INTERVAL"] integerValue]), count = [r[@"COUNT"] integerValue];
-    NSArray *hours = r[@"BYHOUR"], *minutes = r[@"BYMINUTE"], *days = r[@"BYDAY"], *monthDays = r[@"BYMONTHDAY"], *months = r[@"BYMONTH"];
-    NSInteger minute = minutes.count ? [minutes[0] integerValue] : 0;
-    NSString *time = hours.count == 1 ? ClockText([hours[0] integerValue], minute) : nil, *text = nil;
-    if ([freq isEqual:@"HOURLY"]) {
-        text = interval > 1 ? [NSString stringWithFormat:CGXL(@"Every %ld hours"), (long)interval] : CGXL(@"Every hour");
-        if (minutes.count) text = [text stringByAppendingFormat:@" %@", [NSString stringWithFormat:CGXL(@"at :%02ld"), (long)minute]];
-        if (hours.count > 1) text = [text stringByAppendingFormat:@", %@", [NSString stringWithFormat:CGXL(@"%@–%@"), ClockText([hours[0] integerValue], 0), ClockText([[hours lastObject] integerValue], 0)]];
-    } else if ([freq isEqual:@"DAILY"]) {
-        text = interval > 1 ? [NSString stringWithFormat:CGXL(@"Every %ld days"), (long)interval] : CGXL(@"Every day");
-    } else if ([freq isEqual:@"WEEKLY"]) {
-        NSArray *codes = @[@"SU", @"MO", @"TU", @"WE", @"TH", @"FR", @"SA"];
-        NSArray *every = @[CGXL(@"Every Sunday"), CGXL(@"Every Monday"), CGXL(@"Every Tuesday"), CGXL(@"Every Wednesday"), CGXL(@"Every Thursday"), CGXL(@"Every Friday"), CGXL(@"Every Saturday")];
-        NSSet *weekdays = [NSSet setWithObjects:@"MO", @"TU", @"WE", @"TH", @"FR", nil];
-        if (days.count == 1 && [codes indexOfObject:days[0]] != NSNotFound) text = every[[codes indexOfObject:days[0]]];
-        else if (days.count == 5 && [[NSSet setWithArray:days] isEqualToSet:weekdays]) text = CGXL(@"On weekdays");
-        else if (days.count) {
-            NSDateFormatter *f = [[[NSDateFormatter alloc] init] autorelease]; NSMutableArray *names = [NSMutableArray array];
-            for (NSString *d in days) { NSUInteger i = [codes indexOfObject:d]; if (i != NSNotFound) [names addObject:f.shortWeekdaySymbols[i]]; }
-            text = [names componentsJoinedByString:@", "];
-        } else text = CGXL(@"Every week");
-        if (interval > 1) text = [text stringByAppendingFormat:@" %@", [NSString stringWithFormat:CGXL(@"every %ld weeks"), (long)interval]];
-    } else if ([freq isEqual:@"MONTHLY"] || [freq isEqual:@"YEARLY"]) {
-        NSString *date = nil;
-        if (monthDays.count == 1) {
-            if (months.count == 1) {
-                NSDateComponents *c = [[[NSDateComponents alloc] init] autorelease]; c.year = 2001; c.month = [months[0] integerValue]; c.day = [monthDays[0] integerValue];
-                NSDateFormatter *f = [[[NSDateFormatter alloc] init] autorelease]; f.dateFormat = @"d MMM";
-                date = [f stringFromDate:[[NSCalendar currentCalendar] dateFromComponents:c]];
-            } else date = [NSString stringWithFormat:CGXL(@"day %ld"), (long)[monthDays[0] integerValue]];
-        }
-        if (count == 1 && date) text = [NSString stringWithFormat:CGXL(@"Once: %@"), date];
-        else if ([freq isEqual:@"MONTHLY"]) text = date ? [NSString stringWithFormat:CGXL(@"Monthly, %@"), date] : CGXL(@"Every month");
-        else text = date ? [NSString stringWithFormat:CGXL(@"Yearly, %@"), date] : CGXL(@"Every year");
-    } else return CGXL(@"On a schedule");
-    if (time) text = [text stringByAppendingFormat:@" %@", [NSString stringWithFormat:CGXL(@"at %@"), time]];
-    if (count > 1) text = [text stringByAppendingFormat:@" · %@", [NSString stringWithFormat:CGXL(@"%ld times"), (long)count]];
-    return text;
 }
 // The empty states of the section: connection changed, no computer, not connected.
 static CGXEmptyStateView *CodexEmpty(id target, CGXChatCodexModel *model, NSDictionary *host, BOOL cloud, BOOL ready, BOOL connecting, BOOL listed) {
@@ -503,7 +454,7 @@ static CGXFormRow *AutomationRow(NSDictionary *a, NSArray *projects) {
     BOOL active = [a[@"status"] isEqual:@"ACTIVE"], heartbeat = [a[@"kind"] isEqual:@"heartbeat"];
     CGXFormRow *r = [CGXFormRow rowWithKind:CGXFormRowValue title:S(a[@"name"])];
     NSString *where = heartbeat ? CGXL(@"in a task") : AutomationProject(a, projects);
-    r.subtitle = where.length ? [NSString stringWithFormat:@"%@ · %@", ScheduleText(a[@"rrule"]), where] : ScheduleText(a[@"rrule"]);
+    r.subtitle = where.length ? [NSString stringWithFormat:@"%@ · %@", CGXCodexScheduleText(a[@"rrule"]), where] : CGXCodexScheduleText(a[@"rrule"]);
     r.glyph = heartbeat ? @"bell" : @"clock"; r.tile = active ? CGXTilePurple : CGXTileGray;
     r.disclosure = YES; r.userInfo = a;
     r.identifier = [@"chat.codex.automation." stringByAppendingString:S(a[@"id"])];
@@ -543,7 +494,7 @@ static CGXFormRow *AutomationRow(NSDictionary *a, NSArray *projects) {
     NSDictionary *a = _automation; BOOL active = [a[@"status"] isEqual:@"ACTIVE"], heartbeat = [a[@"kind"] isEqual:@"heartbeat"];
     CGXDeviceHeaderView *h = [[[CGXDeviceHeaderView alloc] initWithFrame:CGRectMake(0, 0, 320, 10)] autorelease];
     h.glyph = heartbeat ? @"bell" : @"clock"; h.tile = active ? CGXTilePurple : CGXTileGray; h.name = S(a[@"name"]);
-    h.status = [NSString stringWithFormat:@"%@ · %@", active ? CGXL(@"Automation is on") : CGXL(@"Automation is paused"), ScheduleText(a[@"rrule"])]; h.lamp = active ? CGXLampOK : CGXLampOff;
+    h.status = [NSString stringWithFormat:@"%@ · %@", active ? CGXL(@"Automation is on") : CGXL(@"Automation is paused"), CGXCodexScheduleText(a[@"rrule"])]; h.lamp = active ? CGXLampOK : CGXLampOff;
     self.headerView = h;
     NSMutableArray *rows = [NSMutableArray array];
     CGXFormRow *what = [CGXFormRow rowWithKind:CGXFormRowValue title:CGXL(@"Each Run")]; what.value = heartbeat ? CGXL(@"Continues a task") : CGXL(@"Starts a new task"); [rows addObject:what];

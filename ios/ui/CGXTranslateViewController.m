@@ -78,7 +78,7 @@ static UIImage *CGXLangPill(BOOL fixed, BOOL pressed) {
         _sourceLanguage = [CGXKitL(@"Detect") copy];
         _targetLanguage = [@"English" copy];
         _sourceText = [@"" copy];
-        self.title = CGXKitL(@"Translate");
+        self.title = CGXKitL(@"Translation (title)");
         NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
         [nc addObserver:self selector:@selector(themeChanged) name:CGXThemeAppearanceDidChangeNotification object:nil];
         [nc addObserver:self selector:@selector(keyboard:) name:UIKeyboardWillChangeFrameNotification object:nil];

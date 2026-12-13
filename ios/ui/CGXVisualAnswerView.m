@@ -877,7 +877,7 @@ static NSString *CGXVWidgetMarkdown(NSDictionary *c) {
             NSMutableArray *cells = [NSMutableArray array]; for (NSString *k in cols) [cells addObject:CGXVCell(r[k])];
             [out appendFormat:@"| %@ |\n", [cells componentsJoinedByString:@" | "]];
         }
-        if (data.count > 40) [out appendFormat:@"\n%@\n", [NSString stringWithFormat:CGXKitL(@"%lu more rows not shown."), (unsigned long)(data.count - 40)]];
+        if (data.count > 40) [out appendFormat:@"\n%@\n", CGXKitCountL(@"%lu more rows not shown.", data.count - 40)];
     }
     NSString *t = [out stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     return t.length ? t : nil;

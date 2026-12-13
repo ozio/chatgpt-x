@@ -434,11 +434,11 @@ static UIImage *CGXGallerySunset(void) {
 }
 
 - (void)researchStep {
-    NSArray *steps = [NSArray arrayWithObjects:CGXKitL(@"Created research plan"), CGXKitL(@"Found %d sources"), CGXKitL(@"Compared data and verified dates"), CGXKitL(@"Writing report"), nil];
     int shown = 1 + (_tick / 3) % 4;
+    NSArray *steps = @[CGXKitL(@"Created research plan"), CGXKitCountL(@"Found %lu sources", 11 * shown), CGXKitL(@"Compared data and verified dates"), CGXKitL(@"Writing report")];
     NSMutableArray *rows = [NSMutableArray array];
     for (int i = 0; i < shown; i++)
-        [rows addObject:[CGXTaskRow stepWithText:[NSString stringWithFormat:[steps objectAtIndex:i], 11 * shown] lamp:(i < shown - 1 ? CGXLampOK : CGXLampBusy)]];
+        [rows addObject:[CGXTaskRow stepWithText:[steps objectAtIndex:i] lamp:(i < shown - 1 ? CGXLampOK : CGXLampBusy)]];
     _research.subtitle = CGXKitL(@"Research in progress — you can close the app, the report will appear in this chat");
     _research.progress = shown / 4.0;
     _research.rows = rows;

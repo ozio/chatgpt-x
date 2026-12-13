@@ -134,13 +134,13 @@ static UIImage *CGXStopImage(BOOL pressed) {
     NSUInteger hidden = [self hiddenCount];
     if (hidden && _expanded) {
         NSMutableDictionary *dim = [[base mutableCopy] autorelease]; [dim setObject:CGXHex(0x7c958a) forKey:NSForegroundColorAttributeName];
-        [s appendAttributedString:[[[NSAttributedString alloc] initWithString:[@"\n" stringByAppendingString:[NSString stringWithFormat:CGXKitL(@"… %lu earlier lines"), (unsigned long)hidden]] attributes:dim] autorelease]];
+        [s appendAttributedString:[[[NSAttributedString alloc] initWithString:[@"\n" stringByAppendingString:CGXKitCountL(@"… %lu earlier lines", hidden)] attributes:dim] autorelease]];
     }
     NSArray *shown = [self shownLines];
     if (shown.count) [s appendAttributedString:[[[NSAttributedString alloc] initWithString:[@"\n" stringByAppendingString:[shown componentsJoinedByString:@"\n"]] attributes:base] autorelease]];
     if (hidden && !_expanded) {
         NSMutableDictionary *dim = [[base mutableCopy] autorelease]; [dim setObject:CGXHex(0x7c958a) forKey:NSForegroundColorAttributeName];
-        [s appendAttributedString:[[[NSAttributedString alloc] initWithString:[@"\n" stringByAppendingString:[NSString stringWithFormat:CGXKitL(@"… %lu more lines"), (unsigned long)hidden]] attributes:dim] autorelease]];
+        [s appendAttributedString:[[[NSAttributedString alloc] initWithString:[@"\n" stringByAppendingString:CGXKitCountL(@"… %lu more lines", hidden)] attributes:dim] autorelease]];
     }
     return s;
 }

@@ -2,9 +2,7 @@
 #import "CGXTheme.h"
 
 NSString *CGXSourcesCountTitle(NSUInteger n) {
-    NSUInteger m10 = n % 10, m100 = n % 100;
-    NSString *w = (m10 == 1 && m100 != 11) ? CGXKitL(@"source") : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) ? [CGXKitL(@"sources (2–4)") stringByReplacingOccurrencesOfString:@" (2–4)" withString:@""] : CGXKitL(@"sources");
-    return [NSString stringWithFormat:@"%d %@", (int)n, w];
+    return CGXKitCountL(@"%lu sources", n);
 }
 
 @implementation CGXSourceItem
