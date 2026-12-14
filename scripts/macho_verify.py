@@ -36,9 +36,9 @@ def signature(data, offset, length):
     return directories
 
 
-def macho(data):
+def macho(data, expected_filetype=2):
     magic, cpu, subtype, filetype, count, length, flags = struct.unpack_from('<7I', data)
-    assert magic == 0xfeedface and cpu == 12 and subtype == 9 and filetype == 2, 'Expected an ARMv7 executable'
+    assert magic == 0xfeedface and cpu == 12 and subtype == 9 and filetype == expected_filetype, 'Expected an ARMv7 Mach-O of filetype %d' % expected_filetype
     position = 28; minimum = None; signatures = []; libraries = []
     for _ in range(count):
         cmd, size = struct.unpack_from('<II', data, position)

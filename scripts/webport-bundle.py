@@ -8,7 +8,7 @@ import sys;sys.path.insert(0,str(R/'scripts'));import deps
 O=deps.WEBPORT_DIR
 INPUT=R/'third-party/webport/inputs.json'
 sha=lambda p:hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()
-ROOT_RELOCATIONS=[(b'/var/mobile/',b'./UserFiles/'),(b'/var/wkd/',b'./WebKit/'),(b'/var/wkd',b'./WebKit'),(b'/Library/',b'./Config/'),(b'/var/tmp/',b'./Caches/'),(b'/usr/lib/libcrypto.3.dylib',b'./LibSSL/libcrypto.3.dylib'),(b'/usr/lib/libssl.3.dylib',b'./LibSSL/libssl.3.dylib'),(b'/usr/lib/libvlc.dylib',b'./LibVLC/libvlc.dylib')]
+ROOT_RELOCATIONS=[(b'/var/mobile/',b'./UserFiles/'),(b'/var/wkd/',b'./WebKit/'),(b'/var/wkd',b'./WebKit'),(b'/Library/',b'./Config/'),(b'/var/tmp/',b'./Caches/'),(b'/usr/lib/libcrypto.3.dylib',b'./LibSSL/libcrypto.3.dylib'),(b'/usr/lib/libssl.3.dylib',b'./LibSSL/libssl.3.dylib'),(b'/usr/lib/libvlc.dylib',b'./LibVLC/libvlc.dylib'),(b'/usr/lib/libsubstrate.dylib',b'./Substr/libsubstrate.dylib')]
 assert all(len(a)==len(b)for a,b in ROOT_RELOCATIONS)
 
 def ar(data):

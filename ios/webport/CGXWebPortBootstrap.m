@@ -73,7 +73,7 @@ static BOOL PrepareContext(void){
     NSString *home=Canonical(NSHomeDirectory());if(!home)return NO;
     PrivateRoot=[[home stringByAppendingPathComponent:@"Library/ChatGPTXWebPort-v1"]copy];
     NSFileManager *fm=NSFileManager.defaultManager;
-    for(NSString *suffix in @[@"",@"Config/WK26/Overrides",@"Config/WK26/UserAgent",@"Config/CFBridge/Enabled",@"Config/CFBridge/Overrides",@"Config/CFBridge/Sessions",@"Caches"]){
+    for(NSString *suffix in @[@"",@"Substr",@"Config/WK26/Overrides",@"Config/WK26/UserAgent",@"Config/CFBridge/Enabled",@"Config/CFBridge/Overrides",@"Config/CFBridge/Sessions",@"Caches"]){
         NSString *path=[PrivateRoot stringByAppendingPathComponent:suffix];
         if(![fm createDirectoryAtPath:path withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions:@0700}error:NULL])return NO;
         NSString *real=Canonical(path);if(![real hasPrefix:[home stringByAppendingString:@"/"]])return NO;
@@ -212,6 +212,18 @@ static BOOL VerifyLoaded(BOOL system, BOOL systemTLS, NSArray *before, BOOL need
     if(!jsc)return NO;
     BOOL js=ProbeJSC(jsc);State[@"modernSyntax"]=@(js);return js;
 }
+static id CGXReturnNil(id self,SEL _cmd){(void)self;(void)_cmd;return nil;}
+static id CGXNoOp1(id self,SEL _cmd,id arg){(void)self;(void)_cmd;(void)arg;return nil;}
+static void InstallModernUIKitPolyfills(void){
+    // On iOS 8-12 UITraitCollection exists without iOS 13+ currentTraitCollection class methods.
+    Class tc=objc_getClass("UITraitCollection");
+    if(!tc)return;
+    Class meta=object_getClass(tc);
+    if(!class_getInstanceMethod(meta,sel_registerName("currentTraitCollection")))
+        class_addMethod(meta,sel_registerName("currentTraitCollection"),(IMP)CGXReturnNil,"@@:");
+    if(!class_getInstanceMethod(meta,sel_registerName("setCurrentTraitCollection:")))
+        class_addMethod(meta,sel_registerName("setCurrentTraitCollection:"),(IMP)CGXNoOp1,"v@:@");
+}
 BOOL CGXWebPortBootstrap(BOOL requireBundled){
     if(Decided)return [State[@"ready"]boolValue];Decided=YES;PERF_MARK(@"webportStart");
     State=[@{@"schema":@1,@"ready":@NO,@"source":@"none",@"accountRequests":@0,@"requireBundled":@(requireBundled),@"initialImages":Images()}mutableCopy];
@@ -242,19 +254,34 @@ BOOL CGXWebPortBootstrap(BOOL requireBundled){
     PERF_MARK(@"webportVerified");
     if(!PrepareContext())return Fail(@"private_paths");PERF_MARK(@"webportContext");
     State[@"source"]=system?@"system":@"bundled";State[@"runtimeRoot"]=PrivateRoot;Checkpoint(@"loading_tls");
-    // MobileSubstrate is the existing jailbreak's hooking API, not WebPort.
+    // Prefer the device's MobileSubstrate when present; otherwise use the bundled ARMv7 hooking shim.
     const char *substratePath="/usr/lib/libsubstrate.dylib";
-    void *substrate=dlopen(substratePath,RTLD_NOW|RTLD_GLOBAL);
-    if(!substrate){
-        const char *why=dlerror();
-        // A missing path and a library that cannot load need different advice.
-        // Never expose the loader's path or assume the device is not jailbroken.
-        struct stat st;
-        if(stat(substratePath,&st)<0 && errno==ENOENT)return Fail(@"substrate_not_found");
-        if(why)State[@"loaderError"]=[NSString stringWithUTF8String:why];
-        return Fail(@"substrate_load_failed");
+    NSString *bundledSubstrate=Canonical([NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"CGXSubstrateShim.dylib"]);
+    NSString *substrateAlias=[PrivateRoot stringByAppendingPathComponent:@"Substr/libsubstrate.dylib"];
+    void *substrate=NULL;
+    struct stat st;
+    if(stat(substratePath,&st)==0){
+        if(!Link(@"Substr/libsubstrate.dylib",[NSString stringWithUTF8String:substratePath]))return Fail(@"private_paths");
+        substrate=dlopen(substratePath,RTLD_NOW|RTLD_GLOBAL);
+        if(substrate&&dlsym(substrate,"MSHookFunction"))State[@"hooking"]=@"system";
+        else substrate=NULL;
     }
-    if(!dlsym(substrate,"MSHookFunction"))return Fail(@"missing_platform_hooking_api");
+    if(!substrate){
+        if(!bundledSubstrate){
+            if(stat(substratePath,&st)<0 && errno==ENOENT)return Fail(@"substrate_not_found");
+            return Fail(@"substrate_load_failed");
+        }
+        if(!Link(@"Substr/libsubstrate.dylib",bundledSubstrate))return Fail(@"private_paths");
+        substrate=dlopen(substrateAlias.fileSystemRepresentation,RTLD_NOW|RTLD_GLOBAL);
+        if(!substrate){
+            const char *why=dlerror();
+            if(why)State[@"loaderError"]=[NSString stringWithUTF8String:why];
+            return Fail(@"substrate_load_failed");
+        }
+        if(!dlsym(substrate,"MSHookFunction"))return Fail(@"missing_platform_hooking_api");
+        State[@"hooking"]=@"bundled";
+    }
+    InstallModernUIKitPolyfills();
     NSString *prefix=[@"Loaders/"stringByAppendingString:system?@"system":@"bundled"];
     NSString *bridge=[[Payload stringByAppendingPathComponent:prefix]stringByAppendingPathComponent:@"STBridge.dylib"];
     if(!reuseBridge&&!dlopen(bridge.fileSystemRepresentation,RTLD_NOW|RTLD_GLOBAL)){const char *why=dlerror();if(why)State[@"loaderError"]=[NSString stringWithUTF8String:why];return Fail(@"tls_loader");}
@@ -267,6 +294,10 @@ BOOL CGXWebPortBootstrap(BOOL requireBundled){
     if(!dlopen(loader.fileSystemRepresentation,RTLD_NOW|RTLD_GLOBAL)){const char *why=dlerror();if(why)State[@"loaderError"]=[NSString stringWithUTF8String:why];return Fail(@"engine_loader");}
     PERF_MARK(@"webportEngine");State[@"namespaceAdapterPatches"]=@(CGXWebPortNamespacePatchCount());
     if(!system&&!CGXWebPortNamespacePatchCount())return Fail(@"namespace_adapter_not_applied");
+    if(!system){
+        unsigned bridged=CGXWebPortBridgeModernWebCore(dlsym(substrate,"MSHookFunction"));
+        if(bridged)State[@"modernCoreBridged"]=@(bridged);
+    }
     Checkpoint(@"verifying_engine");if(!VerifyLoaded(system,system||reuseBridge,before,YES))return Fail(@"engine_origin_or_syntax");
     PERF_MARK(@"webportEngineVerified");State[@"ready"]=@YES;Checkpoint(@"ready");PERF_MARK(@"webportReady");return YES;
 }
