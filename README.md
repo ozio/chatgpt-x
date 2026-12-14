@@ -11,7 +11,7 @@
 <p align="center">
   <a href="https://revivr.sh/chatgpt-x/"><b>Install on iOS 6</b></a>
   &nbsp;·&nbsp; <a href="https://github.com/ozio/chatgpt-x/releases/latest">Download the .ipa</a>
-  &nbsp;·&nbsp; version 1.1.8
+  &nbsp;·&nbsp; version 1.1.9
 </p>
 
 <!-- English interface. iPhone 5 on iOS 6.1.4 -->
