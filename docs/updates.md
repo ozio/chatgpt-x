@@ -69,9 +69,12 @@ draft. Install over the existing app to keep local data.
 
 1. On the release Mac, run `make bump` for the next patch, or
    `make bump VERSION=1.2.0` for a specific higher version. This updates
-   Info.plist, control and the README label. It picks a build above the
-   tracked release and local development builds. Review, commit and push
-   these files on main. Check the new version on a device before publishing.
+   Info.plist, control and the README label, and creates a release notes
+   template in `docs/releases/<version>.md`. It picks a build above the
+   tracked release and local development builds. Replace every TODO in the
+   notes with the user-visible changes since the previous release; the
+   first line keeps the version and build. Review, commit and push these
+   files on main. Check the new version on a device before publishing.
 2. Run `make release` for an unpublished IPA and SHA-256 file under
    `.artifacts/releases/<commit>/`. The builder checks the clean working tree and commit before and after packaging.
    The build receipt lists the commit, IPA digest and tracked input hashes.
@@ -85,7 +88,8 @@ draft. Install over the existing app to keep local data.
    separate write-enabled job. **check** and **preview** cannot publish.
    A preview is a local-test artifact and can carry an existing version.
 4. Publication requires a clean checkout at the tip of main, an increased
-   version and build, and the site caught up to GitHub. It creates a draft,
+   version and build, finished release notes for this version in the commit,
+   and the site caught up to GitHub. It creates a draft with those notes,
    checks the uploaded IPA size and digest, then marks it latest. Inspect
    the draft if an upload fails. Never replace a published version in place.
 5. The signed GitHub release webhook starts the revivr.sh mirror immediately.

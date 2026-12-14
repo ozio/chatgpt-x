@@ -16,6 +16,7 @@ INFO = ROOT / "ios/app/Resources/Info.plist"
 CONTROL = ROOT / "ios/app/control"
 README = ROOT / "README.md"
 OUT = ROOT / ".artifacts/releases"
+NOTES = ROOT / "docs/releases"
 REPO = "ozio/chatgpt-x"
 
 
@@ -43,6 +44,39 @@ def metadata():
     return version, build
 
 
+def notes_path(version):
+    return NOTES / f"{version}.md"
+
+
+def shown(path):
+    return path.relative_to(ROOT) if path.is_relative_to(ROOT) else path
+
+
+def notes_template(old, version, build):
+    return f"""ChatGPT X {version} (build {build}) TODO: one sentence on what this release brings.
+
+- TODO: user-visible changes, one per line.
+
+### Installing or upgrading
+
+From 1.1.2 or later, open **Account → About → Check for updates**. You can also visit [revivr.sh](https://revivr.sh/chatgpt-x/) in Safari and tap **Install**. Save your drafts first and keep your existing copy installed.
+
+Requires a jailbroken armv7 iPhone or iPad running iOS 6 or later with AppSync Unified.
+
+[Manual installation](https://github.com/ozio/chatgpt-x/blob/v{version}/docs/updates.md#manual-installation) · [Full changelog](https://github.com/ozio/chatgpt-x/compare/v{old}...v{version})
+"""
+
+
+def check_notes(version, build):
+    path = notes_path(version)
+    require(path.is_file(), f"Write the release notes in {shown(path)} before publishing")
+    text = path.read_text()
+    require("TODO" not in text, f"Finish the release notes in {shown(path)}")
+    require(text.startswith(f"ChatGPT X {version} (build {build})"),
+            f"Release notes must start with \"ChatGPT X {version} (build {build})\"")
+    return path
+
+
 def bump(target=None):
     from phone import next_build
     old, number = metadata()
@@ -57,13 +91,18 @@ def bump(target=None):
         field = f"<key>{key}</key>\n\t<string>{before}</string>"
         require(info.count(field) == 1, f"Unexpected {key} format")
         info = info.replace(field, f"<key>{key}</key>\n\t<string>{after}</string>")
+    notes = notes_path(version)
+    require(not notes.exists(), f"{shown(notes)} already exists")
     readme = README.read_text()
     label = "&nbsp;·&nbsp; version " + old
     require(readme.count(label) == 1, "Check README version")
     README.write_text(readme.replace(label, "&nbsp;·&nbsp; version " + version))
     CONTROL.write_text(CONTROL.read_text().replace("Version: " + old, "Version: " + version))
     INFO.write_text(info)
-    print(f"Prepared {version} ({build}). Review and commit the three version files before publishing.")
+    notes.parent.mkdir(parents=True, exist_ok=True)
+    notes.write_text(notes_template(old, version, build))
+    print(f"Prepared {version} ({build}). Fill in {shown(notes)}, then review and "
+          "commit the version files and notes before publishing.")
 
 
 def validate(ipa, version, build):
@@ -136,6 +175,7 @@ def publish():
     digest = validate(ipa, version, build)
     require(checksum.read_text() == f"{digest}  {ipa.name}\n", "Checksum mismatch")
     check_sources(commit)
+    notes = check_notes(version, build)
     inputs = ipa.with_suffix(".inputs.json")
     require(inputs.is_file(), "Missing packaging receipt. Rebuild the release.")
     verify_inputs(commit, digest, json.loads(inputs.read_bytes()))
@@ -154,7 +194,7 @@ def publish():
     refs = command("gh", "api", f"repos/{REPO}/git/matching-refs/tags/{tag}", "--jq", ".[].ref")
     require(f"refs/tags/{tag}" not in refs.splitlines(), "Release tag already exists")
     command("gh", "release", "create", tag, str(ipa), str(checksum), "--repo", REPO, "--draft",
-            "--target", commit, "--title", f"ChatGPT X {version}", "--generate-notes")
+            "--target", commit, "--title", f"ChatGPT X {version}", "--notes-file", str(notes))
     assets = json.loads(command("gh", "release", "view", tag, "--repo", REPO, "--json", "assets"))["assets"]
     require(any(a["name"] == ipa.name and a["digest"] == "sha256:" + digest and
                 a["size"] == ipa.stat().st_size for a in assets), "Upload mismatch. Inspect the draft.")

@@ -26,12 +26,20 @@ def main():
     for key in ("INFO", "README", "CONTROL"):
         src = getattr(release, key)
         setattr(release, key, Path(shutil.copy(src, folder)))
+    release.NOTES = folder / "notes"
     old, build = release.metadata()
     with patch("phone.next_build", return_value=int(build) + 20):
         refused(lambda: release.bump(old))
         release.bump()
     version, number = release.metadata()
     assert release.components(version) > release.components(old) and int(number) == int(build) + 20
+    notes = release.notes_path(version)
+    assert f"compare/v{old}...v{version}" in notes.read_text()
+    refused(lambda: release.check_notes(version, number))
+    notes.write_text(notes.read_text().replace("TODO: one sentence on what this release brings.", "fixes things.")
+                     .replace("TODO: user-visible changes, one per line.", "Fixed a thing."))
+    refused(lambda: release.check_notes(version, str(int(number) + 1)))
+    assert release.check_notes(version, number) == notes
     release.OUT = folder
     commit = "a" * 40
     with patch.object(release, "command", return_value=" M ios/app/main.m"):
@@ -79,6 +87,9 @@ def main():
         if args[:2] == ("git", "status") or args[:2] == ("gh", "api"):
             return ""
         assert args[:2] == ("gh", "release")
+        assert "--generate-notes" not in args
+        if args[2] == "create":
+            assert args[args.index("--notes-file") + 1] == str(notes)
         if args[2] == "view":
             return "v" + old if "tagName" in args else json.dumps({"assets": [asset]})
         actions.append(args[2])
@@ -98,6 +109,11 @@ def main():
         asset["digest"] = "sha256:" + "0" * 64
         refused(release.publish)
         assert actions == ["create"]
+        actions.clear()
+        asset["digest"] = "sha256:" + digest
+        notes.unlink()
+        refused(release.publish)
+        assert actions == []
     print("RELEASE_CHECKS_OK")
 
 
