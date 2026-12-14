@@ -5,11 +5,12 @@
 <h1 align="center">ChatGPT X</h1>
 
 <p align="center">
-  A native ChatGPT client for iPhone and iPad on <b>iOS 6</b>.
+  A native ChatGPT client for iPhone and iPad, built for <b>iOS 6</b>
+  and also tested on <b>iOS 8.4.1</b> and <b>10.3.4</b>.
 </p>
 
 <p align="center">
-  <a href="https://revivr.sh/chatgpt-x/"><b>Install on iOS 6</b></a>
+  <a href="https://revivr.sh/chatgpt-x/"><b>Install ChatGPT X</b></a>
   &nbsp;·&nbsp; <a href="https://github.com/ozio/chatgpt-x/releases/latest">Download the .ipa</a>
   &nbsp;·&nbsp; version 1.1.9
 </p>
@@ -43,8 +44,12 @@ and account data. [Details](docs/web-runtime.md#reading-an-error-report)
 **Login can take a minute or longer.** After you tap **Log in**, the screen may
 stay blank while the browser starts. Leave it open until the page loads.
 
-Tested on iPhone 5, iPad mini (1st gen) and iPad (4th gen). On iPhone 4,
-we only checked installation and launch.
+On iOS 6, we tested iPhone 5, iPad mini (1st generation) and iPad (4th
+generation). On iPhone 4, we only checked installation and launch.
+
+On iPhone 4s with iOS 8.4.1, we verified sign-in and sending a message
+without Cydia Substrate. We also tested sign-in and chat on iPhone 5c
+with iOS 10.3.4. iOS 9 remains untested.
 [Device tests](docs/device-tests.md) · [Manual installation and updates](docs/updates.md)
 
 ## Limitations

@@ -3,6 +3,23 @@
 These results cover specific builds. A device listed here may not have been
 retested on the [latest release](https://github.com/ozio/chatgpt-x/releases/latest).
 
+## iPhone 4s · iOS 8.4.1 (12H321)
+
+**1.1.9 (build 411).** We installed the release IPA using AppSync Unified.
+WebPort reached the ready state with Cydia Substrate installed. After
+removing AppSync Unified and Cydia Substrate, we cold-launched the same
+binary and verified that WebPort loaded its bundled hooking library.
+The tester signed in and sent a message. We could not reproduce the
+reported startup crash on this phone.
+
+AppSync Unified is still required to install or update the IPA. On this
+device, iOS rejected the initial installation without it (0xe800801c).
+
+## iPhone 5c · iOS 10.3.4
+
+The [1.1.9 release notes](releases/1.1.9.md) record successful checks of
+sign-in, chat history, the keyboard, emoji and temporary chats.
+
 ## iPhone 5 · iOS 6.1.4
 
 - **1.1.2, local build 379.** The app kept the signed-in session after the
