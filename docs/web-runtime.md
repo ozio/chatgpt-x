@@ -65,12 +65,12 @@ Keep the full local bootstrap file private because it can contain device paths.
 | WP04 | Preloaded system engine failed compatibility, origin, TLS or integrity checks |
 | WP05 | Incomplete loader, bridge or browser components. Check the preloaded labels |
 | WP07 | Private runtime directories and links |
-| WP08 | Cydia Substrate loaded without the required function |
+| WP08 | The bundled hooking library loaded without the required function |
 | WP09, WP11 | Secure connection library or WebPort loader |
 | WP10, WP12 | Library path adapter setup or activation |
 | WP13, WP14 | Engine verification or initialization |
-| WP15 | Cydia Substrate library path missing |
-| WP16 | Cydia Substrate library failed to load |
+| WP15 | No Cydia Substrate and no bundled hooking library (only builds without the shim) |
+| WP16 | The bundled hooking library failed to load, or no shim and Cydia Substrate is unusable |
 | AP01–AP10 | App services, local storage, session binding or the chat screen |
 | AP00 | Unrecognized startup failure |
 
@@ -85,6 +85,12 @@ In either path, auth, history and text use the existing session and operation jo
 Attachment operations fail before dispatch. A draft with a file cannot be
 sent as text alone. File-dependent tools are unavailable. Normal launch
 tries the original vault again. Keep the existing app and files installed.
+
+WebPort first tries the device's Cydia Substrate and falls back to the
+bundled `CGXSubstrateShim.dylib` when the system library is missing, fails
+to load or lacks `MSHookFunction`. With the shim in place, WP08 and WP16 point
+to a damaged installation; reinstall the IPA. Installing Cydia Substrate is
+another way out, because the app then uses it instead of the shim.
 
 For WP08, WP15 and WP16, **Open package in Cydia** opens the package page
 for `mobilesubstrate`. The user reviews and confirms any changes in Cydia.

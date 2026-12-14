@@ -2,8 +2,8 @@
 
 ## Installing over Wi-Fi
 
-On a jailbroken iOS 6 device with [AppSync Unified](https://github.com/akemin-dayo/AppSync)
-and **Cydia Substrate** active, open [ChatGPT X on revivr.sh](https://revivr.sh/chatgpt-x/) in Safari and tap **Install**.
+On a jailbroken iOS 6 device with [AppSync Unified](https://github.com/akemin-dayo/AppSync),
+open [ChatGPT X on revivr.sh](https://revivr.sh/chatgpt-x/) in Safari and tap **Install**.
 iOS asks for confirmation, backgrounds the app and installs on the Home screen.
 Keep the original app installed and wait until the icon is usable. Leave enough
 free space for both the download and the unpacked app. If Safari cannot establish a
@@ -18,7 +18,8 @@ Verify the build number in Account after opening the updated app.
 ## Manual installation
 
 Install AppSync Unified from [Karen’s repo](https://cydia.akemi.ai/) in Cydia.
-Check that Cydia Substrate (MobileSubstrate) is active for the built-in WebPort engine.
+Cydia Substrate (MobileSubstrate) is optional since 1.1.9. The built-in WebPort
+engine uses it when it is installed and the bundled hooking library otherwise.
 Download the IPA from [GitHub Releases](https://github.com/ozio/chatgpt-x/releases/latest)
 and open it in Filza. Alternatively, with OpenSSH installed, copy the file
 to the device and run `appinst <filename>.ipa` over SSH. Safari installation

@@ -29,8 +29,10 @@ search the web, generate images, work with files or connect to Codex.
 
 ## Installing
 
-On a jailbroken device with **AppSync Unified** and **Cydia Substrate** (MobileSubstrate), open
+On a jailbroken device with **AppSync Unified**, open
 [revivr.sh/chatgpt-x](https://revivr.sh/chatgpt-x/) in Safari and tap **Install**.
+Cydia Substrate is optional since 1.1.9: the app uses it when it is installed
+and its own hooking library otherwise.
 
 If the app cannot start, tap **Send error report…** to review what will be
 sent. After confirmation, revivr.sh stores the error code and displayed

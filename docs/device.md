@@ -33,10 +33,13 @@ From Cydia, after the jailbreak:
   (`ios/api/codex/pair/CGXCodexPairAgent.h`). The key lives in the agent's
   memory: after the device restarts, forget the local setup and pair again.
 - **uiopen**, to open the app and the kit gallery from the Mac.
-- **Cydia Substrate** (MobileSubstrate) loads the bundled WebPort engine and
-  supports the touch input helper. A jailbreak alone does not guarantee the
-  library is available. [Startup codes](web-runtime.md#reading-an-error-report)
-  distinguish a missing library, a loader failure and a missing function.
+- **Cydia Substrate** (MobileSubstrate) is needed for the touch input helper.
+  The app itself does not require it: WebPort prefers the device's
+  `/usr/lib/libsubstrate.dylib` when it loads and provides `MSHookFunction`,
+  and otherwise uses the bundled `CGXSubstrateShim.dylib`. The bootstrap
+  records which one it used as `hooking` (`system` or `bundled`).
+  [Startup codes](web-runtime.md#reading-an-error-report) distinguish a
+  missing library, a loader failure and a missing function.
 
 On the Mac: `brew install libimobiledevice ldid make cmake` (libimobiledevice
 gives `idevice_id`, `ideviceinfo` and `iproxy`).
