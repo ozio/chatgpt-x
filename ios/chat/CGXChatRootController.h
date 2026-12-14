@@ -19,6 +19,7 @@
 // container with the history drawer and the conversation navigation stack.
 @interface CGXChatRootController:UIViewController
 - (id)initWithCore:(CGXAPICore*)core host:(id<CGXChatUIHost>)host;
+@property(nonatomic,copy) NSString *startupWarning;
 - (void)applySessionSummary:(NSDictionary*)summary;
 - (void)applyAccountProfile:(NSDictionary*)profile; // {name?, email?}; display only, never in receipts
 - (void)showSessionError:(NSError*)error;

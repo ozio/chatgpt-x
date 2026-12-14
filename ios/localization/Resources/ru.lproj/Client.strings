@@ -3226,8 +3226,8 @@
 	<string>Проверить обновления</string>
 	<key>Checking for updates…</key>
 	<string>Проверка обновлений…</string>
-	<key>Could not check for updates. Try again later.</key>
-	<string>Не удалось проверить обновления. Попробуйте позже.</string>
+	<key>Could not check for updates. Open revivr.sh to check manually.</key>
+	<string>Не удалось проверить обновления. Проверьте версию на revivr.sh.</string>
 	<key>Could not open the iOS installer. Open revivr.sh in Safari to download the IPA.</key>
 	<string>Не удалось открыть установщик iOS. Скачайте IPA с revivr.sh в Safari.</string>
 	<key>Finish any active tasks and save or clear your draft before updating.</key>
@@ -3378,8 +3378,6 @@
 	<string>Отправить отчёт об ошибке…</string>
 	<key>Send error report?</key>
 	<string>Отправить отчёт об ошибке?</string>
-	<key>Send the error code, app and iOS versions, device model and WebPort details shown here to revivr.sh? Stored for 30 days. No chats or account data.</key>
-	<string>Отправить на revivr.sh код ошибки, версии приложения и iOS, модель и данные WebPort с экрана? Срок хранения — 30 дней. Без чатов и данных аккаунта.</string>
 	<key>Sending report…</key>
 	<string>Отправка отчёта…</string>
 	<key>Report ID</key>
@@ -3388,5 +3386,25 @@
 	<string>Отчёт сохранён. Укажите его номер на</string>
 	<key>No confirmation. Try again or share a photo at</key>
 	<string>Нет подтверждения. Повторите попытку или приложите фото на</string>
+	<key>Continue without files</key>
+	<string>Продолжить без файлов</string>
+	<key>File check</key>
+	<string>Проверка файлов</string>
+	<key>Already loaded · %@</key>
+	<string>Уже загружены · %@</string>
+	<key>Disable the system WebPort tweak for ChatGPT X only. Fully close the app and reopen it to use the built-in engine.</key>
+	<string>Отключите системный твик WebPort только для ChatGPT X. Полностью закройте приложение и откройте снова, чтобы использовать встроенный движок.</string>
+	<key>Check WebPort and its TLS bridge for ChatGPT X. Disable their injection for this app, then fully close and reopen it.</key>
+	<string>Проверьте WebPort и его модуль TLS. Отключите их загрузку только для ChatGPT X, затем полностью закройте приложение и откройте снова.</string>
+	<key>Check free space and reopen the app. You can continue with basic chat. Attachments and some tools will be unavailable.</key>
+	<string>Проверьте свободное место и снова откройте приложение. Можно продолжить в базовом чате без вложений и части инструментов.</string>
+	<key>Send the displayed error code, versions, model and WebPort or storage checks to revivr.sh? Stored for 30 days. No chats, filenames or account data.</key>
+	<string>Отправить на revivr.sh код ошибки, версии, модель и результаты проверки WebPort или хранилища с экрана? Срок хранения — 30 дней. Без чатов, имён файлов и данных аккаунта.</string>
+	<key>Attachments and some tools are unavailable. [AP05/%@]</key>
+	<string>Вложения и часть инструментов недоступны. [AP05/%@]</string>
+	<key>Voice recording is unavailable. [AP04]</key>
+	<string>Запись голоса недоступна. [AP04]</string>
+	<key>Attachments and some tools are unavailable. [AP06]</key>
+	<string>Вложения и часть инструментов недоступны. [AP06]</string>
 </dict>
 </plist>

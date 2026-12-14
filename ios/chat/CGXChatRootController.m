@@ -79,7 +79,18 @@
 - (BOOL)shouldAutorotate{return YES;}
 - (NSUInteger)supportedInterfaceOrientations{return CGXIsPad()?UIInterfaceOrientationMaskAll:UIInterfaceOrientationMaskPortrait;}
 - (void)finishLaunchIfReady{if(_launch&&_summary&&([_summary[@"authenticated"]boolValue]||![_summary[@"state"]isEqual:@"validating"]))[self finishLaunch];}
-- (void)finishLaunch{if(!_launch)return;[NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(finishLaunch) object:nil];CGXLaunchView*l=_launch;_launch=nil;[l finish:[self wantsWelcome]?CGXLaunchFinishWelcome:CGXLaunchFinishContent completion:nil];[l release];}
+- (void)finishLaunch{
+ if(!_launch)return;
+ [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(finishLaunch) object:nil];
+ CGXLaunchView*l=_launch;_launch=nil;
+ NSString *warning=self.startupWarning;
+ self.startupWarning=nil;
+ [l finish:[self wantsWelcome]?CGXLaunchFinishWelcome:CGXLaunchFinishContent completion:^{
+  if(warning.length && self.view.window)
+   [CGXHUD showText:warning kind:CGXHUDTextOnly inView:self.view.window seconds:5];
+ }];
+ [l release];
+}
 - (void)show:(UIViewController*)child{
  UIViewController*current=nil;for(UIViewController*c in self.childViewControllers)if(c!=child)current=c;
  if(child.parentViewController==self&&!current)return;
@@ -616,6 +627,7 @@ static NSDictionary*objc_fakeSaved;
 }
 #endif
 - (void)dealloc{
+ [_startupWarning release];
 #ifdef CGX_PERF_PROBE
  [_perfHistory release];
 #endif

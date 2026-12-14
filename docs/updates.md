@@ -33,7 +33,13 @@ you can update from the app. Finish any active sends and save drafts first.
 
 ## Checking from ChatGPT X
 
-The client checks five seconds after a cold launch and on return to the foreground
+If startup fails, tap **Check for updates** under **What to do** on the
+error screen. This works before sign-in, even if WebPort or attachment
+storage failed. The check is manual and sends no error report. If the
+check fails or iOS cannot open the installer, **Open in Safari** takes
+you to the [download page](https://revivr.sh/chatgpt-x/).
+
+After a successful launch the client checks after five seconds and on return to the foreground
 if the last successful check was at least 24 hours ago. After a failed check,
 returning to the foreground can retry after 15 minutes. Account →
 About → Check for updates also works on demand. The automatic check is off
@@ -54,9 +60,10 @@ digest share a trust boundary with the website and GitHub release.
 the next cold launch. **Skip This Version** hides the prompt and Account
 reminder for that version, including later builds of it. A new version
 is offered automatically. A manual check can still install a skipped version.
-The installer requires explicit confirmation. The app refuses handoff during
+The installer requires explicit confirmation. The chat interface refuses handoff during
 a send or other active operation, with an unresolved send, or with draft
-text or files. The website cannot inspect the app's current draft.
+text or files. The startup screen and the website cannot inspect a saved
+draft. Install over the existing app to keep local data.
 
 ## Maintainer workflow
 

@@ -2,7 +2,7 @@
 #import "../api/CGXAPIHTTP.h"
 
 static BOOL Matches(id text, NSString *pattern) {
-    return [text isKindOfClass:NSString.class] && [text length] && [text length] <= 48 &&
+    return [text isKindOfClass:NSString.class] && [text length] && [text length] <= 96 &&
         [text rangeOfString:pattern options:NSRegularExpressionSearch].length == [text length];
 }
 
@@ -14,13 +14,17 @@ NSString *CGXUploadStartupReport(NSDictionary *report, NSString *roots) {
         @"version":@"(?:[0-9]{1,4}(?:\\.[0-9]{1,4}){2}|\\?) \\((?:[1-9][0-9]{0,8}|\\?)\\)",
         @"system":@"[0-9]{1,2}(?:\\.[0-9]{1,2}){1,2}|\\?",
         @"model":@"(?:iPhone|iPad|iPod)[0-9]{1,2},[0-9]{1,2}",
+        @"storage":@"Documents|Inbox|Vault|Lock|Changed|Capacity|Metadata|Payload|Orphan|Journal|Other",
+        @"preload":@"(?:WK26|STBridge|SSL|Crypto|VLC|ICU|WebKit|JSC|WebCore|WKLib|Other)(?:, (?:WK26|STBridge|SSL|Crypto|VLC|ICU|WebKit|JSC|WebCore|WKLib|Other)){0,10}",
         @"engine":@"bundled|system-active|system",
         @"loader":@"image not found|symbol not found|wrong architecture|code signature invalid|permission denied|operation not permitted"
     };
+    if (report[@"storage"] && ![report[@"code"] isEqual:@"AP05"]) return nil;
+    if (report[@"preload"] && ![@[@"WP04", @"WP05"] containsObject:report[@"code"] ?: @""]) return nil;
     NSMutableDictionary *fields = [NSMutableDictionary dictionary];
     for (NSString *key in patterns) {
         id value = report[key];
-        if (!value && [@[@"model", @"engine", @"loader"] containsObject:key]) continue;
+        if (!value && [@[@"model", @"engine", @"loader", @"preload", @"storage"] containsObject:key]) continue;
         if (!Matches(value, patterns[key])) return nil;
         fields[key] = value;
     }

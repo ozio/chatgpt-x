@@ -55,6 +55,20 @@ int main(int argc, char **argv) {
         for (NSString *key in @[@"Error %@", @"What to do", @"Device", @"Loader", @"Report it with a photo of this screen:"])
             assert(!ru || ![CGXL(key) isEqual:key]);
         assert(!CGXStartupPackageURL(unknown));
+        NSDictionary *early = CGXStartupReport(@{@"issue":@"partial_or_inactive_runtime_preloaded",
+            @"initialImages":@[@{@"name":@"STBridge.dylib"}, @{@"name":@"libcrypto.3.dylib"},
+                               @{@"name":@"private-name", @"reported":@"/forbidden-fixture"}, @{@"name":@"STBridge.dylib"}]},
+            nil, @"1.1.8", @"397", @"6.1.3", @"iPhone4,1");
+        assert([early[@"preload"] isEqual:@"STBridge, Crypto, Other"]);
+        assert([[early description] rangeOfString:@"private-name"].location == NSNotFound);
+        for (NSString *cause in @[@"files.inbox", @"files.orphan", @"/private/forbidden-fixture"]) {
+            NSError *e = [NSError errorWithDomain:@"CGXFiles" code:2 userInfo:@{NSLocalizedDescriptionKey:cause}];
+            assert(CGXStartupCanSkipStorage(CGXStartupStorageError(e)) == [cause isEqual:@"files.inbox"]);
+            NSDictionary *d = CGXStartupReport(@{@"ready":@YES}, CGXStartupStorageError(e), nil, nil, nil, nil);
+            assert([d[@"code"] isEqual:@"AP05"] && [d[@"storage"] isEqual:
+                [cause isEqual:@"files.inbox"] ? @"Inbox" : [cause isEqual:@"files.orphan"] ? @"Orphan" : @"Other"]);
+            assert([[d description] rangeOfString:@"forbidden-fixture"].location == NSNotFound);
+        }
         NSError *foreign = [NSError errorWithDomain:@"foreign" code:1 userInfo:@{@"issue":@"file_storage"}];
         assert([CGXStartupReport(@{@"ready":@YES}, foreign, nil, nil, nil, nil)[@"code"] isEqual:@"AP00"]);
         assert([CGXL(@"Work · %@") isEqual:ru ? @"Работа · %@" : @"Work · %@"]);

@@ -163,6 +163,15 @@ static NSDictionary *CGXStream(int source, int destination, unsigned char *captu
 @end
 
 @implementation CGXFiles
++ (instancetype)chatVaultInDocuments:(NSString *)documents error:(NSError **)error {
+    if (!CGXAbsolutePath(documents) || ![documents.lastPathComponent isEqual:@"Documents"] ||
+        !CGXDirectory(documents, YES, NULL)) {
+        CGXFail(error, 2, @"files.parent");
+        return nil;
+    }
+    return [[[self alloc] initWithDirectory:[documents stringByAppendingPathComponent:@"MediaFiles-v1"]
+                                      inbox:[documents stringByAppendingPathComponent:@"Inbox"] error:error] autorelease];
+}
 - (id)initWithDirectory:(NSString *)directory inbox:(NSString *)inbox error:(NSError **)error {
     return [self initWithDirectory:directory inbox:inbox limits:nil error:error];
 }
@@ -192,9 +201,9 @@ static NSDictionary *CGXStream(int source, int destination, unsigned char *captu
             _inbox=[[_parent stringByAppendingPathComponent:@"Inbox"] copy];_inboxInput=[inbox copy];
             _recordings=[[_parent stringByAppendingPathComponent:@"MediaAudio-v1"] copy];
             _recordingsInput=[[directory.stringByDeletingLastPathComponent stringByAppendingPathComponent:@"MediaAudio-v1"] copy];
-            if (!CGXDirectory(_parent,NO,&parent) || !CGXDirectory(_directory,YES,&dir) || !CGXDirectory(_inbox,YES,&box)) {
-                CGXFail(error,2,@"files.directory");[self release];return nil;
-            }
+            if (!CGXDirectory(_parent,NO,&parent)) {CGXFail(error,2,@"files.parent");[self release];return nil;}
+            if (!CGXDirectory(_directory,YES,&dir)) {CGXFail(error,2,@"files.directory");[self release];return nil;}
+            if (!CGXDirectory(_inbox,YES,&box)) {CGXFail(error,2,@"files.inbox");[self release];return nil;}
             _parentDevice=parent.st_dev;_parentInode=parent.st_ino;_directoryDevice=dir.st_dev;_directoryInode=dir.st_ino;_inboxDevice=box.st_dev;_inboxInode=box.st_ino;
             _directoryFD=open(_directory.fileSystemRepresentation,O_RDONLY|O_NOFOLLOW|O_NONBLOCK);
             int parentFD=open(_parent.fileSystemRepresentation,O_RDONLY|O_NOFOLLOW|O_NONBLOCK);

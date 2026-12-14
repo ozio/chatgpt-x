@@ -1,4 +1,5 @@
 #import "CGXChatCapabilities.h"
+#import <objc/runtime.h>
 
 NSString *const CGXChatFeatureTemporary = @"chat.temporary", *const CGXChatFeatureEdit = @"chat.edit_message",
  *const CGXChatFeatureSources = @"chat.sources", *const CGXChatFeatureRegenerate = @"chat.regenerate",
@@ -34,6 +35,14 @@ NSArray *CGXChatFeatureKeys(void) { return [CGXChatFeatureOperationMap().allKeys
 NSArray *CGXOperationsForChatFeature(NSString *feature) { return CGXChatFeatureOperationMap()[feature]; }
 
 static NSSet *gAdmitted;
+static char filesUnavailable, recorderUnavailable;
+void CGXChatSetLocalServices(CGXAPICore *core, BOOL files, BOOL dictation) {
+    objc_setAssociatedObject(core, &filesUnavailable, files ? nil : @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(core, &recorderUnavailable, dictation ? nil : @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+BOOL CGXChatCanRecord(CGXAPICore *core) {
+    return core && !objc_getAssociatedObject(core, &recorderUnavailable);
+}
 void CGXSetAdmittedChatFeatures(NSSet *features) { [gAdmitted release]; gAdmitted = [features copy]; }
 
 // The registry's operation table is protected Core state; a category reads it
@@ -49,6 +58,10 @@ BOOL CGXChatSupportsFeature(CGXAPICore *core, NSString *feature) {
     NSArray *ops = CGXOperationsForChatFeature(feature);
     if (!core || !ops || ![core cgx_hasRegisteredOperation:@"assets.attach"]) return NO;
     if (gAdmitted && ![gAdmitted containsObject:feature]) return NO;
-    for (NSString *op in ops) if (![core cgx_hasRegisteredOperation:op]) return NO;
+    for (NSString *op in ops) {
+        if (![core cgx_hasRegisteredOperation:op]) return NO;
+        if ([op hasPrefix:@"assets."] && objc_getAssociatedObject(core, &filesUnavailable)) return NO;
+        if ([op hasPrefix:@"dictation."] && !CGXChatCanRecord(core)) return NO;
+    }
     return YES;
 }

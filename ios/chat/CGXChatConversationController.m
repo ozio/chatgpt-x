@@ -147,7 +147,8 @@ static NSUInteger CGXChatRunsSignature(NSArray *runs){NSUInteger h=runs.count;fo
 - (id)initWithCore:(CGXAPICore*)core conversationId:(NSString*)identifier{
  if((self=[super init])){
   _sessionReady=YES;_stickToBottom=YES;_core=[core retain];_state=[[CGXChatConversationState alloc]initWithConversationId:identifier];_actions=[[CGXGenerationActions alloc]initWithState:_state];
-  _dictation=[[CGXDictationModel alloc]initWithCore:core recordingId:[NSUserDefaults.standardUserDefaults objectForKey:CGXActiveRecordingPreferenceKey]];_dictation.delegate=self;
+  NSString *recording=CGXChatCanRecord(core)?[NSUserDefaults.standardUserDefaults objectForKey:CGXActiveRecordingPreferenceKey]:nil;
+  _dictation=[[CGXDictationModel alloc]initWithCore:core recordingId:recording];_dictation.delegate=self;
   _heights=[NSMutableDictionary new];_reasoningOpen=[NSMutableSet new];_cards=[NSMutableDictionary new];_partCache=[NSMutableDictionary new];_visualRevisions=[NSMutableDictionary new];_cardOrder=[NSMutableArray new];_rowHeights=[NSMutableArray new];
   _files=[[CGXDraftAttachments alloc]initWithCore:core];_files.delegate=self;_downloads=[[CGXAttachmentDownloads alloc]initWithCore:core];_downloads.delegate=self;_conversationInteractions=[[CGXConversationInteractions alloc]initWithCore:core host:self];_accountFeatureActions=[[CGXConversationFeatureActions alloc]initWithCore:core host:self interactions:_conversationInteractions];_extensionActions=[[CGXConversationExtensionActions alloc]initWithCore:core host:self];
   if(CGXEnableFollowUpShelf){_shelf=[[CGXFollowUpShelf alloc]initWithCore:core];_shelf.delegate=self;}
@@ -263,7 +264,7 @@ static CGFloat CGXChatKeyboardInset(CGFloat current,BOOL inWindow,CGRect screen,
 - (BOOL)copyAvailable{return YES;}      // chat.copy_text / chat.select_text
 - (BOOL)retryAvailable{return YES;}     // chat.retry
 - (BOOL)stopAvailable{return YES;}      // chat.stop
-- (BOOL)dictationAvailable{return YES;} // audio.dictation
+- (BOOL)dictationAvailable{return CGXChatCanRecord(_core);} // audio.dictation
 - (BOOL)sourcesAvailable{return YES;}   // chat.sources
 - (BOOL)actionBarAvailable{return YES;} // answer action bar (copy)
 - (BOOL)shareAvailable{return YES;}     // chat.share_text (system share sheet)

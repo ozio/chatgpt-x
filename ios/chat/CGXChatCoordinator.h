@@ -29,7 +29,7 @@
 #if defined(CGX_CHAT_ACCEPTANCE)
 - (CGXConversationServicesComposition *)conversationServicesForFixture;
 #endif
-- (id)initWithWindow:(UIWindow*)window error:(NSError**)error;
+- (id)initWithWindow:(UIWindow*)window withoutFiles:(BOOL)withoutFiles error:(NSError**)error;
 - (void)start;
 - (void)activate;
 - (void)deactivate;

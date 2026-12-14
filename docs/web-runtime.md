@@ -11,7 +11,13 @@ request lifecycle can be checked separately.
 On the WebPort build, bootstrap runs before `UIApplicationMain`. It identifies
 any already-loaded engine, verifies the compatible system WebPort when
 available, and can select the verified bundled engine on a clean start.
-An incompatible preloaded or partial engine produces a bootstrap failure.
+An unrelated VLC or OpenSSL library by itself does not block startup. A
+pre-existing helper outside the selected runtime cannot satisfy its TLS
+checks. A verified active system bridge with both TLS libraries can be
+reused. With an already running system engine, the loader verifies the
+mapped originals, WebView origin and JavaScript support. It can add the
+verified bridge alone if missing. It never loads a second engine over a
+partial engine or installs a duplicate hook on an inactive loader.
 The bundled runtime is part of the IPA. Preserve the pinned inputs, manifest
 and integrity checks when changing packaging. The app needs the jailbreak's
 hooking support to load that runtime.
@@ -24,8 +30,10 @@ interactive login or other web-only screen. [Bootstrap diagnostics](../ios/webpo
 
 ## Reading an error report
 
-If the app cannot open, tap **Send error report…** and review the confirmation.
-Only **Send** makes a request. Share the returned report ID in a
+If the app cannot open, **Check for updates** under **What to do** lets you
+[install a newer build](updates.md#checking-from-chatgpt-x) from the error screen.
+To report the error, tap **Send error report…** and review the confirmation.
+Only **Send** submits the report. Share the returned report ID in a
 [GitHub issue](https://github.com/ozio/chatgpt-x/issues). If the connection fails,
 you can retry manually or photograph the screen with another device.
 
@@ -39,10 +47,13 @@ reference after saving. Only the server operator can retrieve reports.
 On the release Mac, use `~/Projects/revivr.sh/ops/report.sh ABCD-2345`,
 substituting the ID supplied by the user.
 
-The screen fits in one photo of an iPhone 5: the error code and its cause
-first, then what to do, then one row each for the app version and build, the
+The screen shows the code and cause first, then what to do. Scroll if needed
+to see the rows for the app version and build, the
 iOS version, the hardware model, the WebPort source and, when recognized, the
-loader error category. You can attach the photo to a
+loader error category. WP04 and WP05 can also show the preloaded component
+labels. AP05 shows which storage check failed. The same fixed labels are
+included in the confirmed report, with no arbitrary library names or paths.
+You can attach the photo to a
 [public GitHub issue](https://github.com/ozio/chatgpt-x/issues). Check the
 photo for personal information first. The app sends nothing automatically.
 Keep the full local bootstrap file private because it can contain device paths.
@@ -50,7 +61,9 @@ Keep the full local bootstrap file private because it can contain device paths.
 | Code | Where to look |
 | --- | --- |
 | WP01, WP02, WP06 | Bundled files, manifest or integrity check |
-| WP03–WP05 | Previously loaded engine or libraries |
+| WP03 | A bundled-only run already has a browser in memory |
+| WP04 | Preloaded system engine failed compatibility, origin, TLS or integrity checks |
+| WP05 | Incomplete loader, bridge or browser components. Check the preloaded labels |
 | WP07 | Private runtime directories and links |
 | WP08 | Cydia Substrate loaded without the required function |
 | WP09, WP11 | Secure connection library or WebPort loader |
@@ -60,6 +73,18 @@ Keep the full local bootstrap file private because it can contain device paths.
 | WP16 | Cydia Substrate library failed to load |
 | AP01–AP10 | App services, local storage, session binding or the chat screen |
 | AP00 | Unrecognized startup failure |
+
+When recording storage fails (AP04), the chat opens with recording disabled.
+The app retains the previous recording reference. When the attachment service
+cannot start (AP06), or the Inbox, lock or capacity check fails (AP05), chat
+opens automatically without files. A short notice identifies the unavailable
+service. Other AP05 failures, including damaged metadata, orphaned files or
+incomplete recovery, show the diagnostics screen with **Continue without files**.
+
+In either path, auth, history and text use the existing session and operation journals.
+Attachment operations fail before dispatch. A draft with a file cannot be
+sent as text alone. File-dependent tools are unavailable. Normal launch
+tries the original vault again. Keep the existing app and files installed.
 
 For WP08, WP15 and WP16, **Open package in Cydia** opens the package page
 for `mobilesubstrate`. The user reviews and confirms any changes in Cydia.

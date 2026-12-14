@@ -15,9 +15,13 @@
 - (void)dealloc{[op release];[p release];[context release];[message release];[reply release];[event release];[child release];[super dealloc];}
 @end
 static BOOL EmitsGenerationEvents(NSString*op){return[op isEqual:@"messages.send"]||[op isEqual:@"messages.edit"]||[op isEqual:@"messages.regenerate"]||[op isEqual:@"messages.retry"];}
+NSSet *CGXChatGenerationCapabilities(BOOL files) {
+ NSSet *base=[NSSet setWithArray:@[@"temporary",@"edit",@"regenerate",@"model",@"search",@"translate"]];
+ return files?[base setByAddingObject:@"attachments"]:base;
+}
 @implementation CGXNativeGenerationProvider
 - (id)initWithNext:(id<CGXAPIProvider>)next generation:(id<CGXNativeGenerationHost>)generation media:(CGXAttachmentProvider*)media capabilities:(NSSet*)caps {
- if((self=[super init])){NSSet*known=[NSSet setWithArray:@[@"temporary",@"edit",@"regenerate",@"model",@"attachments",@"search",@"translate"]];if(!next||![caps isKindOfClass:NSSet.class]||![caps isSubsetOfSet:known]||(caps.count&&!generation)){[self release];return nil;}_next=[next retain];_generation=[generation retain];_media=[media retain];_capabilities=[caps copy];_calls=[NSMutableSet new];_status=[NSMutableDictionary new];_modelSelection=[CGXGenerationModelSelection new];}return self;
+ if((self=[super init])){NSSet*known=CGXChatGenerationCapabilities(YES);if(!next||![caps isKindOfClass:NSSet.class]||![caps isSubsetOfSet:known]||(caps.count&&!generation)){[self release];return nil;}_next=[next retain];_generation=[generation retain];_media=[media retain];_capabilities=[caps copy];_calls=[NSMutableSet new];_status=[NSMutableDictionary new];_modelSelection=[CGXGenerationModelSelection new];}return self;
 }
 - (BOOL)current:(CGXGenerationCall*)c{return !c->terminal&&[c->context[@"key"]isEqual:_scope]&&[c->context[@"generation"]unsignedIntegerValue]==_epoch;}
 - (void)status:(CGXGenerationCall*)c phase:(NSString*)phase label:(NSString*)label {
@@ -91,6 +95,12 @@ static BOOL EmitsGenerationEvents(NSString*op){return[op isEqual:@"messages.send
 }
 - (id<CGXAPITask>)execute:(NSString*)op parameters:(NSDictionary*)p context:(NSDictionary*)ctx event:(CGXAPIEvent)event completion:(CGXAPIReply)reply {
  if(!NSThread.isMainThread){reply(nil,CGXAPIError(@"invalid_request",@"none"));return nil;}
+ // A text-only startup must never discard an attachment and send the text alone.
+ id assets=p[@"attachments"];
+ if(!_media && ([op hasPrefix:@"assets."] || ([op hasPrefix:@"messages."] && assets &&
+    (![assets isKindOfClass:NSArray.class] || [assets count])))){
+  reply(nil,CGXAPIError(@"storage_failure",@"none"));return nil;
+ }
  if(![_scope isEqual:ctx[@"key"]]||_epoch!=[ctx[@"generation"]unsignedIntegerValue]){[self deactivate];BOOL ownerChanged=![_scope isEqual:ctx[@"key"]];if(ownerChanged)[_status removeAllObjects];[_modelSelection reset];[_scope release];_scope=[ctx[@"key"]copy];_epoch=[ctx[@"generation"]unsignedIntegerValue];}
  CGXGenerationCall*c=[[[CGXGenerationCall alloc]init]autorelease];c->owner=self;c->op=[op copy];c->p=[p copy];c->context=[ctx copy];c->event=[event copy];c->reply=[reply copy];[_calls addObject:c];
  if([op isEqual:@"generation.status"]){NSDictionary*s=_status[p[@"operationId"]];[self finish:c result:s error:s?nil:CGXAPIError(@"not_found",@"none")];return c;}

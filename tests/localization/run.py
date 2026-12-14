@@ -46,7 +46,7 @@ for file in (root / 'ios').rglob('*'):
 output.mkdir(parents=True, exist_ok=True)
 binary = output / 'probe'
 subprocess.run(['xcrun', 'clang', '-fno-objc-arc', '-Wall', '-Werror', '-Wno-deprecated-declarations', '-framework', 'Foundation',
-                'ios/chat/CGXStartupDiagnostics.m', 'ios/api/codex/CGXCodexAutomations.m', 'ios/chat/codex/CGXCodexSchedule.m',
+                'ios/chat/CGXStartupDiagnostics.m', 'ios/webport/CGXWebPortPreflight.m', 'ios/api/codex/CGXCodexAutomations.m', 'ios/chat/codex/CGXCodexSchedule.m',
                 'tests/localization/replay.m', '-o', binary], cwd=root, check=True)
 # Each production bootstrap exit must have a distinct on-screen diagnostic.
 bootstrap = (root / 'ios/webport/CGXWebPortBootstrap.m').read_text()

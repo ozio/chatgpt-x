@@ -1,10 +1,30 @@
 #import "CGXStartupDiagnostics.h"
+#import "../webport/CGXWebPortPreflight.h"
 #import "../localization/CGXLocalization.h"
 
 static NSString *const StartupDomain = @"CGXStartup";
 
 NSError *CGXStartupError(NSString *issue) {
     return [NSError errorWithDomain:StartupDomain code:1 userInfo:@{@"issue":issue}];
+}
+
+NSError *CGXStartupStorageError(NSError *failure) {
+    // Only classify known local failures. Never forward the underlying NSError.
+    NSDictionary *stages = @{@"files.parent":@"Documents", @"files.inbox":@"Inbox",
+        @"files.directory":@"Vault", @"files.lock":@"Lock", @"files.root_changed":@"Changed",
+        @"files.capacity":@"Capacity", @"files.directory_entries":@"Capacity",
+        @"files.metadata":@"Metadata", @"files.payload":@"Payload", @"files.orphan":@"Orphan",
+        @"files.transaction":@"Journal", @"files.transaction_name":@"Journal", @"files.recovery":@"Journal"};
+    id reason = failure.userInfo[NSLocalizedDescriptionKey];
+    NSString *stage = [reason isKindOfClass:NSString.class] ? stages[reason] : nil;
+    return [NSError errorWithDomain:StartupDomain code:1 userInfo:@{@"issue":@"file_storage", @"storage":stage ?: @"Other"}];
+}
+
+BOOL CGXStartupCanSkipStorage(NSError *failure) {
+    // Suspect data, recovery failures and unknown conditions still need
+    // the diagnostic screen and an explicit decision to continue.
+    return [failure.domain isEqual:StartupDomain] && [failure.userInfo[@"issue"] isEqual:@"file_storage"] &&
+        [@[@"Inbox",@"Lock",@"Capacity"] containsObject:failure.userInfo[@"storage"] ?: @""];
 }
 
 // Only report constants selected here. A loader error can contain the full
@@ -27,10 +47,10 @@ static NSDictionary *Diagnosis(NSString *issue) {
                  @"message":CGXL(@"A system browser engine loaded before the built-in engine."), @"action":conflict};
     if ([issue isEqual:@"incompatible_preloaded_system_engine"])
         return @{@"code":@"WP04", @"reason":@"incompatible_preloaded_system_engine",
-                 @"message":CGXL(@"The active system WebPort is incompatible with this app."), @"action":conflict};
+                 @"message":CGXL(@"The active system WebPort is incompatible with this app."), @"action":CGXL(@"Disable the system WebPort tweak for ChatGPT X only. Fully close the app and reopen it to use the built-in engine.")};
     if ([issue isEqual:@"partial_or_inactive_runtime_preloaded"])
         return @{@"code":@"WP05", @"reason":@"partial_or_inactive_runtime_preloaded",
-                 @"message":CGXL(@"Some browser libraries were already loaded, but the engine is incomplete."), @"action":conflict};
+                 @"message":CGXL(@"Some browser libraries were already loaded, but the engine is incomplete."), @"action":CGXL(@"Check WebPort and its TLS bridge for ChatGPT X. Disable their injection for this app, then fully close and reopen it.")};
     if ([issue isEqual:@"bundle_integrity"])
         return @{@"code":@"WP06", @"reason":@"bundle_integrity",
                  @"message":CGXL(@"The built-in WebPort files failed verification."), @"action":package};
@@ -79,7 +99,7 @@ static NSDictionary *Diagnosis(NSString *issue) {
                  @"message":CGXL(@"The app could not prepare storage for voice recordings."), @"action":storage};
     if ([issue isEqual:@"file_storage"])
         return @{@"code":@"AP05", @"reason":@"file_storage",
-                 @"message":CGXL(@"The app could not open local file storage."), @"action":storage};
+                 @"message":CGXL(@"The app could not open local file storage."), @"action":CGXL(@"Check free space and reopen the app. You can continue with basic chat. Attachments and some tools will be unavailable.")};
     if ([issue isEqual:@"attachments"])
         return @{@"code":@"AP06", @"reason":@"attachments",
                  @"message":CGXL(@"The app could not prepare attachments."), @"action":retry};
@@ -134,6 +154,13 @@ NSDictionary *CGXStartupReport(NSDictionary *bootstrap, NSError *error,
     if (knownModel) report[@"model"] = model;
     if (source) report[@"engine"] = source;
     if (hint) report[@"loader"] = hint;
+    if ([@[@"WP04", @"WP05"] containsObject:report[@"code"]] &&
+        [bootstrap[@"initialImages"] isKindOfClass:NSArray.class]) {
+        NSString *components = CGXWebPortComponents(bootstrap[@"initialImages"]);
+        if (components.length) report[@"preload"] = components;
+    }
+    if ([report[@"code"] isEqual:@"AP05"] && [error.domain isEqual:StartupDomain] && error.userInfo[@"storage"])
+        report[@"storage"] = error.userInfo[@"storage"];
     return report;
 }
 

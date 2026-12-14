@@ -6,7 +6,8 @@
 - (void)appUpdateChanged;
 @end
 
-// One check shared between activation and Account > About. Main thread only.
+// Shared by activation and Account > About. Startup recovery has a separate
+// manual-only instance before the chat controller exists. Main thread only.
 @interface CGXAppUpdates : NSObject
 @property(nonatomic,assign) id<CGXAppUpdateHost> host;
 @property(nonatomic,readonly) BOOL checking;

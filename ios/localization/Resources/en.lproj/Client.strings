@@ -3226,8 +3226,8 @@
 	<string>Check for updates</string>
 	<key>Checking for updates…</key>
 	<string>Checking for updates…</string>
-	<key>Could not check for updates. Try again later.</key>
-	<string>Could not check for updates. Try again later.</string>
+	<key>Could not check for updates. Open revivr.sh to check manually.</key>
+	<string>Could not check for updates. Open revivr.sh to check manually.</string>
 	<key>Could not open the iOS installer. Open revivr.sh in Safari to download the IPA.</key>
 	<string>Could not open the iOS installer. Open revivr.sh in Safari to download the IPA.</string>
 	<key>Finish any active tasks and save or clear your draft before updating.</key>
@@ -3378,8 +3378,6 @@
 	<string>Send error report…</string>
 	<key>Send error report?</key>
 	<string>Send error report?</string>
-	<key>Send the error code, app and iOS versions, device model and WebPort details shown here to revivr.sh? Stored for 30 days. No chats or account data.</key>
-	<string>Send the error code, app and iOS versions, device model and WebPort details shown here to revivr.sh? Stored for 30 days. No chats or account data.</string>
 	<key>Sending report…</key>
 	<string>Sending report…</string>
 	<key>Report ID</key>
@@ -3388,5 +3386,25 @@
 	<string>Report saved. Share this ID at</string>
 	<key>No confirmation. Try again or share a photo at</key>
 	<string>No confirmation. Try again or share a photo at</string>
+	<key>Continue without files</key>
+	<string>Continue without files</string>
+	<key>File check</key>
+	<string>File check</string>
+	<key>Already loaded · %@</key>
+	<string>Already loaded · %@</string>
+	<key>Disable the system WebPort tweak for ChatGPT X only. Fully close the app and reopen it to use the built-in engine.</key>
+	<string>Disable the system WebPort tweak for ChatGPT X only. Fully close the app and reopen it to use the built-in engine.</string>
+	<key>Check WebPort and its TLS bridge for ChatGPT X. Disable their injection for this app, then fully close and reopen it.</key>
+	<string>Check WebPort and its TLS bridge for ChatGPT X. Disable their injection for this app, then fully close and reopen it.</string>
+	<key>Check free space and reopen the app. You can continue with basic chat. Attachments and some tools will be unavailable.</key>
+	<string>Check free space and reopen the app. You can continue with basic chat. Attachments and some tools will be unavailable.</string>
+	<key>Send the displayed error code, versions, model and WebPort or storage checks to revivr.sh? Stored for 30 days. No chats, filenames or account data.</key>
+	<string>Send the displayed error code, versions, model and WebPort or storage checks to revivr.sh? Stored for 30 days. No chats, filenames or account data.</string>
+	<key>Attachments and some tools are unavailable. [AP05/%@]</key>
+	<string>Attachments and some tools are unavailable. [AP05/%@]</string>
+	<key>Voice recording is unavailable. [AP04]</key>
+	<string>Voice recording is unavailable. [AP04]</string>
+	<key>Attachments and some tools are unavailable. [AP06]</key>
+	<string>Attachments and some tools are unavailable. [AP06]</string>
 </dict>
 </plist>

@@ -2,6 +2,8 @@
 
 // Startup errors are local. Never attach filesystem paths or underlying errors.
 NSError *CGXStartupError(NSString *issue);
+NSError *CGXStartupStorageError(NSError *failure);
+BOOL CGXStartupCanSkipStorage(NSError *failure);
 // A report holds only constants and validated values, each shown as its own line:
 // code (WP01…, AP00…), reason (internal name of the code), message, action,
 // version "1.2.3 (388)", system "6.1.4" ("?" when unreadable) and, when known,

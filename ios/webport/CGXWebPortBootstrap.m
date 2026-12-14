@@ -1,4 +1,5 @@
 #import "CGXWebPortBootstrap.h"
+#import "CGXWebPortPreflight.h"
 #include "CGXWebPortNamespace.h"
 #import <CommonCrypto/CommonDigest.h>
 #import <objc/runtime.h>
@@ -169,22 +170,46 @@ static BOOL ProbeJSC(NSString *path){
     if(!create||!release||!string||!freeString||!evaluate||!number)return NO;
     void *context=create(NULL);if(!context)return NO;void *source=string("(()=>({v:7})?.v)()"),*error=NULL;void *value=evaluate(context,source,NULL,NULL,1,&error);BOOL ok=!error&&value&&number(context,value,&error)==7&&!error;freeString(source);release(context);return ok;
 }
-static BOOL VerifyLoaded(BOOL system){
-    NSString *web=nil,*jsc=nil;NSUInteger engine=0,tls=0;
-    for(NSDictionary *image in Images()){
-        NSString *p=image[@"resolved"],*name=image[@"name"];
-        BOOL isEngine=[p rangeOfString:@"/WebKit/"].location!=NSNotFound||[p hasPrefix:@"/var/wkd/"]||[p hasPrefix:@"/private/var/wkd/"];
-        BOOL isTLS=[@[@"libssl.3.dylib",@"libcrypto.3.dylib"]containsObject:name];
-        if(!system&&![p hasPrefix:[Payload stringByAppendingString:@"/"]])return NO;
-        if(isEngine||isTLS){
-            BOOL expected=system?(isTLS?[p hasPrefix:@"/usr/lib/"]:([p hasPrefix:@"/var/wkd/"]||[p hasPrefix:@"/private/var/wkd/"])):[p hasPrefix:[Payload stringByAppendingString:@"/"]];
-            if(!expected)return NO;if(isEngine)engine++;if(isTLS)tls++;
-        }
-        if([name isEqual:@"WebKitLegacy"])web=p;if([name isEqual:@"JavaScriptCore"])jsc=p;
+// Already-running code must match the system originals, not the relocated
+// copies in the IPA. Check the actual mapped set, not an unused media plug-in.
+static BOOL VerifiedFile(NSDictionary *record, BOOL original, NSString *path) {
+    if (![record isKindOfClass:NSDictionary.class]) return NO;
+    NSString *hash = record[original ? @"originalSHA256" : @"sha256"];
+    if (![record[@"macho"] boolValue] || ![hash isKindOfClass:NSString.class] || ![path isKindOfClass:NSString.class] || !path.length) return NO;
+    NSString *before = Fingerprint(path);
+    return before && [Digest(path) isEqual:hash] && [before isEqual:Fingerprint(path)];
+}
+static BOOL VerifiedSystemImage(NSDictionary *image) {
+    NSDictionary *files = Manifest()[@"files"];
+    if (![files isKindOfClass:NSDictionary.class] || files.count > 5000) return NO;
+    for (NSString *key in files) {
+        NSDictionary *record = files[key];
+        if (![key.lastPathComponent isEqual:image[@"name"]] || ![record isKindOfClass:NSDictionary.class] ||
+            ![record[@"macho"] boolValue]) continue;
+        NSString *path = record[@"systemPath"];
+        if ([path isKindOfClass:NSString.class] && [Canonical(path) isEqual:image[@"resolved"]] &&
+            VerifiedFile(record, YES, path)) return YES;
     }
+    return NO;
+}
+static BOOL VerifiedBridgeFiles(void) {
+    NSDictionary *files = Manifest()[@"files"];
+    if (![files isKindOfClass:NSDictionary.class]) return NO;
+    NSString *bridge = @"Loaders/system/STBridge.dylib";
+    if (!VerifiedFile(files[bridge], NO, [Payload stringByAppendingPathComponent:bridge])) return NO;
+    for (NSString *key in @[@"LibSSL/libssl.3.dylib", @"LibSSL/libcrypto.3.dylib"]) {
+        NSDictionary *record = files[key];
+        if (![record isKindOfClass:NSDictionary.class] || !VerifiedFile(record, YES, record[@"systemPath"])) return NO;
+    }
+    return YES;
+}
+
+static BOOL VerifyLoaded(BOOL system, BOOL systemTLS, NSArray *before, BOOL needTLS) {
+    NSArray *images=Images();
     Class cls=NSClassFromString(@"WebView");const char *raw=cls?class_getImageName(cls):NULL;NSString *origin=raw?Canonical([NSString stringWithUTF8String:raw]):nil;
-    State[@"images"]=Images();State[@"webViewOrigin"]=origin?:@"missing";State[@"engineImages"]=@(engine);State[@"tlsImages"]=@(tls);
-    if(engine<8||tls!=2||!web||!jsc||![origin isEqual:web])return NO;
+    State[@"images"]=images;State[@"webViewOrigin"]=origin?:@"missing";
+    NSString *jsc=CGXWebPortCheckImages(images,before,system?nil:Payload,systemTLS,needTLS,origin,State);
+    if(!jsc)return NO;
     BOOL js=ProbeJSC(jsc);State[@"modernSyntax"]=@(js);return js;
 }
 BOOL CGXWebPortBootstrap(BOOL requireBundled){
@@ -195,16 +220,24 @@ BOOL CGXWebPortBootstrap(BOOL requireBundled){
     LoadCache(requireBundled);
     // The manifest is parsed only when a full pass is needed; an unchanged cache key implies an unchanged manifest.
     if(!Unchanged(Cache[@"verified"][requireBundled?@"bundled":@"system"],14)&&!Unchanged(Cache[@"verified"][@"bundled"],14)&&!Manifest())return Fail(@"invalid_manifest");
-    NSArray *before=Images();BOOL hasEngine=NO;
-    for(NSDictionary *image in before)if([@[@"JavaScriptCore",@"WebCore",@"WebKitLegacy"]containsObject:image[@"name"]])hasEngine=YES;
-    if(hasEngine){
-        if(requireBundled)return Fail(@"system_engine_preloaded");
-        if(!VerifyNative(@"system",YES)||!VerifyLoaded(YES))return Fail(@"incompatible_preloaded_system_engine");
-        State[@"source"]=@"system-active";State[@"ready"]=@YES;Checkpoint(@"ready");return YES;
+    NSArray *before=Images();
+    CGXWebPortStart plan=CGXWebPortPlan(before,requireBundled,^BOOL(NSDictionary *image){
+        return VerifiedSystemImage(image);
+    });
+    State[@"initialImages"]=before;
+    if(plan==CGXWebPortRequiresCleanProcess)return Fail(@"system_engine_preloaded");
+    if(plan==CGXWebPortPartial)return Fail(@"partial_or_inactive_runtime_preloaded");
+    if(plan==CGXWebPortIncompatible)return Fail(@"incompatible_preloaded_system_engine");
+    BOOL addBridge=plan==CGXWebPortAddBridge,reuseBridge=plan==CGXWebPortReuseBridge;
+    if(plan==CGXWebPortActive||addBridge){
+        if(!VerifyLoaded(YES,YES,before,!addBridge))return Fail(@"incompatible_preloaded_system_engine");
+        if(!addBridge){
+            State[@"source"]=@"system-active";State[@"ready"]=@YES;Checkpoint(@"ready");return YES;
+        }
+        if(!VerifiedBridgeFiles())return Fail(@"incompatible_preloaded_system_engine");
     }
-    if(before.count)return Fail(@"partial_or_inactive_runtime_preloaded");
     PERF_MARK(@"webportManifest");
-    BOOL system=!requireBundled&&VerifyNative(@"system",YES);PERF_MARK(@"webportSystemChecked");
+    BOOL system=addBridge||(!requireBundled&&VerifyNative(@"system",YES));PERF_MARK(@"webportSystemChecked");
     if(!system&&!VerifyNative(@"bundled",NO))return Fail(@"bundle_integrity");
     PERF_MARK(@"webportVerified");
     if(!PrepareContext())return Fail(@"private_paths");PERF_MARK(@"webportContext");
@@ -224,13 +257,17 @@ BOOL CGXWebPortBootstrap(BOOL requireBundled){
     if(!dlsym(substrate,"MSHookFunction"))return Fail(@"missing_platform_hooking_api");
     NSString *prefix=[@"Loaders/"stringByAppendingString:system?@"system":@"bundled"];
     NSString *bridge=[[Payload stringByAppendingPathComponent:prefix]stringByAppendingPathComponent:@"STBridge.dylib"];
-    if(!dlopen(bridge.fileSystemRepresentation,RTLD_NOW|RTLD_GLOBAL)){const char *why=dlerror();if(why)State[@"loaderError"]=[NSString stringWithUTF8String:why];return Fail(@"tls_loader");}
+    if(!reuseBridge&&!dlopen(bridge.fileSystemRepresentation,RTLD_NOW|RTLD_GLOBAL)){const char *why=dlerror();if(why)State[@"loaderError"]=[NSString stringWithUTF8String:why];return Fail(@"tls_loader");}
+    if(addBridge){
+        if(!VerifyLoaded(YES,YES,before,YES))return Fail(@"incompatible_preloaded_system_engine");
+        State[@"source"]=@"system-active";State[@"ready"]=@YES;Checkpoint(@"ready");return YES;
+    }
     PERF_MARK(@"webportTLS");Checkpoint(@"loading_engine");NSString *loader=[[Payload stringByAppendingPathComponent:prefix]stringByAppendingPathComponent:@"WK26.dylib"];
     if(!system&&!CGXWebPortInstallNamespaceAdapter(loader.fileSystemRepresentation,[[Payload stringByAppendingPathComponent:@"WebKit"]UTF8String]))return Fail(@"namespace_adapter_setup");
     if(!dlopen(loader.fileSystemRepresentation,RTLD_NOW|RTLD_GLOBAL)){const char *why=dlerror();if(why)State[@"loaderError"]=[NSString stringWithUTF8String:why];return Fail(@"engine_loader");}
     PERF_MARK(@"webportEngine");State[@"namespaceAdapterPatches"]=@(CGXWebPortNamespacePatchCount());
     if(!system&&!CGXWebPortNamespacePatchCount())return Fail(@"namespace_adapter_not_applied");
-    Checkpoint(@"verifying_engine");if(!VerifyLoaded(system))return Fail(@"engine_origin_or_syntax");
+    Checkpoint(@"verifying_engine");if(!VerifyLoaded(system,system||reuseBridge,before,YES))return Fail(@"engine_origin_or_syntax");
     PERF_MARK(@"webportEngineVerified");State[@"ready"]=@YES;Checkpoint(@"ready");PERF_MARK(@"webportReady");return YES;
 }
 NSDictionary *CGXWebPortDiagnostics(void){return [[State copy]autorelease]?:@{@"ready":@NO,@"issue":@"not_initialized"};}

@@ -35,6 +35,9 @@ typedef NSData *(^CGXAssetDataReader)(void);
     NSUInteger _assetCount;
     int _directoryFD, _lockFD;
 }
+// Startup only. Restore a missing Documents directory, leaving existing
+// directories, import sources and unrecognized files in place.
++ (instancetype)chatVaultInDocuments:(NSString *)documents error:(NSError **)error;
 - (id)initWithDirectory:(NSString *)directory inbox:(NSString *)inbox error:(NSError **)error;
 // Isolated tests may LOWER fileBytes/totalBytes/assetCount only. Production
 // maxima are 8 MiB/file, 256 MiB total retained/staging bytes, 256 retained assets.

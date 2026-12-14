@@ -12,6 +12,10 @@ NSArray *CGXChatFeatureKeys(void);
 // Optional explicit admission from the composition owner (nil: every feature
 // whose operations the composed Core registry really has).
 void CGXSetAdmittedChatFeatures(NSSet *features);
+// The registry describes all supported operations, even when an optional
+// local service failed to open for this launch.
+void CGXChatSetLocalServices(CGXAPICore *core, BOOL files, BOOL dictation);
+BOOL CGXChatCanRecord(CGXAPICore *core);
 // The composed registry includes assets.attach. Every operation required by a
 // feature must also be registered and admitted.
 BOOL CGXChatSupportsFeature(CGXAPICore *core, NSString *feature);

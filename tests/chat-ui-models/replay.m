@@ -159,23 +159,25 @@ static NSDictionary *Conversation(void) {
 
 typedef struct { CGXAPICore *core; U8Bottom *bottom; U8HTTP *http; U8Picker *picker; U8Auth *auth; NineHTTP *controls; NineRecorder *recorder; CGXChatOperationControls *nine; CGXNativeGenerationProvider *eight; CGXAttachmentProvider *media; } U8Stack;
 
-static U8Stack Compose8(NSDictionary *registry, NSString *directory) {
+static U8Stack Compose8(NSDictionary *registry, NSString *directory, BOOL basic) {
     U8Stack s; NSFileManager *fm = [NSFileManager defaultManager];
     NSString *documents = [directory stringByAppendingPathComponent:@"Documents"], *inbox = [documents stringByAppendingPathComponent:@"Inbox"];
     NCheck([fm createDirectoryAtPath:inbox withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions: @0700} error:NULL]);
-    CGXFiles *vault = [[[CGXFiles alloc] initWithDirectory:[documents stringByAppendingPathComponent:@"MediaFiles-v1"] inbox:inbox error:NULL] autorelease]; NCheck(vault != nil);
+    CGXFiles *vault = basic ? nil : [CGXFiles chatVaultInDocuments:documents error:NULL]; NCheck(basic || vault != nil);
     s.bottom = [[[U8Bottom alloc] init] autorelease]; s.http = [[[U8HTTP alloc] init] autorelease]; s.picker = [[[U8Picker alloc] init] autorelease]; s.auth = [[[U8Auth alloc] init] autorelease];
     Provider *transport = [[[Provider alloc] init] autorelease]; transport->immediate = YES;
     CGXWebSession *session = Session(Active(), transport, [[[Jar alloc] init] autorelease]);
     CGXAPISessionProvider *auth = [[[CGXAPISessionProvider alloc] initWithSession:session host:s.auth next:s.bottom] autorelease];
     CGXAPILocalProvider *local = [[[CGXAPILocalProvider alloc] initWithNext:auth] autorelease];
-    s.media = [[[CGXAttachmentProvider alloc] initWithNext:local vault:vault inbox:inbox HTTP:s.http picker:s.picker journal:[directory stringByAppendingPathComponent:@"media"] capabilities:[NSSet setWithArray:@[@"upload", @"download"]] error:NULL] autorelease]; NCheck(s.media != nil);
-    s.eight = [[[CGXNativeGenerationProvider alloc] initWithNext:s.media generation:s.bottom media:s.media capabilities:[NSSet setWithArray:@[@"temporary", @"edit", @"regenerate", @"model", @"attachments", @"search", @"translate"]]] autorelease]; NCheck(s.eight != nil);
-    s.controls = [[[NineHTTP alloc] init] autorelease]; s.recorder = [[[NineRecorder alloc] init] autorelease];
+    s.media = nil;
+    if (!basic) s.media = [[[CGXAttachmentProvider alloc] initWithNext:local vault:vault inbox:inbox HTTP:s.http picker:s.picker journal:[directory stringByAppendingPathComponent:@"media"] capabilities:[NSSet setWithArray:@[@"upload", @"download"]] error:NULL] autorelease]; NCheck(basic || s.media != nil);
+    s.eight = [[[CGXNativeGenerationProvider alloc] initWithNext:(s.media ?: (id<CGXAPIProvider>)local) generation:s.bottom media:s.media capabilities:CGXChatGenerationCapabilities(!basic)] autorelease]; NCheck(s.eight != nil);
+    s.controls = [[[NineHTTP alloc] init] autorelease]; s.recorder = basic ? nil : [[[NineRecorder alloc] init] autorelease];
     NSString *coreJournal = [directory stringByAppendingPathComponent:@"core"];
-    s.nine = [[[CGXChatOperationControls alloc] initWithNext:s.eight HTTP:s.controls recorder:s.recorder coreJournalDirectory:coreJournal controlJournalDirectory:[directory stringByAppendingPathComponent:@"nine"] capabilities:[NSSet setWithArray:@[@"stop", @"transcribe"]] error:NULL] autorelease]; NCheck(s.nine != nil);
+    s.nine = [[[CGXChatOperationControls alloc] initWithNext:s.eight HTTP:s.controls recorder:s.recorder coreJournalDirectory:coreJournal controlJournalDirectory:[directory stringByAppendingPathComponent:@"nine"] capabilities:(basic ? [NSSet setWithObject:@"stop"] : [NSSet setWithArray:@[@"stop", @"transcribe"]]) error:NULL] autorelease]; NCheck(s.nine != nil);
     s.core = [[[CGXGenerationOperationCore alloc] initWithRegistry:CGXAttachmentRegistry(registry) provider:s.nine journalDirectory:coreJournal error:NULL] autorelease]; NCheck(s.core != nil);
     [s.core setContextKey:@"synthetic-owner-ui8"]; Call(s.core, @"auth.restore", @{}, nil);
+    if (basic) return s;
     NSString *text = [inbox stringByAppendingPathComponent:@"notes.txt"]; NCheck([[@"file bytes" dataUsingEncoding:NSUTF8StringEncoding] writeToFile:text atomically:YES]);
     s.picker->document = [[NSURL fileURLWithPath:text] retain];
     unsigned char pixel[4] = {0, 0, 0, 255}; CGColorSpaceRef color = CGColorSpaceCreateDeviceRGB(); CGContextRef bitmap = CGBitmapContextCreate(pixel, 1, 1, 8, 4, color, (CGBitmapInfo)kCGImageAlphaPremultipliedLast); CGImageRef image = CGBitmapContextCreateImage(bitmap);
@@ -227,6 +229,39 @@ static void Ordinary(U8Stack s) {
     // The finished rows carry the receipt IDs, so Edit and New answer work at once.
     UCheck([st.messages[0][@"id"] isEqual:@"77777777-7777-4777-8777-777777777777"] && [st.messages[1][@"id"] isEqual:@"88888888-8888-4888-8888-888888888888"]);
     UCheck([st canEditMessage:@"77777777-7777-4777-8777-777777777777"] && [st canRegenerate:@"88888888-8888-4888-8888-888888888888"] && ![st canEditMessage:@"88888888-8888-4888-8888-888888888888"]);
+}
+
+static void StorageFallback(NSDictionary *registry, NSString *directory) {
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSString *docs = [directory stringByAppendingPathComponent:@"Documents"];
+    NCheck([fm createDirectoryAtPath:directory withIntermediateDirectories:YES attributes:nil error:NULL]);
+    NSError *error = nil;
+    NCheck([CGXFiles chatVaultInDocuments:docs error:&error] && !error);
+    NSString *vault = [docs stringByAppendingPathComponent:@"MediaFiles-v1"];
+    NSString *orphan = [vault stringByAppendingPathComponent:@"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.blob"];
+    NCheck([@"preserve" writeToFile:orphan atomically:YES encoding:NSUTF8StringEncoding error:NULL]);
+    NCheck(![CGXFiles chatVaultInDocuments:docs error:&error] && [error.localizedDescription isEqual:@"files.orphan"]);
+    U8Stack fallback = Compose8(registry, directory, YES);
+    CGXChatSetLocalServices(fallback.core, NO, NO);
+    UCheck(!CGXChatCanRecord(fallback.core) && !CGXChatSupportsFeature(fallback.core, CGXChatFeatureDictationRetry));
+    UCheck(!CGXChatSupportsFeature(fallback.core, CGXChatFeatureFiles) && !CGXChatSupportsFeature(fallback.core, CGXChatFeatureCamera));
+    UCheck(CGXChatSupportsFeature(fallback.core, CGXChatFeatureModels));
+    Ordinary(fallback);
+    __block int refused = 0;
+    for (NSString *op in @[@"assets.acquire", @"messages.send", @"messages.newDraft"]) {
+        [fallback.eight execute:op parameters:@{@"attachments":@[@"unavailable-file"]} context:@{} event:nil
+            completion:^(NSDictionary *r, NSError *e){
+                NCheck(!r && [e.userInfo[@"code"] isEqual:@"storage_failure"] && [e.userInfo[@"dispatch"] isEqual:@"none"]);
+                refused++;
+            }];
+    }
+    NCheck(refused == 3 && fallback.bottom->sends == 1 && !fallback.bottom->plans);
+    NCheck([[NSString stringWithContentsOfFile:orphan encoding:NSUTF8StringEncoding error:NULL] isEqual:@"preserve"]);
+    Stop(fallback);
+    NSString *other = [directory stringByAppendingPathComponent:@"other/Documents"];
+    NCheck([fm createDirectoryAtPath:other withIntermediateDirectories:YES attributes:@{NSFilePosixPermissions:@0700} error:NULL]);
+    NCheck([fm createSymbolicLinkAtPath:[other stringByAppendingPathComponent:@"Inbox"] withDestinationPath:vault error:NULL]);
+    NCheck(![CGXFiles chatVaultInDocuments:other error:&error] && [error.localizedDescription isEqual:@"files.inbox"]);
 }
 
 static void Temporary(U8Stack s) {
@@ -1327,8 +1362,9 @@ int main(int argc, char **argv) {
         LargeVisualAnswer(registry);
         LongVisualConversation(registry);
         Run(registry, [dir stringByAppendingPathComponent:@"nine-regression"]); // API9 contract fixtures stay green under the UI8 build
-        U8Stack s = Compose8(registry, [dir stringByAppendingPathComponent:@"stack"]);
-        if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Features\n"); Features(registry, s, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Ordinary\n"); Ordinary(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Temporary\n"); Temporary(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> EditRegenerate\n"); EditRegenerate(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Status\n"); Status(); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> SourcesAndScale\n"); SourcesAndScale(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Models\n"); Models(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Translation\n"); Translation(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> WebSearch\n"); WebSearch(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> HistorySearch\n"); HistorySearch(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Downloads\n"); Downloads(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Attachments\n"); Attachments(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Dictation\n"); Dictation(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Login\n"); Login(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> RetryLock\n"); RetryLock(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> NoReplay\n"); NoReplay(Compose8(registry, [dir stringByAppendingPathComponent:@"no-replay"]), registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> StopSignals\n"); StopSignals(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> DeploymentDraft\n"); DeploymentDraft(dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> CatalogWithoutDefault\n"); CatalogWithoutDefault(registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> ModelChoices\n"); ModelChoices(registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> EffortRequests\n"); EffortRequests(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Owner\n"); Owner(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Stop\n"); Stop(s);
+        StorageFallback(registry, [dir stringByAppendingPathComponent:@"file-failure"]);
+        U8Stack s = Compose8(registry, [dir stringByAppendingPathComponent:@"stack"], NO);
+        if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Features\n"); Features(registry, s, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Ordinary\n"); Ordinary(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Temporary\n"); Temporary(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> EditRegenerate\n"); EditRegenerate(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Status\n"); Status(); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> SourcesAndScale\n"); SourcesAndScale(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Models\n"); Models(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Translation\n"); Translation(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> WebSearch\n"); WebSearch(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> HistorySearch\n"); HistorySearch(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Downloads\n"); Downloads(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Attachments\n"); Attachments(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Dictation\n"); Dictation(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Login\n"); Login(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> RetryLock\n"); RetryLock(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> NoReplay\n"); NoReplay(Compose8(registry, [dir stringByAppendingPathComponent:@"no-replay"], NO), registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> StopSignals\n"); StopSignals(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> DeploymentDraft\n"); DeploymentDraft(dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> CatalogWithoutDefault\n"); CatalogWithoutDefault(registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> ModelChoices\n"); ModelChoices(registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> EffortRequests\n"); EffortRequests(s, registry, dir); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Owner\n"); Owner(s); if (getenv("CGX_CHAT_MODEL_TRACE")) fprintf(stderr, "> Stop\n"); Stop(s);
         NSArray *ops = [ui8Operations.allObjects sortedArrayUsingSelector:@selector(compare:)];
         printf("CHAT_UI_MODELS_REPLAY_OK checks=%lu fixtures=%lu effortIntegration=%s\n", (unsigned long)ui8Checks, (unsigned long)nineChecks, effortIntegration);
         printf("CHAT_UI_MODEL_OPERATIONS %s\n", [[[[NSString alloc] initWithData:J(ops) encoding:NSUTF8StringEncoding] autorelease] UTF8String]);

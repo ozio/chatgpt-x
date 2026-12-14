@@ -3,8 +3,10 @@
 #import "CGXAPIHTTP.h"
 #include <assert.h>
 
+void ReplayUpdatePrompts(NSInteger *feedBuild);
+static NSInteger feedBuild = 401;
 static NSDictionary *Feed(void) {
-    return @{@"schema":@1, @"bundle":@"io.ozio.chatgptx", @"minimumOS":@"6.0", @"build":@"401",
+    return @{@"schema":@1, @"bundle":@"io.ozio.chatgptx", @"minimumOS":@"6.0", @"build":@(feedBuild).stringValue,
              @"version":@"1.10.0", @"bytes":@99000000,
              @"sha256":@"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"};
 }
@@ -43,9 +45,9 @@ NSDictionary *CGXAPIHTTPPerform(NSURLRequest *request, NSString *ca, NSSet *host
     assert([request.allHTTPHeaderFields count] == 2);
     assert([[request valueForHTTPHeaderField:@"User-Agent"] isEqual:@"ChatGPTX-Updates/1.0"]);
     assert([[request valueForHTTPHeaderField:@"Accept"] isEqual:@"application/json"]);
-    assert([ca isEqual:@"fixture.pem"] && [hosts isEqual:[NSSet setWithObject:@"revivr.sh"]]);
+    assert(([ca isEqual:@"fixture.pem"] || [ca.lastPathComponent isEqual:@"roots.pem"]) && [hosts isEqual:[NSSet setWithObject:@"revivr.sh"]]);
     assert([options[@"maxDecodedBytes"] intValue] == 4096 && [options[@"overallTimeout"] intValue] == 15);
-    return Response();
+    return feedBuild ? Response() : nil;
 }
 
 int main(void) {
@@ -117,6 +119,23 @@ int main(void) {
         expectedFields = @{@"code":@"AP00", @"version":@"? (?)", @"system":@"?"};
         uploadResponse = saved;
         assert([CGXUploadStartupReport(expectedFields, @"fixture.pem") isEqual:@"K7XT-2345"]);
+        expectedFields = @{@"code":@"WP05", @"version":@"1.1.8 (397)", @"system":@"6.1.3",
+                           @"preload":@"STBridge, SSL, Crypto, WK26, WebKit, WKLib, ICU, JSC, WebCore, VLC, Other"};
+        assert([CGXUploadStartupReport(expectedFields, @"fixture.pem") isEqual:@"K7XT-2345"]);
+        expectedFields = @{@"code":@"AP05", @"version":@"1.1.8 (397)", @"system":@"6.1.3", @"storage":@"Inbox"};
+        assert([CGXUploadStartupReport(expectedFields, @"fixture.pem") isEqual:@"K7XT-2345"]);
+        int sent = calls;
+        NSMutableDictionary *bad = [[expectedFields mutableCopy] autorelease];
+        bad[@"storage"] = @"private path";
+        assert(!CGXUploadStartupReport(bad, @"fixture.pem"));
+        [bad removeObjectForKey:@"storage"];
+        bad[@"preload"] = @"WK26";
+        assert(!CGXUploadStartupReport(bad, @"fixture.pem"));
+        bad[@"code"] = @"WP04";
+        bad[@"preload"] = @"/private/fixture/WK26";
+        assert(!CGXUploadStartupReport(bad, @"fixture.pem") && sent == calls);
+        uploadResponse = nil;
+        ReplayUpdatePrompts(&feedBuild);
         puts("APP_UPDATES_OK");
     }
 }

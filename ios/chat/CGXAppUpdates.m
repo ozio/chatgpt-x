@@ -9,7 +9,7 @@ static NSString *const Skipped = @"CGXAppUpdateSkippedVersion";
 @interface CGXAppUpdates () <UIAlertViewDelegate> {
     NSDictionary *_available;
     UIAlertView *_offer;
-    BOOL _manual, _checkedThisLaunch, _lastCheckFailed;
+    BOOL _manual, _checkedThisLaunch, _lastCheckFailed, _offeringWebsite;
     NSString *_offeredVersion;
     NSUInteger _retries;
 }
@@ -35,6 +35,14 @@ static NSString *const Skipped = @"CGXAppUpdateSkippedVersion";
 - (void)notice:(NSString *)message {
     [[[[UIAlertView alloc] initWithTitle:@"ChatGPT X" message:message delegate:nil
         cancelButtonTitle:CGXL(@"OK") otherButtonTitles:nil] autorelease] show];
+}
+
+// Safari can still reach the download page if the app's CA bundle is missing.
+- (void)offerWebsite:(NSString *)message {
+    _offeringWebsite = YES;
+    _offer = [[UIAlertView alloc] initWithTitle:@"revivr.sh" message:message delegate:self
+        cancelButtonTitle:CGXL(@"Cancel") otherButtonTitles:CGXL(@"Open in Safari"), nil];
+    [_offer show];
 }
 
 - (void)offerIfReady:(BOOL)manual {
@@ -66,25 +74,32 @@ static NSString *const Skipped = @"CGXAppUpdateSkippedVersion";
 
 - (void)alertView:(UIAlertView *)alert didDismissWithButtonIndex:(NSInteger)index {
     if (alert != _offer) return;
-    BOOL install = index == alert.firstOtherButtonIndex;
+    BOOL confirm = index == alert.firstOtherButtonIndex;
     BOOL skip = index == alert.firstOtherButtonIndex + 1;
     _offer.delegate = nil;
     [_offer release];
     _offer = nil;
+    if (_offeringWebsite) {
+        _offeringWebsite = NO;
+        if (confirm && _host && UIApplication.sharedApplication.applicationState == UIApplicationStateActive &&
+            ![UIApplication.sharedApplication openURL:[NSURL URLWithString:@"https://revivr.sh/chatgpt-x/"]])
+            [self notice:@"https://revivr.sh/chatgpt-x/"];
+        return;
+    }
     if (skip) {
         [NSUserDefaults.standardUserDefaults setObject:_available[@"version"] forKey:Skipped];
         [NSUserDefaults.standardUserDefaults synchronize]; // persist before a forced exit on iOS 6
         [_host appUpdateChanged];
         return;
     }
-    if (!install || !_host || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+    if (!confirm || !_host || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
     if (![_host canInstallAppUpdate]) {
         [self notice:CGXL(@"Finish any active tasks and save or clear your draft before updating.")];
         return;
     }
     NSURL *url = CGXAppInstallURL(_available);
     if (!url || ![UIApplication.sharedApplication openURL:url]) {
-        [self notice:CGXL(@"Could not open the iOS installer. Open revivr.sh in Safari to download the IPA.")];
+        [self offerWebsite:CGXL(@"Could not open the iOS installer. Open revivr.sh in Safari to download the IPA.")];
     }
 }
 
@@ -100,9 +115,10 @@ static NSString *const Skipped = @"CGXAppUpdateSkippedVersion";
     }
     [_host appUpdateChanged];
     if (release && _available) [self offerIfReady:manual];
-    else if (manual && [_host canPresentAppUpdate:YES])
-        [self notice:release ? CGXL(@"No newer version is available.") :
-            CGXL(@"Could not check for updates. Try again later.")];
+    else if (manual && [_host canPresentAppUpdate:YES]) {
+        if (release) [self notice:CGXL(@"No newer version is available.")];
+        else [self offerWebsite:CGXL(@"Could not check for updates. Open revivr.sh to check manually.")];
+    }
 }
 
 - (void)check:(BOOL)manual {
