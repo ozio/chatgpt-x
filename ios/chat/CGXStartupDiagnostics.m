@@ -33,7 +33,9 @@ static NSDictionary *Diagnosis(NSString *issue) {
     NSString *package = CGXL(@"Install a fresh copy from revivr.sh over this app. Keep the existing app and its data.");
     NSString *conflict = CGXL(@"Close the app. Check for a conflicting WebPort installation or browser tweak, then reopen ChatGPT X.");
     NSString *storage = CGXL(@"Check free space and reopen the app. Keep your app data.");
-    NSString *substrate = CGXL(@"Check Cydia Substrate in Cydia for a compatible update. Then fully close and reopen ChatGPT X.");
+    // Since 1.1.9 the app bundles its own hooking library and uses Cydia Substrate
+    // only when it is installed, so both a fresh copy and Substrate repair these.
+    NSString *hooking = CGXL(@"Install a fresh copy from revivr.sh over this app, or install Cydia Substrate (MobileSubstrate) in Cydia. Then fully close and reopen ChatGPT X.");
     NSString *retry = CGXL(@"Fully close ChatGPT X and open it again.");
 
     if ([issue isEqual:@"missing_payload"])
@@ -59,14 +61,13 @@ static NSDictionary *Diagnosis(NSString *issue) {
                  @"message":CGXL(@"WebPort could not prepare its local folders."), @"action":storage};
     if ([issue isEqual:@"missing_platform_hooking_api"])
         return @{@"code":@"WP08", @"reason":@"missing_platform_hooking_api",
-                 @"message":CGXL(@"The loaded Cydia Substrate lacks a function WebPort needs."), @"action":substrate};
+                 @"message":CGXL(@"WebPort's hooking library lacks a function it needs."), @"action":hooking};
     if ([issue isEqual:@"substrate_not_found"])
         return @{@"code":@"WP15", @"reason":@"substrate_not_found",
-                 @"message":CGXL(@"WebPort could not find Cydia Substrate."),
-                 @"action":CGXL(@"Find Cydia Substrate (MobileSubstrate) in Cydia and tap Install. Then fully close and reopen ChatGPT X.")};
+                 @"message":CGXL(@"WebPort could not find a hooking library."), @"action":hooking};
     if ([issue isEqual:@"substrate_load_failed"])
         return @{@"code":@"WP16", @"reason":@"substrate_load_failed",
-                 @"message":CGXL(@"WebPort could not load Cydia Substrate."), @"action":substrate};
+                 @"message":CGXL(@"WebPort could not load its hooking library."), @"action":hooking};
     if ([issue isEqual:@"tls_loader"])
         return @{@"code":@"WP09", @"reason":@"tls_loader",
                  @"message":CGXL(@"WebPort could not load the library for secure connections."), @"action":retry};

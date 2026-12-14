@@ -3348,20 +3348,18 @@
 	<string>Не удалось подтвердить аккаунт. Проверьте текущий сеанс.</string>
 	<key>The secure connection failed. Check the date and time on your device.</key>
 	<string>Не удалось установить защищённое соединение. Проверьте дату и время на устройстве.</string>
-	<key>Check Cydia Substrate in Cydia for a compatible update. Then fully close and reopen ChatGPT X.</key>
-	<string>Проверьте в Cydia, есть ли совместимое обновление Cydia Substrate. Затем полностью закройте ChatGPT X и откройте снова.</string>
-	<key>The loaded Cydia Substrate lacks a function WebPort needs.</key>
-	<string>В загруженной библиотеке Cydia Substrate нет функции, нужной WebPort.</string>
-	<key>WebPort could not find Cydia Substrate.</key>
-	<string>WebPort не нашёл Cydia Substrate.</string>
-	<key>Find Cydia Substrate (MobileSubstrate) in Cydia and tap Install. Then fully close and reopen ChatGPT X.</key>
-	<string>Найдите Cydia Substrate (MobileSubstrate) в Cydia и нажмите «Установить». Затем полностью закройте ChatGPT X и откройте снова.</string>
-	<key>WebPort could not load Cydia Substrate.</key>
-	<string>WebPort не смог загрузить Cydia Substrate.</string>
+	<key>Install a fresh copy from revivr.sh over this app, or install Cydia Substrate (MobileSubstrate) in Cydia. Then fully close and reopen ChatGPT X.</key>
+	<string>Установите свежую копию с revivr.sh поверх приложения или установите Cydia Substrate (MobileSubstrate) в Cydia. Затем полностью закройте ChatGPT X и откройте снова.</string>
+	<key>WebPort's hooking library lacks a function it needs.</key>
+	<string>В библиотеке перехвата WebPort нет нужной функции.</string>
+	<key>WebPort could not find a hooking library.</key>
+	<string>WebPort не нашёл библиотеку перехвата.</string>
+	<key>WebPort could not load its hooking library.</key>
+	<string>WebPort не смог загрузить библиотеку перехвата.</string>
 	<key>Open package in Cydia</key>
 	<string>Открыть пакет в Cydia</string>
-	<key>Cydia is unavailable. This app requires a jailbroken device with Cydia Substrate.</key>
-	<string>Cydia недоступна. Для работы приложения нужны джейлбрейк и Cydia Substrate.</string>
+	<key>Cydia is unavailable. Install a fresh copy from revivr.sh over this app.</key>
+	<string>Cydia недоступна. Установите свежую копию с revivr.sh поверх приложения.</string>
 	<key>Open Cydia manually and search for Cydia Substrate.</key>
 	<string>Откройте Cydia вручную и введите в поиске Cydia Substrate.</string>
 	<key>Error %@</key>

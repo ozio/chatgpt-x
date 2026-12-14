@@ -29,13 +29,16 @@ int main(int argc, char **argv) {
             if (repair) assert([repair.absoluteString isEqual:@"cydia://package/mobilesubstrate"]);
             if ([issue isEqual:@"substrate_not_found"]) {
                 assert([d[@"code"] isEqual:@"WP15"]);
-                assert([d[@"action"] rangeOfString:@"MobileSubstrate"].location != NSNotFound);
             }
             if ([issue isEqual:@"substrate_load_failed"]) assert([d[@"code"] isEqual:@"WP16"]);
+            if (dependency) {
+                // The bundled shim makes a fresh copy the first fix; Substrate stays an alternative.
+                assert([d[@"action"] rangeOfString:@"revivr.sh"].location != NSNotFound);
+                assert([d[@"action"] rangeOfString:@"MobileSubstrate"].location != NSNotFound);
+            }
             if ([issue isEqual:@"missing_platform_hooking_api"]) {
                 assert([d[@"code"] isEqual:@"WP08"]);
-                assert([d[@"action"] hasPrefix:ru ? @"Проверьте" : @"Check"]);
-                assert([d[@"message"] rangeOfString:@"Cydia Substrate"].location != NSNotFound);
+                assert([d[@"message"] rangeOfString:ru ? @"библиотеке перехвата" : @"hooking library"].location != NSNotFound);
             }
         }
         for (NSString *issue in @[@"app_resources", @"session_setup", @"chat_transport", @"dictation_storage",

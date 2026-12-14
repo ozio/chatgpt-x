@@ -89,7 +89,7 @@ static CGXFormRow *StartupFact(NSString *title, NSString *value, NSString *ident
             open.userInfo = report;
             [fix addObject:open];
         } else {
-            action.title = CGXL(@"Cydia is unavailable. This app requires a jailbroken device with Cydia Substrate.");
+            action.title = CGXL(@"Cydia is unavailable. Install a fresh copy from revivr.sh over this app.");
         }
     }
 

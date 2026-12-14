@@ -3348,20 +3348,18 @@
 	<string>The account could not be verified. Check the active session.</string>
 	<key>The secure connection failed. Check the date and time on your device.</key>
 	<string>The secure connection failed. Check the date and time on your device.</string>
-	<key>Check Cydia Substrate in Cydia for a compatible update. Then fully close and reopen ChatGPT X.</key>
-	<string>Check Cydia Substrate in Cydia for a compatible update. Then fully close and reopen ChatGPT X.</string>
-	<key>The loaded Cydia Substrate lacks a function WebPort needs.</key>
-	<string>The loaded Cydia Substrate lacks a function WebPort needs.</string>
-	<key>WebPort could not find Cydia Substrate.</key>
-	<string>WebPort could not find Cydia Substrate.</string>
-	<key>Find Cydia Substrate (MobileSubstrate) in Cydia and tap Install. Then fully close and reopen ChatGPT X.</key>
-	<string>Find Cydia Substrate (MobileSubstrate) in Cydia and tap Install. Then fully close and reopen ChatGPT X.</string>
-	<key>WebPort could not load Cydia Substrate.</key>
-	<string>WebPort could not load Cydia Substrate.</string>
+	<key>Install a fresh copy from revivr.sh over this app, or install Cydia Substrate (MobileSubstrate) in Cydia. Then fully close and reopen ChatGPT X.</key>
+	<string>Install a fresh copy from revivr.sh over this app, or install Cydia Substrate (MobileSubstrate) in Cydia. Then fully close and reopen ChatGPT X.</string>
+	<key>WebPort's hooking library lacks a function it needs.</key>
+	<string>WebPort's hooking library lacks a function it needs.</string>
+	<key>WebPort could not find a hooking library.</key>
+	<string>WebPort could not find a hooking library.</string>
+	<key>WebPort could not load its hooking library.</key>
+	<string>WebPort could not load its hooking library.</string>
 	<key>Open package in Cydia</key>
 	<string>Open package in Cydia</string>
-	<key>Cydia is unavailable. This app requires a jailbroken device with Cydia Substrate.</key>
-	<string>Cydia is unavailable. This app requires a jailbroken device with Cydia Substrate.</string>
+	<key>Cydia is unavailable. Install a fresh copy from revivr.sh over this app.</key>
+	<string>Cydia is unavailable. Install a fresh copy from revivr.sh over this app.</string>
 	<key>Open Cydia manually and search for Cydia Substrate.</key>
 	<string>Open Cydia manually and search for Cydia Substrate.</string>
 	<key>Error %@</key>
