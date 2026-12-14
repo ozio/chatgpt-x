@@ -31,6 +31,7 @@ extern NSString *const CGXModelCatalogDidChangeNotification; // object: the cata
 - (BOOL)useDefault;
 - (BOOL)canUseDefault;
 @property (nonatomic, readonly) NSString *catalogDefaultModelId; // selectedModelId of the received catalog, if in it
+@property (nonatomic, readonly) BOOL needsModelChoice;
 - (NSDictionary *)familyForModel:(NSString *)modelId;  // family containing the mode
 - (NSDictionary *)modeForModel:(NSString *)modelId;
 - (NSString *)sendModelId;        // chosen ID or "web-current"

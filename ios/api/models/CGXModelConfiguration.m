@@ -62,12 +62,22 @@ static NSDictionary *ProjectModels(id raw,BOOL temporary,BOOL chat,NSError **err
   if (!group || !identifiers) return Fail(error,@"unknown_wire_shape");
   for (id value in identifiers) { if (value==NSNull.null) continue; NSString *identifier=Name(value,128); if (!identifier) return Fail(error,@"unknown_wire_shape"); [internal addObject:identifier]; }
  }
+ NSMutableSet *seenModels=[NSMutableSet set];
  for (id value in models) {
   if (value==NSNull.null) continue;
   NSDictionary *model=D(value); NSString *slug=Name(model[@"slug"],128);
-  if (!model || !slug || bySlug[slug] || !Flag(model,@"is_work_mode_model") || !Flag(model,@"configurable_thinking_effort")) return Fail(error,@"unknown_wire_shape");
-  NSArray *tags=Rows(model[@"tags"],64); if (!tags) return Fail(error,@"unknown_wire_shape");
-  for (id tag in tags) if (!Text(tag,128)) return Fail(error,@"unknown_wire_shape");
+  NSArray *tags=Rows(model[@"tags"],64);
+  BOOL valid=slug && tags && Flag(model,@"is_work_mode_model") && Flag(model,@"configurable_thinking_effort");
+  for (id tag in tags) if (!Text(tag,128)) valid=NO;
+  if (slug && [seenModels containsObject:slug]) valid=NO;
+  if (slug) [seenModels addObject:slug];
+  // A bad row cannot grant access, including through a second copy of
+  // the same slug. Independent chat options remain usable.
+  if (!valid) {
+   if (!chat) return Fail(error,@"unknown_wire_shape");
+   if (slug) [bySlug removeObjectForKey:slug];
+   continue;
+  }
   bySlug[slug]=model;
  }
  NSMutableArray *items=[NSMutableArray array],*admission=[NSMutableArray array],*versionOrder=[NSMutableArray array];
@@ -180,7 +190,20 @@ static NSDictionary *ProjectModels(id raw,BOOL temporary,BOOL chat,NSError **err
  // TFzY.p chooses the first preset option, then the reversed category
  // projection, then the raw model map. Do not replace this with DTO row order.
  NSString *defaultModel=Name(root[@"default_model_slug"],128) ?: presetDefault;
- if (chat) return CGXAPIJSONSnapshot(@{@"items":admission,@"selectedModelId":defaultModel&&admitted[defaultModel]?defaultModel:(id)NSNull.null},1024*1024);
+ if (chat) {
+  // A retired default or an unavailable first preset need not break Send.
+  // Only an unambiguous Auto route that passed every admission check can
+  // substitute. Never guess a paid mode, effort or model from list order.
+  if (!defaultModel || !admitted[defaultModel]) {
+   defaultModel=nil;
+   for (NSDictionary *item in items) {
+    if (![item[@"lane"]isEqual:@"auto"]) continue;
+    if (defaultModel && ![defaultModel isEqual:item[@"id"]]) { defaultModel=nil; break; }
+    defaultModel=item[@"id"];
+   }
+  }
+  return CGXAPIJSONSnapshot(@{@"items":admission,@"selectedModelId":defaultModel?:(id)NSNull.null},1024*1024);
+ }
  if (!defaultModel) for (id value in categories.reverseObjectEnumerator) { NSDictionary *category=D(value); if ([category[@"disabled_by_admin"]isEqual:@YES]) continue; defaultModel=CategorySlug(category); if (defaultModel) break; }
  if (!defaultModel) for (id value in models) { defaultModel=Name(D(value)[@"slug"],128); if (defaultModel) break; }
  if (!defaultModel) defaultModel=@"auto"; // Exact TFzY fallback; never admitted without a real source row.

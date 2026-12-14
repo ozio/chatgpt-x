@@ -16,6 +16,11 @@
  // The state must already have consumed the final receipt. A rejected stream
  // with any observed response never becomes an automatic/explicit resend.
  BOOL cannotRetry=[@[@"duplicate_operation",@"invalid_operation_state",@"storage_failure",@"cancelled"]containsObject:code];
+ // The model response can arrive after Send. A pre-dispatch model error
+ // needs an editable draft, not a replay pinned to the same missing model.
+ // Keep the old retry bubble if the user has since typed a different draft.
+ if (([error.userInfo[@"stage"] isEqual:@"M1"] || [error.userInfo[@"stage"] isEqual:@"M2"]) &&
+     [_state.text isEqual:_submitted[@"text"]]) cannotRetry=YES;
  BOOL rejected=!cannotRetry&&error&&[error.userInfo[@"dispatch"]isEqual:@"none"]&&[_state.phase isEqual:@"rejected"]&&!_state.uncertain&&!_serverObserved&&!_blocked;
  [_retryOperation release];_retryOperation=rejected?[_submitted[@"operationId"]copy]:nil;
 }

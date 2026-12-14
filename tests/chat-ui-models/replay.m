@@ -591,7 +591,20 @@ static void CatalogWithoutDefault(NSDictionary *registry, NSString *directory) {
                        @"models.select": [[^NSDictionary *(NSDictionary *q) { return @{@"modelId": q[@"modelId"]}; } copy] autorelease]} mutableCopy];
     CGXModelCatalog *c = [[[CGXModelCatalog alloc] initWithCore:core] autorelease];
     UCheck([c load] && !c.catalogDefaultModelId && [c canUseDefault] && [c useDefault]); // nothing chosen yet: already Default
-    UCheck([c select:@"m1"] && ![c canUseDefault]); NSUInteger calls = core->calls.count;
+    UCheck(c.needsModelChoice);
+    for (NSString *stage in @[@"M1", @"M2"]) {
+        CGXChatConversationState *st = [[[CGXChatConversationState alloc] initWithConversationId:nil] autorelease];
+        CGXGenerationActions *a = [[[CGXGenerationActions alloc] initWithState:st] autorelease];
+        st.text = @"Keep this question";
+        [a beganSend:[st beginSend]];
+        NSError *e = CGXAPIErrorWithStage(CGXAPIError(@"unknown_wire_shape", @"none"), stage);
+        [st finishReceipt:nil error:e]; [a finished:nil error:e];
+        UCheck(!CGXSyncGenerationRetryLock(st,a,nil,YES) && !st.uncertain && !a.canRetry);
+        UCheck([st.text isEqual:@"Keep this question"] && !st.messages.count);
+        [st setModelId:@"m1" thinkingEffort:nil];
+        UCheck([[st beginSend][@"modelId"] isEqual:@"m1"]);
+    }
+    UCheck([c select:@"m1"] && !c.needsModelChoice && ![c canUseDefault]); NSUInteger calls = core->calls.count;
     UCheck(![c useDefault] && [c.issue isEqual:@"default_unknown"] && [c.chosenModelId isEqual:@"m1"] && core->calls.count == calls);
 }
 

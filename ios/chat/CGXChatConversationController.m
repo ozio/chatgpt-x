@@ -666,6 +666,12 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
 - (void)sendMessage{
  if(_busy||!_sessionReady)return;_state.text=_composer.text;
  if([_conversationInteractions wantsSend]){if(_files.items.count){[self setNotice:CGXL(@"This mode sends text only. Remove the files first.")];[self render:NO];return;}[_conversationInteractions send];return;} // explicit tool / project chat operation, never messages.send
+ // Resolve an ambiguous catalog before creating a failed bubble that locks
+ // its model and files. Choosing a model never sends the draft implicitly.
+ if([self modelsAvailable] && _catalog.needsModelChoice && !_state.optionsLocked){
+  if(!_catalog.busy)[self titleTapped];
+  return;
+ }
  if(_webSearch&&[self webSearchAvailable]){[self searchWeb];return;} // explicit mode: search.web instead of messages.send
  [self syncModelChoice];
  if(_files.items.count){[_files checkStatus];if([_files blocksSend]||![_files.draftId isEqual:_state.draftId]){[self setNotice:CGXL(@"Wait until the files are ready, or remove the ones that were not uploaded.")];[self render:NO];return;}_state.attachments=[_files attachedAssetIds];_state.sentAttachments=[_files sentItems];}

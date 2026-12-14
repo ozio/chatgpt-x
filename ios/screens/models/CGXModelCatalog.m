@@ -115,6 +115,7 @@ static NSArray *GroupModelFamilies(NSArray *raw, NSMutableArray *admitted, BOOL 
     if (!_serverDefault) { [self setIssue:@"default_unknown"]; [self changed]; return NO; }
     return [self perform:[[_serverDefault copy] autorelease] effort:nil done:^{ [self setChosen:nil effort:nil]; }];
 }
+- (BOOL)needsModelChoice { return _loaded && _items.count && !_chosen && !_serverDefault; }
 - (NSString *)sendModelId { return _chosen ?: @"web-current"; }
 - (NSString *)sendThinkingEffort { return _chosen ? _effort : nil; }
 - (NSString *)titleForModel:(NSString *)modelId effort:(NSString *)effortId {

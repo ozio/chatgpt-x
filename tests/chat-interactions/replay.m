@@ -15,7 +15,7 @@ static NSDictionary*Ctx(CGXAPICore*c){return@{@"key":@"fixture-scope",@"generati
 @end
 @interface CGXChatInteractionTestNext:NSObject<CGXAPIProvider>{@public NSUInteger executes,validated,released;CGXAPICore*reenter;NSDictionary*lastParameters;NSString*lastOperation;}@end
 @implementation CGXChatInteractionTestNext
-- (id<CGXAPITask>)execute:(NSString*)o parameters:(NSDictionary*)p context:(NSDictionary*)c event:(CGXAPIEvent)e completion:(CGXAPIReply)r{(void)c;(void)e;[lastParameters release];lastParameters=[p retain];[lastOperation release];lastOperation=[o retain];executes++;if(r)r(@{@"ok":@YES},nil);return[[[CGXChatInteractionTestTask alloc]init]autorelease];}
+- (id<CGXAPITask>)execute:(NSString*)o parameters:(NSDictionary*)p context:(NSDictionary*)c event:(CGXAPIEvent)e completion:(CGXAPIReply)r{(void)c;(void)e;[lastParameters release];lastParameters=[p retain];[lastOperation release];lastOperation=[o retain];executes++;if([o isEqual:@"messages.send"])r(nil,CGXAPIErrorWithStage(CGXAPIError(@"unknown_wire_shape",@"none"),@"M2"));else if(r)r(@{@"ok":@YES},nil);return[[[CGXChatInteractionTestTask alloc]init]autorelease];}
 - (void)didValidate:(NSString*)o result:(NSDictionary*)r context:(NSDictionary*)c{(void)o;(void)r;(void)c;validated++;if(reenter)[reenter setContextKey:@"other"];}
 - (void)releaseCompletedDraft:(NSString*)d context:(NSDictionary*)c{(void)d;(void)c;released++;}
 - (void)dealloc{[lastParameters release];[lastOperation release];[super dealloc];}
@@ -60,6 +60,13 @@ int main(int argc,const char**argv){@autoreleasepool{
  http->journal=[[[CGXAPIOperations alloc]initWithDirectory:jdir error:&e]autorelease];http->scope=@"fixture-scope";
  Invoke(p,@"chat.copyMarkdown",@{@"markdown":@"initial scope"},ctx,nil);NSMutableString*largeBody=[NSMutableString stringWithCapacity:131072];for(NSUInteger i=0;i<131072;i++)[largeBody appendString:@"x"];NSMutableDictionary*largeInput=[NSMutableDictionary dictionaryWithObject:largeBody forKey:@"body"];NSMutableString*largeOperation=[NSMutableString stringWithString:@"unowned.large"];__block NSUInteger largeCallbacks=0;__block BOOL largeError=NO;[p execute:largeOperation parameters:largeInput context:ctx event:nil completion:^(NSDictionary*v,NSError*error){(void)v;largeCallbacks++;largeError=error!=nil;}];if(largeError||largeCallbacks!=1||[next->lastParameters[@"body"]length]!=131072){fprintf(stderr,"LARGE_FORWARD_REQUEST_NEGATIVE_CONTROL_CAUGHT\n");return 12;}[largeBody setString:@"poisoned"];[largeOperation setString:@"poisoned"];Check([next->lastParameters[@"body"]length]==131072&&[next->lastOperation isEqual:@"unowned.large"]);
  MarkdownBoundaries(core,http);
+ __block NSUInteger stageReplies=0;
+ [p execute:@"messages.send" parameters:@{} context:ctx event:nil completion:^(NSDictionary *result,NSError *error){
+  Check(!result&&[error.userInfo[@"stage"]isEqual:@"M2"]&&[error.userInfo[@"dispatch"]isEqual:@"none"]);
+  stageReplies++;
+ }];
+ Check(stageReplies==1);
+
  NSDictionary*f=Feedback();http->operationId=f[@"operationId"];NSDictionary*r=Invoke(p,@"chat.feedback.set",f,ctx,nil);Check([r[@"completed"]isEqual:@YES]&&[r.description rangeOfString:@"PRIVATE_WIRE_CANARY"].location==NSNotFound&&http->writes==1);Invoke(p,@"chat.feedback.set",f,ctx,@"duplicate_operation");Check(http->writes==1);
  http->status=403;f=Feedback();http->operationId=f[@"operationId"];Invoke(p,@"chat.feedback.set",f,ctx,@"service_challenge");Check([[[http->journal record:f[@"operationId"]scope:http->scope error:NULL]objectForKey:@"state"]isEqual:@"uncertain"]);http->status=200;
  http->uncertain=YES;f=Feedback();http->operationId=f[@"operationId"];Invoke(p,@"chat.feedback.set",f,ctx,@"network_unavailable");Invoke(p,@"chat.feedback.set",f,ctx,@"duplicate_operation");http->uncertain=NO;

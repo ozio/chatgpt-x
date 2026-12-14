@@ -81,6 +81,13 @@ default choice, P1 preparation, S1 streaming, H1 conversation loading or
 readback, H2 the chat list and H3 history search. For a support report send
 the code and app version. Crop out messages and account details from screenshots.
 
+The chat catalog omits malformed or duplicate model entries. If the default
+is missing from the admitted choices, a single admitted Auto model can take
+its place. Otherwise, when a choice is required, Send opens the model picker
+and leaves the draft in the composer. A model error arriving after Send
+but before dispatch also leaves that draft editable. No automatic resend
+occurs. An uncertain send still needs reconciliation.
+
 ## Preparation boundary
 
 `CGXChatPreparation` is a main-thread, pull-based interface bound to the active

@@ -13,7 +13,7 @@ static NSDictionary*Ctx(void){return @{ @"key":@"fixture-owner/workspace",@"gene
 @implementation CGXConversationConfigurationReplayTask
 - (void)cancel{cancelled=YES;}
 @end
-@interface CGXConversationConfigurationReplayIO:NSObject<CGXConversationConfigurationPreviewHTTP,CGXAPIProvider,CGXNativeGenerationHost,CGXLocalMediaPlatform>{@public BOOL unpaid;NSMutableDictionary*settings,*bindings;NSMutableArray*requests,*plans;NSData*wav;NSUInteger searches,platformCalls;BOOL badGeneration,hold,failWrite,failPlay;CGXAPIReply held;NSDictionary*play;CGXConversationConfigurationProvider*deactivateOnPlay;}
+@interface CGXConversationConfigurationReplayIO:NSObject<CGXConversationConfigurationPreviewHTTP,CGXAPIProvider,CGXNativeGenerationHost,CGXLocalMediaPlatform>{@public BOOL unpaid,failModels;NSMutableDictionary*settings,*bindings;NSMutableArray*requests,*plans;NSData*wav;NSUInteger searches,platformCalls;BOOL badGeneration,hold,failWrite,failPlay;CGXAPIReply held;NSDictionary*play;CGXConversationConfigurationProvider*deactivateOnPlay;}
 @end
 @implementation CGXConversationConfigurationReplayIO
 - (id)init{if((self=[super init])){settings=[@{@"voice_name":@"alloy",@"voice_mode":@"advanced",@"voice_main_language":@"en",@"voice_enabled":@YES}mutableCopy];bindings=[NSMutableDictionary new];requests=[NSMutableArray new];plans=[NSMutableArray new];}return self;}
@@ -33,7 +33,7 @@ static NSDictionary*Ctx(void){return @{ @"key":@"fixture-owner/workspace",@"gene
  else if([path isEqual:@"/backend-api/global/search"]){NSDictionary*b=[NSJSONSerialization JSONObjectWithData:r.HTTPBody options:0 error:NULL];CHECK([b[@"limit"]isEqual:@40]&&[b[@"entrypoint"]isEqual:@"global_search"]);if(searches++)CHECK([b[@"cursor"]isEqual:@"server-cursor"]);result=@{@"status":@200,@"json":@{@"items":@[@{@"id":@"result",@"source_type":@"conversation",@"source_key":@"native",@"title":@"Title",@"snippet":@"Excerpt",@"match_kind":@"content",@"payload":@{@"conversation_id":CID,@"private_secret":@"DO_NOT_PROJECT",@"url":@"https://private.invalid/?token=DO_NOT_PROJECT"}}],@"cursor":searches==1?@"server-cursor":NSNull.null,@"source_statuses":@[@{@"source_type":@"conversation",@"source_key":@"native",@"status":@"ok",@"has_more":@((BOOL)(searches==1))}],@"partial_results":@NO}};}
  else CHECK(NO);}
  cb(result,nil);return task;}
-- (id<CGXAPITask>)execute:(NSString*)op parameters:(NSDictionary*)p context:(NSDictionary*)ctx event:(CGXAPIEvent)event completion:(CGXAPIReply)cb{(void)p;(void)ctx;(void)event;if([op isEqual:@"models.list"]){NSError*e=nil;NSDictionary *catalog=CGXAPIWireModels([NSJSONSerialization dataWithJSONObject:Raw() options:0 error:NULL],&e);cb(catalog,e);}else cb(nil,CGXAPIError(@"capability_unverified",@"none"));return[[[CGXConversationConfigurationReplayTask alloc]init]autorelease];}
+- (id<CGXAPITask>)execute:(NSString*)op parameters:(NSDictionary*)p context:(NSDictionary*)ctx event:(CGXAPIEvent)event completion:(CGXAPIReply)cb{(void)p;(void)ctx;(void)event;if([op isEqual:@"models.list"]&&failModels)cb(nil,CGXAPIError(@"unknown_wire_shape",@"confirmed"));else if([op isEqual:@"models.list"]){NSError*e=nil;NSDictionary *catalog=CGXAPIWireModels([NSJSONSerialization dataWithJSONObject:Raw() options:0 error:NULL],&e);cb(catalog,e);}else cb(nil,CGXAPIError(@"capability_unverified",@"none"));return[[[CGXConversationConfigurationReplayTask alloc]init]autorelease];}
 - (id<CGXAPITask>)executeNativePlan:(NSDictionary*)plan context:(NSDictionary*)ctx event:(CGXAPIEvent)event completion:(CGXAPIReply)cb{CHECK([ctx isEqual:Ctx()]);[plans addObject:plan];CHECK([plan[@"body"][@"action"]isEqual:@"next"]);NSString*oid=plan[@"parameters"][@"operationId"],*uid=plan[@"userMessageId"];event(@{@"name":@"state",@"payload":@{@"operationId":oid,@"state":@"streaming",@"conversationId":CID,@"userMessageId":uid,@"assistantMessageId":MID,@"persisted":@NO}});event(@{@"name":@"message",@"payload":@{@"operationId":oid,@"sequence":@1,@"conversationId":CID,@"messageId":MID,@"text":@"Actual fixture response",@"finished":@YES}});cb(@{@"streamComplete":@YES,@"assistant":@{@"text":@"Actual fixture response"},@"receipt":@{@"operationId":badGeneration?SID:oid,@"state":@"completed",@"conversationId":CID,@"userMessageId":uid,@"assistantMessageId":MID,@"persisted":@YES}},nil);return[[[CGXConversationConfigurationReplayTask alloc]init]autorelease];}
 - (NSDictionary*)playback:(NSString*)a assetURL:(NSURL*)u assetId:(NSString*)identifier rate:(NSNumber*)rate error:(NSError**)e{(void)e;platformCalls++;if([a isEqual:@"start"]){CHECK(u.isFileURL&&[[NSData dataWithContentsOfURL:u]isEqual:wav]);[play release];play=[@{@"assetId":identifier,@"state":@"playing",@"position":@0,@"duration":@1,@"rate":rate}copy];if(deactivateOnPlay)[deactivateOnPlay deactivate];if(failPlay){if(e)*e=CGXAPIError(@"unavailable",@"possible");return nil;}}else if([a isEqual:@"stop"]){CHECK([play[@"assetId"]isEqual:identifier]);NSMutableDictionary*m=[[play mutableCopy]autorelease];m[@"state"]=@"stopped";[play release];play=[m copy];}return play?:@{@"assetId":NSNull.null,@"state":@"idle",@"position":@0,@"duration":@0,@"rate":@1};}
 - (id<CGXAPITask>)saveImages:(NSArray*)u completion:(CGXAPIReply)r{(void)u;(void)r;CHECK(NO);return nil;}
@@ -81,6 +81,21 @@ static void CheckChatModels(NSDictionary *types) {
  raw=Raw();raw[@"categories"][1][@"disabled_by_admin"]=@YES;
  raw[@"categories"][1][@"supported_models"]=@[@"instant-wire",@"thinking-wire"];
  CHECK(![ChatModels(raw,types)[@"items"]count]);
+ caseName="chat-models-stale-default-or-unrelated-malformed-model";
+ raw=Raw();raw[@"default_model_slug"]=@"retired";
+ raw[@"models"][2][@"tags"]=@[@123];
+ NSDictionary *usable=ChatModels(raw,types);
+ CHECK([usable[@"selectedModelId"]isEqual:@"auto-wire"]&&[usable[@"items"]count]==2);
+ [raw[@"models"]addObject:Model(@"thinking-wire")];
+ CHECK([ChatModels(raw,types)[@"items"]count]==2); // a duplicate cannot undo a rejected row
+ raw=Raw();raw[@"default_model_slug"]=@"retired";
+ raw[@"models"][0][@"tags"]=@[@"hidden"];
+ CHECK(ChatModels(raw,types)[@"selectedModelId"]==NSNull.null);
+ raw=Raw();raw[@"default_model_slug"]=@"retired";
+ [raw[@"models"]addObject:Model(@"second-auto")];
+ [raw[@"versions"][0][@"slugs"]addObject:@"second-auto"];
+ [raw[@"versions"][0][@"intelligence_presets"]addObjectsFromArray:@[Preset(@"auto-wire",@"auto",NSNull.null),Preset(@"second-auto",@"auto",NSNull.null)]];
+ CHECK(ChatModels(raw,types)[@"selectedModelId"]==NSNull.null);
  caseName="chat-models-explicit-default-only";
  for(id presets in @[@[],NSNull.null]){
   raw=Raw();raw[@"versions"][0][@"intelligence_presets"]=presets;
@@ -157,6 +172,13 @@ int main(int argc,char**argv){@autoreleasepool{CHECK(argc==6);NSDictionary*ext=[
   CHECK(!result&&[error.userInfo[@"stage"]isEqual:@"M2"]&&[error.userInfo[@"dispatch"]isEqual:@"none"]);rejected=YES;
  }];
  CHECK(rejected&&io->plans.count==before);
+ [gen didValidate:@"models.list" result:@{@"items":@[],@"selectedModelId":NSNull.null} context:Ctx()];
+ io->failModels=YES;rejected=NO;
+ [gen execute:@"messages.send" parameters:params context:Ctx() event:nil completion:^(NSDictionary *result,NSError *error){
+  CHECK(!result&&[error.userInfo[@"stage"]isEqual:@"M1"]&&[error.userInfo[@"dispatch"]isEqual:@"none"]);rejected=YES;
+ }];
+ CHECK(rejected&&io->plans.count==before);
+ io->failModels=NO;
  [gen didValidate:@"models.list" result:latest context:Ctx()];
  io->unpaid=NO;[io->plans removeAllObjects];[io->requests removeAllObjects];
  caseName="settings-catalogue-preflight-readback";CHECK([Call(f,@"voice.settings.get",@{},nil)[@"voiceId"]isEqual:@"alloy"]);CHECK([Call(f,@"voice.modes.list",@{},nil)[@"items"]count]==3);CHECK([Call(f,@"voice.languages.list",@{},nil)[@"items"]count]>60);NSDictionary*catalog=Call(f,@"voice.catalog.list",@{@"mode":@"advanced",@"language":@"en"},nil);CHECK([catalog[@"items"]count]==1);NSDictionary*voiceWrite=@{@"operationId":UUID(),@"catalogId":catalog[@"catalogId"],@"voiceId":@"alloy"};CHECK([Call(f,@"voice.catalog.select",voiceWrite,nil)[@"confirmed"]isEqual:@YES]);NSUInteger count=io->requests.count;Call(f,@"voice.catalog.select",voiceWrite,@"duplicate_operation");CHECK(io->requests.count==count);Call(f,@"voice.catalog.select",@{@"operationId":UUID(),@"catalogId":catalog[@"catalogId"],@"voiceId":@"foreign"},@"capability_unavailable");CHECK([Call(f,@"voice.modes.select",@{@"operationId":UUID(),@"mode":@"wingman",@"language":@"en"},nil)[@"confirmed"]isEqual:@YES]);CHECK([Call(f,@"voice.languages.select",Write(@"language",@"ja"),nil)[@"confirmed"]isEqual:@YES]);count=io->requests.count;Call(f,@"voice.languages.select",Write(@"language",@"xx-private"),@"invalid_request");CHECK(count==io->requests.count);

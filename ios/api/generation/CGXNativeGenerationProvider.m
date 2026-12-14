@@ -100,7 +100,12 @@ static BOOL EmitsGenerationEvents(NSString*op){return[op isEqual:@"messages.send
  if(planned){
   NSMutableArray*required=[NSMutableArray arrayWithObject:cap];if([p[@"temporary"]boolValue])[required addObject:@"temporary"];if([p[@"attachments"]count])[required addObject:@"attachments"];
   if(![[NSSet setWithArray:required]isSubsetOfSet:_capabilities]){[self finish:c result:nil error:CGXAPIError(@"capability_unverified",@"none")];return c;}
-  if(!_modelSelection.hasModels){id<CGXAPITask>task=[_next execute:@"models.list"parameters:@{}context:ctx event:nil completion:^(NSDictionary*r,NSError*e){if(![self current:c])return;[c->child release];c->child=nil;if(e)[self finish:c result:nil error:CGXAPIErrorWithStage(e,@"M1")];else{[self didValidate:@"models.list"result:r context:ctx];[self generation:c];}}];if(!c->terminal&&!c->child)[self adopt:task call:c];}
+  if(!_modelSelection.hasModels){id<CGXAPITask>task=[_next execute:@"models.list"parameters:@{}context:ctx event:nil completion:^(NSDictionary*r,NSError*e){
+   if(![self current:c])return;[c->child release];c->child=nil;
+   // Only the catalog read ran. Its HTTP outcome is not a message dispatch.
+   if(e)[self finish:c result:nil error:CGXAPIErrorWithStage(CGXAPIError(e.userInfo[@"code"],@"none"),@"M1")];
+   else{[self didValidate:@"models.list"result:r context:ctx];[self generation:c];}
+  }];if(!c->terminal&&!c->child)[self adopt:task call:c];}
   else[self generation:c];return c;
  }
  if([op isEqual:@"auth.logout"]){for(CGXGenerationCall*other in [[_calls.allObjects copy]autorelease])if(other!=c)[other cancel];[_modelSelection reset];[_status removeAllObjects];}

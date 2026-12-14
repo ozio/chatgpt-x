@@ -10,13 +10,18 @@ NSError *CGXAPIError(NSString *code,NSString *dispatch){
  NSSet *codes=[NSSet setWithArray:@[@"invalid_request",@"invalid_response",@"stale_context",@"unavailable",@"capability_unverified",@"storage_failure",@"uncertain_outcome",@"cancelled",@"not_authenticated",@"access_denied",@"rate_limited",@"network_unavailable",@"timeout",@"duplicate_operation",@"invalid_operation_state",@"unknown_operation",@"schema_mismatch",@"not_implemented",@"capability_unavailable",@"login_required",@"auth_cancelled",@"auth_failed",@"session_recovery",@"owner_mismatch",@"network",@"tls",@"service_challenge",@"upstream_error",@"unknown_wire_shape",@"size_limit",@"conflict",@"uncertain",@"not_found",@"expired",@"unsupported_media",@"permission_denied",@"dependency_missing",@"device_key_unavailable"]];
  if(![code isKindOfClass:NSString.class]||![codes containsObject:code])code=@"invalid_response";
  if(![dispatch isKindOfClass:NSString.class]||![@[@"none",@"possible",@"confirmed"]containsObject:dispatch])dispatch=@"possible";
- return [NSError errorWithDomain:CGXAPIErrorDomain code:1 userInfo:@{@"code":code,@"dispatch":dispatch}];
+ return [NSError errorWithDomain:CGXAPIErrorDomain code:1 userInfo:@{@"code":[[code copy]autorelease],@"dispatch":[[dispatch copy]autorelease]}];
+}
+NSError *CGXAPIErrorSnapshot(NSError *error) {
+ if (!error) return nil;
+ if (![error isKindOfClass:NSError.class]) return CGXAPIError(@"invalid_response",@"possible");
+ return CGXAPIErrorWithStage(error,error.userInfo[@"stage"]);
 }
 NSError *CGXAPIErrorWithStage(NSError *error,NSString *stage){
  NSError *safe=CGXAPIError(error.userInfo[@"code"],error.userInfo[@"dispatch"]);
  if(![stage isKindOfClass:NSString.class]||
     ![@[@"M1",@"M2",@"P1",@"S1",@"H1",@"H2",@"H3"]containsObject:stage])return safe;
- return [NSError errorWithDomain:safe.domain code:safe.code userInfo:@{@"code":safe.userInfo[@"code"],@"dispatch":safe.userInfo[@"dispatch"],@"stage":stage}];
+ return [NSError errorWithDomain:safe.domain code:safe.code userInfo:@{@"code":safe.userInfo[@"code"],@"dispatch":safe.userInfo[@"dispatch"],@"stage":[[stage copy]autorelease]}];
 }
 NSString *CGXAPIDisplayText(id value,NSUInteger limit){
  if(!value||value==NSNull.null)return @"";
