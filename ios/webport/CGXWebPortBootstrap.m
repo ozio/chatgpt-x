@@ -23,6 +23,7 @@ static void PerfAdd(NSString *key,double ms){if(!PerfTimes)PerfTimes=[NSMutableD
 
 static NSMutableDictionary *State;
 static BOOL Decided;
+static NSArray *Dormant;
 static NSString *Payload,*PrivateRoot;
 static NSString *Canonical(NSString *path){char output[PATH_MAX];return path&&realpath(path.fileSystemRepresentation,output)?[NSString stringWithUTF8String:output]:nil;}
 static NSString *Digest(NSString *path){
@@ -139,27 +140,31 @@ static NSDictionary *Manifest(void){
 }
 static BOOL VerifyNative(NSString *prefix,BOOL system){
     if(Unchanged(Cache[@"verified"][prefix],14)){State[@"integrity"]=@"unchanged-since-sha256";return YES;}
-    if(Unchanged(Cache[@"rejected"][prefix],1))return NO;
+    // A transient read error must not permanently reject an unchanged IPA.
+    if(system && Unchanged(Cache[@"rejected"][prefix],1))return NO;
     NSDictionary *files=Manifest()[@"files"];if(![files isKindOfClass:NSDictionary.class]||files.count>5000)return NO;
-    NSUInteger verified=0;BOOL stable=YES;NSMutableDictionary *seen=[NSMutableDictionary dictionary];
+    NSUInteger verified=0;NSMutableDictionary *seen=[NSMutableDictionary dictionary];
     for(NSString *relative in files){NSDictionary *record=files[relative];if(![record[@"macho"]boolValue])continue;
         if([relative hasPrefix:@"Loaders/"]&&![relative hasPrefix:[@"Loaders/"stringByAppendingString:prefix]])continue;
         NSString *path=[Payload stringByAppendingPathComponent:relative],*wanted=record[@"sha256"];
         if(system&&![relative hasPrefix:@"Loaders/"]){path=record[@"systemPath"];wanted=record[@"originalSHA256"];}
         if(![path isKindOfClass:NSString.class]||![wanted isKindOfClass:NSString.class])return NO;
-        NSString *before=Fingerprint(path);BOOL match=[Digest(path)isEqual:wanted];NSString *after=Fingerprint(path);
-        if(!before||![before isEqual:after])stable=NO;
-        if(!match){
+        NSString *before=Fingerprint(path),*actual=Digest(path),*after=Fingerprint(path);
+        if(!before||![before isEqual:after]||![actual isEqual:wanted]){
+            if(!system){
+                State[@"integrityFile"]=relative.lastPathComponent;
+                State[@"integrityFailure"]=!actual?@"unreadable":![before isEqual:after]?@"changed":@"checksum";
+            }
             // Remember the missing or different file, so a mismatched system engine is not re-hashed
             // on every launch. A rejection only ever selects the fully checked bundled engine or fails.
-            if(Cache&&(before?[before isEqual:after]:!after)){Cache[@"rejected"][prefix]=@{path:after?:@"absent"};[Cache[@"verified"]removeObjectForKey:prefix];SaveCache();}
+            if(system&&Cache&&(before?(actual&&[before isEqual:after]):!after)){Cache[@"rejected"][prefix]=@{path:after?:@"absent"};[Cache[@"verified"]removeObjectForKey:prefix];SaveCache();}
             return NO;
         }
         if(after)seen[path]=after;verified++;
     }
     if(verified<14)return NO;
     State[@"integrity"]=@"sha256";
-    if(Cache&&stable){Cache[@"verified"][prefix]=seen;[Cache[@"rejected"]removeObjectForKey:prefix];SaveCache();}
+    if(Cache){Cache[@"verified"][prefix]=seen;[Cache[@"rejected"]removeObjectForKey:prefix];SaveCache();}
     return YES;
 }
 static BOOL ProbeJSC(NSString *path){
@@ -208,7 +213,7 @@ static BOOL VerifyLoaded(BOOL system, BOOL systemTLS, NSArray *before, BOOL need
     NSArray *images=Images();
     Class cls=NSClassFromString(@"WebView");const char *raw=cls?class_getImageName(cls):NULL;NSString *origin=raw?Canonical([NSString stringWithUTF8String:raw]):nil;
     State[@"images"]=images;State[@"webViewOrigin"]=origin?:@"missing";
-    NSString *jsc=CGXWebPortCheckImages(images,before,system?nil:Payload,systemTLS,needTLS,origin,State);
+    NSString *jsc=CGXWebPortCheckImages(CGXWebPortWithoutDormant(images,Dormant),before,system?nil:Payload,systemTLS,needTLS,origin,State);
     if(!jsc)return NO;
     BOOL js=ProbeJSC(jsc);State[@"modernSyntax"]=@(js);return js;
 }
@@ -232,11 +237,17 @@ BOOL CGXWebPortBootstrap(BOOL requireBundled){
     LoadCache(requireBundled);
     // The manifest is parsed only when a full pass is needed; an unchanged cache key implies an unchanged manifest.
     if(!Unchanged(Cache[@"verified"][requireBundled?@"bundled":@"system"],14)&&!Unchanged(Cache[@"verified"][@"bundled"],14)&&!Manifest())return Fail(@"invalid_manifest");
-    NSArray *before=Images();
-    CGXWebPortStart plan=CGXWebPortPlan(before,requireBundled,^BOOL(NSDictionary *image){
-        return VerifiedSystemImage(image);
-    });
-    State[@"initialImages"]=before;
+    NSArray *initial=Images();
+    State[@"initialImages"]=initial;
+    BOOL (^verified)(NSDictionary *)=^BOOL(NSDictionary *image){return VerifiedSystemImage(image);};
+    NSString *identifier=[NSProcessInfo.processInfo.processName isEqual:@"ChatGPTX"] ? NSBundle.mainBundle.bundleIdentifier : nil;
+    Dormant=[CGXWebPortDormant(initial,identifier,verified,^BOOL(NSString *path){
+        struct stat marker;
+        return lstat(path.fileSystemRepresentation,&marker)<0 && errno==ENOENT;
+    }) copy];
+    if(Dormant.count)State[@"idleLoaders"]=CGXWebPortComponents(Dormant);
+    NSArray *before=CGXWebPortWithoutDormant(initial,Dormant);
+    CGXWebPortStart plan=CGXWebPortPlan(before,requireBundled,verified);
     if(plan==CGXWebPortRequiresCleanProcess)return Fail(@"system_engine_preloaded");
     if(plan==CGXWebPortPartial)return Fail(@"partial_or_inactive_runtime_preloaded");
     if(plan==CGXWebPortIncompatible)return Fail(@"incompatible_preloaded_system_engine");

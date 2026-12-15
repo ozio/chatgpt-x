@@ -16,16 +16,31 @@ pre-existing helper outside the selected runtime cannot satisfy its TLS
 checks. A verified active system bridge with both TLS libraries can be
 reused. With an already running system engine, the loader verifies the
 mapped originals, WebView origin and JavaScript support. It can add the
-verified bridge alone if missing. It never loads a second engine over a
-partial engine or installs a duplicate hook on an inactive loader.
-The bundled runtime is part of the IPA. Preserve the pinned inputs, manifest
-and integrity checks when changing packaging. The app needs the jailbreak's
-hooking support to load that runtime.
+verified bridge alone if missing.
+
+A system tweak can map WK26 or STBridge into ChatGPT X even when the
+user has left it disabled. For the standard ChatGPT X process and bundle ID,
+bootstrap recognizes a dormant loader only after verifying its original
+path and SHA-256, checking for duplicate mappings and checking that the
+corresponding runtime is absent. The WK26 override must be absent. For
+STBridge both Enabled and Overrides must be absent for both the bundle ID
+and the process name. A permission error cannot prove absence. Only the
+exact mappings identified at startup are excluded from subsequent checks.
+Partial engines and bridges with incomplete TLS still block startup.
+
+The IPA carries separate copies of the loaders with private Objective-C
+class names. Both STBridge variants resolve the hooking library through the
+same app-local alias. This keeps the selected system library or bundled shim
+consistent with the bootstrap decision. Preserve the pinned inputs, manifest
+and integrity checks when changing packaging.
 [Bootstrap](../ios/webport/CGXWebPortBootstrap.m) · [Build inputs](building.md) · [Runtime pin](../third-party/webport/runtime.json)
 
 A successful load includes checks of image origin and JavaScript capability.
 The verification cache accelerates launch while the recorded files and
-fingerprints match. Review the engine source and readiness before diagnosing an
+fingerprints match. A failed bundled verification is retried on the next
+launch. The local bootstrap record includes the failed native file name and
+failure category (unreadable, changed during verification, or checksum
+mismatch). These fields stay on the device. Review the engine source and readiness before diagnosing an
 interactive login or other web-only screen. [Bootstrap diagnostics](../ios/webport/CGXWebPortBootstrap.m)
 
 ## Reading an error report

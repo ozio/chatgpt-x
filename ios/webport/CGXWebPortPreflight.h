@@ -10,6 +10,10 @@ typedef enum {
     CGXWebPortRequiresCleanProcess
 } CGXWebPortStart;
 
+NSArray *CGXWebPortDormant(NSArray *images, NSString *identifier,
+                           BOOL (^verified)(NSDictionary *), BOOL (^absent)(NSString *));
+NSArray *CGXWebPortWithoutDormant(NSArray *images, NSArray *idle);
+
 // A matching filename alone does not establish that a hook or engine is active.
 CGXWebPortStart CGXWebPortPlan(NSArray *images, BOOL requireBundled,
                                BOOL (^verifiedSystemImage)(NSDictionary *image));

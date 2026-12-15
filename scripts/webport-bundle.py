@@ -52,7 +52,14 @@ def macho(data):
  assert position==28+sizecmds
  return {'commands':commands,'sections':sections,'filetype':filetype,'architecture':'armv7'}
 
-def relocate(original,flavor):
+# UIKit-wide Substrate filters can register these classes even if both
+# constructors opt out. Keep the copied loaders in their own ObjC namespace.
+LOADER_CLASSES={
+ 'WK26.dylib':{b'WK26BlockProtocol':b'CGXWBlockProtocol',b'WK26PageZoomPanel':b'CGXWPageZoomPanel'},
+ 'STBridge.dylib':{b'STBridgeCore':b'CGXBridgeObj'},
+}
+
+def relocate(original,flavor,classes):
  data=bytearray(original);layout=macho(original);ranges=[]
  for c in layout['commands']:
   if 'name'in c:ranges.append((c['nameOffset'],c['nameLength'],'load_command'))
@@ -68,11 +75,14 @@ def relocate(original,flavor):
  for at,length,kind in ranges:
   value=bytes(data[at:at+length]);replacement=value
   for prefix,new in ROOT_RELOCATIONS:
-   if flavor=='system'and prefix not in [b'/Library/',b'/var/mobile/',b'/var/tmp/']:continue
+   if flavor=='system'and prefix not in [b'/Library/',b'/var/mobile/',b'/var/tmp/',b'/usr/lib/libsubstrate.dylib']:continue
    if value.startswith(prefix):replacement=new+value[len(prefix):];break
+  if kind in ('__objc_classname','__cstring') and value in classes:
+   replacement=classes[value]
   if replacement!=value:
    assert len(replacement)==length;data[at:at+length]=replacement
    changes.append({'offset':at,'kind':kind,'before':value.decode(),'after':replacement.decode()})
+ assert all(any(c['before']==name.decode() for c in changes) for name in classes)
  assert len(data)==len(original)
  return bytes(data),changes
 
@@ -106,7 +116,7 @@ def prepare(destination):
   elif relative.startswith(('LibSSL/','LibVLC/')):entry['systemPath']='/usr/lib/'+path.name
   elif relative.startswith('Loaders/'):entry['systemPath']='/Library/MobileSubstrate/DynamicLibraries/'+path.name
   if original[:4]==b'\xce\xfa\xed\xfe':
-   flavor='system'if '/system/'in '/'+relative else'bundled';patched,changes=relocate(original,flavor);path.write_bytes(patched);entry.update(macho=True,flavor=flavor,changes=changes)
+   flavor='system'if '/system/'in '/'+relative else'bundled';patched,changes=relocate(original,flavor,LOADER_CLASSES.get(path.name,{}));path.write_bytes(patched);entry.update(macho=True,flavor=flavor,changes=changes)
    subprocess.run(['ldid','-Hsha1','-S',str(path)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
    entry['dependencies']=[c['name']for c in macho(path.read_bytes())['commands']if c['cmd']in [0xc,0x80000018,0x8000001f,0x80000023]]
   entry['sha256']=sha(path);records[relative]=entry

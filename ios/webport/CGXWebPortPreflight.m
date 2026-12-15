@@ -32,6 +32,51 @@ static BOOL CGXWebPortAuxiliary(NSDictionary *image) {
     return [@[@"libssl.3.dylib", @"libcrypto.3.dylib", @"libvlc.dylib"] containsObject:image[@"name"]];
 }
 
+NSArray *CGXWebPortDormant(NSArray *images, NSString *identifier,
+                           BOOL (^verified)(NSDictionary *), BOOL (^absent)(NSString *)) {
+    // Only the pinned constructors and this opt-in bundle ID have known defaults.
+    if (![identifier isEqual:@"io.ozio.chatgptx"]) return @[];
+    NSDictionary *wk = nil, *bridge = nil;
+    BOOL engine = NO, tls = NO;
+    for (NSDictionary *image in images) {
+        NSString *name = image[@"name"];
+        if ([name isEqual:@"WK26.dylib"]) {
+            if (wk) return @[];
+            wk = image;
+        } else if ([name isEqual:@"STBridge.dylib"]) {
+            if (bridge) return @[];
+            bridge = image;
+        } else if (CGXWebPortAuxiliary(image)) {
+            if (![name isEqual:@"libvlc.dylib"]) tls = YES;
+        } else {
+            engine = YES;
+        }
+    }
+    NSMutableArray *idle = [NSMutableArray array];
+    if (wk && !engine && verified(wk) &&
+        absent([@"/Library/WK26/Overrides" stringByAppendingPathComponent:identifier]))
+        [idle addObject:wk];
+    if (bridge && !tls && verified(bridge) &&
+        absent(@"/Library/CFBridge/Enabled/ChatGPTX") &&
+        absent(@"/Library/CFBridge/Overrides/ChatGPTX") &&
+        absent([@"/Library/CFBridge/Enabled" stringByAppendingPathComponent:identifier]) &&
+        absent([@"/Library/CFBridge/Overrides" stringByAppendingPathComponent:identifier]))
+        [idle addObject:bridge];
+    return idle;
+}
+
+// Consume each previously verified mapping at most once. Never exempt a new
+// image just because it has the same basename as an idle system loader.
+NSArray *CGXWebPortWithoutDormant(NSArray *images, NSArray *idle) {
+    if (!idle.count) return images;
+    NSMutableArray *remaining = [NSMutableArray arrayWithArray:images];
+    for (NSDictionary *image in idle) {
+        NSUInteger i = [remaining indexOfObject:image];
+        if (i != NSNotFound) [remaining removeObjectAtIndex:i];
+    }
+    return remaining;
+}
+
 CGXWebPortStart CGXWebPortPlan(NSArray *images, BOOL requireBundled,
                                BOOL (^verifiedSystemImage)(NSDictionary *image)) {
     NSMutableSet *names = [NSMutableSet set];
@@ -50,7 +95,7 @@ CGXWebPortStart CGXWebPortPlan(NSArray *images, BOOL requireBundled,
     if (duplicate || (browser && ![core isSubsetOfSet:names])) return blocked;
     BOOL bridge = [names containsObject:@"STBridge.dylib"];
     BOOL tls = [names containsObject:@"libssl.3.dylib"] && [names containsObject:@"libcrypto.3.dylib"];
-    // An inactive loader is not proof that it is safe to install its hooks twice.
+    // Any remaining loader needs its complete runtime.
     if (!browser && !(bridge && tls && names.count == 3)) return blocked;
     if (bridge && !tls) return blocked;
     for (NSDictionary *image in images) {
