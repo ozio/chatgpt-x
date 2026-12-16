@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Set up a USB-connected, jailbroken iOS 6 device for development (make phone-setup).
+"""Set up a USB-connected, jailbroken legacy iOS device for development (make phone-setup).
 
 Writes a private device profile under .private/devices/ that scripts/phone.py
 picks up automatically, then checks what the device has:
 
-1. reads the identity of the one connected iOS 6 device (or --udid);
+1. reads the identity of the one connected supported device (or --udid);
 2. starts a UDID-bound iproxy tunnel from a loopback port to the device's SSH;
 3. records the device's SSH host key after you compare its fingerprint;
 4. creates an SSH key for this device and authorises it. The only password
@@ -34,6 +34,13 @@ LEGACY_SSH = [
     'PubkeyAcceptedAlgorithms +ssh-rsa',
     'Ciphers +aes128-cbc,3des-cbc,aes128-ctr,aes256-ctr',
 ]
+
+
+def supported(identity):
+    return identity['ProductVersion'].startswith('6.') or (
+        identity['ProductType'] == 'iPhone4,1' and
+        (identity['ProductVersion'], identity['BuildVersion']) in
+        {('8.4.1', '12H321'), ('9.3.6', '13G37')})
 
 
 def connected_devices():
@@ -181,12 +188,14 @@ def main():
     a = p.parse_args()
 
     devices = [(u, i) for u, i in connected_devices() if not a.udid or u == a.udid]
-    ios6 = [(u, i) for u, i in devices if i['ProductVersion'].startswith('6.')]
-    if len(ios6) != 1:
+    eligible = [(u, i) for u, i in devices if supported(i)]
+    if len(eligible) != 1:
         found = ', '.join('%s iOS %s' % (i['ProductType'], i['ProductVersion']) for _, i in devices) or 'none'
-        raise SystemExit('Connect exactly one iOS 6 device over USB, or pass --udid (found: %s).' % found)
-    udid, identity = ios6[0]
+        raise SystemExit('Connect exactly one iOS 6 device or 4s on 8.4.1/9.3.6 over USB, or pass --udid (found: %s).' % found)
+    udid, identity = eligible[0]
     name = a.name or re.sub(r'[^a-z0-9]+', '-', identity['ProductType'].lower()).strip('-')
+    if not a.name and not identity['ProductVersion'].startswith('6.'):
+        name += '-' + identity['BuildVersion'].lower()
     if not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,30}', name):
         raise SystemExit('Use a short lowercase --name')
     DEVICES.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -221,7 +230,9 @@ def main():
             missing.append('appinst is missing: installs go through installation_proxy (AppSync Unified still required)')
         if not tools['uiopen']:
             missing.append('uiopen is missing: install it from Cydia to launch the app from the Mac')
-        if not tools['MobileSubstrate']:
+        if not identity['ProductVersion'].startswith('6.'):
+            missing.append('For in-app actions use scripts/phone.py window with a development build')
+        elif not tools['MobileSubstrate']:
             missing.append('Check Cydia Substrate (MobileSubstrate) for touch input')
         elif not tools['touchHelper']:
             missing.append('touch input is not installed: make phone-touch-install DEVICE=' + name)

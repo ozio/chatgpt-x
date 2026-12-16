@@ -21,6 +21,11 @@ With one set-up device connected, every target finds its profile. With several,
 add `DEVICE=<name>` (for example `make phone DEVICE=ipad`). `PHONE_ARGS` passes
 other flags, for example `make phone-check PHONE_ARGS='--package /abs/path --launch'`.
 
+For updates and developer restarts, the USB tool archives a foreground
+checkpoint only when it stopped the matching process, the installed build
+matches and the marker still has the same hash. It leaves signal records,
+interrupted launches and records from already stopped apps in place.
+
 ## Requirements on the device
 
 From Cydia, after the jailbreak:
@@ -47,9 +52,10 @@ gives `idevice_id`, `ideviceinfo` and `iproxy`).
 
 ## Setting up a device: `make phone-setup`
 
-Connect one iOS 6 device over USB and unlock it (iOS 6 asks no trust question),
-then run in a
-terminal:
+Connect and unlock one iOS 6 device or an iPhone 4s on 8.4.1 (12H321)
+or 9.3.6 (13G37). Use a distinct profile name for each OS after a restore.
+When multiple profiles match the same connected phone, the tool checks
+the live OS build before selecting a profile. Run in a terminal:
 
 ```bash
 make phone-setup NAME=iphone   # NAME is your choice; default: the model, e.g. iphone5-2
@@ -155,7 +161,9 @@ This path exercises UIKit controls, navigation and scroll views directly.
 It does not synthesize system HID events, test recognizer timing, drive
 the system keyboard or require a backboardd tweak.
 
-On iOS 8 the installation proxy gives separate bundle and data paths.
+On iOS 8 and 9 the installation proxy gives separate bundle and data paths.
+The 4s uses /var/mobile/Containers/Bundle on 8.4.1 and /var/containers/Bundle
+on 9.3.6. Both keep the writable sandbox under /var/mobile/Containers/Data.
 The tool validates both and uses the data container for Documents and Library,
 including the backup and draft handoff. Always resolve the paths again after
 an update.

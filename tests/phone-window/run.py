@@ -78,6 +78,52 @@ class WindowTests(unittest.TestCase):
         self.assertEqual(self.device.capture_window.call_count,2)
         self.assertEqual(self.device.capture_window.call_args_list[0].args, ('a'*32+' scroll 31 450 30 110',))
 
+    def test_profile_after_restore(self):
+        directory = out / 'devices'
+        directory.mkdir(exist_ok=True)
+        old = dict(ProductType='iPhone4,1',ProductVersion='8.4.1',BuildVersion='12H321')
+        new = dict(ProductType='iPhone4,1',ProductVersion='9.3.6',BuildVersion='13G37')
+        for name, identity in [('old',old), ('new',new)]:
+            self.assertTrue(phone.phone_setup.supported(identity))
+            phone.private_json(directory / (name+'.json'), dict(udid='fixture',identity=identity))
+        self.assertFalse(phone.phone_setup.supported(dict(new, BuildVersion='12H321')))
+        self.assertFalse(phone.phone_setup.supported(dict(new, ProductType='iPhone5,2')))
+        args = Mock(profile=None, device=None)
+        with patch.object(phone.phone_setup, 'DEVICES',directory), patch.object(
+            phone.subprocess, 'check_output', return_value='fixture'), patch.object(
+            phone.phone_setup, 'connected_devices', return_value=[('fixture',new)]) as connected:
+            self.assertEqual(phone.resolve_profile(args), directory/'new.json')
+            connected.return_value = [('fixture', dict(new,BuildVersion='other'))]
+            with self.assertRaises(RuntimeError):
+                phone.resolve_profile(args)
+
+    def test_planned_stop(self):
+        def record(active,phase):
+            header=bytearray(b'CGX\x02')+bytes([active,phase,0,0,15])
+            check=0x53
+            for value in header:check^=value
+            return bytes(header)+bytes([check])+b'{"version":"1.1.13 (434)"}'
+        good=record(1,5)
+        self.assertTrue(phone.planned_stop_marker(good,'434'))
+        self.assertFalse(phone.planned_stop_marker(good,'435'))
+        for other in (b'',good[:-1],good+bytes([0,6,5,0,167]),record(1,4),record(0,5),record(1,10)):
+            self.assertFalse(phone.planned_stop_marker(other,'434'))
+        self.device.helper=Mock(side_effect=[dict(matches=[]),dict(matches=[])])
+        self.device.remote=Mock()
+        self.device.stop_for_update(dict(Path='/fixture/ChatGPTX.app'))
+        self.device.remote.assert_not_called()
+        app=dict(Path='/var/mobile/Applications/12345678-1234-1234-1234-123456789abc/ChatGPTX.app',
+                 CFBundleVersion='434')
+        self.device.stage='/stage'
+        self.device.profile={'host':'fixture'}
+        self.device.copy=Mock(side_effect=lambda source,dest:dest.write_bytes(good))
+        self.device.helper=Mock(side_effect=[dict(matches=[{}]),dict(matches=[]),dict(matches=[]),
+                                           dict(sha256=phone.hashlib.sha256(good).hexdigest())])
+        self.device.remote=Mock(return_value='present')
+        self.device.stop_for_update(app)
+        self.assertTrue(self.device.receipt['plannedStopMarkerArchived'])
+        self.assertEqual(self.device.remote.call_args.args[0][0],'mv')
+
     def test_container(self):
         guid = '12345678-1234-1234-1234-123456789abc'
         old = '/var/mobile/Applications/'+guid
@@ -85,6 +131,10 @@ class WindowTests(unittest.TestCase):
         bundle = '/private/var/mobile/Containers/Bundle/Application/'+guid+'/ChatGPTX.app'
         data = '/var/mobile/Containers/Data/Application/'+guid
         self.assertEqual(phone.data_container(dict(Path=bundle,Container=data)),data)
+        ios9 = bundle.replace('/mobile/Containers/', '/containers/')
+        self.assertEqual(phone.data_container(dict(Path=ios9,Container=data)),data)
+        with self.assertRaises(RuntimeError):
+            phone.data_container(dict(Path=ios9,Container=data.replace('/mobile/Containers/', '/containers/')))
         for invalid in [None,old,data+'/..',bundle]:
             with self.assertRaises(RuntimeError):
                 phone.data_container(dict(Path=bundle,Container=invalid))

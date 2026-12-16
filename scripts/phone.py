@@ -35,6 +35,17 @@ def require_current(package,fresh=True,allow_acceptance=False):
  if changed and fresh:raise RuntimeError('Package is stale; rebuild current source: '+', '.join(changed))
  return d
 
+def planned_stop_marker(data,build):
+ # Only a foreground v2 record from this build. A fatal trailer, a partial
+ # write or an earlier failed launch must survive a developer restart.
+ if not 12<=len(data)<=512 or data[:5]!=b'CGX\x02\x01' or not 5<=data[5]<=9 or data[6]>1:return False
+ checksum=0x53
+ for value in data[:9]:checksum^=value
+ if checksum!=data[9]:return False
+ try:info=json.loads(data[10:].decode('utf-8'))
+ except (ValueError,RecursionError):return False
+ return isinstance(info,dict) and str(info.get('version','')).endswith(' ('+str(build)+')')
+
 def data_container(app):
  # iOS 8 split the read-only app bundle from its writable sandbox.
  root=r'(?:/private)?/var/mobile/'
@@ -43,7 +54,9 @@ def data_container(app):
  if re.fullmatch(root+'Applications/'+guid+r'/ChatGPTX\.app',path):
   return path.removesuffix('/ChatGPTX.app')
  data=(app or {}).get('Container') or ''
- if (re.fullmatch(root+'Containers/Bundle/Application/'+guid+r'/ChatGPTX\.app',path)
+ # iOS 9 moved bundles out of mobile. The data root stays the same.
+ bundle_root=r'(?:/private)?/var/(?:mobile/Containers|containers)/Bundle/Application/'
+ if (re.fullmatch(bundle_root+guid+r'/ChatGPTX\.app',path)
      and re.fullmatch(root+'Containers/Data/Application/'+guid,data)):
   return data
  raise RuntimeError('Invalid ChatGPT X bundle or data container')
@@ -57,7 +70,15 @@ def resolve_profile(args):
   return p
  connected=set(subprocess.check_output(['idevice_id','-l'],text=True).split())
  mine=[p for p in sorted(phone_setup.DEVICES.glob('*.json')) if json.loads(p.read_text()).get('udid') in connected]
- if len(mine)>1:raise RuntimeError('Several set-up devices are connected; pass DEVICE=name')
+ if len(mine)>1:
+  # A restored phone keeps its UDID but may have a different SSH key per firmware.
+  live=dict(phone_setup.connected_devices())
+  def matches(path):
+   profile=json.loads(path.read_text())
+   return profile.get('identity') and profile['identity']==live.get(profile['udid'])
+  mine=[p for p in mine if matches(p)]
+  if not mine:raise RuntimeError('No saved profile matches the connected OS build; run make phone-setup')
+  if len(mine)>1:raise RuntimeError('Several matching profiles are connected; pass DEVICE=name')
  if mine:return mine[0]
  legacy=R/'.private/phone.json'
  if legacy.exists():return legacy
@@ -341,6 +362,23 @@ class Phone:
    oldpath=Path(old['checkpoint']);previous=json.loads(oldpath.read_text());previous.update(state='verified-after-uncertain-install',reconciledBy=str(self.output/'deployment.json'));private_json(oldpath,previous);pending.unlink()
   self.receipt.update(installed=app,fileHashes=proof,finalState=s,draftVerified=bool(draft_hash));self.capture();self.save('verified')
   return {'build':app['CFBundleVersion'],'authenticated':True,'foreground':True,'draftLength':s['ui']['conversation']['draftLength'],'screenshot':str(self.output/'screen.png')}
+ def stop_for_update(self,app):
+  executable=app['Path']+'/ChatGPTX'
+  stopped=self.helper('stop',executable)
+  deadline=time.monotonic()+10
+  while self.helper('process',executable)['matches']:
+   if time.monotonic()>deadline:raise RuntimeError('Own app has not stopped')
+   time.sleep(.2)
+  if not stopped['matches']:return
+  path=data_container(app)+'/Library/Caches/CGXLastRun-v1'
+  if not self.remote(['sh','-c',f'if test -f {path} && ! test -L {path}; then echo present; fi']).strip():return
+  marker=self.output/'planned-stop.bin'
+  self.copy(self.profile['host']+':'+path,marker);marker.chmod(0o600)
+  if not planned_stop_marker(marker.read_bytes(),app['CFBundleVersion']):return
+  if self.helper('process',executable)['matches'] or self.helper('hash',path)['sha256']!=sha(marker):
+   raise RuntimeError('App state changed during planned stop')
+  self.remote(['mv',path,self.stage+'/planned-stop.bin'])
+  self.receipt['plannedStopMarkerArchived']=True
  def restart(self,package,meta,draft_file=None):
   app=self.own();self.verify_files(app,package,meta);s=self.app_state(app);u=s['ui']['conversation']
   if s['core']['activeCount'] or s['web']['active'] or u['sending'] or u['uncertain']:raise RuntimeError('Cannot restart an active app operation')
@@ -353,11 +391,7 @@ class Phone:
    if len(text.encode('utf-16-le'))//2!=u['draftLength'] or (u.get('draftSHA256') and u['draftSHA256']!=h):raise RuntimeError('Restart draft backup differs')
    d={'schema':1,'conversationId':conversation,'text':text,'textSHA256':h};local=self.output/'private-draft.json';private_json(local,d)
    target=data_container(app)+'/Documents/ChatGPTXDeploymentDraft.json';self.remote(['test','!','-e',target]);self.copy(local,self.profile['host']+':'+target);self.remote(['chown','mobile:mobile',target]);self.remote(['chmod','600',target])
-  self.receipt['restartDispatched']=True;self.save('restart-dispatched');self.helper('stop',app['Path']+'/ChatGPTX')
-  deadline=time.monotonic()+10
-  while self.helper('process',app['Path']+'/ChatGPTX')['matches']:
-   if time.monotonic()>deadline:raise RuntimeError('Own process has not quiesced')
-   time.sleep(.2)
+  self.receipt['restartDispatched']=True;self.save('restart-dispatched');self.stop_for_update(app)
   return self.check(package,meta,True,conversation,h)
  def rejected_draft(self,app,operation):
   if not re.fullmatch(r'[A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}',operation):raise RuntimeError('Invalid rejected operation ID')
@@ -446,11 +480,7 @@ class Phone:
    self.receipt['draftBackup']={'characters':n,'sha256':h}
   # Stop only this exact executable, then archive without dereferencing normal
   # iOS Library symlinks. Keep the archive opaque; never extract private links.
-  self.helper('stop',app['Path']+'/ChatGPTX')
-  deadline=time.monotonic()+10
-  while self.helper('process',app['Path']+'/ChatGPTX')['matches']:
-   if time.monotonic()>deadline:raise RuntimeError('Own app has not stopped')
-   time.sleep(.2)
+  self.stop_for_update(app)
   container=data_container(app);archive=self.stage+'/private-data.tar'
   self.remote(['tar','-cf',archive,'-C',container,'Documents','Library'],timeout=90)
   backup=self.output/'private-data.tar';self.copy(self.profile['host']+':'+archive,backup);backup.chmod(0o600)
