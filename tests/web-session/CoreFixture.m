@@ -55,6 +55,12 @@ static void Scenarios(void){
     [a restore];Check([a.phase isEqual:@"signed_out"]&&p->validateCount==0&&p->fetchCount==0,"empty restore makes no requests");
     Check(![CGXWebSession validAccessToken:@"header\r\ninjection"],"token header injection refused");Check([CGXWebSession tokenExpiry:Token(2000)]==2000,"JWT expiry decoded with iOS6 library");
     NSUInteger gen=[a beginSignIn];Check(![a acceptWebCredential:@{@"accessToken":Token(2000)}generation:gen-1],"stale login refused");
+    for(id invalid in @[NSNull.null, @[], @"unexpected", @1, @{@"accessToken":NSNull.null}]) {
+        BOOL accepted=NO;
+        @try { accepted=[a acceptWebCredential:invalid generation:gen]; }
+        @catch (NSException *exception) { (void)exception; Check(NO,"malformed credential raised exception"); }
+        Check(!accepted && !p->validateCount && !s->writes && [a.phase isEqual:@"signing_in"],"invalid login payload rejected before validation");
+    }
     Check([a acceptWebCredential:@{@"accessToken":Token(2000),@"email":@"PROFILE_CANARY"}generation:gen],"login candidate submitted");Check(s->writes==0&&!a.authenticated,"no auth before server validation");
     [a cancelSignIn];[p replyValidate:Accepted()];Check(!a.authenticated&&s->value==nil,"late login validation after cancel ignored");
     gen=[a beginSignIn];[a acceptWebCredential:@{@"accessToken":Token(2000)}generation:gen];[p replyValidate:Accepted()];Check(a.authenticated&&s->value.count==8,"minimal verified web record stored");Check([s->value[@"kind"]isEqual:@"web"]&&[s->value[@"cookies"]count]==1,"cookie and token stored together");

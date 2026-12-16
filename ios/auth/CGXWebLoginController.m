@@ -1,3 +1,4 @@
+#import "../chat/CGXIncident.h"
 #import "../localization/CGXLocalization.h"
 #import "CGXWebLoginController.h"
 #import "CGXAuthEngine.h"
@@ -55,8 +56,14 @@ static void CGXLoginSetMessage(UILabel *label,NSString *text){
     _message.frame=CGRectMake(floor((width-mw)/2),y,mw,mh);
     _retry.frame=CGRectMake(floor((width-190)/2),y+mh+14,190,44);
 }
+- (void)viewDidDisappear:(BOOL)animated {
+    [super viewDidDisappear:animated];
+    CGXIncidentSetPhase(CGXPhaseApp);
+}
+
 - (void)viewDidAppear:(BOOL)animated {
     [super viewDidAppear:animated];
+    CGXIncidentSetPhase(CGXPhaseLogin);
     if(_started||_stopped)return;
     _started=YES;
     [self startLogin];
@@ -64,7 +71,8 @@ static void CGXLoginSetMessage(UILabel *label,NSString *text){
 - (void)startLogin {
     if(![CGXAuthEngine()[@"modernWebKit"]boolValue]){[self showError:CGXL(@"Login requires Web Port to be enabled. Restart ChatGPT X after enabling it.")];return;}
     if(!_nonce){[self showError:CGXL(@"Could not start login. Try again.")];return;}
-    _timer=[[NSTimer scheduledTimerWithTimeInterval:.5 target:self selector:@selector(tick:)userInfo:nil repeats:YES]retain];[self loadLogin];
+    if(!_timer)_timer=[[NSTimer scheduledTimerWithTimeInterval:.5 target:self selector:@selector(tick:)userInfo:nil repeats:YES]retain];
+    [self loadLogin];
 }
 - (void)hideWaitBanner {
     _waitBanner.hidden=YES;
@@ -90,7 +98,7 @@ static void CGXLoginSetMessage(UILabel *label,NSString *text){
     NSData *data=[NSJSONSerialization dataWithJSONObject:@[_nonce]options:0 error:NULL];return [[[NSString alloc]initWithData:data encoding:NSUTF8StringEncoding]autorelease];
 }
 - (void)tick:(NSTimer *)timer {
-    (void)timer;if(_stopped||_submitted||!_onChatGPT||!_completionRequested||![_session.phase isEqual:@"signing_in"])return;
+    (void)timer;if(_stopped||_submitted||!_retry.hidden||!_onChatGPT||!_completionRequested||![_session.phase isEqual:@"signing_in"])return;
     NSString *origin=[_web stringByEvaluatingJavaScriptFromString:@"(function(){return window===window.top&&location.protocol==='https:'&&location.hostname==='chatgpt.com'&&(!location.port||location.port==='443')?'own':'other';})()"];
     if(![origin isEqual:@"own"])return;
     NSString *literal=[self literalNonce];
@@ -125,8 +133,11 @@ static void CGXLoginSetMessage(UILabel *label,NSString *text){
     NSString *h=u.host.lowercaseString;BOOL chat=[h isEqual:@"chatgpt.com"];
     if([h isEqual:@"accounts.google.com"])_googleSeen=YES;
     if(main){_documentCount++;_onChatGPT=chat;if([_delegate respondsToSelector:@selector(loginController:didNavigateToURL:loading:)])[_delegate loginController:self didNavigateToURL:u loading:YES];}
-    BOOL completing=chat&&([u.path isEqual:@"/"]||[u.path hasPrefix:@"/c/"]||[u.path hasPrefix:@"/api/auth/callback"]||[u.path hasPrefix:@"/auth/callback"]);
-    if(completing){[self hideWaitBanner];_completionRequested=YES;_cover.hidden=NO;_retry.hidden=YES;[_spinner startAnimating];CGXLoginSetMessage(_message,CGXL(@"Finishing login…"));}
+    BOOL completing=main&&chat&&([u.path isEqual:@"/"]||[u.path hasPrefix:@"/c/"]||[u.path hasPrefix:@"/api/auth/callback"]||[u.path hasPrefix:@"/auth/callback"]);
+    // A frame cannot finish top-level login. Returning to the sign-in
+    // document must not inherit a stale completion from a redirect.
+    if(main)_completionRequested=completing;
+    if(completing){[self hideWaitBanner];_cover.hidden=NO;_retry.hidden=YES;[_spinner startAnimating];CGXLoginSetMessage(_message,CGXL(@"Finishing login…"));}
     else if(main && !chat)_cover.hidden=YES;
     return YES;
 }
@@ -135,9 +146,10 @@ static void CGXLoginSetMessage(UILabel *label,NSString *text){
     [self hideWaitBanner];
     if([_delegate respondsToSelector:@selector(loginController:didNavigateToURL:loading:)])[_delegate loginController:self didNavigateToURL:web.request.URL loading:NO];
     NSString *state=[web stringByEvaluatingJavaScriptFromString:@"(function(){if(location.protocol!=='https:')return 'other';if(location.hostname!=='chatgpt.com')return 'provider';return location.pathname==='/auth/login'?'login':'chat';})()"];
-    _onChatGPT=[@[@"login",@"chat"]containsObject:state];
+    _onChatGPT=[state isEqual:@"login"]||[state isEqual:@"chat"];
+    _completionRequested=[state isEqual:@"chat"];
     if([state isEqual:@"provider"]||[state isEqual:@"login"])_cover.hidden=YES;
-    else if([state isEqual:@"chat"]){_completionRequested=YES;_cover.hidden=NO;CGXLoginSetMessage(_message,CGXL(@"Finishing login…"));}
+    else if(_completionRequested){_cover.hidden=NO;CGXLoginSetMessage(_message,CGXL(@"Finishing login…"));}
 }
 - (void)webView:(UIWebView *)web didFailLoadWithError:(NSError *)error {(void)web;if(!_stopped&&[_delegate respondsToSelector:@selector(loginController:didNavigateToURL:loading:)])[_delegate loginController:self didNavigateToURL:web.request.URL loading:NO];if(error.code!=NSURLErrorCancelled&&!_stopped)[self showError:CGXL(@"The login page could not load. Check your connection and try again.")];}
 - (NSDictionary *)diagnostics {return @{@"googleNavigationSeen":@(_googleSeen),@"webSessionStatus":@(_webStatus),@"webCredentialSubmitted":@(_submitted),@"documents":@(_documentCount)};}

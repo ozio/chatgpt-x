@@ -212,7 +212,7 @@ static BOOL ValidProfile(id p){
     [self changed:@"signing_in"issue:@""];return _generation;
 }
 - (BOOL)acceptWebCredential:(NSDictionary *)credential generation:(NSUInteger)generation {
-    if(generation!=_generation||![_phase isEqual:@"signing_in"]||![self.class validAccessToken:credential[@"accessToken"]])return NO;
+    if(generation!=_generation||![_phase isEqual:@"signing_in"]||![credential isKindOfClass:NSDictionary.class]||![self.class validAccessToken:credential[@"accessToken"]])return NO;
     NSTimeInterval expiry=[self.class tokenExpiry:credential[@"accessToken"]];if(expiry<=_clock()+15){[self changed:@"recovery"issue:@"invalid_session"];return NO;}
     NSDictionary *candidate=@{@"accessToken":credential[@"accessToken"],@"expiresAt":@(expiry),@"cookies":[_jar snapshot]};
     _busy=YES;[self changed:@"validating"issue:@""];[self validateCandidate:candidate expectedOwner:nil generation:generation];return YES;
