@@ -5,6 +5,66 @@ See the [hardware matrix](device-matrix.md) for planned coverage and the per-bui
 These results cover specific builds. A device listed here may not have been
 retested on the [latest release](https://github.com/ozio/chatgpt-x/releases/latest).
 
+## iPhone 4 · iOS 6.1.3 (10B329)
+
+**iPhone3,1, 2026-12-16.** Updated 365 in place to local build 431 with
+AppSync Unified 116.1 and Cydia Substrate 0.9.6301. WebPort reported ready
+using system hooks. iOS terminated launch after about 20 seconds
+(`0x8badf00d`, failed to launch in time). The symbolicated main thread
+was in WebCore and CoreText while creating the composer's UITextView
+from CGXChatConversationController.loadView. This sample identifies the
+work in progress at termination, not the cost of each startup stage.
+
+**Local build 432.** After the in-place update, the app displayed the
+existing launch image until activation and then attached the chat window.
+The first launch reached the sign-in screen and was still in the foreground
+after the previous timeout. This run did not reset system font caches.
+The sign-in page was initially blank and loaded without a retry. Sign-in
+completed. One temporary message with an emoji received a reply. The
+composer cleared and the app returned to a new chat on request.
+The same launch path targets iPod touch 4, which remains untested.
+
+**Local build 433.** After sign-in, the upgrade hit another launch
+watchdog timeout, this time in schema validation during coordinator
+initialization. On the next launch the app displayed CR02 with the
+previous version and OS. No report was uploaded. An isolated armv7 tool
+ran six times with its own cache directory. It verified interrupted
+launch, interrupted foreground login, background suppression, signal
+precedence and one-time consumption without terminating the user app.
+
+**Local build 434.** Deferring coordinator initialization until after
+activation let the upgraded app reach a new chat with the session intact.
+The USB installer had stopped 433 with the report screen active. This
+produced CR03 for 433, a known planned stop. Pressing Home on 434 cleared
+the foreground flag in the local record. No report was sent.
+
+**Local build 435.** After Home and an in-place upgrade, the installed
+files matched the IPA. The app was active, authenticated and showing an
+empty new chat without another incident prompt. The login content check
+was exercised with offline fixtures only. No second login or send.
+
+## iPhone 4s · iOS 9.3.6 (13G37)
+
+**1.1.13, local build 431.** Clean installation after an erase, with Cydia
+and OpenSSH. AppSync Unified 116.0, Substrate and Safe Mode were removed
+before launch. Opening the app from its icon reached the sign-in screen.
+The running process reported WebPort ready with the bundled hooking library.
+The reported launch crash did not reproduce on this configuration.
+
+After interactive sign-in, the model picker opened and scrolled, with
+Instant and Instant (Auto) listed separately. Back preserved the selection.
+The development driver enabled Temporary chat and entered a sample with
+an emoji. The blinking caret changed the captured frame and several actions
+were rejected before dispatch. One Send tap produced one visible reply.
+The draft cleared, with sending and uncertain both false. The window
+capture excludes the system keyboard. With the composer focused, the
+outgoing bubble was partly above the visible area.
+
+Separate armv7 probes on this phone used synthetic data. The SM01 cleanup
+and CR01 read checks passed without uploading reports. Three runs processed
+700 patches each (170.3–177.2 ms CPU) and batched 151 snapshots into 10
+updates each. These measurements exclude the app UI and network.
+
 ## iPhone 4s · iOS 8.4.1 (12H321)
 
 **Local build 429, 2026-12-16.** The upgrade retained the active account.
@@ -91,7 +151,7 @@ and showed the developer name in the About section.
 |---|---|---|
 | iPhone 5 | 6.1.4 | Portrait layout, Russian UI and keyboard. On 1.1.1 test build 371 we checked live chat, code, tables, photos, image generation, Mermaid, math, PNG download and voice. Release build 372 kept the session and opened a saved image and diagram from history. |
 | iPad mini (1st generation) | 6.1.3 | Chat list beside the conversation in landscape. In portrait, the same reply and message field were visible in a single column. |
-| iPhone 4 | 6.1.3 | Updated from build 31 to 1.1.0 (build 365) and reached the sign-in screen. Sign-in and chat remain untested on this device. |
+| iPhone 4 | 6.1.3 | Updated from build 31 to 1.1.0 (build 365) and reached the sign-in screen. See build 432 above for the later live test. |
 | iPad (4th generation) | 6.1.3 | Signed in and received a live reply in landscape (build 365). In portrait on test build 369, verified live replies with code, tables, photos, Mermaid diagrams and math, image generation, a PNG download and a voice conversation with transcript. Release build 370 kept the session, reopened a saved chat and loaded Answers and Devices and sessions. |
 | iPad (1st generation) | 5.1.1 | Unsupported. ChatGPT X requires iOS 6.0 or later. |
 | Other armv7 iPhones, iPads and iPod touch | 6.0–6.1.6 | Untested |
