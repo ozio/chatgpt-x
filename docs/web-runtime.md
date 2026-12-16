@@ -79,17 +79,25 @@ and shows **Send error report…** and **Check for updates**. Fully close
 and reopen the app to try the normal startup path. Other recorded crashes
 show a confirmation when the app becomes active.
 
-The app keeps one small record in its caches directory. It records the
-previous build, iOS version and hardware model before startup and appends
-only a signal number, phase and memory-warning flag on a fatal signal.
-No stack, exception text or fault address is collected. The warning only
-means the process received a memory warning at some point. It does not
-establish why the process crashed. Clean exits, missing or truncated records,
-SIGKILL (including typical memory-pressure and watchdog terminations), failures
-before capture starts and signals owned by other handlers may leave no report.
-Each launch consumes the previous record. Cancel dismisses the offer locally.
+**CR02** means the last launch did not finish. Like an early CR01 it
+pauses startup once so a second timeout cannot hide the report screen.
+**CR03** means a foreground session ended without a recorded transition
+to inactive or background. It offers a report after activation. These
+codes indicate interruptions. Neither proves a watchdog timeout, memory
+pressure or a crash. A forced stop while active can look the same.
 
-Both report types use the same private endpoint and retention as the
+The app keeps a small local record in Caches. It stores the previous
+build, iOS version, model, phase and memory-warning flag. The time shown
+is seconds since startup at the last checkpoint, capped at 65535. Phase
+changes, memory warnings and a 15-second active timer update the record.
+A blocked main thread can leave an older value. A recorded fatal signal
+takes priority even in the background. Older CR01 records have no time.
+The app records no stack, exception text, address or conversation data.
+Normal deactivation, background and termination disarm inferred reports.
+Missing or corrupt records can leave no report. Each launch consumes the
+previous record. Dismissing the prompt sends nothing.
+
+All report types use the same private endpoint and retention as the
 startup reports below. Deploy the matching revivr.sh parser before release.
 
 ## Reading an error report

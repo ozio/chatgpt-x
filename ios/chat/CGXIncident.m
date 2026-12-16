@@ -1,5 +1,6 @@
 #import "CGXIncident.h"
 #include <fcntl.h>
+#include <string.h>
 #include <signal.h>
 #include <unistd.h>
 #include <sys/stat.h>
@@ -22,9 +23,35 @@ static void MarkFatal(int number) {
     _exit(128 + number);
 }
 
-void CGXIncidentSetPhase(CGXIncidentPhase value) { phase = value; }
-void CGXIncidentBackground(BOOL value) { inBackground = !!value; }
-void CGXIncidentMemoryWarning(void) { warned = 1; }
+// One fixed-size header followed by device JSON. pwrite leaves the descriptor
+// at EOF for the signal handler. A torn header cannot imply a fatal signal.
+static NSTimeInterval started;
+static BOOL foreground;
+static unsigned char Checksum(const unsigned char *header) {
+    unsigned char value = 0x53;
+    for (int i=0; i<9; i++) value ^= header[i];
+    return value;
+}
+void CGXIncidentCheckpoint(void) {
+    if (descriptor < 0) return;
+    unsigned seconds = (unsigned)MIN(65535., MAX(0., NSProcessInfo.processInfo.systemUptime - started));
+    unsigned char header[10] = {'C','G','X',2,foreground && !inBackground,
+        (unsigned char)phase,(unsigned char)warned,seconds >> 8,seconds & 255,0};
+    header[9] = Checksum(header);
+    if (pwrite(descriptor,header,sizeof(header),0) != sizeof(header)) {
+        // A failed disarm must not turn a normal background exit into CR03.
+        int failed = descriptor;
+        descriptor = -1;
+        (void)ftruncate(failed,0);
+        close(failed);
+    }
+}
+void CGXIncidentForeground(BOOL active) { foreground = active; CGXIncidentCheckpoint(); }
+void CGXIncidentSetPhase(CGXIncidentPhase value) {
+    if (phase != (sig_atomic_t)value) { phase = value; CGXIncidentCheckpoint(); }
+}
+void CGXIncidentBackground(BOOL value) { inBackground = !!value; if (value) CGXIncidentForeground(NO); }
+void CGXIncidentMemoryWarning(void) { warned = 1; CGXIncidentCheckpoint(); }
 
 static NSArray *Phases(void) {
     return @[@"bootstrap",@"tls",@"webport",@"verify",@"launch",@"app",@"login",
@@ -34,7 +61,7 @@ static NSArray *Signals(void) {
     return @[@"SIGSEGV",@"SIGBUS",@"SIGABRT",@"SIGILL",@"SIGFPE",@"SIGTRAP"];
 }
 BOOL CGXIncidentEarlyCrash(NSDictionary *report) {
-    return [report[@"code"] isEqual:@"CR01"] &&
+    return ([report[@"code"] isEqual:@"CR01"] || [report[@"code"] isEqual:@"CR02"]) &&
         [Phases() indexOfObject:report[@"phase"] ?: @""] <= CGXPhaseLaunch;
 }
 
@@ -60,12 +87,28 @@ static NSArray *Issues(void) {
 // exception symbols, fault addresses, body text, paths or request metadata.
 NSDictionary *CGXIncidentFields(NSDictionary *report) {
     if (![report isKindOfClass:NSDictionary.class]) return nil;
-    if ([report[@"code"] isEqual:@"CR01"]) {
+    BOOL confirmed = [report[@"code"] isEqual:@"CR01"];
+    BOOL launch = [report[@"code"] isEqual:@"CR02"];
+    if (confirmed || launch || [report[@"code"] isEqual:@"CR03"]) {
         NSString *signalName = Choice(report[@"signal"], Signals());
         NSString *stage = Choice(report[@"phase"], Phases());
         NSString *memory = Choice(report[@"memory"], @[@"warning",@"none"]);
-        if (!signalName || !stage || !memory) return nil;
-        return @{@"code":@"CR01",@"signal":signalName,@"phase":stage,@"memory":memory};
+        if (!stage || !memory) return nil;
+        NSMutableDictionary *fields = [NSMutableDictionary dictionaryWithDictionary:
+            @{@"code":report[@"code"],@"phase":stage,@"memory":memory}];
+        if (confirmed) {
+            if (!signalName) return nil;
+            fields[@"signal"] = signalName;
+        } else if (report[@"signal"] || [stage isEqual:@"background"] ||
+                   launch != ([Phases() indexOfObject:stage] <= CGXPhaseLaunch)) return nil;
+        NSString *seconds = report[@"elapsed"];
+        if (seconds || !confirmed) {
+            if (![seconds isKindOfClass:NSString.class] || seconds.length > 5 ||
+                ![[NSString stringWithFormat:@"%d", seconds.intValue] isEqual:seconds] ||
+                seconds.intValue < 0 || seconds.intValue > 65535) return nil;
+            fields[@"elapsed"] = seconds;
+        }
+        return fields;
     }
     if (![report[@"code"] isEqual:@"SM01"]) return nil;
     NSDictionary *allowed = @{
@@ -108,15 +151,32 @@ NSDictionary *CGXReportDevice(NSDictionary *info) {
 
 NSDictionary *CGXIncidentRead(NSData *data) {
     if (data.length < 7 || data.length > 512) return nil;
-    const unsigned char *end = (const unsigned char *)data.bytes + data.length - 5;
-    if (end[0] || end[4] != 0xa7 || end[2] >= Phases().count || end[3] > 1) return nil;
-    NSUInteger index = 0;
-    while (index < Signals().count && fatalSignals[index] != end[1]) index++;
-    if (index == Signals().count) return nil;
-    id info = [NSJSONSerialization JSONObjectWithData:[data subdataWithRange:NSMakeRange(0,data.length-5)] options:0 error:NULL];
-    if (![info isKindOfClass:NSDictionary.class]) return nil;
-    NSMutableDictionary *result = [NSMutableDictionary dictionaryWithDictionary:@{
-        @"code":@"CR01",@"signal":Signals()[index],@"phase":Phases()[end[2]],@"memory":end[3]?@"warning":@"none"}];
+    const unsigned char *bytes = data.bytes;
+    BOOL modern = data.length >= 12 && !memcmp(bytes,"CGX\002",4);
+    NSUInteger offset = modern ? 10 : 0;
+    if (modern && (Checksum(bytes) != bytes[9] || bytes[4] > 1 ||
+                   bytes[5] >= CGXPhaseBackground || bytes[6] > 1)) return nil;
+    const unsigned char *end = bytes + data.length - 5;
+    BOOL fatal = !end[0] && end[4] == 0xa7;
+    NSMutableDictionary *result = [NSMutableDictionary dictionary];
+    if (fatal) {
+        if (data.length <= offset+5 || end[2] >= Phases().count || end[3] > 1) return nil;
+        NSUInteger index = 0;
+        while (index < Signals().count && fatalSignals[index] != end[1]) index++;
+        if (index == Signals().count) return nil;
+        result[@"code"] = @"CR01";
+        result[@"signal"] = Signals()[index];
+        result[@"phase"] = Phases()[end[2]];
+        result[@"memory"] = end[3] ? @"warning" : @"none";
+    } else {
+        if (!modern || !bytes[4]) return nil;
+        result[@"code"] = bytes[5] <= CGXPhaseLaunch ? @"CR02" : @"CR03";
+        result[@"phase"] = Phases()[bytes[5]];
+        result[@"memory"] = bytes[6] ? @"warning" : @"none";
+    }
+    if (modern) result[@"elapsed"] = [NSString stringWithFormat:@"%d",bytes[7]*256+bytes[8]];
+    NSData *json = [data subdataWithRange:NSMakeRange(offset,data.length-offset-(fatal?5:0))];
+    id info = [NSJSONSerialization JSONObjectWithData:json options:0 error:NULL];
     NSDictionary *device = CGXReportDevice(info);
     if (!device) return nil;
     [result addEntriesFromDictionary:device];
@@ -131,16 +191,18 @@ NSDictionary *CGXBeginCrashCapture(NSString *directory, NSDictionary *device) {
     NSDictionary *previous = nil;
     if (!lstat(name,&st) && S_ISREG(st.st_mode) && st.st_size <= 512)
         previous = CGXIncidentRead([NSData dataWithContentsOfFile:path]);
+    unlink(name);
     device = CGXReportDevice(device);
     if (!device) return previous;
     NSData *data = [NSJSONSerialization dataWithJSONObject:device options:0 error:NULL];
-    if (!data.length || data.length > 507) return previous;
-    unlink(name);
-    int fd = open(name,O_WRONLY|O_CREAT|O_EXCL|O_APPEND|O_NOFOLLOW,0600);
+    if (!data.length || data.length > 497) return previous;
+    int fd = open(name,O_WRONLY|O_CREAT|O_EXCL|O_NOFOLLOW,0600);
     if (fd < 0) return previous;
-    if (write(fd,data.bytes,data.length) != (ssize_t)data.length) { close(fd); return previous; }
+    if (lseek(fd,10,SEEK_SET) != 10 || write(fd,data.bytes,data.length) != (ssize_t)data.length) { close(fd); return previous; }
     fcntl(fd,F_SETFD,FD_CLOEXEC);
+    started = NSProcessInfo.processInfo.systemUptime;
     descriptor = fd;
+    CGXIncidentForeground(YES);
     struct sigaction action = {0}, prior;
     action.sa_handler = MarkFatal;
     sigemptyset(&action.sa_mask);

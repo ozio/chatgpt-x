@@ -47,6 +47,9 @@ static NSDictionary *DeviceFacts(void) {
     UIAlertView *_reportOffer;
     NSDictionary *_incident;
     BOOL _uploading;
+    NSDictionary *_deferredBootstrap;
+    NSURL *_launchURL;
+    NSTimer *_checkpointTimer;
     CGXFormViewController *_startupForm;
     CGXFormRow *_reportRow, *_updateRow; // owned by the form
     CGXAppUpdates *_startupUpdates;
@@ -83,8 +86,8 @@ static CGXFormRow *StartupFact(NSString *title, NSString *value, NSString *ident
         [bundle objectForInfoDictionaryKey:@"CFBundleVersion"], UIDevice.currentDevice.systemVersion, model);
     if (CGXIncidentEarlyCrash(PreviousCrash)) {
         NSMutableDictionary *crash = [[PreviousCrash mutableCopy] autorelease];
-        crash[@"message"] = CGXL(@"ChatGPT X crashed during the previous launch.");
-        crash[@"action"] = CGXL(@"Startup paused so you can report the crash. Fully close and reopen the app to try again.");
+        crash[@"message"] = [crash[@"code"] isEqual:@"CR02"] ? CGXL(@"The previous launch did not finish") : CGXL(@"ChatGPT X crashed during the previous launch.");
+        crash[@"action"] = CGXL(@"Startup paused so you can send a report. Fully close and reopen the app to try again.");
         report = crash;
         [PreviousCrash release];
         PreviousCrash = nil;
@@ -127,11 +130,12 @@ static CGXFormRow *StartupFact(NSString *title, NSString *value, NSString *ident
         StartupFact(@"ChatGPT X", report[@"version"], @"startup.version"),
         StartupFact(@"iOS", report[@"system"], @"startup.system"), nil];
     if (report[@"model"]) [facts addObject:StartupFact(CGXL(@"Device"), report[@"model"], @"startup.model")];
-    if (report[@"signal"]) {
-        [facts addObject:StartupFact(CGXL(@"Signal"),report[@"signal"],@"startup.signal")];
+    if (report[@"phase"]) {
+        if (report[@"signal"]) [facts addObject:StartupFact(CGXL(@"Signal"),report[@"signal"],@"startup.signal")];
         [facts addObject:StartupFact(CGXL(@"Phase"),report[@"phase"],@"startup.phase")];
-        [facts addObject:StartupFact(CGXL(@"Memory warning"),report[@"memory"],@"startup.memory")];
+        [facts addObject:StartupFact(CGXL(@"Memory warning"),([report[@"memory"] isEqual:@"warning"] ? CGXL(@"Yes") : CGXL(@"No")),@"startup.memory")];
     }
+    if (report[@"elapsed"]) [facts addObject:StartupFact(CGXL(@"Last checkpoint (s)"),report[@"elapsed"],@"startup.elapsed")];
     if (report[@"engine"]) [facts addObject:StartupFact(@"WebPort", report[@"engine"], @"startup.engine")];
     if (report[@"loader"]) [facts addObject:StartupFact(CGXL(@"Loader"), report[@"loader"], @"startup.loader")];
     if (report[@"storage"]) [facts addObject:StartupFact(CGXL(@"File check"), report[@"storage"], @"startup.storage")];
@@ -211,7 +215,7 @@ static CGXFormRow *StartupFact(NSString *title, NSString *value, NSString *ident
     }
     if ([row.identifier isEqual:@"startup.send"]) {
         _reportOffer = [[UIAlertView alloc] initWithTitle:CGXL(@"Send error report?")
-            message:([row.userInfo[@"code"] isEqual:@"CR01"] ? CGXL(@"Send these details to revivr.sh? Stored for 30 days. No chats or account data.") : CGXL(@"Send the displayed error code, versions, model and WebPort or storage checks to revivr.sh? Stored for 30 days. No chats, filenames or account data."))
+            message:([row.userInfo[@"code"] hasPrefix:@"CR"] ? CGXL(@"Send these details to revivr.sh? Stored for 30 days. No chats or account data.") : CGXL(@"Send the displayed error code, versions, model and WebPort or storage checks to revivr.sh? Stored for 30 days. No chats, filenames or account data."))
             delegate:self cancelButtonTitle:CGXL(@"Cancel") otherButtonTitles:CGXL(@"Send"), nil];
         [_reportOffer show];
         return;
@@ -230,22 +234,26 @@ static CGXFormRow *StartupFact(NSString *title, NSString *value, NSString *ident
 - (void)offerIncident:(NSDictionary *)incident {
     if (_reportOffer || _uploading || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
     NSDictionary *fields = CGXIncidentFields(incident);
-    BOOL crash = [fields[@"code"] isEqual:@"CR01"];
+    BOOL crash = [fields[@"code"] hasPrefix:@"CR"];
     NSDictionary *device = crash ? CGXReportDevice(incident) : DeviceFacts();
     if (!fields || !device) return;
     NSMutableDictionary *report = [NSMutableDictionary dictionaryWithDictionary:device];
     [report addEntriesFromDictionary:fields];
     _incident = [report copy];
-    NSString *details = crash ? [NSString stringWithFormat:@"%@ · %@\n%@: %@", fields[@"signal"],
-        fields[@"phase"], CGXL(@"Memory warning"), fields[@"memory"]] :
+    NSString *details = crash ? [NSString stringWithFormat:@"%@ · %@\n%@: %@", fields[@"signal"] ?: CGXL(@"No signal recorded"),
+        fields[@"phase"], CGXL(@"Memory warning"), ([fields[@"memory"] isEqual:@"warning"] ? CGXL(@"Yes") : CGXL(@"No"))] :
         [NSString stringWithFormat:@"%@ · %@ · %@\nHTTP %@ · %@ · %@\n%@ · %@", fields[@"stage"],
         fields[@"step"], fields[@"issue"], fields[@"http"], fields[@"mime"], fields[@"progress"],
         fields[@"wire"], fields[@"dispatch"]];
+    if (fields[@"elapsed"]) details = [details stringByAppendingFormat:@"\n%@: %@", CGXL(@"Last checkpoint (s)"), fields[@"elapsed"]];
     NSString *message = [NSString stringWithFormat:@"%@ · %@\niOS %@ %@\n%@\n\n%@", fields[@"code"],
         device[@"version"], device[@"system"], device[@"model"] ?: @"", details,
         CGXL(@"Send these details to revivr.sh? Stored for 30 days. No chats or account data.")];
-    _reportOffer = [[UIAlertView alloc] initWithTitle:crash ? CGXL(@"Report previous crash?") : CGXL(@"Report send failure?")
-        message:message delegate:self cancelButtonTitle:CGXL(@"Cancel") otherButtonTitles:CGXL(@"Send report"), nil];
+    NSString *title = crash ? CGXL(@"Report previous crash?") : CGXL(@"Report send failure?");
+    if ([fields[@"code"] isEqual:@"CR02"]) title = CGXL(@"The previous launch did not finish");
+    if ([fields[@"code"] isEqual:@"CR03"]) title = CGXL(@"ChatGPT X closed unexpectedly");
+    _reportOffer = [[UIAlertView alloc] initWithTitle:title
+        message:message delegate:self cancelButtonTitle:crash ? CGXL(@"Not now") : CGXL(@"Cancel") otherButtonTitles:CGXL(@"Send diagnostic report"), nil];
     [_reportOffer show];
 }
 
@@ -332,7 +340,20 @@ static CGXFormRow *StartupFact(NSString *title, NSString *value, NSString *ident
     if ([bootstrap[@"ready"] boolValue] && unlink(preview.fileSystemRepresentation) == 0)
         bootstrap = @{@"ready":@NO, @"issue":@"substrate_not_found", @"source":@"bundled"};
 #endif
-    [self openChat:bootstrap withoutFiles:NO];
+    // A4 watchdog samples caught both schema initialization and the first
+    // UITextView inside launch. Commit the launch artwork before either.
+    struct utsname hardware;
+    if ([bootstrap[@"ready"] boolValue] && uname(&hardware) == 0 &&
+        (!strncmp(hardware.machine, "iPhone3,", 8) || !strcmp(hardware.machine, "iPod4,1"))) {
+        UIViewController *launch = [[[UIViewController alloc] init] autorelease];
+        launch.view = [[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"Default"]] autorelease];
+        launch.view.contentMode = UIViewContentModeScaleAspectFill;
+        _deferredBootstrap = [bootstrap copy];
+        _window.rootViewController = launch;
+        [_window makeKeyAndVisible];
+    } else {
+        [self openChat:bootstrap withoutFiles:NO];
+    }
 #ifdef CGX_PERF_PROBE
     CGXPerfProbeMark(@"didFinishLaunching");
 #endif
@@ -345,9 +366,11 @@ static CGXFormRow *StartupFact(NSString *title, NSString *value, NSString *ident
     if ([bootstrap[@"ready"] boolValue])
         _coordinator = [[CGXChatCoordinator alloc] initWithWindow:_window withoutFiles:withoutFiles error:&error];
     if (!_coordinator) {
+        CGXIncidentForeground(NO);
         [self showStartupFailure:bootstrap error:error];
         return;
     }
+    CGXIncidentForeground(YES);
     _window.rootViewController = _coordinator.root;
     [_window makeKeyAndVisible];
  // Finish UIKit launch before the provider/auth chain restores the existing session.
@@ -367,6 +390,12 @@ static CGXFormRow *StartupFact(NSString *title, NSString *value, NSString *ident
  if(CGXPerfProbeHandleURL(url))return YES;
 #endif
  if(url.isFileURL)return CGXInboxContainsDeliveredFile(url,NSSearchPathForDirectoriesInDomains(NSDocumentDirectory,NSUserDomainMask,YES)[0]);
+ if (_deferredBootstrap && (CGXIsChatRoute(url) || ([url.scheme isEqual:@"chatgptx-auth"] && [url.host isEqual:@"conversation"]))) {
+     if (_launchURL || url.absoluteString.length > 4096 || url.user || url.password || url.port) return NO;
+     if ([url.scheme isEqual:@"chatgptx-auth"] && (url.query || url.fragment || url.path.length != 37)) return NO;
+     _launchURL = [url copy];
+     return YES;
+ }
  /* chatgpt:/openai:/com.openai.chat:/codex: links: routes.resolve after the session is ready; the draft stays, nothing is sent. */
  if(CGXIsChatRoute(url))return url.absoluteString.length<=4096&&!url.user&&!url.password&&!url.port&&[_coordinator openRouteURL:url];if(![url.scheme isEqual:@"chatgptx-auth"]||url.query||url.fragment||url.user||url.password||url.port)return NO;if([url.host isEqual:@"open"])return !url.path.length;if([url.host isEqual:@"conversation"]&&[url.path hasPrefix:@"/"])return[_coordinator openConversationIdentifier:[url.path substringFromIndex:1]];return NO;
 }
@@ -374,9 +403,38 @@ static CGXFormRow *StartupFact(NSString *title, NSString *value, NSString *ident
 #ifdef CGX_DEV_RECEIPT
     ForgetWindow();
 #endif
+    CGXIncidentForeground(NO);
+    [_checkpointTimer invalidate];
+    _checkpointTimer = nil;
     [_coordinator deactivate];
 }
-- (void)applicationDidBecomeActive:(UIApplication*)app{(void)app;[_coordinator activate];
+- (void)checkpoint:(NSTimer *)timer { (void)timer; CGXIncidentCheckpoint(); }
+- (void)applicationWillTerminate:(UIApplication *)app { (void)app; CGXIncidentForeground(NO); }
+- (void)applicationDidBecomeActive:(UIApplication*)app {
+    (void)app;
+    CGXIncidentForeground(_coordinator != nil || _deferredBootstrap != nil);
+    if (!_checkpointTimer) _checkpointTimer = [NSTimer scheduledTimerWithTimeInterval:15
+        target:self selector:@selector(checkpoint:) userInfo:nil repeats:YES];
+    if (_deferredBootstrap) {
+        [self performSelector:@selector(finishChatLaunch) withObject:nil afterDelay:0.1];
+        return;
+    }
+    [self activateChat];
+}
+- (void)finishChatLaunch {
+    if (!_deferredBootstrap || UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+    NSDictionary *bootstrap = [_deferredBootstrap autorelease];
+    _deferredBootstrap = nil;
+    [self openChat:bootstrap withoutFiles:NO];
+    if (_launchURL) {
+        NSURL *url = [_launchURL autorelease];
+        _launchURL = nil;
+        if (_coordinator) [self application:UIApplication.sharedApplication openURL:url sourceApplication:nil annotation:nil];
+    }
+    [self activateChat];
+}
+- (void)activateChat {
+    [_coordinator activate];
     if (PreviousCrash) {
         [self offerIncident:PreviousCrash];
         [PreviousCrash release];
@@ -387,7 +445,7 @@ static CGXFormRow *StartupFact(NSString *title, NSString *value, NSString *ident
 - (void)applicationWillEnterForeground:(UIApplication *)app { (void)app; CGXIncidentBackground(NO); }
 - (void)applicationDidReceiveMemoryWarning:(UIApplication *)app { (void)app; CGXIncidentMemoryWarning(); }
 - (void)remoteControlReceivedWithEvent:(UIEvent*)event{if(event.type==UIEventTypeRemoteControl)[NSNotificationCenter.defaultCenter postNotificationName:CGXMediaRemoteControlNotification object:nil userInfo:@{@"subtype":@(event.subtype)}];} // read aloud: the playback device acts
-- (void)dealloc{[NSNotificationCenter.defaultCenter removeObserver:self];[_incident release];_reportOffer.delegate=nil;[_reportOffer release];[self clearStartupForm];[_coordinator deactivate];[_coordinator release];[_window release];[super dealloc];}
+- (void)dealloc{[_deferredBootstrap release];[_launchURL release];[NSNotificationCenter.defaultCenter removeObserver:self];[_incident release];_reportOffer.delegate=nil;[_reportOffer release];[self clearStartupForm];[_coordinator deactivate];[_coordinator release];[_window release];[super dealloc];}
 @end
 int main(int argc, char **argv) {
     @autoreleasepool {

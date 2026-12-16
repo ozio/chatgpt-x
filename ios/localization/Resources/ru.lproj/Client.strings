@@ -3424,7 +3424,7 @@
 	<string>Вложения и часть инструментов недоступны. [AP06]</string>
 	<key>ChatGPT X crashed during the previous launch.</key>
 	<string>При прошлом запуске ChatGPT X аварийно завершился.</string>
-	<key>Startup paused so you can report the crash. Fully close and reopen the app to try again.</key>
+	<key>Startup paused so you can send a report. Fully close and reopen the app to try again.</key>
 	<string>Запуск приостановлен, чтобы вы могли отправить отчёт о сбое. Полностью закройте и снова откройте приложение для повторной попытки.</string>
 	<key>Signal</key>
 	<string>Сигнал</string>
@@ -3442,5 +3442,17 @@
 	<string>Доставка отчёта не подтверждена</string>
 	<key>Try sending the report again? This will not resend your chat message.</key>
 	<string>Отправить отчёт ещё раз? Сообщение в чате повторно отправлено не будет.</string>
+	<key>Last checkpoint (s)</key>
+	<string>Последняя отметка (с)</string>
+	<key>No signal recorded</key>
+	<string>Сигнал не записан</string>
+	<key>Not now</key>
+	<string>Не сейчас</string>
+	<key>The previous launch did not finish</key>
+	<string>Предыдущий запуск не завершился</string>
+	<key>ChatGPT X closed unexpectedly</key>
+	<string>ChatGPT X неожиданно закрылся</string>
+	<key>Send diagnostic report</key>
+	<string>Отправить отчёт</string>
 </dict>
 </plist>

@@ -179,6 +179,45 @@ int main(void) {
         assert(!CGXIncidentEarlyCrash(CGXIncidentRead(marker)));
         ((unsigned char *)marker.mutableBytes)[marker.length-4] = SIGKILL;
         assert(!CGXIncidentRead(marker));
+        NSString *cache = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"incident-fixture"];
+        assert([NSFileManager.defaultManager createDirectoryAtPath:cache withIntermediateDirectories:YES attributes:nil error:NULL]);
+        NSString *path = [cache stringByAppendingPathComponent:@"CGXLastRun-v1"];
+        [NSFileManager.defaultManager removeItemAtPath:path error:NULL];
+        assert(!CGXBeginCrashCapture(cache,device));
+        CGXIncidentSetPhase(CGXPhaseLaunch);
+        expectedFields = CGXIncidentRead([NSData dataWithContentsOfFile:path]);
+        assert([expectedFields[@"code"] isEqual:@"CR02"] && CGXIncidentEarlyCrash(expectedFields));
+        assert(expectedFields[@"elapsed"] && !expectedFields[@"signal"]);
+        assert([CGXUploadStartupReport(expectedFields, @"fixture.pem") isEqual:@"K7XT-2345"]);
+        CGXIncidentForeground(NO);
+        assert(!CGXIncidentRead([NSData dataWithContentsOfFile:path]));
+        CGXIncidentBackground(YES);
+        CGXIncidentSetPhase(CGXPhaseLogin);
+        CGXIncidentMemoryWarning();
+        CGXIncidentBackground(NO);
+        assert(!CGXIncidentRead([NSData dataWithContentsOfFile:path]));
+        CGXIncidentForeground(YES);
+        NSMutableData *record = [NSMutableData dataWithContentsOfFile:path];
+        expectedFields = CGXIncidentRead(record);
+        assert([expectedFields[@"code"] isEqual:@"CR03"] && !CGXIncidentEarlyCrash(expectedFields));
+        assert([expectedFields[@"phase"] isEqual:@"login"] && [expectedFields[@"memory"] isEqual:@"warning"]);
+        assert([CGXUploadStartupReport(expectedFields, @"fixture.pem") isEqual:@"K7XT-2345"]);
+        for (NSString *key in @[@"elapsed",@"phase",@"signal"]) {
+            bad = [[expectedFields mutableCopy] autorelease];
+            bad[key] = @{@"elapsed":@"65536",@"phase":@"launch",@"signal":@"SIGSEGV"}[key];
+            assert(!CGXUploadStartupReport(bad, @"fixture.pem"));
+        }
+        ((unsigned char *)record.mutableBytes)[9] ^= 1;
+        assert(!CGXIncidentRead(record));
+        ((unsigned char *)record.mutableBytes)[9] ^= 1;
+        [record appendBytes:bytes length:4];
+        assert(!CGXIncidentRead(record));
+        [record appendBytes:bytes+4 length:1];
+        expectedFields = CGXIncidentRead(record);
+        assert([expectedFields[@"code"] isEqual:@"CR01"] && expectedFields[@"elapsed"]);
+        assert([CGXUploadStartupReport(expectedFields, @"fixture.pem") isEqual:@"K7XT-2345"]);
+        CGXIncidentForeground(NO);
+        [NSFileManager.defaultManager removeItemAtPath:cache error:NULL];
         CGXIncidentBeginSend(@"private-id");
         CGXIncidentBeginSend(@"other-id");
         CGXIncidentTransport(@"private-id",@{@"status":@200,@"mimeClass":@"sse",@"events":@3,

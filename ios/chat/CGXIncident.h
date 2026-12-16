@@ -11,6 +11,8 @@ typedef enum {
 NSDictionary *CGXBeginCrashCapture(NSString *directory, NSDictionary *device);
 void CGXIncidentSetPhase(CGXIncidentPhase phase);
 void CGXIncidentMemoryWarning(void);
+void CGXIncidentCheckpoint(void);
+void CGXIncidentForeground(BOOL active);
 void CGXIncidentBackground(BOOL background);
 BOOL CGXIncidentEarlyCrash(NSDictionary *report);
 NSDictionary *CGXIncidentRead(NSData *data);

@@ -12,7 +12,7 @@ NSString *CGXUploadStartupReport(NSDictionary *report, NSString *roots) {
     if (!roots.length) return nil;
     // Never serialize the original dictionary, even for a locally generated report.
     NSDictionary *patterns = @{
-        @"code":@"WP(?:0[1-9]|1[0-6])|AP(?:0[0-9]|10)|CR01|SM01",
+        @"code":@"WP(?:0[1-9]|1[0-6])|AP(?:0[0-9]|10)|CR0[123]|SM01",
         @"storage":@"Documents|Inbox|Vault|Lock|Changed|Capacity|Metadata|Payload|Orphan|Journal|Other",
         @"preload":@"(?:WK26|STBridge|SSL|Crypto|VLC|ICU|WebKit|JSC|WebCore|WKLib|Other)(?:, (?:WK26|STBridge|SSL|Crypto|VLC|ICU|WebKit|JSC|WebCore|WKLib|Other)){0,10}",
         @"engine":@"bundled|system-active|system",
@@ -23,7 +23,7 @@ NSString *CGXUploadStartupReport(NSDictionary *report, NSString *roots) {
     if (report[@"preload"] && ![@[@"WP04", @"WP05"] containsObject:report[@"code"] ?: @""]) return nil;
     NSMutableDictionary *fields = [[CGXReportDevice(report) mutableCopy] autorelease];
     if (!fields) return nil;
-    if ([report[@"code"] isEqual:@"CR01"] || [report[@"code"] isEqual:@"SM01"]) {
+    if ([@[@"CR01",@"CR02",@"CR03"] containsObject:report[@"code"] ?: @""] || [report[@"code"] isEqual:@"SM01"]) {
         NSDictionary *incident = CGXIncidentFields(report);
         if (!incident || report[@"engine"]) return nil;
         [fields addEntriesFromDictionary:incident];

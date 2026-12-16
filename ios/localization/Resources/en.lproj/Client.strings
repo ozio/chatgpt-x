@@ -3424,8 +3424,8 @@
 	<string>Attachments and some tools are unavailable. [AP06]</string>
 	<key>ChatGPT X crashed during the previous launch.</key>
 	<string>ChatGPT X crashed during the previous launch.</string>
-	<key>Startup paused so you can report the crash. Fully close and reopen the app to try again.</key>
-	<string>Startup paused so you can report the crash. Fully close and reopen the app to try again.</string>
+	<key>Startup paused so you can send a report. Fully close and reopen the app to try again.</key>
+	<string>Startup paused so you can send a report. Fully close and reopen the app to try again.</string>
 	<key>Signal</key>
 	<string>Signal</string>
 	<key>Phase</key>
@@ -3442,5 +3442,17 @@
 	<string>Report delivery unconfirmed</string>
 	<key>Try sending the report again? This will not resend your chat message.</key>
 	<string>Try sending the report again? This will not resend your chat message.</string>
+	<key>Last checkpoint (s)</key>
+	<string>Last checkpoint (s)</string>
+	<key>No signal recorded</key>
+	<string>No signal recorded</string>
+	<key>Not now</key>
+	<string>Not now</string>
+	<key>The previous launch did not finish</key>
+	<string>The previous launch did not finish</string>
+	<key>ChatGPT X closed unexpectedly</key>
+	<string>ChatGPT X closed unexpectedly</string>
+	<key>Send diagnostic report</key>
+	<string>Send report</string>
 </dict>
 </plist>
