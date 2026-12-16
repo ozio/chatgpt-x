@@ -35,6 +35,19 @@ def require_current(package,fresh=True,allow_acceptance=False):
  if changed and fresh:raise RuntimeError('Package is stale; rebuild current source: '+', '.join(changed))
  return d
 
+def data_container(app):
+ # iOS 8 split the read-only app bundle from its writable sandbox.
+ root=r'(?:/private)?/var/mobile/'
+ guid=r'[A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}'
+ path=(app or {}).get('Path') or ''
+ if re.fullmatch(root+'Applications/'+guid+r'/ChatGPTX\.app',path):
+  return path.removesuffix('/ChatGPTX.app')
+ data=(app or {}).get('Container') or ''
+ if (re.fullmatch(root+'Containers/Bundle/Application/'+guid+r'/ChatGPTX\.app',path)
+     and re.fullmatch(root+'Containers/Data/Application/'+guid,data)):
+  return data
+ raise RuntimeError('Invalid ChatGPT X bundle or data container')
+
 def resolve_profile(args):
  # --profile, then --device NAME, then the one set-up device that is connected, then .private/phone.json.
  if args.profile:return args.profile
@@ -124,7 +137,7 @@ class Phone:
   with Proxy(self.udid) as p:return p.apps()
  def own(self):
   a=self.apps().get(BUNDLE)
-  if not a or not re.fullmatch(r'(?:/private)?/var/mobile/Applications/[A-Fa-f0-9-]{36}/ChatGPTX.app',a['Path']):raise RuntimeError('Own app registration not unique/valid')
+  data_container(a)
   return a
  @contextlib.contextmanager
  def connection(self):
@@ -145,8 +158,56 @@ class Phone:
     self.remote(['rm','-rf','--',self.stage]);self.receipt['stageRemoved']=True
     private_json(self.output/'deployment.json',self.receipt)
  def app_state(self,app):
-  p=app['Path'].removesuffix('/ChatGPTX.app')+'/Documents/ChatUIState.json'
+  p=data_container(app)+'/Documents/ChatUIState.json'
   return json.loads(self.remote(['cat',p]))
+ def capture_window(self,action=None):
+  # Window pixels exclude system UI and cannot authorize device taps.
+  tmp=data_container(self.own())+'/tmp/'
+  nonce=uuid.uuid4().hex
+  request=tmp+'CGXWindow.request'
+  result=tmp+'CGXWindow-'+nonce+('.result' if action else '.png')
+  payload=shlex.quote(nonce+(' '+action if action else ''))
+  target=self.output/'window.png'
+  self.remote(['su','mobile','-c',f'set -C; umask 077; printf %s {payload} > {request}'])
+  try:
+   if not self.helper('window')['posted']:raise RuntimeError('Window request failed')
+   for _ in range(12):
+    if self.remote(['sh','-c',f'if test -f {result} && ! test -L {result}; then echo ready; fi']).strip():
+     if action:return self.remote(['cat',result]).strip()
+     self.copy(self.profile['host']+':'+result,target)
+     png_dimensions(target)
+     self.receipt['windowObservation']={'at':time.time(),'nonce':nonce,'sha256':sha(target),'used':False}
+     return target
+    time.sleep(.25)
+   raise RuntimeError('Window unavailable. Open an ordinary development build in the foreground.')
+  finally:
+   self.remote(['rm','-f',request,result])
+ def window_action(self,observation,op,x,y,to_x=None,to_y=None):
+  if not observation or op not in ('tap','scroll','sample'):raise RuntimeError('Expected a window observation and action')
+  path=Path(observation)
+  old=json.loads(path.read_text())
+  shot=old.get('windowObservation',{})
+  source=path.parent/'window.png'
+  if (old.get('udid')!=self.udid or shot.get('used',True) or not 0<=time.time()-shot.get('at',0)<=30
+      or not re.fullmatch('[0-9a-f]{32}',shot.get('nonce','')) or sha(source)!=shot['sha256']):
+   raise RuntimeError('A fresh unused window observation is required')
+  width,height=png_dimensions(source)
+  coords=[x,y]+([to_x,to_y] if op=='scroll' else [])
+  if any(type(c)!=int or not 0<=c<(width,height)[i%2] for i,c in enumerate(coords)):raise RuntimeError('Invalid window coordinates')
+  pending=R/'.private/phone-active-input.json'
+  if pending.exists():raise RuntimeError('Prior input outcome is unresolved')
+  shot['used']=True;private_json(path,old)
+  self.receipt.update(inputOperation=op,inputCoordinates=coords,inputBundle=BUNDLE)
+  self.save('window-input-dispatched')
+  private_json(pending,{'checkpoint':str(self.output/'deployment.json')})
+  outcome=self.capture_window(' '.join([shot['nonce'],op,*map(str,coords)]))
+  if outcome not in ('ok','stale','unsupported'):raise RuntimeError('Unknown input outcome')
+  self.receipt['inputResult']=outcome;self.save('window-input-returned');pending.unlink()
+  if outcome!='ok':raise RuntimeError('Window action refused: '+outcome)
+  time.sleep(.6)
+  image=self.capture_window()
+  self.save('window-verified')
+  return {'action':op,'window':str(image)}
  def capture(self,name='screen.png'):
   target=self.stage+'/screen.png';v=self.helper('screenshot',target)
   if not v.get('saved'):raise RuntimeError('Native screenshot failed')
@@ -272,7 +333,7 @@ class Phone:
     raise RuntimeError('Installed app check incomplete: '+str(s.get('sessionDiagnostics',{}).get('issue') or 'foreground/session not ready')+'; inspect original checkpoint, do not reinstall')
    time.sleep(.5)
   if draft_hash and s['ui']['conversation'].get('draftSHA256')!=draft_hash:raise RuntimeError('Draft restoration not confirmed')
-  if draft_hash:self.remote(['test','!','-e',app['Path'].removesuffix('/ChatGPTX.app')+'/Documents/ChatGPTXDeploymentDraft.json'])
+  if draft_hash:self.remote(['test','!','-e',data_container(app)+'/Documents/ChatGPTXDeploymentDraft.json'])
   pending=R/'.private/phone-active-install.json'
   if pending.exists():
    old=json.loads(pending.read_text())
@@ -291,7 +352,7 @@ class Phone:
    text=Path(draft_file).read_text();h=hashlib.sha256(text.encode()).hexdigest()
    if len(text.encode('utf-16-le'))//2!=u['draftLength'] or (u.get('draftSHA256') and u['draftSHA256']!=h):raise RuntimeError('Restart draft backup differs')
    d={'schema':1,'conversationId':conversation,'text':text,'textSHA256':h};local=self.output/'private-draft.json';private_json(local,d)
-   target=app['Path'].removesuffix('/ChatGPTX.app')+'/Documents/ChatGPTXDeploymentDraft.json';self.remote(['test','!','-e',target]);self.copy(local,self.profile['host']+':'+target);self.remote(['chown','mobile:mobile',target]);self.remote(['chmod','600',target])
+   target=data_container(app)+'/Documents/ChatGPTXDeploymentDraft.json';self.remote(['test','!','-e',target]);self.copy(local,self.profile['host']+':'+target);self.remote(['chown','mobile:mobile',target]);self.remote(['chmod','600',target])
   self.receipt['restartDispatched']=True;self.save('restart-dispatched');self.helper('stop',app['Path']+'/ChatGPTX')
   deadline=time.monotonic()+10
   while self.helper('process',app['Path']+'/ChatGPTX')['matches']:
@@ -300,7 +361,7 @@ class Phone:
   return self.check(package,meta,True,conversation,h)
  def rejected_draft(self,app,operation):
   if not re.fullmatch(r'[A-Fa-f0-9]{8}(?:-[A-Fa-f0-9]{4}){3}-[A-Fa-f0-9]{12}',operation):raise RuntimeError('Invalid rejected operation ID')
-  library=app['Path'].removesuffix('/ChatGPTX.app')+'/Library';records=[]
+  library=data_container(app)+'/Library';records=[]
   for directory in ['ChatGPTXOperations-v1','ChatGPTXWebOps-v1']:
    paths=self.remote(['find',library+'/'+directory,'-maxdepth','1','-type','f','-name','*.json']).splitlines()
    if len(paths)>256:raise RuntimeError('Journal inspection limit')
@@ -361,7 +422,7 @@ class Phone:
   if BUNDLE not in before:return self.first_install(package,meta)
   app=before[BUNDLE];s=self.app_state(app);u=s['ui']['conversation']
   if not s.get('session',{}).get('authenticated') and not u.get('draftLength') and not s['core']['activeCount']:return self.first_install(package,meta) # signed out: nothing to preserve
-  docs=app['Path'].removesuffix('/ChatGPTX.app')+'/Documents'
+  docs=data_container(app)+'/Documents'
   if s['core']['activeCount'] or s['web']['active'] or u['sending'] or u['uncertain']:raise RuntimeError('App operation active; preserve it before updating')
   if int(meta['bundleVersion'])<int(app['CFBundleVersion']):raise RuntimeError('Refusing to downgrade a newer installed build')
   self.receipt.update(before=app,package=str(package),packageSHA256=meta['ipaSHA256']);self.capture('before.png')
@@ -390,7 +451,7 @@ class Phone:
   while self.helper('process',app['Path']+'/ChatGPTX')['matches']:
    if time.monotonic()>deadline:raise RuntimeError('Own app has not stopped')
    time.sleep(.2)
-  container=app['Path'].removesuffix('/ChatGPTX.app');archive=self.stage+'/private-data.tar'
+  container=data_container(app);archive=self.stage+'/private-data.tar'
   self.remote(['tar','-cf',archive,'-C',container,'Documents','Library'],timeout=90)
   backup=self.output/'private-data.tar';self.copy(self.profile['host']+':'+archive,backup);backup.chmod(0o600)
   self.receipt['privateDataBackup']={'archive':str(backup),'sha256':sha(backup),'bytes':backup.stat().st_size}
@@ -399,7 +460,7 @@ class Phone:
   self.receipt['installDispatched']=True;self.save('install-dispatched');private_json(pending,{'checkpoint':str(self.output/'deployment.json'),'package':str(package),'udid':self.udid})
   log=self.install_ipa(package);(self.output/'install.log').write_text(log)
   current=self.own();self.verify_files(current,package,meta);self.receipt['installerReturned']=True;self.save('installed-bytes-verified');pending.unlink()
-  docs=current['Path'].removesuffix('/ChatGPTX.app')+'/Documents'
+  docs=data_container(current)+'/Documents'
   if draft:
    local=self.output/'private-draft.json';target=docs+'/ChatGPTXDeploymentDraft.json';self.copy(local,self.profile['host']+':'+target);self.remote(['chown','mobile:mobile',target]);self.remote(['chmod','600',target])
   for name in ['ChatUIAcceptanceKey','ChatUIAcceptanceCommand.json','ChatUIAcceptanceResult.json','ConversationReadShapeCapture','ConversationReadShapes.json']:self.remote(['rm','-f','--',docs+'/'+name])
@@ -414,7 +475,7 @@ class Phone:
   self.receipt['unrelatedAppsUnchanged']=True;self.save('verified');return result
 
 def main():
- p=argparse.ArgumentParser(description=__doc__);p.add_argument('command',choices=['doctor','build','deploy','install','check','screen','tap','swipe','longpress','restart','touch-install','touch-uninstall','touch-ping','gallery-install','open']);p.add_argument('--url',help='open: a chatgptxkit:// or chatgptx-auth:// URL');p.add_argument('--profile',type=Path,help='device profile (default: the connected device from make phone-setup)');p.add_argument('--device',help='device profile name from make phone-setup');p.add_argument('--udid');p.add_argument('--package',type=Path);p.add_argument('--output',type=Path);p.add_argument('--draft-file',type=Path);p.add_argument('--recover-rejected',help='restore a proven rejected plain new-chat send into the draft, never send it');p.add_argument('--conversation-id',help='original UUID when preserving a draft in an existing conversation');p.add_argument('--observation',type=Path);p.add_argument('--x',type=int);p.add_argument('--y',type=int);p.add_argument('--to-x',type=int);p.add_argument('--to-y',type=int);p.add_argument('--launch',action='store_true',help='check: launch once after verifying installed bytes');p.add_argument('--foreground-bundle',choices=[BUNDLE,'com.apple.mobilesafari','com.apple.mobilemail','com.apple.mobileslideshow'],help='observed system handoff app for bounded touch only');p.add_argument('--acceptance',action='store_true',help='explicit temporary development package, final ordinary install required');args=p.parse_args()
+ p=argparse.ArgumentParser(description=__doc__);p.add_argument('command',choices=['doctor','build','deploy','install','check','screen','window','window-tap','window-scroll','window-sample','tap','swipe','longpress','restart','touch-install','touch-uninstall','touch-ping','gallery-install','open']);p.add_argument('--url',help='open: a chatgptxkit:// or chatgptx-auth:// URL');p.add_argument('--profile',type=Path,help='device profile (default: the connected device from make phone-setup)');p.add_argument('--device',help='device profile name from make phone-setup');p.add_argument('--udid');p.add_argument('--package',type=Path);p.add_argument('--output',type=Path);p.add_argument('--draft-file',type=Path);p.add_argument('--recover-rejected',help='restore a proven rejected plain new-chat send into the draft, never send it');p.add_argument('--conversation-id',help='original UUID when preserving a draft in an existing conversation');p.add_argument('--observation',type=Path);p.add_argument('--x',type=int);p.add_argument('--y',type=int);p.add_argument('--to-x',type=int);p.add_argument('--to-y',type=int);p.add_argument('--launch',action='store_true',help='check: launch once after verifying installed bytes');p.add_argument('--foreground-bundle',choices=[BUNDLE,'com.apple.mobilesafari','com.apple.mobilemail','com.apple.mobileslideshow'],help='observed system handoff app for bounded touch only');p.add_argument('--acceptance',action='store_true',help='explicit temporary development package, final ordinary install required');args=p.parse_args()
  if args.command=='build':print(build(args.output));return
  output=args.output or R/'.artifacts/phone-theos-20261110'/('device-'+uuid.uuid4().hex[:12])
  if (Path(output)/'deployment.json').exists():raise RuntimeError('Output already has an operation checkpoint; inspect it, do not replay')
@@ -427,7 +488,7 @@ def main():
  args.profile=resolve_profile(args)
  phone=Phone(args,output)
  with phone.connection():
-  if args.command=='doctor':result={'identity':phone.identity,'udid':phone.udid,'ownApp':phone.own(),'route':'local-usb-ssh'};phone.save('doctor-verified')
+  if args.command=='doctor':result={'identity':phone.identity,'installedBuild':phone.own()['CFBundleVersion'],'route':'local-usb-ssh'};phone.save('doctor-verified')
   elif args.command=='touch-install':result=phone_touch.install(phone,phone.profile.get('touchPrivate') or R/'.private/devices'/(phone.profile.get('name') or Path(args.profile).stem),phone.output);phone.save('touch-installed')
   elif args.command=='touch-uninstall':result=phone_touch.uninstall(phone);phone.save('touch-removed')
   elif args.command=='touch-ping':result=phone_touch.ping(phone,phone.profile.get('touchHelper',phone_touch.CLIENT))
@@ -435,6 +496,8 @@ def main():
    import importlib.util;spec=importlib.util.spec_from_file_location('build_gallery',R/'scripts/build-gallery.py');g=importlib.util.module_from_spec(spec);spec.loader.exec_module(g)
    result=phone.gallery_install(g.build());phone.save('gallery-installed')
   elif args.command=='open':result=phone.open_url(args.url);phone.save('opened')
+  elif args.command=='window':result={'window':str(phone.capture_window())};phone.save('window-verified')
+  elif args.command.startswith('window-'):result=phone.window_action(args.observation,args.command[7:],args.x,args.y,args.to_x,args.to_y)
   elif args.command=='screen':result={'screenshot':str(phone.capture())};phone.save('screen-verified')
   elif args.command=='tap':result=phone.tap(args.observation,args.x,args.y)
   elif args.command=='swipe':result=phone.swipe(args.observation,args.x,args.y,args.to_x,args.to_y)

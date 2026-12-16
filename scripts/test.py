@@ -29,6 +29,7 @@ def replay_suites():
 
 def suites():
     found = {
+        'phone-window': lambda out: [sys.executable, 'tests/phone-window/run.py', str(out)],
         'webport': lambda out: ['sh', 'tests/webport/run.sh', str(out)],
         'localization': lambda out: [sys.executable, 'tests/localization/run.py', str(out)],
         'release': lambda out: [sys.executable, 'tests/release/run.py', str(out)],

@@ -1,6 +1,6 @@
 # ChatGPT X documentation
 
-[Installation and updates](updates.md) · [Device tests](device-tests.md) · [Features](feature-matrix.md)
+[Installation and updates](updates.md) · [Device tests](device-tests.md) · [Hardware matrix](device-matrix.md) · [Features](feature-matrix.md)
 
 Start with [Development](development.md) for the everyday build and device workflow.
 Use the implementation guides below to trace a change and choose regression checks.

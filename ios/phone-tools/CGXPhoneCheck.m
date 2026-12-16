@@ -5,6 +5,7 @@
 #import <dlfcn.h>
 #import <sys/sysctl.h>
 #import <signal.h>
+#include <notify.h>
 static int output(id value){NSData*d=[NSJSONSerialization dataWithJSONObject:value options:0 error:NULL];if(!d)return 2;fwrite(d.bytes,1,d.length,stdout);puts("");return 0;}
 static NSString *processPath(pid_t pid) {
     int mib[]={CTL_KERN,KERN_PROCARGS2,pid}; size_t size=262144;
@@ -85,6 +86,7 @@ int main(int argc,char**argv){@autoreleasepool{
  if(argc==2&&!strcmp(argv[1],"identity"))return deviceIdentity();
  if(argc==3&&(!strcmp(argv[1],"process")||!strcmp(argv[1],"stop")))return processes([NSString stringWithUTF8String:argv[2]],!strcmp(argv[1],"stop"));
  if(argc==3&&!strcmp(argv[1],"hash")){NSData*d=[NSData dataWithContentsOfFile:[NSString stringWithUTF8String:argv[2]]];if(!d)return 2;unsigned char bytes[CC_SHA256_DIGEST_LENGTH];CC_SHA256(d.bytes,(CC_LONG)d.length,bytes);NSMutableString*h=[NSMutableString string];for(NSUInteger i=0;i<sizeof(bytes);i++)[h appendFormat:@"%02x",bytes[i]];return output(@{@"sha256":h,@"bytes":@(d.length)});}
+ if(argc==2&&!strcmp(argv[1],"window"))return output(@{@"posted":@(notify_post("io.ozio.chatgptx.dev.window")==NOTIFY_STATUS_OK)});
  if(argc==2&&!strcmp(argv[1],"state")){void*lib=dlopen("/System/Library/PrivateFrameworks/SpringBoardServices.framework/SpringBoardServices",RTLD_LAZY);CFStringRef(*front)(void)=lib?dlsym(lib,"SBSCopyFrontmostApplicationDisplayIdentifier"):NULL;if(!front)return 2;CFStringRef b=front();int rc=output(@{@"frontmostBundle":(NSString*)(b?:CFSTR(""))});if(b)CFRelease(b);dlclose(lib);return rc;}
  if(argc==3&&!strcmp(argv[1],"screenshot")){CGImageRef(*capture)(void)=dlsym(RTLD_DEFAULT,"UIGetScreenImage");CGImageRef image=capture?capture():NULL;if(!image)return 2;NSData*d=UIImagePNGRepresentation([UIImage imageWithCGImage:image]);BOOL saved=[d writeToFile:[NSString stringWithUTF8String:argv[2]]atomically:YES];int rc=output(@{@"saved":@(saved),@"width":@(CGImageGetWidth(image)),@"height":@(CGImageGetHeight(image))});CGImageRelease(image);return saved?rc:2;}
  return 2;}}

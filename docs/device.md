@@ -12,6 +12,7 @@ make phone-build      # build only
 make phone-install    # install the latest verified build, then verify
 make phone-check      # verify installed bytes, process, foreground and app state
 make phone-screen     # take a native screenshot
+python3 scripts/phone.py window  # development app window only
 make phone-restart    # one cold launch, keeping a supplied draft
 make phone-touch-install   # touch input for tap, swipe and longpress (restarts the device UI)
 ```
@@ -120,6 +121,44 @@ session or data yet. You sign in by hand.
 The tool never signs in, resets a session, sends a message or changes server
 settings. Receipts and screenshots are written to
 `.artifacts/phone-theos-20261110/`.
+
+## Window capture on iOS 8
+
+On the 4s running 8.4.1 the native capture can be entirely black and the
+foreground bundle can be empty. Use `python3 scripts/phone.py window` with
+an active development build. The tool places a one-time request in the app
+sandbox, signals the app and retrieves its window PNG over USB. It removes
+both files afterwards. This excludes the system keyboard, SpringBoard and
+other system overlays. Window observations authorize only in-app actions in development builds.
+Release builds omit the responder and the UI state receipt.
+
+Each action consumes the deployment.json beside the latest window.png.
+Use the new observation returned after a successful action for the next one.
+Set RUN to the directory containing the image and X and Y to the observed pixel position.
+
+```bash
+python3 scripts/phone.py window
+python3 scripts/phone.py window-tap --observation "$RUN/deployment.json" --x "$X" --y "$Y"
+```
+
+Use `window-scroll` with the same arguments plus `--to-x` and `--to-y`
+for vertical scrolling. `window-sample` inserts a fixed test prompt with
+an emoji into an already focused empty chat composer. It never sends the
+prompt. Sending requires a separate tap and a live test budget.
+
+The app compares the current rendering to its last snapshot and consumes
+the request once. Backgrounding, a changed rendering or 30 seconds of age
+invalidates the observation. Even a blinking caret can change the rendering.
+On refusal, inspect a fresh capture. On an
+unknown result, reconcile the checkpoint before issuing further input.
+This path exercises UIKit controls, navigation and scroll views directly.
+It does not synthesize system HID events, test recognizer timing, drive
+the system keyboard or require a backboardd tweak.
+
+On iOS 8 the installation proxy gives separate bundle and data paths.
+The tool validates both and uses the data container for Documents and Library,
+including the backup and draft handoff. Always resolve the paths again after
+an update.
 
 ## Touch input for UI checks
 

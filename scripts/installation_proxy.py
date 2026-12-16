@@ -95,13 +95,13 @@ class Proxy:
         try:
             self.check(self.plist.plist_dict_set_item(options, b'ApplicationType', self.plist.plist_new_string(b'User')))
             attributes = self.plist.plist_new_array()
-            for key in [b'CFBundleIdentifier', b'CFBundleVersion', b'Path']:
+            for key in [b'CFBundleIdentifier', b'CFBundleVersion', b'Path', b'Container']:
                 self.check(self.plist.plist_array_append_item(attributes, self.plist.plist_new_string(key)))
             self.check(self.plist.plist_dict_set_item(options, b'ReturnAttributes', attributes))
             self.check(self.lib.instproxy_browse(self.client, options, C.byref(result)))
             rows = self.decode(result)
             assert isinstance(rows, list)
-            return {row['CFBundleIdentifier']: {key: row.get(key) for key in ['CFBundleVersion', 'Path']} for row in rows}
+            return {row['CFBundleIdentifier']: {key: row.get(key) for key in ['CFBundleVersion', 'Path', 'Container']} for row in rows}
         finally:
             if result:
                 self.plist.plist_free(result)
@@ -109,7 +109,7 @@ class Proxy:
 
     def lookup(self):
         # Browse works on the accepted iOS6 installation proxy as well as newer
-        # library versions, and requests only three public registration fields.
+        # library versions, and requests only the registration fields needed for the bundle and its data.
         return self.apps().get(BUNDLE)
 
     def install(self, staging_path):
