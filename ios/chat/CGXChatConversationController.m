@@ -1,3 +1,4 @@
+#import "CGXIncident.h"
 #import "../api/CGXAPISchema.h"
 #import "CGXChatRemoteImages.h"
 #import "../api/CGXAPIWire.h"
@@ -106,6 +107,8 @@ enum { CGXSheetRetry = 1, CGXSheetCheck, CGXSheetLink, CGXSheetMore, CGXSheetSou
  UITableView*_table;CGXRefreshControl*_refresh;CGXBottomRefreshView*_bottomRefresh;CGXScrollToBottomButton*_toBottom;NSString*_lastRowSignature;CFMutableSetRef _configuredRows;CGXComposerView*_composer;CGXTitleView*_titleView;CGXBannerView*_banner;CGXEmptyChatView*_empty;
  CGXAnswerCardView*_measureCard;CGXUserMessageView*_measureUser;NSMutableDictionary*_heights;NSMutableSet*_reasoningOpen;CGFloat _heightsWidth;
  NSArray*_rows;id<CGXAPITask>_request,_stopRequest;NSUInteger _epoch,_stopEpoch;NSString*_notice,*_stopIssue;
+ NSDictionary *_sendReport;
+ NSString *_incidentOperation;
  CGFloat _keyboardHeight;CGRect _keyboardFrame;NSUInteger _editorEpoch;BOOL _busy,_draftPrepared,_sendRequested,_sessionReady,_disposed,_stickToBottom,_stopped,_dictationDone,_dictationInserted;
  NSUInteger _windowStart;BOOL _windowSet;NSMutableDictionary*_cards,*_visualRevisions,*_partCache;CGXImagePartView*_imageMaking;double _imageMakingSince;UIDocumentInteractionController*_fileOpen;NSString*_fileOpenFolder;BOOL _fileOpenSending;NSMutableArray*_cardOrder;NSMutableArray*_rowHeights; // per-row heights of _rows (NSNull: not measured yet)
  NSDictionary*_pendingRecovery;NSString*_recoveryOperation;BOOL _recoveryLatched,_hydrateLatched,_recoveryHydrate,_hydrating,_recoveryOff;
@@ -632,9 +635,27 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
 // The catalog choice (model + thinking effort) goes into the draft and every new generation
 // request; the state refuses it while a safe Retry keeps the reserved draft's options.
 - (void)syncModelChoice{BOOL m=[self modelsAvailable];[_state setModelId:m?_catalog.sendModelId:@"web-current"thinkingEffort:m?_catalog.sendThinkingEffort:nil];}
+- (void)interactionBeginSend:(NSString *)operation {
+ [self discardIncidentOperation];
+ [_sendReport release];_sendReport=nil;
+ _incidentOperation=[operation copy];
+ CGXIncidentBeginSend(_incidentOperation);
+}
+- (void)interactionEndSend:(NSError *)error uncertain:(BOOL)uncertain {
+ if(!_incidentOperation)return;
+ [_sendReport release];
+ _sendReport=[CGXIncidentEndSend(_incidentOperation,error,uncertain) retain];
+ [_incidentOperation release];_incidentOperation=nil;
+}
+- (void)recordPreparationError:(NSError *)error {
+ [self interactionBeginSend:CGXChatUUID()];
+ [self interactionEndSend:error uncertain:NO];
+ [self renderActionsButton];
+}
 - (void)prepareDraft{
  if(_busy||_draftPrepared)return;[self syncModelChoice];_busy=YES;[self render:NO];NSUInteger epoch=++_epoch;__block BOOL finished=NO;
- id<CGXAPITask>task=[_core perform:@"messages.newDraft"parameters:[_state draftRequest]event:nil completion:^(NSDictionary*result,NSError*error){finished=YES;if(epoch!=_epoch)return;[_request release];_request=nil;_busy=NO;_draftPrepared=result&&!error;if(_draftPrepared)_files.draftId=_state.draftId;BOOL send=_sendRequested&&_draftPrepared;_sendRequested=NO;if(error)[self setNotice:CGXChatErrorText(error)];[self render:NO];if(send)[self sendMessage];}];
+ id<CGXAPITask>task=[_core perform:@"messages.newDraft"parameters:[_state draftRequest]event:nil completion:^(NSDictionary*result,NSError*error){finished=YES;if(epoch!=_epoch)return;[_request release];_request=nil;_busy=NO;_draftPrepared=result&&!error;if(_draftPrepared)_files.draftId=_state.draftId;if(error&&_sendRequested)[self recordPreparationError:error];
+ BOOL send=_sendRequested&&_draftPrepared;_sendRequested=NO;if(error)[self setNotice:CGXChatErrorText(error)];[self render:NO];if(send)[self sendMessage];}];
  if(!finished&&epoch==_epoch)_request=[task retain];
 }
 - (void)setNotice:(NSString*)notice{if(notice==_notice||[notice isEqual:_notice])return;[_notice release];_notice=[notice copy];if(notice&&self.view.window)UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification,notice);}
@@ -691,10 +712,18 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
   // A new send/retry/edit is a new operation: Stop and its "stopped" mark of the old one no longer apply
   // (this was inside the comment above before; reconcile keeps them as before).
   _stopEpoch++;[_stopRequest cancel];[_stopRequest release];_stopRequest=nil;_stopped=NO;[_stopIssue release];_stopIssue=nil;}
+ if(![operation isEqual:@"messages.reconcile"]){
+  [self interactionBeginSend:parameters[@"operationId"]];
+ }
  _busy=YES;[self setNotice:nil];[_sendStarted release];_sendStarted=[NSDate new];_stickToBottom=YES;if(!planned&&[_composer.text isEqual:_actions.submittedText])_composer.text=@"";[self render:YES];NSUInteger epoch=++_epoch;__block BOOL finished=NO;
  id<CGXAPITask>task=[_core perform:operation parameters:parameters event:^(NSDictionary*event){if(epoch!=_epoch)return;[_actions receivedEvent:event];if([_state receiveEvent:event]){if(_state.conversationTitle)self.conversationTitle=_state.conversationTitle;[self scheduleStreamRender];}}
   completion:^(NSDictionary*result,NSError*error){finished=YES;if(epoch!=_epoch)return;[_request release];_request=nil;_busy=NO;[_streamTimer invalidate];_streamTimer=nil;
    [_state finishReceipt:result error:error];[_actions finished:result error:error];
+   if(_incidentOperation){
+    [self interactionEndSend:error uncertain:_state.uncertain];
+   }else if([_state.phase isEqual:@"completed"]){
+    [_sendReport release];_sendReport=nil;
+   }
    // Retry replays only an ordinary Send; an edit/regenerate proven not dispatched is repeated as a new operation (banner).
    if(planned)[_actions beganSend:@{}];
    BOOL completed=[_state.phase isEqual:@"completed"],branch=completed&&([_state.kind isEqual:@"edit"]||[_state.kind isEqual:@"regenerate"]);
@@ -751,10 +780,11 @@ static BOOL CGXChatPickerSource(UIImagePickerControllerSourceType type){static i
  if(_files.items.count){[self renderComposer];return;}
  [self syncModelChoice]; // the title's model/effort also run the search
  NSDictionary*p=[_state beginWebSearch];if(!p){[self setNotice:CGXL(@"Enter a search query of up to 16,000 characters.")];[self render:NO];return;}
+ [self interactionBeginSend:p[@"operationId"]];
  _busy=YES;[self setNotice:nil];[_sendStarted release];_sendStarted=[NSDate new];_stickToBottom=YES;[self render:YES];NSUInteger epoch=++_epoch;__block BOOL finished=NO;
  [self startStatusPoll];
  id<CGXAPITask>task=[_core perform:@"search.web"parameters:p event:nil completion:^(NSDictionary*r,NSError*e){finished=YES;if(epoch!=_epoch)return;[_request release];_request=nil;_busy=NO;[self stopStatusPoll];
-  [_state finishWebSearch:r error:e];if(!e)_webSearch=NO; // the mode is per message
+  [_state finishWebSearch:r error:e];[self interactionEndSend:e uncertain:_state.uncertain];if(!e)_webSearch=NO; // the mode is per message
   [self setNotice:e?([e.userInfo[@"dispatch"]isEqual:@"none"]?CGXChatErrorText(e):CGXL(@"The web search may still have run. It was not repeated; check your chats before searching again.")):nil];
   if(![_composer.text isEqual:[self displayDraft]]&&(!_composer.textView.isFirstResponder||!_composer.text.length))_composer.text=[self displayDraft];
   [self render:YES];[_host conversationDidChange:self];[NSNotificationCenter.defaultCenter postNotificationName:@"CGXChatUIChanged"object:self];
@@ -960,6 +990,8 @@ static BOOL CGXRecoveryString(id v){return[v isKindOfClass:NSString.class]&&[(NS
  if(model==_downloads||model==_shelf){[self render:NO];return;}
  if(model==_catalog){if(!_catalog.busy&&_catalog.loaded&&!_state.conversationId&&!_state.messages.count&&_sessionReady)[_accountFeatureActions newChatOpened]; // the Auto preference waits for the catalog (one bounded read, latched)
   if(_wantsPicker&&!_catalog.busy){_wantsPicker=NO;
+   if(_catalog.issue&&!_catalog.items.count&&!_incidentOperation&&!_sendReport)
+    [self recordPreparationError:CGXAPIErrorWithStage(CGXAPIError(_catalog.issue,@"none"),@"M1")];
    if(_catalog.loaded&&_catalog.items.count&&self.view.window&&self.navigationController.topViewController==self){UIView*w=self.view.window;[self presentModelPicker];
     if(_catalog.choiceDropped)[CGXHUD showText:CGXL(@"The previously chosen model option is no longer offered, so the default is used.")kind:CGXHUDTextOnly inView:w seconds:2.2];}
    else[CGXHUD showText:_catalog.issue?CGXChatErrorText(CGXAPIErrorWithStage(CGXAPIError(_catalog.issue,@"none"),@"M1")):CGXL(@"No models were received for this account.")kind:CGXHUDTextOnly inView:self.view.window seconds:1.6];}
@@ -1050,8 +1082,8 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
 - (void)userMessageViewDidTapPager:(CGXUserMessageView*)v{[self showVariantOfRow:[self rowForView:v]];}
 - (void)userMessageViewDidTapBadge:(CGXUserMessageView*)v{
  NSDictionary*r=[self rowForView:v];UIActionSheet*s=nil;NSString*cancel=CGXIsPad()?nil:CGXL(@"Cancel");
- if([r[@"failed"]boolValue]&&_actions.canRetry){s=[[[UIActionSheet alloc]initWithTitle:CGXL(@"The message was not sent. Sending again is safe: it will be sent once.")delegate:self cancelButtonTitle:cancel destructiveButtonTitle:nil otherButtonTitles:CGXL(@"Send again"),nil]autorelease];s.tag=CGXSheetRetry;}
- else if(_state.uncertain){s=[[[UIActionSheet alloc]initWithTitle:CGXL(@"The connection dropped after sending. Check the conversation history before sending again.")delegate:self cancelButtonTitle:cancel destructiveButtonTitle:nil otherButtonTitles:CGXL(@"Check in history"),nil]autorelease];s.tag=CGXSheetCheck;}
+ if([r[@"failed"]boolValue]&&_actions.canRetry){s=[[[UIActionSheet alloc]initWithTitle:CGXL(@"The message was not sent. Sending again is safe: it will be sent once.")delegate:self cancelButtonTitle:cancel destructiveButtonTitle:nil otherButtonTitles:CGXL(@"Send again"),_sendReport?CGXL(@"Send error report…"):nil,nil]autorelease];s.tag=CGXSheetRetry;}
+ else if(_state.uncertain){s=[[[UIActionSheet alloc]initWithTitle:CGXL(@"The connection dropped after sending. Check the conversation history before sending again.")delegate:self cancelButtonTitle:cancel destructiveButtonTitle:nil otherButtonTitles:CGXL(@"Check in history"),_sendReport?CGXL(@"Send error report…"):nil,nil]autorelease];s.tag=CGXSheetCheck;}
  [self trackSheet:s];if(CGXIsPad()&&v.window)[s showFromRect:v.bounds inView:v animated:YES];else[s showInView:self.view.window?:self.view];
 }
 - (void)answerCardDidRequestCopy:(CGXAnswerCardView*)c{NSDictionary*r=[self rowForView:c];[self copyText:[c readableText]html:[self richText]&&r?[CGXMarkdownView tableHTMLFromMarkdown:[self resolvedAnswerForRow:r][@"text"]]:nil messageId:r[@"id"]announce:CGXL(@"Copied")];}
@@ -1202,6 +1234,11 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
 - (void)trackSheet:(UIActionSheet*)s{if(s==_openSheet)return;_openSheet.delegate=nil;[_openSheet release];_openSheet=[s retain];}
 - (void)actionSheet:(UIActionSheet*)s clickedButtonAtIndex:(NSInteger)i{
  if(i==s.cancelButtonIndex||i<0)return;
+ if((s.tag==CGXSheetRetry||s.tag==CGXSheetCheck)&&i!=s.firstOtherButtonIndex){
+  if(_sendReport&&[[s buttonTitleAtIndex:i]isEqual:CGXL(@"Send error report…")])
+   [NSNotificationCenter.defaultCenter postNotificationName:@"CGXOfferIncident" object:_sendReport];
+  return;
+ }
  switch(s.tag){
   case CGXSheetRetry:[self retryMessage];break;
   case CGXSheetCheck:[self reconcile];break;
@@ -1247,7 +1284,7 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
 }
 - (void)renderActionsButton{
  if(!self.isViewLoaded)return;
- BOOL more=_state.conversationId&&!_state.temporary&&(CGXConversationActions(_core,[self conversationInfo]).count>0||CGXAccountFeatureConversationActions(_core,[self conversationInfo]).count>0);
+ BOOL more=_sendReport||(_state.conversationId&&!_state.temporary&&(CGXConversationActions(_core,[self conversationInfo]).count>0||CGXAccountFeatureConversationActions(_core,[self conversationInfo]).count>0));
  if(CGXIsPad()){
   BOOL pinned=self.rc_revealController.masterPinned;
   NSMutableArray*left=[NSMutableArray array];
@@ -1275,12 +1312,19 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
  self.navigationItem.rightBarButtonItems=more?@[compose,[self barGlyph:@"more" action:@selector(chatActions)label:CGXL(@"Chat actions")identifier:@"chat.actions"]]:@[compose];
 }
 - (void)chatActions{
- NSDictionary*info=[self conversationInfo];NSArray*actions=CGXConversationActions(_core,info),*accountActions=CGXAccountFeatureConversationActions(_core,info);if(!actions.count&&!accountActions.count)return;[_composer resignFirstResponder];
+ NSDictionary *info=_state.conversationId&&!_state.temporary?[self conversationInfo]:nil;
+ NSArray *actions=info?CGXConversationActions(_core,info):nil;
+ NSArray *accountActions=info?CGXAccountFeatureConversationActions(_core,info):nil;
+ NSDictionary *report=_sendReport;
+ if(!report&&!actions.count&&!accountActions.count)return;
+ [_composer resignFirstResponder];
  NSDictionary*titles=@{@"rename":CGXL(@"Rename"),@"pin":CGXL(@"Pin"),@"unpin":CGXL(@"Unpin"),@"share":CGXL(@"Share link…"),@"move":CGXL(@"Move to project…"),@"files":CGXL(@"Files in this chat"),@"archive":CGXL(@"Archive (action)"),@"unarchive":CGXL(@"Return from archive")};
  NSMutableArray*buttons=[NSMutableArray array],*keys=[NSMutableArray array];for(NSString*a in actions)if(titles[a]){[buttons addObject:titles[a]];[keys addObject:a];}
  for(NSDictionary*x in accountActions){[buttons addObject:x[@"title"]];[keys addObject:[@"account-feature:"stringByAppendingString:x[@"key"]]];}
+ if(report){[buttons addObject:CGXL(@"Send error report…")];[keys addObject:@"report"];}
  BOOL del=[actions containsObject:@"delete"];
  void(^handler)(NSInteger,NSString*)=^(NSInteger n,NSString*t){(void)t;NSString*a=n==-2?@"delete":(n>=0&&(NSUInteger)n<keys.count)?keys[(NSUInteger)n]:nil;if(!a)return;
+  if([a isEqual:@"report"]){[NSNotificationCenter.defaultCenter postNotificationName:@"CGXOfferIncident" object:report];return;}
   if([a hasPrefix:@"account-feature:"]){CGXRunAccountFeatureConversationAction(self,_core,[a substringFromIndex:[@"account-feature:" length]],info,[self interactionNavigator]);return;}
   CGXRunConversationAction(self,_core,a,info,[self interactionNavigator]);};
  if(CGXIsPad()&&_actionsBarItem)CGXShowActionSheetFromBarButtonItem(_actionsBarItem,self.view.window?:self.view,_conversationTitle,buttons,del?CGXL(@"Delete chat"):nil,handler);
@@ -1298,7 +1342,12 @@ static NSDictionary*CGXChatEditorContext(NSUInteger epoch,NSUInteger generation,
  if(summary&&![summary[@"authenticated"]boolValue]){[_pendingRecovery release];_pendingRecovery=nil;if([summary[@"state"]isEqual:@"signed_out"])_recoveryOff=YES;} // logout ends automatic recovery
  [self render:NO];
 }
+- (void)discardIncidentOperation {
+ CGXIncidentEndSend(_incidentOperation,nil,NO);
+ [_incidentOperation release];_incidentOperation=nil;
+}
 - (void)prepareForBackground{
+ [self discardIncidentOperation];
  if(_disposed)return;[self dismissActivePopover];[_refresh endRefreshing];[_bottomRefresh endRefreshing];[_historyPoll invalidate];_historyPoll=nil;_editorEpoch++;[_conversationInteractions prepareForBackground];[_accountFeatureActions prepareForBackground];[_extensionActions prepareForBackground];[_dictation prepareForBackground];[_files prepareForBackground];[_downloads cancelAll];[self stopStatusPoll];_wantsPicker=NO;
  if(_state.sending&&[_state.kind isEqual:@"search"]){[_state finishWebSearch:nil error:CGXAPIError(@"cancelled",@"possible")];[self setNotice:CGXL(@"The web search may still have run. It was not repeated; check your chats before searching again.")];}_stopEpoch++;[_stopRequest cancel];[_stopRequest release];_stopRequest=nil;[_composer resignFirstResponder];_sendRequested=NO;[_streamTimer invalidate];_streamTimer=nil;
  if(_state.sending){[_state finishReceipt:nil error:[NSError errorWithDomain:@"CGXAPI"code:1 userInfo:@{@"code":@"cancelled",@"dispatch":@"possible"}]];[self setNotice:CGXL(@"Updates were interrupted. Check the send result before continuing.")];}
@@ -1358,6 +1407,7 @@ static NSUInteger CGXResident(void){struct task_basic_info info;mach_msg_type_nu
 }
 #endif
 - (void)dealloc{
+ [self discardIncidentOperation];[_sendReport release];_sendReport=nil;
  [NSNotificationCenter.defaultCenter removeObserver:self];[self prepareForBackground];_voiceConversation.host=nil;[_voiceConversation invalidate];[_voiceConversation release];_voiceConversation=nil;_disposed=YES;[_extensionActions detach];[_extensionActions release];_extensionActions=nil;[_shelf detach];[_shelf release];_shelf=nil;[_shelfArmed release];_shelfArmed=nil;[_accountFeatureActions detach];[_accountFeatureActions release];_accountFeatureActions=nil;[_conversationInteractions detach];[_conversationInteractions release];_conversationInteractions=nil;[_pictureActions detach];[_pictureActions release];_pictureActions=nil; // detached first: its pending blocks never reach this controller
 [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(closeFileOpenUnlessSending)object:nil];[self closeFileOpen];_openSheet.delegate=nil;[_openSheet dismissWithClickedButtonIndex:_openSheet.cancelButtonIndex animated:NO];[_openSheet release];_openSheet=nil;_dictation.delegate=nil;[_historyPoll invalidate];[_clock invalidate];[_streamTimer invalidate];_files.delegate=nil;_downloads.delegate=nil;if(_catalog.delegate==(id)self)_catalog.delegate=nil;
  _table.delegate=nil;_table.dataSource=nil;_composer.delegate=nil;_measureCard.delegate=nil;_measureUser.delegate=nil; [_actions release];[_dictation release];[_core release];[_state release];[_rows release];[_table release];[_bottomRefresh release];[_toBottom release];[_lastRowSignature release];[_composer release];[_titleView release];[_banner release];[_empty release];[_historySpinner release];[_measureCard release];[_measureUser release];for(CGXAnswerCardView*c in _cards.allValues){c.delegate=nil;c.codeDelegate=nil;}[_heights release];[_reasoningOpen release];[_cards release];[_partCache release];[_imageMaking release];[_visualRevisions release];[_cardOrder release];[_rowHeights release];

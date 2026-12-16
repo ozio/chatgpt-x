@@ -97,7 +97,10 @@ static NSDictionary *ProjectModels(id raw,BOOL temporary,BOOL chat,NSError **err
    [slugs addObject:slug]; if ([Rows(bySlug[slug][@"tags"],64) containsObject:@"history_off_approved"]) historyOff=YES;
   }
   if (slugs.count && (!temporary || historyOff)) [versionOrder addObject:family];
+  BOOL hasPresetRows=NO;
   for (id value in rawPresets) {
+   if (value==NSNull.null) continue;
+   hasPresetRows=YES;
    // TFzY's nullable/catch schema drops invalid preset records. An absent or
    // null preset_type is the original default, not an unavailable preset.
    NSDictionary *preset=D(value); if (preset && Name(preset[@"model_slug"],128)) [presets addObject:preset];
@@ -146,9 +149,12 @@ static NSDictionary *ProjectModels(id raw,BOOL temporary,BOOL chat,NSError **err
    if (!model || [model[@"is_work_mode_model"] isEqual:@YES] || [adminBlocked containsObject:slug] || [internal containsObject:slug] || [tags containsObject:@"hidden"] || (temporary && ![tags containsObject:@"history_off_approved"])) continue;
    // Without presets the ordinary chat endpoint admits only an explicit,
    // grouped default. The merged settings endpoint also lists other categories.
-   if (chat && (![slugs containsObject:slug] || (!rawPresets.count &&
+   // A list containing only null placeholders is empty. Keep non-null
+   // malformed and unavailable rows distinct from an absent list.
+   BOOL noPresets=chat ? !hasPresetRows : !rawPresets.count;
+   if (chat && (![slugs containsObject:slug] || (noPresets &&
        (![slug isEqual:Name(root[@"default_model_slug"],128)] || ![supported containsObject:slug])))) continue;
-   BOOL available=rawPresets.count==0; NSMutableArray *allowed=[NSMutableArray array];
+   BOOL available=noPresets; NSMutableArray *allowed=[NSMutableArray array];
    for (NSDictionary *preset in presets) {
     id kind=Present(preset[@"preset_type"]); if (kind && ![kind isEqual:@"available"]) continue;
     NSString *presetLane=Name(preset[@"lane"],128),*presetSlug=Name(preset[@"model_slug"],128);

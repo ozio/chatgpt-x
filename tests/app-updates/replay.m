@@ -1,3 +1,5 @@
+#include <signal.h>
+#import "CGXIncident.h"
 #import "CGXAppRelease.h"
 #import "CGXStartupUpload.h"
 #import "CGXAPIHTTP.h"
@@ -146,6 +148,65 @@ int main(void) {
         assert(!CGXUploadStartupReport(bad, @"fixture.pem"));
         [bad removeObjectForKey:@"component"];
         assert(!CGXUploadStartupReport(bad, @"fixture.pem") && sent == calls);
+        bad[@"component"] = @"WebCore";
+        bad[@"integrity"] = @"previous";
+        assert(!CGXUploadStartupReport(bad, @"fixture.pem") && sent == calls);
+        for (NSString *reason in @[@"previous", @"short"]) {
+            expectedFields = @{@"code":@"WP06", @"version":@"1.1.12 (417)", @"system":@"10.3.3",
+                               @"component":@"WK26", @"integrity":reason};
+            assert([CGXUploadStartupReport(expectedFields, @"fixture.pem") isEqual:@"K7XT-2345"]);
+        }
+        sent = calls;
+        bad = [[expectedFields mutableCopy] autorelease];
+        bad[@"loader"] = @"image not found";
+        assert(!CGXUploadStartupReport(bad, @"fixture.pem"));
+        [bad removeObjectsForKeys:@[@"component", @"integrity", @"loader"]];
+        bad[@"code"] = @"WP05";
+        bad[@"preload"] = @"WK26, WK26";
+        assert(!CGXUploadStartupReport(bad, @"fixture.pem") && sent == calls);
+        NSDictionary *device = @{@"version":@"1.1.12 (417)",@"system":@"8.4.1",@"model":@"iPhone4,1"};
+        NSMutableData *marker = [[Body(device) mutableCopy] autorelease];
+        assert(!CGXIncidentRead(marker));
+        unsigned char bytes[] = {0,SIGSEGV,CGXPhaseWebPort,1,0xa7};
+        [marker appendBytes:bytes length:4];
+        assert(!CGXIncidentRead(marker));
+        [marker appendBytes:bytes+4 length:1];
+        expectedFields = CGXIncidentRead(marker);
+        assert(CGXIncidentEarlyCrash(expectedFields) && [expectedFields[@"signal"] isEqual:@"SIGSEGV"]);
+        assert([expectedFields[@"memory"] isEqual:@"warning"] && [expectedFields[@"phase"] isEqual:@"webport"]);
+        assert([CGXUploadStartupReport(expectedFields, @"fixture.pem") isEqual:@"K7XT-2345"]);
+        ((unsigned char *)marker.mutableBytes)[marker.length-3] = CGXPhaseLogin;
+        assert(!CGXIncidentEarlyCrash(CGXIncidentRead(marker)));
+        ((unsigned char *)marker.mutableBytes)[marker.length-4] = SIGKILL;
+        assert(!CGXIncidentRead(marker));
+        CGXIncidentBeginSend(@"private-id");
+        CGXIncidentBeginSend(@"other-id");
+        CGXIncidentTransport(@"private-id",@{@"status":@200,@"mimeClass":@"sse",@"events":@3,
+            @"streamWork":@{@"decoder":@{@"failure":@{@"reason":@"error_envelope",@"path":@"private"}}}},@"send");
+        CGXIncidentTransport(@"other-id",@{@"status":@403},@"owner");
+        NSError *issue = [NSError errorWithDomain:@"fixture" code:1 userInfo:@{@"code":@"upstream_error",
+            @"dispatch":@"possible",@"stage":@"S1",@"message":@"private"}];
+        NSDictionary *facts = CGXIncidentEndSend(@"private-id",issue,YES);
+        assert(facts.count==9 && [facts[@"http"] isEqual:@"200"] && [facts[@"progress"] isEqual:@"events"]);
+        assert([facts[@"wire"] isEqual:@"error_envelope"] && [facts[@"issue"] isEqual:@"upstream_error"]);
+        assert(!CGXIncidentEndSend(@"private-id",issue,YES));
+        assert(!CGXIncidentEndSend(@"other-id",nil,NO));
+        bad = [[device mutableCopy] autorelease];
+        [bad addEntriesFromDictionary:facts];
+        expectedFields = [[bad copy] autorelease];
+        bad[@"text"] = @"private";
+        bad[@"operationId"] = @"private";
+        assert([CGXUploadStartupReport(bad, @"fixture.pem") isEqual:@"K7XT-2345"]);
+        sent = calls;
+        for (NSString *key in facts) {
+            NSMutableDictionary *invalid = [[bad mutableCopy] autorelease];
+            invalid[key] = @"private";
+            assert(!CGXUploadStartupReport(invalid, @"fixture.pem") && sent == calls);
+        }
+        CGXIncidentBeginSend(@"cancel");
+        assert(!CGXIncidentEndSend(@"cancel",[NSError errorWithDomain:@"fixture" code:1 userInfo:@{@"code":@"cancelled"}],YES));
+        CGXIncidentBeginSend(@"unknown");
+        assert([CGXIncidentEndSend(@"unknown",nil,YES)[@"issue"] isEqual:@"uncertain_outcome"]);
         uploadResponse = nil;
         ReplayUpdatePrompts(&feedBuild);
         puts("APP_UPDATES_OK");

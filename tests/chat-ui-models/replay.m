@@ -23,6 +23,8 @@
 #import "../../ios/core/CGXFiles.h"
 #import "../../ios/chat/CGXChatUIState.h"
 #import "../../ios/chat/CGXChatNativePolicy.h"
+#import "../../ios/chat/CGXChatNativeHTTP.h"
+#import "../../ios/chat/CGXIncident.h"
 #import "../../ios/screens/generation/CGXGenerationActions.h"
 #import "../../ios/screens/dictation/CGXDictationModel.h"
 #import <ImageIO/ImageIO.h>
@@ -31,7 +33,35 @@
 #import <CoreGraphics/CoreGraphics.h>
 
 NSString *const CGXAPIHTTPErrorDomain = @"NoHTTPInChatUIFixture";
+static NSString *sendFixture;
+static NSData *sendBurst;
 NSDictionary *CGXAPIHTTPPerform(NSURLRequest *r, NSString *roots, NSSet *hosts, NSDictionary *options, BOOL (^cancelled)(void), CGXAPIHTTPHeaders headers, CGXAPIHTTPBytes bytes, NSError **error) {
+    if (sendFixture) {
+        NSString *fixture = sendFixture;
+        sendFixture = nil;
+        NCheck(headers != nil);
+        if ([fixture isEqual:@"burst"]) {
+            NCheck(headers(200,@{@"Content-Type":@"text/event-stream"}));
+            if (bytes(sendBurst)) return @{@"status":@200,@"certificateVerified":@YES};
+            *error = [NSError errorWithDomain:CGXAPIHTTPErrorDomain code:CGXAPIHTTPConsumerStopped userInfo:nil];
+            return nil;
+        }
+        if ([fixture isEqual:@"owner_timeout"]) {
+            NCheck(headers(200,@{@"Content-Type":@"application/json"}));
+            *error = [NSError errorWithDomain:CGXAPIHTTPErrorDomain code:CGXAPIHTTPIdleTimeout userInfo:nil];
+            return nil;
+        }
+        if ([fixture isEqual:@"wrong_type"]) {
+            NCheck(!headers(200,@{@"Content-Type":@"text/html"}));
+        } else if ([fixture isEqual:@"limited"]) {
+            NCheck(!headers(429,@{@"Content-Type":@"application/json"}));
+        } else {
+            NCheck(headers(200,@{@"Content-Type":@"text/event-stream; charset=utf-8"}));
+            NCheck(!bytes([@"data: {\"error\":\"rate_limit_exceeded\"}\n\n" dataUsingEncoding:NSUTF8StringEncoding]));
+        }
+        *error = [NSError errorWithDomain:CGXAPIHTTPErrorDomain code:CGXAPIHTTPConsumerStopped userInfo:nil];
+        return nil;
+    }
     (void)r; (void)roots; (void)hosts; (void)options; (void)cancelled; (void)headers; (void)bytes; (void)error; NCheck(NO); return nil;
 }
 
@@ -722,6 +752,11 @@ static void ModelChoices(NSDictionary *registry, NSString *directory) {
     [core->calls removeAllObjects]; UCheck([c.chosenModelId retainCount] == 1);
     [catalog release]; catalog = [ModelItems(NO, YES) retain];
     UCheck([c load] && [c.chosenModelId isEqual:@"fam-a-thinking"] && !c.chosenEffort && c.choiceDropped);
+    [catalog release]; catalog = [[ModelItems(NO, YES) arrayByAddingObject:
+        ModelMode(@"fam-a-auto", @"latest", @"Family A", @"auto", @"Instant", nil, nil)] retain];
+    UCheck([c load] && [[c modeForModel:@"fam-a-auto"][@"title"] isEqual:@"Instant (Auto)"]);
+    UCheck([[c modeForModel:@"fam-a-instant"][@"title"] isEqual:@"Instant"]);
+    UCheck([c selectModel:@"fam-a-auto" effort:nil] && [c.sendModelId isEqual:@"fam-a-auto"]);
     [c reset]; UCheck(!c.families.count && !c.structured && !c.chosenEffort);
     [[NSNotificationCenter defaultCenter] removeObserver:observer]; [catalog release];
 }
@@ -1168,6 +1203,120 @@ static NSArray *DeltaEvents(NSArray *frames, NSError **error) {
     CGXAPIDeltaDecoder *d = [[[CGXAPIDeltaDecoder alloc] init] autorelease];
     return [d feed:[sse dataUsingEncoding:NSUTF8StringEncoding] final:YES error:error];
 }
+static void StreamBurst(void) {
+    // One network read with more than 256 emitted DTOs. Each SSE frame and
+    // the stream itself fit comfortably within the protocol limits.
+    NSMutableString *s = [NSMutableString stringWithString:@"event: delta_encoding\ndata: \"v1\"\n\n"];
+    [s appendFormat:@"event: delta\ndata: {\"v\":{\"conversation_id\":\"%@\",\"message\":{\"id\":\"%@\",\"author\":{\"role\":\"assistant\"},\"content\":{\"content_type\":\"text\",\"parts\":[\"\"]},\"status\":\"in_progress\"}}}\n\n",CID,AID];
+    [s appendString:@"event: delta\ndata: {\"p\":\"/message/content/parts/0\",\"o\":\"append\",\"v\":\"x\"}\n\n"];
+    for(int i=1;i<150;i++)[s appendString:@"event: delta\ndata: {\"v\":\"x\"}\n\n"];
+    [s appendString:@"data: {\"type\":\"message_stream_complete\"}\n\ndata: [DONE]\n\n"];
+    sendBurst=[s dataUsingEncoding:NSUTF8StringEncoding];
+    UCheck(sendBurst.length<8192);
+    // Whole-batch callers retain their bound. Only the incremental transport
+    // can drain the output before the next set of frames.
+    CGXAPIDeltaDecoder *whole=[[[CGXAPIDeltaDecoder alloc]init]autorelease];
+    NSError *overflow=nil;
+    UCheck(![whole feed:sendBurst final:NO error:&overflow] && overflow.code==2);
+    sendFixture=@"burst";
+    __block NSUInteger received=0,batches=0;
+    NSDictionary *r=CGXChatNativeHTTP(nil,@"fixture",YES,nil,^BOOL(NSArray *batch){
+        batches++;
+        for(NSDictionary *event in batch)if([event[@"type"]isEqual:@"messageSnapshot"]){
+            UCheck([event[@"message"][@"text"]length]==received);
+            received++;
+        }
+        return YES;
+    });
+    UCheck(!r[@"issue"] && [r[@"streamComplete"]boolValue] && received==151 && batches>1);
+    UCheck([r[@"metrics"][@"streamWork"][@"decoder"][@"bytes"]unsignedIntegerValue]==sendBurst.length);
+    // A malformed tail must deliver the preceding frames once, in order.
+    NSData *valid=sendBurst;
+    NSMutableData *damaged=[NSMutableData dataWithData:valid];
+    [damaged appendData:[@"data: {}\n\n" dataUsingEncoding:NSUTF8StringEncoding]];
+    sendBurst=damaged;sendFixture=@"burst";received=0;
+    r=CGXChatNativeHTTP(nil,@"fixture",YES,nil,^BOOL(NSArray *batch){
+        for(NSDictionary *e in batch)if(e[@"message"])received++;
+        return YES;
+    });
+    UCheck(received==151 && r[@"issue"] && ![r[@"streamComplete"]boolValue]);
+    sendBurst=valid;
+    sendFixture=@"burst";batches=0;
+    r=CGXChatNativeHTTP(nil,@"fixture",YES,nil,^BOOL(NSArray *batch){(void)batch;batches++;return NO;});
+    UCheck(batches==1 && ![r[@"streamComplete"]boolValue]);
+    sendBurst=nil;
+}
+
+static void SendFailures(void) {
+    for (NSArray *row in @[
+        @[@"owner_timeout",@"timeout",@"none",@"200",@"json"],
+        @[@"wrong_type",@"unknown_wire_shape",@"unexpected_content_type",@"200",@"other"],
+        @[@"limited",@"rate_limited",@"none",@"429",@"json"],
+        @[@"stream",@"rate_limited",@"error_envelope",@"200",@"sse"]]) {
+        sendFixture = row[0];
+        BOOL stream = ![sendFixture isEqual:@"owner_timeout"];
+        CGXIncidentBeginSend(@"test-operation");
+        NSDictionary *response = CGXChatNativeHTTP(nil,@"fixture",stream,nil,nil);
+        UCheck(!sendFixture && [response[@"issue"] isEqual:row[1]]);
+        CGXIncidentTransport(@"test-operation",response[@"metrics"],stream ? @"send" : @"owner");
+        NSError *issue = CGXAPIErrorWithStage(CGXAPIError(response[@"issue"],stream ? @"possible" : @"none"),stream ? @"S1" : @"P1");
+        NSDictionary *report = CGXIncidentEndSend(@"test-operation",issue,stream);
+        UCheck([report[@"wire"] isEqual:row[2]] && [report[@"http"] isEqual:row[3]]);
+        UCheck([report[@"mime"] isEqual:row[4]] && [report[@"issue"] isEqual:row[1]]);
+    }
+    for (NSArray *pair in @[
+        @[@{@"error":@"rate_limit_exceeded"},@"rate_limited"],
+        @[@{@"error":@"timeout",@"status":@"429"},@"rate_limited"],
+        @[@{@"error":@{@"status":@"401"}},@"not_authenticated"],
+        @[@{@"error":@"private text",@"status_code":@"429"},@"rate_limited"],
+        @[@{@"error":@"private text",@"status":@"429x"},@"upstream_error"],
+        @[@{@"error":@"invalid_token"},@"not_authenticated"],
+        @[@{@"error":@"forbidden"},@"access_denied"]]) {
+        CGXAPIDeltaDecoder *decoder = [[[CGXAPIDeltaDecoder alloc] init] autorelease];
+        NSMutableData *data = [NSMutableData dataWithData:[@"data: " dataUsingEncoding:NSUTF8StringEncoding]];
+        [data appendData:J(pair[0])];
+        [data appendData:[@"\n\n" dataUsingEncoding:NSUTF8StringEncoding]];
+        NSError *error = nil;
+        UCheck(![decoder feed:data final:YES error:&error] && error && [decoder.failureIssue isEqual:pair[1]]);
+        UCheck([decoder.diagnostics[@"failure"][@"reason"] isEqual:@"error_envelope"]);
+        UCheck(CGXCNInterruptedReads(pair[1],NO,CID,AID,0,NO)==([pair[1] isEqual:@"upstream_error"] ? 1u : 0u));
+    }
+    UCheck(CGXCNInterruptedReads(@"timeout",NO,CID,AID,10,NO)==6);
+    UCheck(CGXCNInterruptedReads(@"timeout",NO,CID,AID,10,YES)==1);
+    UCheck(!CGXCNInterruptedReads(@"timeout",YES,CID,AID,0,NO));
+    UCheck(!CGXCNInterruptedReads(@"timeout",NO,CID,nil,0,NO));
+    UCheck(!CGXCNInterruptedReads(@"service_challenge",NO,CID,AID,0,NO));
+}
+
+static void PackedPatches(void) {
+    NSString *initial=[@"" stringByPaddingToLength:120000 withString:@"x" startingAtIndex:0];
+    NSDictionary *message=@{@"id":AID,@"author":@{@"role":@"assistant"},@"status":@"in_progress",
+        @"content":@{@"content_type":@"text",@"parts":@[initial]}};
+    NSMutableArray *patches=[NSMutableArray array];
+    for(int i=0;i<700;i++)[patches addObject:@{@"p":@"/message/content/parts/0",@"o":@"append",@"v":@"z"}];
+    NSArray *events=DeltaEvents(@[@{@"v":@{@"conversation_id":CID,@"message":message}},
+        @{@"o":@"patch",@"p":@"",@"v":patches}],NULL);
+    NSMutableArray *texts=[NSMutableArray array];
+    for(NSDictionary *event in events)if(event[@"message"])[texts addObject:event[@"message"][@"text"]];
+    UCheck(texts.count==2 && [texts[0]isEqual:initial] && [texts[1]length]==120700 && [texts[1]hasSuffix:@"zzz"]);
+    NSDictionary *edit=@{@"p":@"/message/content/parts/0",@"o":@"append",@"v":@"z"};
+    NSDictionary *trim=@{@"p":@"/message/content/parts/0",@"o":@"truncate",@"v":@1};
+    NSArray *mixed=DeltaEvents(@[@{@"v":@{@"conversation_id":CID,@"message":message}},
+        @{@"o":@"patch",@"p":@"",@"v":@[edit,edit,trim,edit,edit]}],NULL);
+    NSString *final=nil;
+    for(NSDictionary *event in mixed)if(event[@"message"])final=event[@"message"][@"text"];
+    UCheck([final isEqual:@"xzz"]);
+    NSMutableDictionary *bad=[[edit mutableCopy]autorelease];
+    bad[@"extra"]=@YES;
+    UCheck(!DeltaEvents(@[@{@"v":@{@"conversation_id":CID,@"message":message}},
+        @{@"o":@"patch",@"p":@"",@"v":@[edit,bad]}],NULL));
+    NSDictionary *longEdit=@{@"p":@"/message/content/parts/0",@"o":@"append",@"v":initial};
+    UCheck(!DeltaEvents(@[@{@"v":@{@"conversation_id":CID,@"message":message}},
+        @{@"o":@"patch",@"p":@"",@"v":@[longEdit,longEdit]}],NULL));
+    [patches addObject:@{@"p":@"/message/content/parts/9",@"o":@"append",@"v":@"z"}];
+    UCheck(!DeltaEvents(@[@{@"v":@{@"conversation_id":CID,@"message":message}},
+        @{@"o":@"patch",@"p":@"",@"v":patches}],NULL));
+}
 static void InterleavedDeltaContexts(void) {
     NSString *tool = @"66666666-6666-4666-8666-666666666666";
     NSDictionary *hidden = @{@"id": tool, @"author": @{@"role": @"assistant"}, @"recipient": @"web.run", @"content": @{@"content_type": @"code", @"text": @""}, @"status": @"in_progress"};
@@ -1200,6 +1349,15 @@ static void InterleavedDeltaContexts(void) {
 static void LiveRuns(void) {
     NSString *call = @"88888888-8888-4888-8888-888888888888", *out = @"99999999-9999-4999-8999-999999999999", *hidden = @"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
     NSDictionary *code = @{@"id": call, @"author": @{@"role": @"assistant"}, @"recipient": @"python", @"content": @{@"content_type": @"code", @"text": @"print(sum("}, @"status": @"in_progress"};
+    for(NSUInteger n=15998;n<=15999;n++){
+        NSString *longCode=[[@"" stringByPaddingToLength:n withString:@"x" startingAtIndex:0] stringByAppendingString:@"😀tail"];
+        NSMutableDictionary *callMessage=[[code mutableCopy]autorelease];
+        callMessage[@"content"]=@{@"content_type":@"code",@"text":longCode};
+        NSArray *runEvents=DeltaEvents(@[@{@"v":@{@"message":callMessage,@"conversation_id":CID}}],NULL);
+        NSString *shortCode=nil;
+        for(NSDictionary *event in runEvents)if(event[@"runs"])shortCode=event[@"runs"][0][@"code"];
+        UCheck(shortCode.length<=16000 && [shortCode hasSuffix:@"…"] && [shortCode dataUsingEncoding:NSUTF8StringEncoding]);
+    }
     NSDictionary *secret = @{@"id": hidden, @"author": @{@"role": @"assistant"}, @"recipient": @"python", @"content": @{@"content_type": @"code", @"text": @"print('private run')"}, @"status": @"finished_successfully", @"metadata": @{@"is_visually_hidden_from_conversation": @YES}};
     NSDictionary *result = @{@"id": out, @"author": @{@"role": @"tool", @"name": @"python"}, @"content": @{@"content_type": @"execution_output", @"text": @"55"}, @"status": @"finished_successfully"};
     NSDictionary *answer = @{@"id": AID, @"author": @{@"role": @"assistant"}, @"content": @{@"content_type": @"text", @"parts": @[@"The sum is 55."]}, @"status": @"in_progress"};
@@ -1291,6 +1449,33 @@ static void SuggestedFollowUps(void) {
     UCheck([CGXContentResolveCitations(m[@"text"], nil) isEqual:@"Open daily. "]); // copy and speech without markers: no prompt, no marker
 }
 
+static void RecoveryBoundaries(void) {
+    NSString *mixed=@"ABCD1234-AAAA-4bbb-8000-abcdefABCDEF";
+    UCheck(CGXCNSameUUID(mixed,mixed.lowercaseString));
+    for(id invalid in @[NSNull.null,@"",@42,@"ABCD1234.AAAA-4bbb-8000-abcdefABCDEF",
+                         @"ABCD1234-AAAA-4bbb-8000-abcdefABCDEG", [mixed stringByAppendingString:@"0"]])
+        UCheck(!CGXNativeUUIDIsValid(invalid) && !CGXCNSameUUID(invalid,invalid));
+    NSDictionary *user=@{@"id":UID,@"role":@"user",@"text":@"fixture"};
+    NSString *hash=CGXCNHash(@"fixture");
+    NSMutableDictionary *answer=[NSMutableDictionary dictionaryWithDictionary:@{@"id":AID,@"role":@"assistant",
+        @"text":@"step",@"finished":@YES,@"endTurn":@NO}];
+    NSDictionary *history=@{@"id":CID,@"messages":@[user,answer]};
+    UCheck(!CGXCNReadback(history,CID,UID,AID,hash));
+    UCheck(!CGXCNRecoveryMessage(history,CID,UID,AID,hash));
+    UCheck(!CGXCNPlanReadback(history,CID,UID,hash));
+    NSString *mid=nil,*text=nil;
+    BOOL finished=YES;
+    UCheck(CGXCNApplyAssistantSnapshot(answer,NO,&mid,&text,&finished) && !finished);
+    for(id end in @[@YES,NSNull.null]){
+        answer[@"endTurn"]=end;
+        UCheck([CGXCNReadback(history,CID,UID,AID,hash) isEqual:AID]);
+        UCheck(CGXCNRecoveryMessage(history,CID,UID,AID,hash)==answer);
+        UCheck(CGXCNApplyAssistantSnapshot(answer,NO,&mid,&text,&finished) && finished);
+    }
+    [mid release]; [text release];
+    UCheck(!CGXCNReadback(history,CID,UID,AID,CGXCNHash(@"different")));
+}
+
 static void AssistantSnapshots(void) {
     NSDictionary *plan = @{@"body": @{@"model": @"chosen"}};
     UCheck(CGXCNModelLoadRequired(nil, nil));
@@ -1346,6 +1531,17 @@ int main(int argc, char **argv) {
         if (argc != 3) return 2;
         NSDictionary *registry = [NSJSONSerialization JSONObjectWithData:[NSData dataWithContentsOfFile:[NSString stringWithUTF8String:argv[1]]] options:0 error:NULL];
         NSString *dir = [NSString stringWithUTF8String:argv[2]]; ui8Operations = [NSMutableSet new];
+        @autoreleasepool {
+            Provider *provider=[[[Provider alloc]init]autorelease];
+            CGXWebSession *login=Session([[[Store alloc]init]autorelease],provider,[[[Jar alloc]init]autorelease]);
+            NSUInteger generation=[login beginSignIn];
+            for(id invalid in @[NSNull.null,@[],@"bad",@1])UCheck(![login acceptWebCredential:invalid generation:generation]);
+            UCheck(!provider->validateCount && !login.authenticated);
+        }
+        PackedPatches();
+        RecoveryBoundaries();
+        StreamBurst();
+        SendFailures();
         MemoryCitations();
         VisualFallback();
         TypedContentOrder();

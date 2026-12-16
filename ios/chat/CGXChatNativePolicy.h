@@ -19,3 +19,6 @@ NSString *CGXCNPlanReadback(NSDictionary *conversation, NSString *conversationID
 // A prepared plan carries its own admitted model. Session and service stops still apply.
 BOOL CGXCNBlocksGeneration(NSString *issue);
 BOOL CGXCNModelLoadRequired(NSDictionary *plan, NSString *issue);
+// An interrupted ordinary stream with known identities permits history reads only.
+NSUInteger CGXCNInterruptedReads(NSString *issue, BOOL planned, NSString *cid, NSString *aid,
+                                 NSUInteger characters, BOOL finished);

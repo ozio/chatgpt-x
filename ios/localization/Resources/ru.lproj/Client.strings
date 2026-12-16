@@ -3396,6 +3396,14 @@
 	<string>Файл изменился во время проверки</string>
 	<key>Signature region differs</key>
 	<string>Изменилась область подписи</string>
+	<key>File matches an older release</key>
+	<string>Файл из предыдущей версии</string>
+	<key>File is too short</key>
+	<string>Файл короче ожидаемого</string>
+	<key>Fully close ChatGPT X and reopen it. If this happens again, reinstall from revivr.sh over the existing app.</key>
+	<string>Полностью закройте ChatGPT X и откройте снова. Если ошибка повторится, установите приложение с revivr.sh поверх текущей версии.</string>
+	<key>Install the original IPA from revivr.sh without re-signing it. Keep the existing app and its data.</key>
+	<string>Установите исходный IPA с revivr.sh без переподписания. Сохраните приложение и его данные.</string>
 	<key>Checksum mismatch</key>
 	<string>Контрольная сумма не совпадает</string>
 	<key>Already loaded · %@</key>
@@ -3414,5 +3422,25 @@
 	<string>Запись голоса недоступна. [AP04]</string>
 	<key>Attachments and some tools are unavailable. [AP06]</key>
 	<string>Вложения и часть инструментов недоступны. [AP06]</string>
+	<key>ChatGPT X crashed during the previous launch.</key>
+	<string>При прошлом запуске ChatGPT X аварийно завершился.</string>
+	<key>Startup paused so you can report the crash. Fully close and reopen the app to try again.</key>
+	<string>Запуск приостановлен, чтобы вы могли отправить отчёт о сбое. Полностью закройте и снова откройте приложение для повторной попытки.</string>
+	<key>Signal</key>
+	<string>Сигнал</string>
+	<key>Phase</key>
+	<string>Этап</string>
+	<key>Memory warning</key>
+	<string>Нехватка памяти</string>
+	<key>Send these details to revivr.sh? Stored for 30 days. No chats or account data.</key>
+	<string>Отправить эти сведения на revivr.sh? Срок хранения 30 дней. Без чатов и данных аккаунта.</string>
+	<key>Report previous crash?</key>
+	<string>Сообщить о прошлом сбое?</string>
+	<key>Report send failure?</key>
+	<string>Сообщить об ошибке отправки?</string>
+	<key>Report delivery unconfirmed</key>
+	<string>Доставка отчёта не подтверждена</string>
+	<key>Try sending the report again? This will not resend your chat message.</key>
+	<string>Отправить отчёт ещё раз? Сообщение в чате повторно отправлено не будет.</string>
 </dict>
 </plist>

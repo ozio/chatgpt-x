@@ -15,7 +15,7 @@ for variant in host sanitized; do
 </dict></plist>
 PLIST
     xcrun clang -Wall -Wextra -Werror -fno-objc-arc -fblocks $flags -Iios/chat -Iios/api -Itests/app-updates \
-        -framework Foundation ios/chat/CGXAppRelease.m ios/chat/CGXAppUpdates.m ios/chat/CGXStartupUpload.m \
+        -framework Foundation ios/chat/CGXAppRelease.m ios/chat/CGXAppUpdates.m ios/chat/CGXStartupUpload.m ios/chat/CGXIncident.m \
         tests/app-updates/replay.m tests/app-updates/prompts.m -o "$bundle/MacOS/replay"
     ASAN_OPTIONS=detect_leaks=0:abort_on_error=1 UBSAN_OPTIONS=halt_on_error=1 \
         sandbox-exec -p '(version 1)(allow default)(deny network*)' "$bundle/MacOS/replay"

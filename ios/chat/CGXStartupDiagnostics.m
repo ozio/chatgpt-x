@@ -156,9 +156,9 @@ NSDictionary *CGXStartupReport(NSDictionary *bootstrap, NSError *error,
     if (knownModel) report[@"model"] = model;
     if (source) report[@"engine"] = source;
     if (hint) report[@"loader"] = hint;
-    if ([@[@"WP04", @"WP05"] containsObject:report[@"code"]] &&
-        [bootstrap[@"initialImages"] isKindOfClass:NSArray.class]) {
-        NSString *components = CGXWebPortComponents(bootstrap[@"initialImages"]);
+    NSArray *images = bootstrap[@"effectiveImages"] ?: bootstrap[@"initialImages"];
+    if ([@[@"WP04", @"WP05"] containsObject:report[@"code"]] && [images isKindOfClass:NSArray.class]) {
+        NSString *components = CGXWebPortComponents(images);
         if (components.length) report[@"preload"] = components;
     }
     if ([report[@"code"] isEqual:@"AP05"] && [error.domain isEqual:StartupDomain] && error.userInfo[@"storage"])
@@ -169,6 +169,10 @@ NSDictionary *CGXStartupReport(NSDictionary *bootstrap, NSError *error,
         if (CGXValidIntegrityCheck(component, failure)) {
             report[@"component"] = component;
             report[@"integrity"] = failure;
+            if ([failure isEqual:@"changed"] || [failure isEqual:@"unreadable"])
+                report[@"action"] = CGXL(@"Fully close ChatGPT X and reopen it. If this happens again, reinstall from revivr.sh over the existing app.");
+            if ([failure isEqual:@"signature"])
+                report[@"action"] = CGXL(@"Install the original IPA from revivr.sh without re-signing it. Keep the existing app and its data.");
         }
     }
     return report;

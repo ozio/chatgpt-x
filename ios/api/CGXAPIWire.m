@@ -24,13 +24,7 @@ static BOOL WString(id x,NSUInteger cap) { return [x isKindOfClass:[NSString cla
 static BOOL WBool(id x) { return x && CFGetTypeID((CFTypeRef)x)==CFBooleanGetTypeID(); }
 static BOOL WNumber(id x) { return [x isKindOfClass:[NSNumber class]] && !WBool(x) && isfinite([x doubleValue]); }
 static BOOL WInteger(id x,NSUInteger cap) { return WNumber(x) && [x doubleValue]>=0 && [x doubleValue]<=cap && floor([x doubleValue])==[x doubleValue]; }
-static BOOL WUUID(id x) {
-    if (!WString(x,36) || [x length]!=36) return NO;
-    for (NSUInteger i=0;i<36;i++) { unichar c=[x characterAtIndex:i];
-        if (i==8 || i==13 || i==18 || i==23) {if(c!='-') return NO;}
-        else if (!((c>='0'&&c<='9') || (c>='a'&&c<='f') || (c>='A'&&c<='F'))) return NO;
-    } return YES;
-}
+static BOOL WUUID(id x) { return CGXIsUUIDString(x); }
 static BOOL WNodeID(id x) { return WUUID(x) || [x isEqual:@"client-created-root"]; }
 static BOOL WFileID(id x) {
     if(!WString(x,105)||![x hasPrefix:@"file_"]||[x length]<=5)return NO;
@@ -438,7 +432,14 @@ static NSDictionary *WToolImage(NSDictionary *mapping,NSString *key,NSError **er
 // hidden messages never count. nil: not a visible run.
 static BOOL WPythonName(id s){if(!WString(s,128)||![s length])return NO;NSString*base=[[s componentsSeparatedByString:@"."]objectAtIndex:0];return[@[@"python",@"python_user_visible",@"python_caas",@"python_caas_user_visible"]containsObject:base];}
 static BOOL WHiddenRun(NSDictionary *m){NSDictionary*meta=WDict(m[@"metadata"])?m[@"metadata"]:nil;for(NSString*k in @[@"is_visually_hidden_from_conversation",@"is_visually_hidden_reasoning_group",@"is_visually_hidden_reasoning"])if([meta[k]isEqual:@YES])return YES;return NO;}
-static NSString *WRunText(id v,NSUInteger max){if(!WString(v,WTEXT))return nil;NSString*s=v;return s.length>max?[[s substringToIndex:max]stringByAppendingString:@"…"]:s;}
+static NSString *WRunText(id v,NSUInteger max){
+    if(!WString(v,WTEXT))return nil;
+    if([v length]<=max)return v;
+    if(!max)return @"";
+    NSUInteger n=max-1; // include the ellipsis in the output budget
+    if(n && CFStringIsSurrogateHighCharacter([v characterAtIndex:n-1]))n--;
+    return [[v substringToIndex:n]stringByAppendingString:@"…"];
+}
 static NSMutableDictionary *WRunCall(NSDictionary *m){
     if(!WDict(m)||![m[@"author"][@"role"]isEqual:@"assistant"]||!WPythonName(m[@"recipient"])||WHiddenRun(m))return nil;
     NSDictionary*c=WDict(m[@"content"])?m[@"content"]:@{};NSString*code=nil;
@@ -521,13 +522,14 @@ NSDictionary *CGXAPIWireConversationAt(NSData *data,NSString *expectedID,NSStrin
     if(chosen&&WNodeID(chosen)&&WDict(mapping[chosen])&&![chosen isEqual:head]){BOOL newer=NO;id c=head;NSUInteger g=0;
         while(c!=WNull()&&g++<WNODES){if([c isEqual:chosen]){newer=YES;break;}c=mapping[c][@"parent"];}
         if(!newer)head=chosen;}
-    NSMutableArray *branch=[NSMutableArray array];id current=head;
+    NSMutableArray *branch=[NSMutableArray array],*reversePath=[NSMutableArray array];id current=head;
     while(current!=WNull()) {
         NSDictionary *message=visible[current]?:WToolImage(mapping,current,error);if(!message)return nil;
+        [reversePath addObject:current];
         if(message.count)[branch addObject:message];current=mapping[current][@"parent"];
     }
-    NSMutableArray*ordered=[NSMutableArray arrayWithArray:[[branch reverseObjectEnumerator]allObjects]],*summaries=[NSMutableArray array],*path=[NSMutableArray array];current=head;
-    while(current!=WNull()){[path insertObject:current atIndex:0];current=mapping[current][@"parent"];}
+    NSMutableArray*ordered=[NSMutableArray arrayWithArray:[[branch reverseObjectEnumerator]allObjects]],*summaries=[NSMutableArray array];
+    NSArray *path=[[reversePath reverseObjectEnumerator] allObjects];
     NSMutableDictionary*indexes=[NSMutableDictionary dictionary];for(NSUInteger n=0;n<ordered.count;n++)indexes[ordered[n][@"nodeId"]]=@(n);
     for(NSString*key in path){NSDictionary*m=mapping[key][@"message"];if(!WDict(m))continue;if([m[@"author"][@"role"]isEqual:@"user"])[summaries removeAllObjects];NSString*summary=WReasoningSummary(m);if(summary.length&&summaries.count<32)[summaries addObject:[m[@"content"][@"content_type"]isEqual:@"reasoning_recap"]?@{@"kind":@"reasoning",@"type":@"recap",@"text":summary}:@{@"kind":@"reasoning",@"text":summary}]; // the recap ("Thought for 9s") titles the summary
         if(summaries.count&&indexes[key]){NSUInteger n=[indexes[key]unsignedIntegerValue];if([ordered[n][@"role"]isEqual:@"assistant"]){NSMutableDictionary*row=[[ordered[n]mutableCopy]autorelease];row[@"parts"]=[row[@"parts"]arrayByAddingObjectsFromArray:summaries];ordered[n]=row;}}
@@ -625,7 +627,13 @@ NSDictionary *CGXAPIWireBindSearchPage(NSDictionary *page,NSMutableDictionary *b
 static NSArray *WPath(id path) {
     if(!WString(path,4096))return nil;if(![path length])return @[];if(![path hasPrefix:@"/"])return nil;
     NSArray *raw=[[path substringFromIndex:1] componentsSeparatedByString:@"/"];if([raw count]>WDEPTH)return nil;NSMutableArray *parts=[NSMutableArray array];
-    for(NSString *part in raw) {NSMutableString *key=[NSMutableString string];
+    for(NSString *part in raw) {
+        if([part rangeOfString:@"~"].location==NSNotFound){
+            if([part isEqual:@"__proto__"]||[part isEqual:@"constructor"]||[part isEqual:@"prototype"])return nil;
+            [parts addObject:part];
+            continue;
+        }
+        NSMutableString *key=[NSMutableString string];
         for(NSUInteger i=0;i<[part length];i++) {unichar c=[part characterAtIndex:i];if(c=='~'){if(++i==[part length])return nil;unichar next=[part characterAtIndex:i];if(next!='0'&&next!='1')return nil;[key appendString:next=='0'?@"~":@"/"];}
             else [key appendFormat:@"%C",c];}
         if([@[@"__proto__",@"constructor",@"prototype"] containsObject:key])return nil;[parts addObject:key];
@@ -702,10 +710,19 @@ static NSString *WTagHash(id value){
 static BOOL WActiveError(id value){return value&&value!=WNull()&&![value isEqual:@NO]&&![value isEqual:@""];}
 static NSString *WServerIssue(id payload){
     NSDictionary*p=WDict(payload)?payload:@{},*e=WDict(p[@"error"])?p[@"error"]:p;
-    NSArray*values=@[e[@"code"]?:WNull(),e[@"type"]?:WNull(),p[@"error_code"]?:WNull(),p[@"code"]?:WNull()];
+    NSArray*values=@[p[@"error"]?:WNull(),e[@"code"]?:WNull(),e[@"type"]?:WNull(),p[@"error_code"]?:WNull(),p[@"code"]?:WNull()];
     NSDictionary*groups=@{@"rate_limited":@[@"rate_limit_exceeded",@"rate_limit_error",@"rate_limited",@"too_many_requests",@"model_cap_exceeded",@"usage_limit_reached"],@"not_authenticated":@[@"unauthorized",@"invalid_token",@"token_expired",@"authentication_error"],@"access_denied":@[@"access_denied",@"permission_denied",@"forbidden",@"content_policy_violation"],@"timeout":@[@"timeout",@"request_timeout",@"upstream_timeout",@"gateway_timeout"]};
-    for(id value in values)if(WString(value,128))for(NSString*issue in groups)if([groups[issue]containsObject:[value lowercaseString]])return issue;
-    id status=e[@"status"]?:e[@"status_code"]?:p[@"status"];if(WInteger(status,599)){NSInteger n=[status integerValue];if(n==401)return @"not_authenticated";if(n==403)return @"access_denied";if(n==429)return @"rate_limited";if(n==408||n==504)return @"timeout";}
+    // A stop signal wins over a conflicting timeout. Never turn an explicit
+    // rate limit or authentication failure into an automatic recovery read.
+    id status=e[@"status"]?:e[@"status_code"]?:p[@"status"]?:p[@"status_code"];
+    if(WString(status,3)&&[@[@"401",@"403",@"429",@"408",@"504"] containsObject:status])status=@([status integerValue]);
+    NSInteger n=WInteger(status,599)?[status integerValue]:0;
+    if(n==401)return @"not_authenticated";
+    if(n==403)return @"access_denied";
+    if(n==429)return @"rate_limited";
+    for(NSString *issue in @[@"not_authenticated",@"access_denied",@"rate_limited",@"timeout"])
+        for(id value in values)if(WString(value,128)&&[groups[issue]containsObject:[value lowercaseString]])return issue;
+    if(n==408||n==504)return @"timeout";
     return @"upstream_error";
 }
 
@@ -813,7 +830,7 @@ static NSDictionary *WDeltaShape(NSDictionary *payload){
         id kind=payload[@"type"];NSArray*known=@[@"error",@"message_stream_error",@"message_stream_complete",@"resume_conversation_token",@"input_message",@"title_generation",@"message_marker",@"server_ste_metadata",@"conversation_detail_metadata"];
         if(kind){_frameInfo[@"control"]=[known containsObject:kind]?kind:@"other";if(![known containsObject:kind]){NSString*h=WTagHash(kind);if(h)_frameInfo[@"controlTagSHA256"]=h;}}
         id value=payload[@"error"];_frameInfo[@"errorShape"]=!value||value==WNull()?@"none":WDict(value)?@"object":WString(value,WFRAME)?@"string":[value isKindOfClass:NSNumber.class]?@"number":@"other";
-        NSDictionary*err=WDict(payload[@"error"])?payload[@"error"]:payload;id code=err[@"code"]?:payload[@"error_code"]?:err[@"type"];
+        NSDictionary*err=WDict(payload[@"error"])?payload[@"error"]:payload;id code=err[@"code"]?:payload[@"error_code"]?:(WString(value,128)?value:err[@"type"]);
         NSArray*knownCodes=@[@"error",@"server_error",@"internal_server_error",@"internal_error",@"upstream_error",@"rate_limit_exceeded",@"rate_limit_error",@"rate_limited",@"too_many_requests",@"model_cap_exceeded",@"usage_limit_reached",@"unauthorized",@"invalid_token",@"token_expired",@"authentication_error",@"access_denied",@"permission_denied",@"forbidden",@"content_policy_violation",@"timeout",@"request_timeout",@"upstream_timeout",@"gateway_timeout",@"engine_overloaded",@"model_not_found",@"context_length_exceeded"];
         _frameInfo[@"serverCode"]=!code||code==WNull()?@"none":[knownCodes containsObject:code]?code:@"other";
         if(code&&code!=WNull()&&![knownCodes containsObject:code]){NSString*h=WTagHash(code);if(h)_frameInfo[@"serverCodeTagSHA256"]=h;}
@@ -864,9 +881,42 @@ static NSDictionary *WDeltaShape(NSDictionary *payload){
     NSMutableDictionary *next=[[_state mutableCopy]autorelease];BOOL applied=YES;
     /* One frame can carry hundreds of patches when a visual answer settles (696 seen); the frame bound limits them. */
     if([operation isEqual:@"patch"]){if(!WArray(payload[@"v"])||[payload[@"v"] count]>WNODES*4){return[self reject:4 reason:@"invalid_frame"error:error];}
-        for(id patch in payload[@"v"]){if(!WDict(patch)||[patch count]<2||[patch count]>3){applied=NO;break;}for(NSString *key in patch)if(![@[@"p",@"o",@"v"] containsObject:key])applied=NO;
-            if(!applied){break;}NSDictionary *before=_metadataDrops?nil:[[next copy]autorelease];const char *why=NULL;NSString *dropped=WPatchOrDropMetadata(next,patch[@"p"],patch[@"o"],patch[@"v"],NO,&why);
-            if(!dropped){applied=NO;break;}if([dropped length])[self noteDrop:dropped index:[payload[@"v"] indexOfObjectIdenticalTo:patch] patch:patch reason:why before:before];}
+        NSArray *patches=payload[@"v"];
+        for(NSUInteger index=0;index<patches.count;index++) {
+            id patch=patches[index];
+            // Each edit replaces a copy-on-write path. Release the previous
+            // path (including any long text) before building the next one.
+            @autoreleasepool {
+                if(!WDict(patch)||[patch count]<2||[patch count]>3){applied=NO;break;}
+                for(NSString *key in patch)if(![@[@"p",@"o",@"v"] containsObject:key])applied=NO;
+                if(!applied)break;
+                id value=patch[@"v"];
+                NSString *target=patch[@"p"];
+                // A frame exposes only its final state. Consecutive string
+                // appends to the same text part can copy its long prefix once.
+                // Stop at any different operation, path or malformed patch.
+                if([patch[@"o"]isEqual:@"append"] && WString(target,4096) &&
+                   [target hasPrefix:@"/message/content/parts/"] && WString(value,WTEXT)){
+                    NSMutableString *suffix=nil;
+                    while(index+1<patches.count){
+                        id more=patches[index+1];
+                        if(!WDict(more)||[more count]!=3||![more[@"p"]isEqual:target]||
+                           ![more[@"o"]isEqual:@"append"]||!WString(more[@"v"],WTEXT))break;
+                        if(!suffix)suffix=[NSMutableString stringWithString:value];
+                        if([more[@"v"]length]>WTEXT-suffix.length){applied=NO;break;}
+                        [suffix appendString:more[@"v"]];
+                        index++;
+                    }
+                    if(!applied)break;
+                    if(suffix)value=suffix;
+                }
+                NSDictionary *before=_metadataDrops?nil:[[next copy]autorelease];
+                const char *why=NULL;
+                NSString *dropped=WPatchOrDropMetadata(next,target,patch[@"o"],value,NO,&why);
+                if(!dropped){applied=NO;break;}
+                if(dropped.length)[self noteDrop:dropped index:index patch:patch reason:why before:before];
+            }
+        }
         /* The bounds of the whole message are checked once per frame, not after each of its patches. */
         NSUInteger count=0;if(applied&&!WTree(next,0,&count))applied=NO;
     }else{NSDictionary *before=_metadataDrops?nil:[[next copy]autorelease];const char *why=NULL;NSString *dropped=WPatchOrDropMetadata(next,path,operation,payload[@"v"],YES,&why);applied=dropped!=nil;
@@ -926,6 +976,13 @@ static NSDictionary *WDeltaShape(NSDictionary *payload){
 }
 - (NSDictionary *)diagnostics{return @{@"bytes":@(_bytes),@"frames":@(_events),@"deltaFrames":@(_deltaFrames),@"analysisFrames":@(_analysisFrames),@"hiddenAssistantFrames":@(_hiddenAssistantFrames),@"visibleAssistantFrames":@(_visibleAssistantFrames),@"pendingFrameBytes":@(_pending.length),@"metadataDrops":@(_metadataDrops),@"toolFrames":@(_toolFrames),@"toolShape":_toolShape?:@{},@"callShape":_callShape?:@{},@"firstMetadataDrop":_firstDrop?:@{},@"failure":_failureInfo?:@{}};}
 - (NSArray *)feed:(NSData *)bytes final:(BOOL)final error:(NSError **)error {
+    return [self decode:bytes final:final consumed:NULL error:error];
+}
+- (NSArray *)feedChunk:(NSData *)bytes consumed:(NSUInteger *)consumed error:(NSError **)error {
+    return [self decode:bytes final:NO consumed:consumed error:error];
+}
+- (NSArray *)decode:(NSData *)bytes final:(BOOL)final consumed:(NSUInteger *)consumed error:(NSError **)error {
+    if(consumed)*consumed=0;
     if(error)*error=nil;if(_failed)return WFail(error,4);
     if(![bytes isKindOfClass:[NSData class]]||[bytes length]>WSTREAM-_bytes)return [self fail:error code:2];_bytes+=[bytes length];
     NSMutableArray *events=[NSMutableArray array];const unsigned char *input=[bytes bytes];NSUInteger queuedBytes=0,length=[bytes length],i=0;
@@ -952,7 +1009,11 @@ static NSDictionary *WDeltaShape(NSDictionary *payload){
         [pool drain];[_pending setLength:0];
         if(!valid){[self failure:blockError.code reason:@"invalid_frame"];[_failureEvents release];_failureEvents=[[events subarrayWithRange:NSMakeRange(0,before)]copy];_failed=YES;[_state removeAllObjects];if(error)*error=[blockError autorelease];else[blockError release];return nil;}
         [blockError release];if(overflow){[_failureEvents release];_failureEvents=[[events subarrayWithRange:NSMakeRange(0,before)]copy];return [self fail:error code:2];}
+        // The event budget is per delivery, independent of how TCP coalesced
+        // frames. Leave room for the next frame, never split one mid-patch.
+        if(consumed && (events.count>=32 || queuedBytes>=512*1024))break;
     }
+    if(consumed){*consumed=i;_bytes-=length-i;}
     if(final&&[_pending length]){[_frameInfo release];_frameInfo=[@{@"event":@"eof",@"pendingBytes":@(_pending.length)}mutableCopy];[_failureEvents release];_failureEvents=[events copy];return [self fail:error code:7];}
     if(final&&!_done){[_frameInfo release];_frameInfo=[@{@"event":@"eof",@"pendingBytes":@0}mutableCopy];[_failureEvents release];_failureEvents=[events copy];return [self fail:error code:7];}
     return events;

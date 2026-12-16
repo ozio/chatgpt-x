@@ -17,6 +17,8 @@
 - (void)interactionSetDraftText:(NSString *)text; // state + composer (the user's draft)
 - (void)interactionReload;                      // history.get of this conversation
 - (void)interactionRender;
+- (void)interactionBeginSend:(NSString *)operation;
+- (void)interactionEndSend:(NSError *)error uncertain:(BOOL)uncertain;
 - (void)chatOpenConversation:(NSString *)identifier; // a tool created a new conversation
 - (void)interactionNewChat;
 - (UIViewController *)interactionPresenter;

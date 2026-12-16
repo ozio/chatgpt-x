@@ -1,3 +1,4 @@
+#import "CGXIncident.h"
 #import "CGXChatNativeProvider.h"
 #import "CGXInstalledState.h"
 #import "CGXChatWebPreparation.h"
@@ -152,6 +153,7 @@ static BOOL PlanFilesMatch(NSArray*identifiers,NSDictionary*conversation,NSStrin
  if(body){[r setValue:@"application/json"forHTTPHeaderField:@"Content-Type"];[r setValue:@"https://chatgpt.com"forHTTPHeaderField:@"Origin"];[r setValue:@"https://chatgpt.com/robots.txt"forHTTPHeaderField:@"Referer"];}for(NSString*k in headers)[r setValue:headers[k]forHTTPHeaderField:k];
  NSURLRequest*authorized=[_adapter authorizeChatRequest:r expectedKey:_context[@"key"]];if(!authorized){[self finish:nil error:CGXAPIError(@"not_authenticated",_dispatched?@"possible":@"none")];return;}
  NSString*step=stream?@"send":[path isEqual:@"/backend-api/me"]?@"owner":@"requirements";double dispatched=(Clock()-_began)*1000;
+ CGXIncidentTransport(_parameters[@"operationId"],nil,step);
  CGXChatNativeTask*task=[[[CGXChatNativeTask alloc]init]autorelease];_networkTask=[task retain];NSUInteger generation=_generation;double operationBegan=_began;_workers++;_requests++;
  dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT,0),^{NSAutoreleasePool*pool=[NSAutoreleasePool new];NSMutableArray*consumerRows=[NSMutableArray array];__block BOOL consumerTruncated=NO;NSDictionary*raw=CGXChatNativeHTTP(authorized,_roots,stream,^BOOL{return task.cancelled;},^BOOL(NSArray*events){
   double queued=Clock();__block double entered=0,left=0;__block BOOL accepted=NO;dispatch_sync(dispatch_get_main_queue(),^{entered=Clock();if(generation==_generation&&[self current]&&!task.cancelled){[self wireEvents:events];accepted=[self current]&&!task.cancelled;}left=Clock();});double returned=Clock();
@@ -161,6 +163,7 @@ static BOOL PlanFilesMatch(NSArray*identifiers,NSDictionary*conversation,NSStrin
  dispatch_async(dispatch_get_main_queue(),^{_workers--;if(generation!=_generation||!_reply||_terminal)return;[_networkTask release];_networkTask=nil;
   if(![self current]){[self finish:nil error:CGXAPIError(@"stale_context",_dispatched?@"possible":@"none")];return;}
   NSMutableDictionary*metrics=[NSMutableDictionary dictionaryWithDictionary:result[@"metrics"]?:@{}];metrics[@"dispatchedMs"]=@(dispatched);metrics[@"mainReturnedMs"]=@((Clock()-_began)*1000);if(!_timings[@"requests"])_timings[@"requests"]=[NSMutableDictionary dictionary];_timings[@"requests"][step]=metrics;
+  CGXIncidentTransport(_parameters[@"operationId"],metrics,step);
   if(![_adapter acceptChatCookies:result[@"setCookies"]expectedKey:_pageKey generation:_credentialGeneration]){[self finish:nil error:CGXAPIError(@"storage_failure",_dispatched?@"possible":@"none")];return;}
   metrics[@"cookiesCommittedMs"]=@((Clock()-_began)*1000);
   if(!stream&&result[@"issue"]){[self finish:nil error:CGXAPIError(result[@"issue"],@"none")];return;}completion(result);
@@ -228,8 +231,9 @@ static BOOL PlanFilesMatch(NSArray*identifiers,NSDictionary*conversation,NSStrin
   if(r[@"issue"]){
    // Recover only by reading history, never by another generation. Finished
    // text keeps its one-read policy; partial text has a bounded serial budget.
-   if(!_plan&&_assistantText.length&&CGXNativeUUIDIsValid(_cid)&&CGXNativeUUIDIsValid(_aid)&&[@[@"timeout",@"network_unavailable",@"uncertain_outcome",@"upstream_error",@"unknown_wire_shape"]containsObject:r[@"issue"]]){
-    [_readbackIssue release];_readbackIssue=[r[@"issue"]copy];_recoveringPartial=!_finishedAssistantText;_recoveryAttempts=0;_recoveryDeadline=Clock()+90;_nextReadbackAt=-1;_timings[@"recoveryIssue"]=_readbackIssue;_timings[@"recoveryPartial"]=@(_recoveringPartial);_timings[@"recoveryInitialCharacters"]=@(_assistantText.length);_timings[@"recoveryMaxReads"]=@(_recoveringPartial?6:1);_timings[@"recoveryWindowMs"]=@(_recoveringPartial?90000:0);_timings[@"recoveryReadbackConfirmed"]=@NO;NSUInteger generation=_generation;[self phase:@"reconciling"];[self emit:@"reconciling"];if(generation==_generation&&[self current])[self readback];return;
+   NSUInteger reads=CGXCNInterruptedReads(r[@"issue"],_plan!=nil,_cid,_aid,_assistantText.length,_finishedAssistantText);
+   if(reads){
+    [_readbackIssue release];_readbackIssue=[r[@"issue"]copy];_recoveringPartial=reads>1;_recoveryAttempts=0;_recoveryDeadline=Clock()+90;_nextReadbackAt=-1;_timings[@"recoveryIssue"]=_readbackIssue;_timings[@"recoveryPartial"]=@(_recoveringPartial);_timings[@"recoveryInitialCharacters"]=@(_assistantText.length);_timings[@"recoveryMaxReads"]=@(reads);_timings[@"recoveryWindowMs"]=@(_recoveringPartial?90000:0);_timings[@"recoveryReadbackConfirmed"]=@NO;NSUInteger generation=_generation;[self phase:@"reconciling"];[self emit:@"reconciling"];if(generation==_generation&&[self current])[self readback];return;
    }[self finish:nil error:CGXAPIError(r[@"issue"],@"possible")];return;
   }
   if(![r[@"streamComplete"]boolValue]||!CGXNativeUUIDIsValid(_cid)||(!CGXNativeUUIDIsValid(_aid)&&[_plan[@"temporary"]boolValue])){[self finish:nil error:CGXAPIError(@"uncertain_outcome",@"possible")];return;}
@@ -248,6 +252,7 @@ static BOOL PlanFilesMatch(NSArray*identifiers,NSDictionary*conversation,NSStrin
 - (void)readback{
  if(_readInFlight)return;if(!CGXNativeUUIDIsValid(_cid)){[self finish:[self receipt:@"uncertain"persisted:NO]error:nil];return;}
  if(_recoveringPartial&&(_recoveryAttempts>=6||Clock()>=_recoveryDeadline)){_timings[@"recoveryBudgetExhausted"]=@YES;[self finish:nil error:CGXAPIError(_readbackIssue,@"possible")];return;}
+ CGXIncidentHistory(_parameters[@"operationId"]);
  _readbacks++;_readInFlight=YES;if(_readbackIssue)_timings[@"recoveryReadbackAttempts"]=@(++_recoveryAttempts);NSUInteger generation=_generation;__block BOOL finished=NO;
  id<CGXAPITask>task=[_adapter execute:@"history.get"parameters:@{@"conversationId":_cid}context:_context event:nil completion:^(NSDictionary*c,NSError*e){
   finished=YES;if(generation!=_generation||!_reply||_terminal)return;_readInFlight=NO;[_readTask release];_readTask=nil;if(![self current]){[self finish:nil error:CGXAPIError(@"stale_context",@"possible")];return;}

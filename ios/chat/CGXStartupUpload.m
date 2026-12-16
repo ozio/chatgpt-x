@@ -1,3 +1,4 @@
+#import "CGXIncident.h"
 #import "CGXStartupIntegrity.h"
 #import "CGXStartupUpload.h"
 #import "../api/CGXAPIHTTP.h"
@@ -11,23 +12,31 @@ NSString *CGXUploadStartupReport(NSDictionary *report, NSString *roots) {
     if (!roots.length) return nil;
     // Never serialize the original dictionary, even for a locally generated report.
     NSDictionary *patterns = @{
-        @"code":@"WP(?:0[1-9]|1[0-6])|AP(?:0[0-9]|10)",
-        @"version":@"(?:[0-9]{1,4}(?:\\.[0-9]{1,4}){2}|\\?) \\((?:[1-9][0-9]{0,8}|\\?)\\)",
-        @"system":@"[0-9]{1,2}(?:\\.[0-9]{1,2}){1,2}|\\?",
-        @"model":@"(?:iPhone|iPad|iPod)[0-9]{1,2},[0-9]{1,2}",
+        @"code":@"WP(?:0[1-9]|1[0-6])|AP(?:0[0-9]|10)|CR01|SM01",
         @"storage":@"Documents|Inbox|Vault|Lock|Changed|Capacity|Metadata|Payload|Orphan|Journal|Other",
         @"preload":@"(?:WK26|STBridge|SSL|Crypto|VLC|ICU|WebKit|JSC|WebCore|WKLib|Other)(?:, (?:WK26|STBridge|SSL|Crypto|VLC|ICU|WebKit|JSC|WebCore|WKLib|Other)){0,10}",
         @"engine":@"bundled|system-active|system",
         @"loader":@"image not found|symbol not found|wrong architecture|code signature invalid|permission denied|operation not permitted"
     };
+    if (report[@"loader"] && ![@[@"WP09", @"WP11", @"WP16"] containsObject:report[@"code"] ?: @""]) return nil;
     if (report[@"storage"] && ![report[@"code"] isEqual:@"AP05"]) return nil;
     if (report[@"preload"] && ![@[@"WP04", @"WP05"] containsObject:report[@"code"] ?: @""]) return nil;
-    NSMutableDictionary *fields = [NSMutableDictionary dictionary];
+    NSMutableDictionary *fields = [[CGXReportDevice(report) mutableCopy] autorelease];
+    if (!fields) return nil;
+    if ([report[@"code"] isEqual:@"CR01"] || [report[@"code"] isEqual:@"SM01"]) {
+        NSDictionary *incident = CGXIncidentFields(report);
+        if (!incident || report[@"engine"]) return nil;
+        [fields addEntriesFromDictionary:incident];
+    }
     for (NSString *key in patterns) {
         id value = report[key];
         if (!value && [@[@"model", @"engine", @"loader", @"preload", @"storage"] containsObject:key]) continue;
         if (!Matches(value, patterns[key])) return nil;
         fields[key] = value;
+    }
+    if (fields[@"preload"]) {
+        NSArray *parts = [fields[@"preload"] componentsSeparatedByString:@", "];
+        if ([[NSSet setWithArray:parts] count] != parts.count) return nil;
     }
     if (report[@"component"] || report[@"integrity"]) {
         if (![fields[@"code"] isEqual:@"WP06"] ||

@@ -1,3 +1,4 @@
+#import "../chat/CGXIncident.h"
 #import "CGXWebPortIntegrity.h"
 #import "CGXWebPortBootstrap.h"
 #import "CGXWebPortPreflight.h"
@@ -44,6 +45,9 @@ static void Checkpoint(NSString *phase){
 #ifdef CGX_PERF_PROBE
     double t0=PerfNow();if(PerfTimes)State[@"perf"]=PerfTimes;
 #endif
+    if ([phase isEqual:@"loading_tls"]) CGXIncidentSetPhase(CGXPhaseTLS);
+    if ([phase isEqual:@"loading_engine"]) CGXIncidentSetPhase(CGXPhaseWebPort);
+    if ([phase isEqual:@"verifying_engine"]) CGXIncidentSetPhase(CGXPhaseVerify);
     State[@"phase"]=phase;
     NSString *p=[NSHomeDirectory()stringByAppendingPathComponent:@"Library/ChatGPTXWebPortBootstrap.json"];
     NSData *data=[NSJSONSerialization dataWithJSONObject:State options:0 error:NULL];[data writeToFile:p atomically:YES];chmod(p.fileSystemRepresentation,0600);
@@ -110,7 +114,7 @@ static NSString *Fingerprint(NSString *path){
 static NSDictionary *CacheKey(BOOL requireBundled){
     NSString *build=[NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleVersion"],*manifest=Fingerprint([Payload stringByAppendingPathComponent:@"Manifest.json"]),*executable=Fingerprint(NSBundle.mainBundle.executablePath);
     if(![build isKindOfClass:NSString.class]||!manifest||!executable)return nil;
-    return @{@"schema":@1,@"build":build,@"payload":Payload,@"manifest":manifest,@"executable":executable,@"requireBundled":@(requireBundled)};
+    return @{@"schema":@2,@"build":build,@"payload":Payload,@"manifest":manifest,@"executable":executable,@"requireBundled":@(requireBundled)};
 }
 static void LoadCache(BOOL requireBundled){
     NSDictionary *key=CacheKey(requireBundled);if(!key)return;
@@ -132,21 +136,26 @@ static BOOL Unchanged(NSDictionary *files,NSUInteger minimum){
         NSString *now=Fingerprint(path);if(now?![now isEqual:fp]:![fp isEqual:@"absent"])return NO;}
     return YES;
 }
+static BOOL VerifiedCache(BOOL system) {
+    NSDictionary *files = Cache[@"verified"][system ? @"system" : @"bundled"];
+    return CGXWebPortCacheComplete(files, Payload, system) && Unchanged(files, 1);
+}
+static NSDictionary *LaunchManifest;
 static NSDictionary *Manifest(void){
-    static NSDictionary *manifest;if(manifest)return manifest;
+    if(LaunchManifest)return LaunchManifest;
     NSData *data=[NSData dataWithContentsOfFile:[Payload stringByAppendingPathComponent:@"Manifest.json"]];
     NSDictionary *m=data.length&&data.length<4*1024*1024?[NSJSONSerialization JSONObjectWithData:data options:0 error:NULL]:nil;
-    if(![m isKindOfClass:NSDictionary.class]||![m[@"schema"]isEqual:@1])return nil;
-    return manifest=[m retain];
+    if(!CGXWebPortValidManifest(m))return nil;
+    return LaunchManifest=[m retain];
 }
 static BOOL VerifyNative(NSString *prefix,BOOL system){
-    if(Unchanged(Cache[@"verified"][prefix],14)){State[@"integrity"]=@"unchanged-since-sha256";return YES;}
+    if(VerifiedCache(system)){State[@"integrity"]=@"unchanged-since-sha256";return YES;}
     // A transient read error must not permanently reject an unchanged IPA.
     if(system && Unchanged(Cache[@"rejected"][prefix],1))return NO;
     NSDictionary *files=Manifest()[@"files"];if(![files isKindOfClass:NSDictionary.class]||files.count>5000)return NO;
-    NSUInteger verified=0;NSMutableDictionary *seen=[NSMutableDictionary dictionary];
-    for(NSString *relative in files){NSDictionary *record=files[relative];if(![record[@"macho"]boolValue])continue;
-        if([relative hasPrefix:@"Loaders/"]&&![relative hasPrefix:[@"Loaders/"stringByAppendingString:prefix]])continue;
+    NSMutableDictionary *seen=[NSMutableDictionary dictionary];
+    for(NSString *relative in CGXWebPortNativeFiles(system)){
+        NSDictionary *record=files[relative];
         NSString *path=[Payload stringByAppendingPathComponent:relative],*wanted=record[@"sha256"];
         if(system&&![relative hasPrefix:@"Loaders/"]){path=record[@"systemPath"];wanted=record[@"originalSHA256"];}
         if(![path isKindOfClass:NSString.class]||![wanted isKindOfClass:NSString.class])return NO;
@@ -154,16 +163,16 @@ static BOOL VerifyNative(NSString *prefix,BOOL system){
         if(!before||![before isEqual:after]||![actual isEqual:wanted]){
             if(!system){
                 State[@"integrityFile"]=relative.lastPathComponent;
-                State[@"integrityFailure"]=CGXWebPortFailure(path,record[@"signatureProbe"],actual!=nil,[before isEqual:after]);
+                State[@"integrityFailure"]=CGXWebPortFailure(path,record[@"signatureProbe"],actual,[before isEqual:after]);
             }
             // Remember the missing or different file, so a mismatched system engine is not re-hashed
             // on every launch. A rejection only ever selects the fully checked bundled engine or fails.
             if(system&&Cache&&(before?(actual&&[before isEqual:after]):!after)){Cache[@"rejected"][prefix]=@{path:after?:@"absent"};[Cache[@"verified"]removeObjectForKey:prefix];SaveCache();}
             return NO;
         }
-        if(after)seen[path]=after;verified++;
+        seen[path]=after;
     }
-    if(verified<14)return NO;
+    if(!CGXWebPortCacheComplete(seen,Payload,system))return NO;
     State[@"integrity"]=@"sha256";
     if(Cache){Cache[@"verified"][prefix]=seen;[Cache[@"rejected"]removeObjectForKey:prefix];SaveCache();}
     return YES;
@@ -188,7 +197,7 @@ static BOOL VerifiedFile(NSDictionary *record, BOOL original, NSString *path) {
 static BOOL VerifiedSystemImage(NSDictionary *image) {
     NSDictionary *files = Manifest()[@"files"];
     if (![files isKindOfClass:NSDictionary.class] || files.count > 5000) return NO;
-    for (NSString *key in files) {
+    for (NSString *key in CGXWebPortNativeFiles(YES)) {
         NSDictionary *record = files[key];
         if (![key.lastPathComponent isEqual:image[@"name"]] || ![record isKindOfClass:NSDictionary.class] ||
             ![record[@"macho"] boolValue]) continue;
@@ -230,14 +239,14 @@ static void InstallModernUIKitPolyfills(void){
     if(!class_getInstanceMethod(meta,sel_registerName("setCurrentTraitCollection:")))
         class_addMethod(meta,sel_registerName("setCurrentTraitCollection:"),(IMP)CGXNoOp1,"v@:@");
 }
-BOOL CGXWebPortBootstrap(BOOL requireBundled){
-    if(Decided)return [State[@"ready"]boolValue];Decided=YES;PERF_MARK(@"webportStart");
+static BOOL StartWebPort(BOOL requireBundled){
+    PERF_MARK(@"webportStart");
     State=[@{@"schema":@1,@"ready":@NO,@"source":@"none",@"accountRequests":@0,@"requireBundled":@(requireBundled),@"initialImages":Images()}mutableCopy];
     Checkpoint(@"preflight");
     Payload=[Canonical([NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"WebPort"])copy];if(!Payload)return Fail(@"missing_payload");
     LoadCache(requireBundled);
     // The manifest is parsed only when a full pass is needed; an unchanged cache key implies an unchanged manifest.
-    if(!Unchanged(Cache[@"verified"][requireBundled?@"bundled":@"system"],14)&&!Unchanged(Cache[@"verified"][@"bundled"],14)&&!Manifest())return Fail(@"invalid_manifest");
+    if(!VerifiedCache(NO)&&(requireBundled||!VerifiedCache(YES))&&!Manifest())return Fail(@"invalid_manifest");
     NSArray *initial=Images();
     State[@"initialImages"]=initial;
     BOOL (^verified)(NSDictionary *)=^BOOL(NSDictionary *image){return VerifiedSystemImage(image);};
@@ -248,6 +257,7 @@ BOOL CGXWebPortBootstrap(BOOL requireBundled){
     }) copy];
     if(Dormant.count)State[@"idleLoaders"]=CGXWebPortComponents(Dormant);
     NSArray *before=CGXWebPortWithoutDormant(initial,Dormant);
+    State[@"effectiveImages"]=before;
     CGXWebPortStart plan=CGXWebPortPlan(before,requireBundled,verified);
     if(plan==CGXWebPortRequiresCleanProcess)return Fail(@"system_engine_preloaded");
     if(plan==CGXWebPortPartial)return Fail(@"partial_or_inactive_runtime_preloaded");
@@ -312,6 +322,17 @@ BOOL CGXWebPortBootstrap(BOOL requireBundled){
     }
     Checkpoint(@"verifying_engine");if(!VerifyLoaded(system,system||reuseBridge,before,YES))return Fail(@"engine_origin_or_syntax");
     PERF_MARK(@"webportEngineVerified");State[@"ready"]=@YES;Checkpoint(@"ready");PERF_MARK(@"webportReady");return YES;
+}
+BOOL CGXWebPortBootstrap(BOOL requireBundled){
+    if(Decided)return [State[@"ready"]boolValue];
+    Decided=YES;
+    BOOL ready=StartWebPort(requireBundled);
+    // The runtime retains its paths and diagnostic state. The launch verifier
+    // no longer needs thousands of resource records, even on a failed start.
+    [LaunchManifest release];LaunchManifest=nil;
+    [Cache release];Cache=nil;
+    [Dormant release];Dormant=nil;
+    return ready;
 }
 NSDictionary *CGXWebPortDiagnostics(void){return [[State copy]autorelease]?:@{@"ready":@NO,@"issue":@"not_initialized"};}
 

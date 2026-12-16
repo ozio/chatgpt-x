@@ -36,17 +36,61 @@ and integrity checks when changing packaging.
 [Bootstrap](../ios/webport/CGXWebPortBootstrap.m) · [Build inputs](building.md) · [Runtime pin](../third-party/webport/runtime.json)
 
 A successful load includes checks of image origin and JavaScript capability.
-The verification cache accelerates launch while the recorded files and
-fingerprints match. A failed bundled verification is retried on the next
+The manifest must describe both loader pairs and all 13 shared native
+images. Incomplete or malformed lists produce WP02. The verification cache
+must cover the exact 15 paths selected for the current runtime. A cache miss
+runs the full verification in a fixed order, starting with WK26 and STBridge. A failed bundled verification is retried on the next
 launch. The local bootstrap record includes the failed native file name and
 failure category. The filename stays on the device. Starting in 1.1.12,
-WP06 can show a fixed component label and a reason. The reasons are missing,
-unreadable, changed during verification, signature region differs, and checksum
-mismatch. The signature category means that the bytes outside the trailing
+WP06 can show a fixed component label and a reason. The original reasons are
+missing, unreadable, changed during verification, signature region differs,
+and checksum mismatch. Newer builds also distinguish a known earlier copy of
+WK26 or STBridge (`previous`) and a file shorter than the packaged signature
+offset (`short`). A size difference alone cannot identify a particular
+installer. The `bytes` field in the manifest describes the input before signing.
+Deploy the matching revivr.sh report parser before shipping these two labels. The signature category means that the bytes outside the trailing
 signature and its size fields match the packaged image. It cannot identify the
 installer or prove who signed the file. Every full hash mismatch still stops
 loading. If a check fails before a component is known, WP06 has no detail. Review the engine source and readiness before diagnosing an
 interactive login or other web-only screen. [Bootstrap diagnostics](../ios/webport/CGXWebPortBootstrap.m)
+
+## Sending a report after a message failure or crash
+
+**SM01** is available from **Chat actions → Send error report…** after
+a failed or uncertain send, even in a new chat without a server ID.
+You can also use the report button in the retry or check menu on a failed
+message. Review the preview and tap **Send report**. The report action
+never sends the message again. The last failure stays in memory for that
+chat until a new attempt, a successful check or closing the controller.
+
+The preview shows the stage and last transport step, normalized error,
+HTTP status (0 if unavailable), content type category, progress (none,
+events or text), stream failure category and dispatch certainty. A history
+check can fail after a successful HTTP response to the send. The HTTP
+status belongs to the named step. Status 200 alone does not prove delivery.
+An interrupted ordinary send with a known conversation and answer ID can
+check history once before any text appears. Only a matching, completed
+answer can confirm success. Explicit authentication, access, challenge
+and rate-limit errors prevent this recovery.
+
+**CR01** is offered on the next launch after a recorded fatal signal.
+If the crash happened during startup, the app skips WebPort for that launch
+and shows **Send error report…** and **Check for updates**. Fully close
+and reopen the app to try the normal startup path. Other recorded crashes
+show a confirmation when the app becomes active.
+
+The app keeps one small record in its caches directory. It records the
+previous build, iOS version and hardware model before startup and appends
+only a signal number, phase and memory-warning flag on a fatal signal.
+No stack, exception text or fault address is collected. The warning only
+means the process received a memory warning at some point. It does not
+establish why the process crashed. Clean exits, missing or truncated records,
+SIGKILL (including typical memory-pressure and watchdog terminations), failures
+before capture starts and signals owned by other handlers may leave no report.
+Each launch consumes the previous record. Cancel dismisses the offer locally.
+
+Both report types use the same private endpoint and retention as the
+startup reports below. Deploy the matching revivr.sh parser before release.
 
 ## Reading an error report
 
@@ -71,7 +115,7 @@ The screen shows the code and cause first, then what to do. Scroll if needed
 to see the rows for the app version and build, the
 iOS version, the hardware model, the WebPort source and, when recognized, the
 loader error category. WP04 and WP05 can also show the preloaded component
-labels. WP06 can include the component and reason. AP05 shows which storage check failed. The same fixed labels are
+labels after excluding verified dormant loaders. WP06 can include the component and reason. AP05 shows which storage check failed. The same fixed labels are
 included in the confirmed report, with no arbitrary library names or paths.
 You can attach the photo to a
 [public GitHub issue](https://github.com/ozio/chatgpt-x/issues). Check the

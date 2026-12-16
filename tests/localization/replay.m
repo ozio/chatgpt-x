@@ -61,6 +61,11 @@ int main(int argc, char **argv) {
         NSDictionary *wp = CGXStartupReport(@{@"issue":@"bundle_integrity", @"integrityFile":@"WK26.dylib",
             @"integrityFailure":@"signature"}, nil, nil, nil, nil, nil);
         assert([wp[@"component"] isEqual:@"WK26"] && [wp[@"integrity"] isEqual:@"signature"]);
+        assert([wp[@"action"] rangeOfString:ru ? @"переподписания" : @"re-signing"].location != NSNotFound);
+        NSDictionary *effective = CGXStartupReport(@{@"issue":@"partial_or_inactive_runtime_preloaded",
+            @"initialImages":@[@{@"name":@"WK26.dylib"}, @{@"name":@"STBridge.dylib"}],
+            @"effectiveImages":@[@{@"name":@"STBridge.dylib"}]}, nil, nil, nil, nil, nil);
+        assert([effective[@"preload"] isEqual:@"STBridge"]);
         NSDictionary *raw = CGXStartupReport(@{@"issue":@"bundle_integrity", @"integrityFile":@"/private/WK26.dylib",
             @"integrityFailure":@"missing"}, nil, nil, nil, nil, nil);
         assert(!raw[@"component"] && !raw[@"integrity"]);

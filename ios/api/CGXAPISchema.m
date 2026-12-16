@@ -224,13 +224,17 @@ static BOOL Check(id v,NSDictionary*s,NSDictionary*types,NSUInteger depth,NSUInt
 #undef CHILD
 BOOL CGXAPISchemaCheck(id v,NSDictionary*s,NSDictionary*types){@try{NSUInteger budget=131072;BOOL failed=NO;NSMutableArray*path=[NSMutableArray array];return Check(v,s,types,0,&budget,path,&failed);}@catch(NSException*e){(void)e;return NO;}}
 
+// Shared by stream validation and native history recovery. No regex compilation
+// or temporary strings in the per-message path.
 BOOL CGXIsUUIDString(id value) {
     if (![value isKindOfClass:NSString.class] || [value length] != 36) return NO;
-    NSCharacterSet *hex = [NSCharacterSet characterSetWithCharactersInString:@"0123456789abcdefABCDEF"];
+    unichar characters[36];
+    [value getCharacters:characters range:NSMakeRange(0,36)];
     for (NSUInteger i=0; i<36; i++) {
-        unichar c=[value characterAtIndex:i];
-        if (i==8 || i==13 || i==18 || i==23) { if (c!='-') return NO; }
-        else if (![hex characterIsMember:c]) return NO;
+        unichar c=characters[i];
+        if (i==8 || i==13 || i==18 || i==23) {
+            if (c!='-') return NO;
+        } else if (!((c>='0' && c<='9') || (c>='a' && c<='f') || (c>='A' && c<='F'))) return NO;
     }
     return YES;
 }

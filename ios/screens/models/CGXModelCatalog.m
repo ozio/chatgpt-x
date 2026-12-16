@@ -40,6 +40,18 @@ static NSArray *GroupModelFamilies(NSArray *raw, NSMutableArray *admitted, BOOL 
         [family[@"modes"] addObject:mode];
     }
     NSMutableArray *out = [NSMutableArray array];
+    // Some catalogs label both the auto route and explicit instant "Instant".
+    // Disambiguate the presentation without changing either selectable model.
+    for (NSDictionary *f in families) {
+        NSMutableDictionary *automatic = nil;
+        NSString *instant = nil;
+        for (NSMutableDictionary *mode in f[@"modes"]) {
+            if ([mode[@"id"] isEqual:@"auto"]) automatic = mode;
+            if ([mode[@"id"] isEqual:@"instant"]) instant = mode[@"title"];
+        }
+        if (instant && [automatic[@"title"] isEqual:instant])
+            automatic[@"title"] = [instant stringByAppendingString:@" (Auto)"];
+    }
     for (NSDictionary *f in families) [out addObject:@{@"id": f[@"id"], @"title": f[@"title"], @"modes": [[f[@"modes"] copy] autorelease]}];
     return out;
 }

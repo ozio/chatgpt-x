@@ -1,7 +1,16 @@
+#import "../api/CGXAPISchema.h"
 #import "CGXChatNativePolicy.h"
 #import <CommonCrypto/CommonDigest.h>
-BOOL CGXNativeUUIDIsValid(id s){return[s isKindOfClass:NSString.class]&&[s length]==36&&[[NSRegularExpression regularExpressionWithPattern:@"^[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$"options:0 error:NULL]numberOfMatchesInString:s options:0 range:NSMakeRange(0,[s length])]==1;}
-BOOL CGXCNSameUUID(id a,id b){return CGXNativeUUIDIsValid(a)&&CGXNativeUUIDIsValid(b)&&[a caseInsensitiveCompare:b]==NSOrderedSame;}
+BOOL CGXNativeUUIDIsValid(id s){return CGXIsUUIDString(s);}
+BOOL CGXCNSameUUID(id a,id b){
+    return CGXNativeUUIDIsValid(a) && (a==b || (CGXNativeUUIDIsValid(b) && [a caseInsensitiveCompare:b]==NSOrderedSame));
+}
+// A tool preamble can finish before the actual answer. Older history
+// entries omit endTurn or supply null, which carry no contrary evidence.
+static BOOL EndsTurn(NSDictionary *message) {
+    id end=message[@"endTurn"];
+    return !end || end==NSNull.null || [end isEqual:@YES];
+}
 BOOL CGXCNApplyAssistantSnapshot(NSDictionary *message, BOOL allowReplacement,
                                  NSString **messageID, NSString **text, BOOL *finished) {
  NSString *identifier=message[@"id"], *body=message[@"text"];
@@ -13,7 +22,7 @@ BOOL CGXCNApplyAssistantSnapshot(NSDictionary *message, BOOL allowReplacement,
  if(changed){NSString *next=[identifier copy];[*messageID release];*messageID=next;}
  NSString *nextText=[body copy];[*text release];*text=nextText;
  // A picture can finish an answer without any text.
- *finished=[message[@"finished"]isEqual:@YES]&&(nextText.length||parts.count);
+ *finished=[message[@"finished"]isEqual:@YES]&&EndsTurn(message)&&(nextText.length||parts.count);
  return YES;
 }
 NSString *CGXCNHash(NSString*s){if(![s isKindOfClass:NSString.class])return nil;NSData*d=[s dataUsingEncoding:NSUTF8StringEncoding];unsigned char hash[CC_SHA256_DIGEST_LENGTH];CC_SHA256(d.bytes,(CC_LONG)d.length,hash);NSMutableString*r=[NSMutableString string];for(NSUInteger i=0;i<sizeof(hash);i++)[r appendFormat:@"%02x",hash[i]];return r;}
@@ -34,12 +43,12 @@ NSString *CGXCNReadback(NSDictionary*c,NSString*cid,NSString*uid,NSString*aid,NS
  BOOL user=NO;for(id m in c[@"messages"]){if(![m isKindOfClass:NSDictionary.class])return nil;
   if(CGXCNSameUUID(m[@"id"],uid)&&[m[@"role"]isEqual:@"user"]&&[CGXCNHash(m[@"text"])isEqual:hash]){if(user)return nil;user=YES;continue;}
   if(!user)continue;if([m[@"role"]isEqual:@"user"])return nil;
-  if([m[@"role"]isEqual:@"assistant"]&&[m[@"finished"]isEqual:@YES]&&CGXNativeUUIDIsValid(m[@"id"])&&(!aid||CGXCNSameUUID(aid,m[@"id"])))return m[@"id"];
+  if([m[@"role"]isEqual:@"assistant"]&&[m[@"finished"]isEqual:@YES]&&EndsTurn(m)&&CGXNativeUUIDIsValid(m[@"id"])&&(!aid||CGXCNSameUUID(aid,m[@"id"])))return m[@"id"];
  }return nil;
 }
 NSString *CGXCNPlanReadback(NSDictionary*c,NSString*cid,NSString*uid,NSString*hash){
  if(![c isKindOfClass:NSDictionary.class]||![c[@"messages"]isKindOfClass:NSArray.class]||[c[@"messages"]count]>2048)return nil;
- BOOL turn=NO;NSString*aid=nil;for(id m in c[@"messages"]){if(![m isKindOfClass:NSDictionary.class])return nil;if(CGXCNSameUUID(m[@"id"],uid)&&[m[@"role"]isEqual:@"user"]){if(turn)return nil;turn=YES;continue;}if(!turn)continue;if([m[@"role"]isEqual:@"user"])break;if([m[@"role"]isEqual:@"assistant"]){id end=m[@"endTurn"];BOOL terminal=!end||end==NSNull.null||[end isEqual:@YES];aid=[m[@"finished"]isEqual:@YES]&&terminal&&CGXNativeUUIDIsValid(m[@"id"])?m[@"id"]:nil;}}
+ BOOL turn=NO;NSString*aid=nil;for(id m in c[@"messages"]){if(![m isKindOfClass:NSDictionary.class])return nil;if(CGXCNSameUUID(m[@"id"],uid)&&[m[@"role"]isEqual:@"user"]){if(turn)return nil;turn=YES;continue;}if(!turn)continue;if([m[@"role"]isEqual:@"user"])break;if([m[@"role"]isEqual:@"assistant"]){aid=[m[@"finished"]isEqual:@YES]&&EndsTurn(m)&&CGXNativeUUIDIsValid(m[@"id"])?m[@"id"]:nil;}}
  return aid?CGXCNReadback(c,cid,uid,aid,hash):nil;
 }
 NSDictionary *CGXCNRecoveryMessage(NSDictionary*c,NSString*cid,NSString*uid,NSString*aid,NSString*hash){
@@ -48,7 +57,7 @@ NSDictionary *CGXCNRecoveryMessage(NSDictionary*c,NSString*cid,NSString*uid,NSSt
  for(id m in c[@"messages"]){if(![m isKindOfClass:NSDictionary.class])return nil;
   if(CGXCNSameUUID(m[@"id"],uid)&&[m[@"role"]isEqual:@"user"]){if(user||![CGXCNHash(m[@"text"])isEqual:hash])return nil;user=YES;continue;}
   if(!user)continue;if([m[@"role"]isEqual:@"user"])break;
-  if(CGXCNSameUUID(m[@"id"],aid)&&[m[@"role"]isEqual:@"assistant"]){if(found||![m[@"text"]isKindOfClass:NSString.class]||[m[@"text"]length]>262144||!([m[@"finished"]isEqual:@YES]||[m[@"finished"]isEqual:@NO]))return nil;found=m;}
+  if(CGXCNSameUUID(m[@"id"],aid)&&[m[@"role"]isEqual:@"assistant"]){if(found||([m[@"finished"]isEqual:@YES]&&!EndsTurn(m))||![m[@"text"]isKindOfClass:NSString.class]||[m[@"text"]length]>262144||!([m[@"finished"]isEqual:@YES]||[m[@"finished"]isEqual:@NO]))return nil;found=m;}
  }return found;
 }
 NSTimeInterval CGXCNToolAnswerDelay(NSUInteger completedReads){static const NSTimeInterval delays[]={2,3,4,5,6,8};return completedReads<6?delays[completedReads]:10;}
@@ -60,4 +69,14 @@ BOOL CGXCNBlocksGeneration(NSString *issue) {
 }
 BOOL CGXCNModelLoadRequired(NSDictionary *plan, NSString *issue) {
  return !plan || CGXCNBlocksGeneration(issue) || [issue isEqual:@"stale_context"];
+}
+
+NSUInteger CGXCNInterruptedReads(NSString *issue, BOOL planned, NSString *cid, NSString *aid,
+                                 NSUInteger characters, BOOL finished) {
+    if (planned || !CGXNativeUUIDIsValid(cid) || !CGXNativeUUIDIsValid(aid) ||
+        ![@[@"timeout",@"network_unavailable",@"uncertain_outcome",@"upstream_error",@"unknown_wire_shape"]
+            containsObject:issue ?: @""]) return 0;
+    // With no visible text, check once for an already finished reply. Only
+    // previously visible partial text qualifies for polling.
+    return characters && !finished ? 6 : 1;
 }

@@ -97,7 +97,7 @@ static void CheckChatModels(NSDictionary *types) {
  [raw[@"versions"][0][@"intelligence_presets"]addObjectsFromArray:@[Preset(@"auto-wire",@"auto",NSNull.null),Preset(@"second-auto",@"auto",NSNull.null)]];
  CHECK(ChatModels(raw,types)[@"selectedModelId"]==NSNull.null);
  caseName="chat-models-explicit-default-only";
- for(id presets in @[@[],NSNull.null]){
+ for(id presets in @[@[],NSNull.null,@[NSNull.null,NSNull.null]]){
   raw=Raw();raw[@"versions"][0][@"intelligence_presets"]=presets;
   NSDictionary *catalog=ChatModels(raw,types);
   CHECK([catalog[@"selectedModelId"]isEqual:@"auto-wire"]&&[catalog[@"items"]count]==1);
@@ -108,6 +108,10 @@ static void CheckChatModels(NSDictionary *types) {
  raw=Raw();[raw[@"versions"][0]removeObjectForKey:@"intelligence_presets"];
  CHECK([ChatModels(raw,types)[@"selectedModelId"]isEqual:@"auto-wire"]);
  caseName="chat-models-no-unavailable-fallback";
+ for(id invalid in @[@{},@"broken",@{@"model_slug":@"auto-wire",@"lane":@"auto",@"preset_type":@"unavailable"}]){
+  raw=Raw();raw[@"versions"][0][@"intelligence_presets"]=@[NSNull.null,invalid];
+  CHECK(![ChatModels(raw,types)[@"items"]count]);
+ }
  raw=Raw();
  for(NSMutableDictionary *preset in raw[@"versions"][0][@"intelligence_presets"])preset[@"preset_type"]=@"unavailable";
  CHECK(![ChatModels(raw,types)[@"items"]count]);

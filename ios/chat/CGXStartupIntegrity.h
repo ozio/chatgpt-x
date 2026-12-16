@@ -12,7 +12,8 @@ static inline NSDictionary *CGXIntegrityComponents(void) {
 }
 
 static inline BOOL CGXValidIntegrityCheck(id component, id failure) {
+    if ([failure isEqual:@"previous"] && ![component isEqual:@"WK26"] && ![component isEqual:@"STBridge"]) return NO;
     return [component isKindOfClass:NSString.class] && [failure isKindOfClass:NSString.class] &&
         [[CGXIntegrityComponents() allValues] containsObject:component] &&
-        [@[@"missing", @"unreadable", @"changed", @"signature", @"checksum"] containsObject:failure];
+        [@[@"missing", @"unreadable", @"changed", @"signature", @"checksum", @"previous", @"short"] containsObject:failure];
 }

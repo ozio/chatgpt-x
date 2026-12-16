@@ -38,6 +38,9 @@ NSDictionary *CGXAPIWireBindSearchPage(NSDictionary *page, NSMutableDictionary *
     NSMutableDictionary *_contexts;
     NSUInteger _metadataDrops; NSDictionary *_firstDrop;
 }
+// Process a prefix ending at a complete frame when a transport read contains
+// many snapshots. The caller drains the returned batch before feeding the rest.
+- (NSArray *)feedChunk:(NSData *)bytes consumed:(NSUInteger *)consumed error:(NSError **)error;
 - (NSArray *)feed:(NSData *)bytes final:(BOOL)final error:(NSError **)error;
 // Counts only; no message IDs/text/metadata. A rejected delta frame adds its
 // shape: key names, operation and path when they are plain protocol words, the

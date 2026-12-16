@@ -188,8 +188,10 @@ static NSData *DecodeEncodedImage(NSString *s) {
     NSString *draft = CGXNewOperationID(), *model = [_host interactionModelId] ?: @"web-current";
     [_runPhase release]; _runPhase = [@"running" copy]; [_runPrompt release]; _runPrompt = [text copy]; [_runText release]; _runText = nil; [_host interactionSetDraftText:@""]; [_host interactionRender];
     NSUInteger epoch = ++_runEpoch;
+    [_host interactionBeginSend:draft];
     [_core perform:@"projects.newDraft" parameters:@{@"projectId": _projectId, @"draftId": draft, @"modelId": model, @"parentMessageId": parent} event:nil completion:^(NSDictionary *r, NSError *e) {
         if (epoch != _runEpoch) return;
+        [_host interactionEndSend:e uncertain:NO];
         if (e || !r) { [self failRun:e restore:YES]; return; }
         [self run:@"projects.send" parameters:@{@"projectId": _projectId, @"draftId": draft, @"modelId": model, @"parentMessageId": parent, @"text": text} prompt:text intent:nil];
     }];
@@ -205,12 +207,15 @@ static NSData *DecodeEncodedImage(NSString *s) {
     [_runPhase release]; _runPhase = [@"running" copy]; _runContinue = [op isEqual:@"chat.continue"];
     if (prompt) [_host interactionSetDraftText:@""]; // the field clears like Send; a proven refusal puts it back
     NSUInteger epoch = ++_runEpoch; __block BOOL finished = NO;
+    if (prompt) [_host interactionBeginSend:operationId];
     id<CGXAPITask> t = [_core perform:op parameters:q event:^(NSDictionary *ev) {
         if (epoch != _runEpoch) return; NSDictionary *pl = [ev[@"payload"] isKindOfClass:NSDictionary.class] ? ev[@"payload"] : nil;
         if ([ev[@"name"] isEqual:@"message"] && [pl[@"text"] isKindOfClass:NSString.class]) { [_runText release]; _runText = [pl[@"text"] copy]; }
         else if ([ev[@"name"] isEqual:@"status"]) { [_runStatus release]; _runStatus = [CGXGenerationStatusTitle(pl[@"phase"]) copy]; }
         [_host interactionRender];
-    } completion:^(NSDictionary *r, NSError *e) { finished = YES; if (epoch != _runEpoch) return; [_runTask release]; _runTask = nil; [self finishRun:r error:e]; }];
+    } completion:^(NSDictionary *r, NSError *e) { finished = YES; if (epoch != _runEpoch) return; [_runTask release]; _runTask = nil;
+        if (_runPrompt) [_host interactionEndSend:e uncertain:[r[@"state"] isEqual:@"uncertain"]];
+        [self finishRun:r error:e]; }];
     if (!finished && epoch == _runEpoch) _runTask = [t retain];
     [_host interactionRender];
 }
@@ -249,6 +254,7 @@ static NSData *DecodeEncodedImage(NSString *s) {
 - (void)clearRun { _runEpoch++; [_runTask cancel]; [_runTask release]; _runTask = nil; [_runPhase release]; _runPhase = nil; [_runPrompt release]; _runPrompt = nil; [_runText release]; _runText = nil; [_runStatus release]; _runStatus = nil; }
 - (BOOL)stop {
     if (!_runTask) return NO;
+    if (_runPrompt) [_host interactionEndSend:nil uncertain:NO];
     // A cancelled generation may already be running on the service: uncertain, never resent.
     _runEpoch++; [_runTask cancel]; [_runTask release]; _runTask = nil; CGXMarkIntentUnresolved(_runIntent ?: _runId);
     [_runPhase release]; _runPhase = [@"uncertain" copy]; [_host interactionRender]; return YES;

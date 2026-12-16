@@ -48,6 +48,8 @@ SOURCES = [
     'ios/auth/CGXWebSession.m',
     'ios/auth/CGXWebCookies.m',
     'ios/chat/CGXChatNativePolicy.m',
+    'ios/chat/CGXChatNativeHTTP.m',
+    'ios/chat/CGXIncident.m',
     'ios/core/CGXContent.m',
     'ios/core/CGXFiles.m',
 ]
