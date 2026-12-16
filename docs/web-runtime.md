@@ -39,8 +39,13 @@ A successful load includes checks of image origin and JavaScript capability.
 The verification cache accelerates launch while the recorded files and
 fingerprints match. A failed bundled verification is retried on the next
 launch. The local bootstrap record includes the failed native file name and
-failure category (unreadable, changed during verification, or checksum
-mismatch). These fields stay on the device. Review the engine source and readiness before diagnosing an
+failure category. The filename stays on the device. Starting in 1.1.12,
+WP06 can show a fixed component label and a reason. The reasons are missing,
+unreadable, changed during verification, signature region differs, and checksum
+mismatch. The signature category means that the bytes outside the trailing
+signature and its size fields match the packaged image. It cannot identify the
+installer or prove who signed the file. Every full hash mismatch still stops
+loading. If a check fails before a component is known, WP06 has no detail. Review the engine source and readiness before diagnosing an
 interactive login or other web-only screen. [Bootstrap diagnostics](../ios/webport/CGXWebPortBootstrap.m)
 
 ## Reading an error report
@@ -66,7 +71,7 @@ The screen shows the code and cause first, then what to do. Scroll if needed
 to see the rows for the app version and build, the
 iOS version, the hardware model, the WebPort source and, when recognized, the
 loader error category. WP04 and WP05 can also show the preloaded component
-labels. AP05 shows which storage check failed. The same fixed labels are
+labels. WP06 can include the component and reason. AP05 shows which storage check failed. The same fixed labels are
 included in the confirmed report, with no arbitrary library names or paths.
 You can attach the photo to a
 [public GitHub issue](https://github.com/ozio/chatgpt-x/issues). Check the

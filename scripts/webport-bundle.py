@@ -86,6 +86,19 @@ def relocate(original,flavor,classes):
  assert len(data)==len(original)
  return bytes(data),changes
 
+def signature_probe(data):
+ # Only for diagnostics after a full hash mismatch. Signing may resize
+ # __LINKEDIT and the trailing signature, leaving the other bytes unchanged.
+ commands=macho(data)['commands']
+ sig,=[c['offset'] for c in commands if c['cmd']==0x1d]
+ link,=[c['offset'] for c in commands if c['cmd']==1 and data[c['offset']+8:c['offset']+24].rstrip(b'\0')==b'__LINKEDIT']
+ start,size=struct.unpack_from('<II',data,sig+8)
+ assert start+size==len(data) and size>=8 and start>max(link+36,sig+16)
+ prefix=bytearray(data[:start])
+ offsets=sorted([link+28,link+36,sig+12])
+ for at in offsets:struct.pack_into('<I',prefix,at,0)
+ return dict(start=start,sizeField=sig+12,offsets=offsets,sha256=hashlib.sha256(prefix).hexdigest())
+
 def get_packages(cache):
  result={}
  for p in json.loads(INPUT.read_text())['packages']:
@@ -118,6 +131,7 @@ def prepare(destination):
   if original[:4]==b'\xce\xfa\xed\xfe':
    flavor='system'if '/system/'in '/'+relative else'bundled';patched,changes=relocate(original,flavor,LOADER_CLASSES.get(path.name,{}));path.write_bytes(patched);entry.update(macho=True,flavor=flavor,changes=changes)
    subprocess.run(['ldid','-Hsha1','-S',str(path)],check=True,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
+   if flavor=='bundled':entry['signatureProbe']=signature_probe(path.read_bytes())
    entry['dependencies']=[c['name']for c in macho(path.read_bytes())['commands']if c['cmd']in [0xc,0x80000018,0x8000001f,0x80000023]]
   entry['sha256']=sha(path);records[relative]=entry
  manifest={'schema':1,'inputSHA256':sha(INPUT),'files':records,'unpackedBytes':sum(x['bytes']for x in records.values()),'strategy':'fixed-length path relocation; private process CWD aliases; original files unchanged','privateExperimentOnly':True}

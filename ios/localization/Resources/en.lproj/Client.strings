@@ -3388,6 +3388,16 @@
 	<string>Continue without files</string>
 	<key>File check</key>
 	<string>File check</string>
+	<key>File missing</key>
+	<string>File missing</string>
+	<key>Cannot read file</key>
+	<string>Cannot read file</string>
+	<key>File changed during verification</key>
+	<string>File changed during verification</string>
+	<key>Signature region differs</key>
+	<string>Signature region differs</string>
+	<key>Checksum mismatch</key>
+	<string>Checksum mismatch</string>
 	<key>Already loaded · %@</key>
 	<string>Already loaded · %@</string>
 	<key>Disable the system WebPort tweak for ChatGPT X only. Fully close the app and reopen it to use the built-in engine.</key>

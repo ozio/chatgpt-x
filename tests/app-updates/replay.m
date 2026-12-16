@@ -134,6 +134,18 @@ int main(void) {
         bad[@"code"] = @"WP04";
         bad[@"preload"] = @"/private/fixture/WK26";
         assert(!CGXUploadStartupReport(bad, @"fixture.pem") && sent == calls);
+        expectedFields = @{@"code":@"WP06", @"version":@"1.1.12 (417)", @"system":@"10.3.3",
+                           @"component":@"WebCore", @"integrity":@"signature"};
+        assert([CGXUploadStartupReport(expectedFields, @"fixture.pem") isEqual:@"K7XT-2345"]);
+        sent = calls;
+        bad = [[expectedFields mutableCopy] autorelease];
+        bad[@"code"] = @"WP05";
+        assert(!CGXUploadStartupReport(bad, @"fixture.pem"));
+        bad[@"code"] = @"WP06";
+        bad[@"component"] = @"/private/fixture";
+        assert(!CGXUploadStartupReport(bad, @"fixture.pem"));
+        [bad removeObjectForKey:@"component"];
+        assert(!CGXUploadStartupReport(bad, @"fixture.pem") && sent == calls);
         uploadResponse = nil;
         ReplayUpdatePrompts(&feedBuild);
         puts("APP_UPDATES_OK");

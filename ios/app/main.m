@@ -100,6 +100,15 @@ static CGXFormRow *StartupFact(NSString *title, NSString *value, NSString *ident
     if (report[@"engine"]) [facts addObject:StartupFact(@"WebPort", report[@"engine"], @"startup.engine")];
     if (report[@"loader"]) [facts addObject:StartupFact(CGXL(@"Loader"), report[@"loader"], @"startup.loader")];
     if (report[@"storage"]) [facts addObject:StartupFact(CGXL(@"File check"), report[@"storage"], @"startup.storage")];
+    if (report[@"integrity"]) {
+        NSDictionary *reasons = @{@"missing":CGXL(@"File missing"), @"unreadable":CGXL(@"Cannot read file"),
+            @"changed":CGXL(@"File changed during verification"), @"signature":CGXL(@"Signature region differs"),
+            @"checksum":CGXL(@"Checksum mismatch")};
+        NSString *detail = [NSString stringWithFormat:@"%@ · %@", report[@"component"], reasons[report[@"integrity"]]];
+        CGXFormRow *check = [CGXFormRow rowWithKind:CGXFormRowNote title:detail];
+        check.identifier = @"startup.integrity";
+        [facts addObject:check];
+    }
     if (report[@"preload"]) {
         NSString *list = [NSString stringWithFormat:CGXL(@"Already loaded · %@"), report[@"preload"]];
         CGXFormRow *libraries = [CGXFormRow rowWithKind:CGXFormRowNote title:list];

@@ -1,3 +1,4 @@
+#import "CGXStartupIntegrity.h"
 #import "CGXStartupUpload.h"
 #import "../api/CGXAPIHTTP.h"
 
@@ -27,6 +28,12 @@ NSString *CGXUploadStartupReport(NSDictionary *report, NSString *roots) {
         if (!value && [@[@"model", @"engine", @"loader", @"preload", @"storage"] containsObject:key]) continue;
         if (!Matches(value, patterns[key])) return nil;
         fields[key] = value;
+    }
+    if (report[@"component"] || report[@"integrity"]) {
+        if (![fields[@"code"] isEqual:@"WP06"] ||
+            !CGXValidIntegrityCheck(report[@"component"], report[@"integrity"])) return nil;
+        fields[@"component"] = report[@"component"];
+        fields[@"integrity"] = report[@"integrity"];
     }
     NSData *body = [NSJSONSerialization dataWithJSONObject:fields options:0 error:NULL];
     if (!body.length || body.length > 1024) return nil;

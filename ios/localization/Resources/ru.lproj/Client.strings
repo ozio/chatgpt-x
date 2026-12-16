@@ -3388,6 +3388,16 @@
 	<string>Продолжить без файлов</string>
 	<key>File check</key>
 	<string>Проверка файлов</string>
+	<key>File missing</key>
+	<string>Файл отсутствует</string>
+	<key>Cannot read file</key>
+	<string>Не удалось прочитать файл</string>
+	<key>File changed during verification</key>
+	<string>Файл изменился во время проверки</string>
+	<key>Signature region differs</key>
+	<string>Изменилась область подписи</string>
+	<key>Checksum mismatch</key>
+	<string>Контрольная сумма не совпадает</string>
 	<key>Already loaded · %@</key>
 	<string>Уже загружены · %@</string>
 	<key>Disable the system WebPort tweak for ChatGPT X only. Fully close the app and reopen it to use the built-in engine.</key>

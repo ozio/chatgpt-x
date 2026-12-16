@@ -58,6 +58,12 @@ int main(int argc, char **argv) {
         for (NSString *key in @[@"Error %@", @"What to do", @"Device", @"Loader", @"Report it with a photo of this screen:"])
             assert(!ru || ![CGXL(key) isEqual:key]);
         assert(!CGXStartupPackageURL(unknown));
+        NSDictionary *wp = CGXStartupReport(@{@"issue":@"bundle_integrity", @"integrityFile":@"WK26.dylib",
+            @"integrityFailure":@"signature"}, nil, nil, nil, nil, nil);
+        assert([wp[@"component"] isEqual:@"WK26"] && [wp[@"integrity"] isEqual:@"signature"]);
+        NSDictionary *raw = CGXStartupReport(@{@"issue":@"bundle_integrity", @"integrityFile":@"/private/WK26.dylib",
+            @"integrityFailure":@"missing"}, nil, nil, nil, nil, nil);
+        assert(!raw[@"component"] && !raw[@"integrity"]);
         NSDictionary *early = CGXStartupReport(@{@"issue":@"partial_or_inactive_runtime_preloaded",
             @"initialImages":@[@{@"name":@"STBridge.dylib"}, @{@"name":@"libcrypto.3.dylib"},
                                @{@"name":@"private-name", @"reported":@"/forbidden-fixture"}, @{@"name":@"STBridge.dylib"}]},

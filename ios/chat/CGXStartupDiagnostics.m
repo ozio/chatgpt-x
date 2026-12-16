@@ -1,3 +1,4 @@
+#import "CGXStartupIntegrity.h"
 #import "CGXStartupDiagnostics.h"
 #import "../webport/CGXWebPortPreflight.h"
 #import "../localization/CGXLocalization.h"
@@ -162,6 +163,14 @@ NSDictionary *CGXStartupReport(NSDictionary *bootstrap, NSError *error,
     }
     if ([report[@"code"] isEqual:@"AP05"] && [error.domain isEqual:StartupDomain] && error.userInfo[@"storage"])
         report[@"storage"] = error.userInfo[@"storage"];
+    if (engine && [report[@"code"] isEqual:@"WP06"] && [bootstrap[@"integrityFile"] isKindOfClass:NSString.class]) {
+        NSString *component = CGXIntegrityComponents()[bootstrap[@"integrityFile"]];
+        NSString *failure = bootstrap[@"integrityFailure"];
+        if (CGXValidIntegrityCheck(component, failure)) {
+            report[@"component"] = component;
+            report[@"integrity"] = failure;
+        }
+    }
     return report;
 }
 

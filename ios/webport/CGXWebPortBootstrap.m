@@ -1,3 +1,4 @@
+#import "CGXWebPortIntegrity.h"
 #import "CGXWebPortBootstrap.h"
 #import "CGXWebPortPreflight.h"
 #include "CGXWebPortNamespace.h"
@@ -153,7 +154,7 @@ static BOOL VerifyNative(NSString *prefix,BOOL system){
         if(!before||![before isEqual:after]||![actual isEqual:wanted]){
             if(!system){
                 State[@"integrityFile"]=relative.lastPathComponent;
-                State[@"integrityFailure"]=!actual?@"unreadable":![before isEqual:after]?@"changed":@"checksum";
+                State[@"integrityFailure"]=CGXWebPortFailure(path,record[@"signatureProbe"],actual!=nil,[before isEqual:after]);
             }
             // Remember the missing or different file, so a mismatched system engine is not re-hashed
             // on every launch. A rejection only ever selects the fully checked bundled engine or fails.
