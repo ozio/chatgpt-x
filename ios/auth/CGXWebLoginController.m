@@ -83,6 +83,8 @@ static void CGXLoginSetMessage(UILabel *label,NSString *text){
     _waitBanner.hidden=NO;
     [self.view setNeedsLayout];
     [self performSelector:@selector(hideWaitBanner) withObject:nil afterDelay:10];
+    _waitingForContent=YES;
+    _contentChecks=0;
     _submitted=NO;_completionRequested=NO;_onChatGPT=NO;_cover.hidden=NO;_retry.hidden=YES;[_spinner startAnimating];CGXLoginSetMessage(_message,CGXL(@"Opening the login page…"));
     [_lastAttempt release];_lastAttempt=nil;[_probeStarted release];_probeStarted=nil;
     [_web loadRequest:[NSURLRequest requestWithURL:[NSURL URLWithString:@"https://chatgpt.com/auth/login"]cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:60]];
@@ -98,7 +100,31 @@ static void CGXLoginSetMessage(UILabel *label,NSString *text){
     NSData *data=[NSJSONSerialization dataWithJSONObject:@[_nonce]options:0 error:NULL];return [[[NSString alloc]initWithData:data encoding:NSUTF8StringEncoding]autorelease];
 }
 - (void)tick:(NSTimer *)timer {
-    (void)timer;if(_stopped||_submitted||!_retry.hidden||!_onChatGPT||!_completionRequested||![_session.phase isEqual:@"signing_in"])return;
+    (void)timer;
+    if (_stopped || _submitted || !_retry.hidden || ![_session.phase isEqual:@"signing_in"]) return;
+    if (_waitingForContent && !_completionRequested) {
+        // A completed document can still be an empty shell. Only return a
+        // boolean from the page. Never read form values or retry a request.
+        if (++_contentChecks > 90) {
+            // Never block interaction indefinitely on an unfamiliar page.
+            _waitingForContent=NO;
+            _cover.hidden=YES;
+            return;
+        }
+        NSString *visible = [_web stringByEvaluatingJavaScriptFromString:
+            @"(function(){if(!document.body||location.protocol!=='https:')return 'no';"
+             "var a=document.querySelectorAll('input,button,a,iframe,svg,img,canvas,p,h1,h2,[role=button],[role=progressbar]');"
+             "for(var i=0;i<a.length&&i<80;i++){var r=a[i].getBoundingClientRect();"
+             "if(r.width>3&&r.height>3&&r.bottom>0&&r.top<innerHeight&&getComputedStyle(a[i]).visibility!=='hidden')return 'yes';}"
+             "return 'no';})()"];
+        if ([visible isEqual:@"yes"]) {
+            _waitingForContent=NO;
+            _cover.hidden=YES;
+            [self hideWaitBanner];
+        }
+        return;
+    }
+    if (!_onChatGPT || !_completionRequested) return;
     NSString *origin=[_web stringByEvaluatingJavaScriptFromString:@"(function(){return window===window.top&&location.protocol==='https:'&&location.hostname==='chatgpt.com'&&(!location.port||location.port==='443')?'own':'other';})()"];
     if(![origin isEqual:@"own"])return;
     NSString *literal=[self literalNonce];
@@ -138,7 +164,7 @@ static void CGXLoginSetMessage(UILabel *label,NSString *text){
     // document must not inherit a stale completion from a redirect.
     if(main)_completionRequested=completing;
     if(completing){[self hideWaitBanner];_cover.hidden=NO;_retry.hidden=YES;[_spinner startAnimating];CGXLoginSetMessage(_message,CGXL(@"Finishing login…"));}
-    else if(main && !chat)_cover.hidden=YES;
+    else if(main && !chat && !_waitingForContent)_cover.hidden=YES;
     return YES;
 }
 - (void)webViewDidFinishLoad:(UIWebView *)web {
@@ -148,7 +174,7 @@ static void CGXLoginSetMessage(UILabel *label,NSString *text){
     NSString *state=[web stringByEvaluatingJavaScriptFromString:@"(function(){if(location.protocol!=='https:')return 'other';if(location.hostname!=='chatgpt.com')return 'provider';return location.pathname==='/auth/login'?'login':'chat';})()"];
     _onChatGPT=[state isEqual:@"login"]||[state isEqual:@"chat"];
     _completionRequested=[state isEqual:@"chat"];
-    if([state isEqual:@"provider"]||[state isEqual:@"login"])_cover.hidden=YES;
+    if([state isEqual:@"provider"]||[state isEqual:@"login"])_cover.hidden=!_waitingForContent;
     else if(_completionRequested){_cover.hidden=NO;CGXLoginSetMessage(_message,CGXL(@"Finishing login…"));}
 }
 - (void)webView:(UIWebView *)web didFailLoadWithError:(NSError *)error {(void)web;if(!_stopped&&[_delegate respondsToSelector:@selector(loginController:didNavigateToURL:loading:)])[_delegate loginController:self didNavigateToURL:web.request.URL loading:NO];if(error.code!=NSURLErrorCancelled&&!_stopped)[self showError:CGXL(@"The login page could not load. Check your connection and try again.")];}

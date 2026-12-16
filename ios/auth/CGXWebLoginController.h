@@ -13,6 +13,7 @@
     UIWebView *_web;UIView *_cover;UILabel *_message;UIButton *_retry;
     UIActivityIndicatorView *_spinner;NSTimer *_timer;
     NSString *_nonce;NSDate *_probeStarted,*_lastAttempt;
+    BOOL _waitingForContent; NSUInteger _contentChecks;
     BOOL _onChatGPT,_completionRequested,_stopped,_googleSeen,_submitted;
     NSInteger _webStatus;NSUInteger _documentCount;
 }
