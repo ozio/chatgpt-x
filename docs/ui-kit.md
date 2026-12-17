@@ -57,7 +57,7 @@ System `UIAlertView`, `UIActionSheet`, `UIMenuController` and
 | `CGXMailPartView` | e-mail draft | To / Cc / Subject, multi-line body, Copy, Send… (stage 6) |
 | `CGXClarifyPartView` | clarifying questions | "1 of 2", single / multiple choice with jade check, own answer field, Skip / Next → Answer, answered (dimmed) |
 | `CGXFilePartView` | file in an answer | ready (Download), downloading (progress), saved (Open in…), expired (dashed, Download), unavailable |
-| `CGXEmptyChatView` | new-chat state | bare debossed mark 72 pt (no tile or shadow; light/dark artwork), title, hint; "Temporary chat" switch (stage 8); grey temporary variant; `compact` for the iPhone with the keyboard up (52 pt mark, no top margin, the switch row faded out, centred by the caller, hidden when it does not fit) |
+| `CGXEmptyChatView` | new-chat state | bare debossed mark 72 pt (no tile or shadow; light/dark artwork), title, hint; "Temporary chat" switch (stage 8); grey temporary variant; `compact` with the keyboard up on iPhone and on iPad when the full height exceeds the space above the composer (52 pt mark, no top margin, the switch row faded out, centred by the caller, hidden when it does not fit) |
 | `CGXDictationView` | dictation row inside the composer | recording (pulsing dot, timer, wave or live text), Cancel (stage 8), Done; "Recognizing…"; failed with Retry. `CGXComposerView.dictating` swaps it in |
 | `CGXHUD` | transient HUD | done (check, drawn left to right in one stroke, then settling), busy (spinner) → `finishWithText:`, text only; gallery `open=3` shows "Copied" |
 | `CGXProgressView` | jade progress bar | green / amber, animated, indeterminate barber pole; 9 pt and 6 pt |
