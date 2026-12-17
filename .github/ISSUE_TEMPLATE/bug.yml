@@ -19,10 +19,21 @@ body:
     id: version
     attributes:
       label: ChatGPT X version or commit
-      description: Settings → About, or the commit you built.
-      placeholder: 1.0.1 (build 190)
+      description: Account → About, the startup error screen, or the commit you built. Include the build number.
+      placeholder: 1.1.14 (build 436)
     validations:
       required: true
+  - type: input
+    id: report
+    attributes:
+      label: Error code and Report ID
+      description: If you chose to send a report, copy its ID here. After a crash, check the next launch. Do not share device identifiers.
+      placeholder: CR01, XXXX-XXXX
+  - type: textarea
+    id: environment
+    attributes:
+      label: Installation and jailbreak
+      description: How did you install the app? Include the jailbreak, AppSync and WebPort versions if known, and whether WebPort is enabled for ChatGPT X.
   - type: textarea
     id: steps
     attributes:
@@ -40,7 +51,7 @@ body:
     id: evidence
     attributes:
       label: Screenshots or logs
-      description: Screenshots with the English interface help most. Crop out personal content.
+      description: Crop out personal content. For crashes, include the exception type and crashed thread if available. Remove identifiers and private paths.
   - type: checkboxes
     id: account
     attributes:
