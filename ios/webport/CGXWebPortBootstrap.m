@@ -239,7 +239,21 @@ static void InstallModernUIKitPolyfills(void){
     if(!class_getInstanceMethod(meta,sel_registerName("setCurrentTraitCollection:")))
         class_addMethod(meta,sel_registerName("setCurrentTraitCollection:"),(IMP)CGXNoOp1,"v@:@");
 }
-static BOOL StartWebPort(BOOL requireBundled){
+static void *PendingBridge;
+static void ConnectWebCore(void *provider) {
+    unsigned bridged=CGXWebPortBridgeModernWebCore(provider);
+    if(bridged)State[@"modernCoreBridged"]=@(bridged);
+}
+
+void CGXWebPortFinishLaunch(void) {
+    if(!PendingBridge || ![State[@"ready"] boolValue])return;
+    void *provider=PendingBridge;
+    PendingBridge=NULL;
+    ConnectWebCore(provider);
+    Checkpoint(@"ready");
+}
+
+static BOOL StartWebPort(BOOL requireBundled, BOOL deferBridge){
     PERF_MARK(@"webportStart");
     State=[@{@"schema":@1,@"ready":@NO,@"source":@"none",@"accountRequests":@0,@"requireBundled":@(requireBundled),@"initialImages":Images()}mutableCopy];
     Checkpoint(@"preflight");
@@ -271,7 +285,11 @@ static BOOL StartWebPort(BOOL requireBundled){
         if(!VerifiedBridgeFiles())return Fail(@"incompatible_preloaded_system_engine");
     }
     PERF_MARK(@"webportManifest");
-    BOOL system=addBridge||(!requireBundled&&VerifyNative(@"system",YES));PERF_MARK(@"webportSystemChecked");
+    // Only the bundled engine gets the modern WebCore adapter. A compatible
+    // copy on disk must not bypass it. An active engine still owns its bridge.
+    BOOL trySystem=CGXWebPortCanStartSystemEngine(plan,requireBundled,objc_getClass("UITraitCollection")!=Nil);
+    BOOL system=addBridge||(trySystem&&VerifyNative(@"system",YES));
+    PERF_MARK(@"webportSystemChecked");
     if(!system&&!VerifyNative(@"bundled",NO))return Fail(@"bundle_integrity");
     PERF_MARK(@"webportVerified");
     if(!PrepareContext())return Fail(@"private_paths");PERF_MARK(@"webportContext");
@@ -316,17 +334,17 @@ static BOOL StartWebPort(BOOL requireBundled){
     if(!dlopen(loader.fileSystemRepresentation,RTLD_NOW|RTLD_GLOBAL)){const char *why=dlerror();if(why)State[@"loaderError"]=[NSString stringWithUTF8String:why];return Fail(@"engine_loader");}
     PERF_MARK(@"webportEngine");State[@"namespaceAdapterPatches"]=@(CGXWebPortNamespacePatchCount());
     if(!system&&!CGXWebPortNamespacePatchCount())return Fail(@"namespace_adapter_not_applied");
-    if(!system){
-        unsigned bridged=CGXWebPortBridgeModernWebCore(dlsym(substrate,"MSHookFunction"));
-        if(bridged)State[@"modernCoreBridged"]=@(bridged);
-    }
+    // The selected library remains loaded for the lifetime of this process.
+    void *provider=system?NULL:dlsym(substrate,"MSHookFunction");
+    if(provider&&!deferBridge)ConnectWebCore(provider);
     Checkpoint(@"verifying_engine");if(!VerifyLoaded(system,system||reuseBridge,before,YES))return Fail(@"engine_origin_or_syntax");
+    if(deferBridge)PendingBridge=provider;
     PERF_MARK(@"webportEngineVerified");State[@"ready"]=@YES;Checkpoint(@"ready");PERF_MARK(@"webportReady");return YES;
 }
-BOOL CGXWebPortBootstrap(BOOL requireBundled){
+BOOL CGXWebPortBootstrap(BOOL requireBundled, BOOL deferBridge){
     if(Decided)return [State[@"ready"]boolValue];
     Decided=YES;
-    BOOL ready=StartWebPort(requireBundled);
+    BOOL ready=StartWebPort(requireBundled,deferBridge);
     // The runtime retains its paths and diagnostic state. The launch verifier
     // no longer needs thousands of resource records, even on a failed start.
     [LaunchManifest release];LaunchManifest=nil;

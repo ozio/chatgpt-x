@@ -8,9 +8,14 @@ request lifecycle can be checked separately.
 
 ## Runtime selection
 
-On the WebPort build, bootstrap runs before `UIApplicationMain`. It identifies
-any already-loaded engine, verifies the compatible system WebPort when
-available, and can select the verified bundled engine on a clean start.
+WebPort loads and verifies the engine before `UIApplicationMain`. On iOS 9
+and later only the bundled WebCore bridge waits until the app delegate
+starts, before app views are created. Recovery launches skip both steps.
+Bootstrap identifies
+any already-loaded engine first. On iOS 8 and later a new engine always
+uses the verified bundled WebPort so the modern WebCore adapter runs even
+when a compatible system copy is installed. On iOS 6 and 7 a verified
+system copy still takes precedence over the bundled engine.
 An unrelated VLC or OpenSSL library by itself does not block startup. A
 pre-existing helper outside the selected runtime cannot satisfy its TLS
 checks. A verified active system bridge with both TLS libraries can be

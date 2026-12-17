@@ -8,6 +8,7 @@
 #import "CGXTheme.h"
 #import "CGXFormViewController.h"
 #include <sys/utsname.h>
+#import "CGXLaunchPolicy.h"
 #ifdef CGX_DEV_RECEIPT
 #include <unistd.h>
 #include <notify.h>
@@ -323,6 +324,7 @@ static CGXFormRow *StartupFact(NSString *title, NSString *value, NSString *ident
 - (BOOL)application:(UIApplication *)app didFinishLaunchingWithOptions:(NSDictionary *)options {
     (void)app; (void)options;
     [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(offerSendFailure:) name:@"CGXOfferIncident" object:nil];
+    CGXWebPortFinishLaunch();
     [CGXTheme applyAppearance];
     CGXChatApplySavedLook();
     CGXChatRemoteImagesInstall();
@@ -344,7 +346,7 @@ static CGXFormRow *StartupFact(NSString *title, NSString *value, NSString *ident
     // UITextView inside launch. Commit the launch artwork before either.
     struct utsname hardware;
     if ([bootstrap[@"ready"] boolValue] && uname(&hardware) == 0 &&
-        (!strncmp(hardware.machine, "iPhone3,", 8) || !strcmp(hardware.machine, "iPod4,1"))) {
+        CGXDeferChatLaunch(hardware.machine)) {
         UIViewController *launch = [[[UIViewController alloc] init] autorelease];
         launch.view = [[[UIImageView alloc] initWithImage:[UIImage imageNamed:@"Default"]] autorelease];
         launch.view.contentMode = UIViewContentModeScaleAspectFill;
@@ -451,7 +453,8 @@ int main(int argc, char **argv) {
     @autoreleasepool {
         NSString *directory = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Caches"];
         PreviousCrash = [CGXBeginCrashCapture(directory,DeviceFacts()) retain];
-        if (!CGXIncidentEarlyCrash(PreviousCrash)) CGXWebPortBootstrap(NO);
+        if (!CGXIncidentEarlyCrash(PreviousCrash))
+            CGXWebPortBootstrap(NO, CGXDeferWebCoreBridge(UIDevice.currentDevice.systemVersion.integerValue));
         CGXIncidentSetPhase(CGXPhaseLaunch);
     } // Release the temporary manifest, hashing and image lists before opening chat.
     @autoreleasepool {

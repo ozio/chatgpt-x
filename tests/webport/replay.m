@@ -15,6 +15,12 @@ static NSArray *Browser(NSString *root) {
 }
 int main(void) {
     @autoreleasepool {
+        for (int plan = CGXWebPortCold; plan <= CGXWebPortRequiresCleanProcess; plan++) {
+            assert(!CGXWebPortCanStartSystemEngine(plan, NO, YES));
+            assert(!CGXWebPortCanStartSystemEngine(plan, YES, NO));
+            assert(CGXWebPortCanStartSystemEngine(plan, NO, NO) ==
+                   (plan == CGXWebPortCold || plan == CGXWebPortReuseBridge));
+        }
         BOOL (^verified)(NSDictionary *) = ^BOOL(NSDictionary *image) { return !!image; };
         BOOL (^changed)(NSDictionary *) = ^BOOL(NSDictionary *image) { return !image; };
         NSArray *ssl = @[Image(@"/usr/lib/libssl.3.dylib"), Image(@"/usr/lib/libcrypto.3.dylib")];

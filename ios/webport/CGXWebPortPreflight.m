@@ -1,5 +1,9 @@
 #import "CGXWebPortPreflight.h"
 
+BOOL CGXWebPortCanStartSystemEngine(CGXWebPortStart plan, BOOL requireBundled, BOOL modernUIKit) {
+    return !requireBundled && !modernUIKit && (plan == CGXWebPortCold || plan == CGXWebPortReuseBridge);
+}
+
 static NSString *CGXPreloadLabel(NSString *name) {
     if ([name isEqual:@"WK26.dylib"]) return @"WK26";
     if ([name isEqual:@"STBridge.dylib"]) return @"STBridge";
