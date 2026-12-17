@@ -4,6 +4,10 @@
 // A malformed or incompatible response is nil, distinct from an older release.
 NSDictionary *CGXAppReleaseFromResponse(NSDictionary *response);
 NSDictionary *CGXFetchAppRelease(NSString *roots); // worker thread only
+typedef enum {
+    CGXReleaseUnknown, CGXReleaseNotNewer, CGXReleaseNewer
+} CGXReleaseComparison;
+CGXReleaseComparison CGXCompareAppRelease(NSDictionary *release, NSDictionary *info);
 BOOL CGXAppReleaseIsNewer(NSDictionary *release, NSDictionary *info);
 NSURL *CGXAppInstallURL(NSDictionary *release);
 BOOL CGXAppUpdateDue(NSDate *lastAttempt, NSDate *now, BOOL failed);

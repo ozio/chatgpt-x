@@ -39,17 +39,28 @@ NSDictionary *CGXFetchAppRelease(NSString *roots) {
         cachePolicy:NSURLRequestReloadIgnoringLocalCacheData timeoutInterval:15];
     request.HTTPShouldHandleCookies = NO;
     [request setValue:@"application/json" forHTTPHeaderField:@"Accept"];
+    [request setValue:@"no-cache" forHTTPHeaderField:@"Cache-Control"];
     [request setValue:@"ChatGPTX-Updates/1.0" forHTTPHeaderField:@"User-Agent"];
     return CGXAppReleaseFromResponse(CGXAPIHTTPPerform(request, roots, [NSSet setWithObject:@"revivr.sh"],
         @{@"connectTimeout":@6, @"idleTimeout":@6, @"overallTimeout":@15,
           @"maxEncodedBytes":@4096, @"maxDecodedBytes":@4096}, nil, nil, nil, NULL));
 }
 
-BOOL CGXAppReleaseIsNewer(NSDictionary *release, NSDictionary *info) {
+CGXReleaseComparison CGXCompareAppRelease(NSDictionary *release, NSDictionary *info) {
     NSString *installed = info[@"CFBundleShortVersionString"], *build = info[@"CFBundleVersion"];
-    return Version(installed) && BuildNumber(build) && Version(release[@"version"]) &&
-        BuildNumber(release[@"build"]) && [release[@"build"] integerValue] > build.integerValue &&
-        [release[@"version"] compare:installed options:NSNumericSearch] != NSOrderedAscending;
+    if (!Version(installed) || !BuildNumber(build) || !Version(release[@"version"]) ||
+        !BuildNumber(release[@"build"])) return CGXReleaseUnknown;
+    NSComparisonResult order = [release[@"version"] compare:installed options:NSNumericSearch];
+    BOOL higherBuild = [release[@"build"] integerValue] > build.integerValue;
+    // A re-signed app may have a different build number. Never offer an
+    // automatic downgrade or claim the app is current when the two disagree.
+    if (order == NSOrderedDescending && !higherBuild) return CGXReleaseUnknown;
+    if (order == NSOrderedAscending && higherBuild) return CGXReleaseUnknown;
+    return higherBuild ? CGXReleaseNewer : CGXReleaseNotNewer;
+}
+
+BOOL CGXAppReleaseIsNewer(NSDictionary *release, NSDictionary *info) {
+    return CGXCompareAppRelease(release, info) == CGXReleaseNewer;
 }
 
 NSURL *CGXAppInstallURL(NSDictionary *release) {

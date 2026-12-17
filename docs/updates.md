@@ -18,8 +18,8 @@ Verify the build number in Account after opening the updated app.
 ## Manual installation
 
 Install AppSync Unified from [Karen’s repo](https://cydia.akemi.ai/) in Cydia.
-Cydia Substrate (MobileSubstrate) is optional since 1.1.9. The built-in WebPort
-engine uses it when it is installed and the bundled hooking library otherwise.
+Cydia Substrate (MobileSubstrate) is optional since 1.1.9. See [WebPort runtime selection](web-runtime.md#runtime-selection) for how
+the app chooses between system and bundled libraries.
 Download the IPA from [GitHub Releases](https://github.com/ozio/chatgpt-x/releases/latest)
 and open it in Filza. Alternatively, with OpenSSH installed, copy the file
 to the device and run `appinst <filename>.ipa` over SSH. Safari installation
@@ -52,7 +52,10 @@ request contains no ChatGPT credentials, cookies, local version or device ID.
 The schema 1 feed identifies `io.ozio.chatgptx`, minimum OS 6.0, an X.Y.Z
 version, a decimal build string, byte count and SHA-256. Both site and client
 reject downgrades. A larger build with the same version is eligible. The
-client constructs a fixed-host versioned URL from the validated version.
+client asks caches to revalidate the feed. If a newer version has an equal
+or lower build number, or an older version has a higher build number, a
+manual check offers the website. The app cannot safely order those builds.
+For an eligible release the client constructs a fixed-host versioned URL from the validated version.
 The site verifies the GitHub asset digest and reads the bundle metadata
 before publishing. iOS downloads the IPA over HTTPS itself. The feed and
 digest share a trust boundary with the website and GitHub release.

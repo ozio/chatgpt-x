@@ -103,7 +103,13 @@ void ReplayUpdatePrompts(NSInteger *feedBuild) {
     Dismiss(1); // failed check must not install a cached release
     assert([opened.absoluteString isEqual:@"https://revivr.sh/chatgpt-x/"]);
     opened = nil;
-    *feedBuild = 400;
+    *feedBuild = 400; // higher version, same build: offer the site, never an OTA downgrade
+    Check(updates, host);
+    assert(!updates.availableVersion && shown.delegate && [shown.message containsString:@"revivr.sh"]);
+    Dismiss(1);
+    assert([opened.absoluteString isEqual:@"https://revivr.sh/chatgpt-x/"]);
+    opened = nil;
+    *feedBuild = 399;
     Check(updates, host);
     assert(!updates.availableVersion && !shown.delegate);
     Dismiss(0);

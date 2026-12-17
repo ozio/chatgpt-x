@@ -106,17 +106,18 @@ static NSString *const Skipped = @"CGXAppUpdateSkippedVersion";
 - (void)finished:(NSDictionary *)release {
     BOOL manual = _manual;
     _manual = _checking = NO;
-    _lastCheckFailed = release == nil;
+    CGXReleaseComparison comparison = CGXCompareAppRelease(release, NSBundle.mainBundle.infoDictionary);
+    _lastCheckFailed = comparison == CGXReleaseUnknown;
     if (release) {
         [_available release];
-        _available = CGXAppReleaseIsNewer(release, NSBundle.mainBundle.infoDictionary) ? [release copy] : nil;
+        _available = comparison == CGXReleaseNewer ? [release copy] : nil;
         if (_available) [NSUserDefaults.standardUserDefaults setObject:_available forKey:Latest];
         else [NSUserDefaults.standardUserDefaults removeObjectForKey:Latest];
     }
     [_host appUpdateChanged];
-    if (release && _available) [self offerIfReady:manual];
+    if (comparison == CGXReleaseNewer) [self offerIfReady:manual];
     else if (manual && [_host canPresentAppUpdate:YES]) {
-        if (release) [self notice:CGXL(@"No newer version is available.")];
+        if (comparison == CGXReleaseNotNewer) [self notice:CGXL(@"No newer version is available.")];
         else [self offerWebsite:CGXL(@"Could not check for updates. Open revivr.sh to check manually.")];
     }
 }

@@ -1,4 +1,5 @@
 #include <signal.h>
+#import "../../ios/app/CGXLaunchPolicy.h"
 #import "CGXIncident.h"
 #import "CGXAppRelease.h"
 #import "CGXStartupUpload.h"
@@ -9,7 +10,7 @@ void ReplayUpdatePrompts(NSInteger *feedBuild);
 static NSInteger feedBuild = 401;
 static NSDictionary *Feed(void) {
     return @{@"schema":@1, @"bundle":@"io.ozio.chatgptx", @"minimumOS":@"6.0", @"build":@(feedBuild).stringValue,
-             @"version":@"1.10.0", @"bytes":@99000000,
+             @"version":(feedBuild == 399 ? @"1.9.8" : @"1.10.0"), @"bytes":@99000000,
              @"sha256":@"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"};
 }
 static NSData *Body(id object) {
@@ -44,7 +45,8 @@ NSDictionary *CGXAPIHTTPPerform(NSURLRequest *request, NSString *ca, NSSet *host
     }
     assert([request.URL.absoluteString isEqual:@"https://revivr.sh/chatgpt-x/latest.json"]);
     assert([request.HTTPMethod isEqual:@"GET"] && !request.HTTPShouldHandleCookies && !request.HTTPBody);
-    assert([request.allHTTPHeaderFields count] == 2);
+    assert([request.allHTTPHeaderFields count] == 3);
+    assert([[request valueForHTTPHeaderField:@"Cache-Control"] isEqual:@"no-cache"]);
     assert([[request valueForHTTPHeaderField:@"User-Agent"] isEqual:@"ChatGPTX-Updates/1.0"]);
     assert([[request valueForHTTPHeaderField:@"Accept"] isEqual:@"application/json"]);
     assert(([ca isEqual:@"fixture.pem"] || [ca.lastPathComponent isEqual:@"roots.pem"]) && [hosts isEqual:[NSSet setWithObject:@"revivr.sh"]]);
@@ -53,6 +55,13 @@ NSDictionary *CGXAPIHTTPPerform(NSURLRequest *request, NSString *ca, NSSet *host
 }
 
 int main(void) {
+    assert(CGXDeferChatLaunch("iPhone2,1"));
+    assert(CGXDeferChatLaunch("iPhone3,3"));
+    assert(CGXDeferChatLaunch("iPod4,1"));
+    assert(!CGXDeferChatLaunch("iPhone4,1"));
+    assert(!CGXDeferChatLaunch(NULL));
+    assert(!CGXDeferWebCoreBridge(6) && !CGXDeferWebCoreBridge(8));
+    assert(CGXDeferWebCoreBridge(9) && CGXDeferWebCoreBridge(10));
     @autoreleasepool {
         assert(!CGXFetchAppRelease(nil) && !calls);
         NSDictionary *release = CGXFetchAppRelease(@"fixture.pem");
@@ -62,6 +71,11 @@ int main(void) {
         assert(!Newer(release, @"1.10.1", @"399"));
         assert(!Newer(release, @"1.9.0", @"402"));
         assert(!Newer(release, @"1.9", @"1"));
+        assert(Newer(@{@"version":@"1.1.9", @"build":@"411"}, @"1.1.8", @"401"));
+        assert(Newer(@{@"version":@"1.1.10", @"build":@"413"}, @"1.1.9", @"411"));
+        assert(CGXCompareAppRelease(release, @{}) == CGXReleaseUnknown);
+        assert(CGXCompareAppRelease(release, @{@"CFBundleShortVersionString":@"1.10.0",
+            @"CFBundleVersion":@"401"}) == CGXReleaseNotNewer);
         assert(!CGXAppInstallURL(@{@"version":@"1.2.3&url=https://bad.example"}));
         assert([CGXAppInstallURL(release).absoluteString isEqual:
             @"itms-services://?action=download-manifest&url=https://revivr.sh/chatgpt-x/1.10.0/manifest.plist"]);
