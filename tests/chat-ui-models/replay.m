@@ -1267,6 +1267,10 @@ static void SendFailures(void) {
     for (NSArray *pair in @[
         @[@{@"error":@"rate_limit_exceeded"},@"rate_limited"],
         @[@{@"error":@"timeout",@"status":@"429"},@"rate_limited"],
+        @[@{@"error":@{@"status":@504},@"status_code":@"429"},@"rate_limited"],
+        @[@{@"error":@{@"status":NSNull.null},@"status":@403},@"access_denied"],
+        @[@{@"error":@{@"status":@"failed",@"status_code":@401}},@"not_authenticated"],
+        @[@{@"error":@{@"error_code":@"rate_limit_exceeded",@"status":@408}},@"rate_limited"],
         @[@{@"error":@{@"status":@"401"}},@"not_authenticated"],
         @[@{@"error":@"private text",@"status_code":@"429"},@"rate_limited"],
         @[@{@"error":@"private text",@"status":@"429x"},@"upstream_error"],

@@ -710,19 +710,25 @@ static NSString *WTagHash(id value){
 static BOOL WActiveError(id value){return value&&value!=WNull()&&![value isEqual:@NO]&&![value isEqual:@""];}
 static NSString *WServerIssue(id payload){
     NSDictionary*p=WDict(payload)?payload:@{},*e=WDict(p[@"error"])?p[@"error"]:p;
-    NSArray*values=@[p[@"error"]?:WNull(),e[@"code"]?:WNull(),e[@"type"]?:WNull(),p[@"error_code"]?:WNull(),p[@"code"]?:WNull()];
+    NSArray*values=@[p[@"error"]?:WNull(),e[@"code"]?:WNull(),e[@"error_code"]?:WNull(),e[@"type"]?:WNull(),p[@"error_code"]?:WNull(),p[@"code"]?:WNull()];
     NSDictionary*groups=@{@"rate_limited":@[@"rate_limit_exceeded",@"rate_limit_error",@"rate_limited",@"too_many_requests",@"model_cap_exceeded",@"usage_limit_reached"],@"not_authenticated":@[@"unauthorized",@"invalid_token",@"token_expired",@"authentication_error"],@"access_denied":@[@"access_denied",@"permission_denied",@"forbidden",@"content_policy_violation"],@"timeout":@[@"timeout",@"request_timeout",@"upstream_timeout",@"gateway_timeout"]};
     // A stop signal wins over a conflicting timeout. Never turn an explicit
     // rate limit or authentication failure into an automatic recovery read.
-    id status=e[@"status"]?:e[@"status_code"]?:p[@"status"]?:p[@"status_code"];
-    if(WString(status,3)&&[@[@"401",@"403",@"429",@"408",@"504"] containsObject:status])status=@([status integerValue]);
-    NSInteger n=WInteger(status,599)?[status integerValue]:0;
-    if(n==401)return @"not_authenticated";
-    if(n==403)return @"access_denied";
-    if(n==429)return @"rate_limited";
+    // An inner null, symbolic status or timeout must not hide an outer stop.
+    BOOL timedOut=NO;
+    for(id status in @[e[@"status"]?:WNull(),e[@"status_code"]?:WNull(),
+                       p[@"status"]?:WNull(),p[@"status_code"]?:WNull()]){
+        NSInteger n=WInteger(status,599)?[status integerValue]:0;
+        if(WString(status,3)&&[@[@"401",@"403",@"429",@"408",@"504"] containsObject:status])
+            n=[status integerValue];
+        if(n==401)return @"not_authenticated";
+        if(n==403)return @"access_denied";
+        if(n==429)return @"rate_limited";
+        if(n==408||n==504)timedOut=YES;
+    }
     for(NSString *issue in @[@"not_authenticated",@"access_denied",@"rate_limited",@"timeout"])
         for(id value in values)if(WString(value,128)&&[groups[issue]containsObject:[value lowercaseString]])return issue;
-    if(n==408||n==504)return @"timeout";
+    if(timedOut)return @"timeout";
     return @"upstream_error";
 }
 
